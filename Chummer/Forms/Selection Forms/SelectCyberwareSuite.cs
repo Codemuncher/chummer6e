@@ -60,23 +60,23 @@ namespace Chummer
             _objXmlDocument = objCharacter.LoadData(_strType + ".xml", string.Empty, true);
         }
 
-        private void cmdOK_Click(object sender, EventArgs e)
+        private void cmdOK_Click(object _, EventArgs e)
         {
             AcceptForm();
         }
 
-        private void cmdCancel_Click(object sender, EventArgs e)
+        private void cmdCancel_Click(object _, EventArgs e)
         {
             DialogResult = DialogResult.Cancel;
             Close();
         }
 
-        private void lstCyberware_DoubleClick(object sender, EventArgs e)
+        private void lstCyberware_DoubleClick(object _, EventArgs e)
         {
             AcceptForm();
         }
 
-        private async void SelectCyberwareSuite_Load(object sender, EventArgs e)
+        private async void SelectCyberwareSuite_Load(object _, EventArgs e)
         {
             if (_objCharacter.IsAI)
                 return;
@@ -130,7 +130,7 @@ namespace Chummer
             }
         }
 
-        private async void lstCyberware_SelectedIndexChanged(object sender, EventArgs e)
+        private async void lstCyberware_SelectedIndexChanged(object _, EventArgs e)
         {
             string strSelectedSuite = await lstCyberware.DoThreadSafeFuncAsync(x => x.SelectedItem?.ToString()).ConfigureAwait(false);
             XmlNode xmlSuite = null;
@@ -276,53 +276,61 @@ namespace Chummer
         /// <param name="token">Cancellation token to listen to.</param>
         private async Task ParseNode(XmlNode xmlSuite, Grade objGrade, ICollection<Cyberware> lstChildren, CancellationToken token = default)
         {
-            IAsyncDisposable objLocker =
-                await _objCharacter.LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
+            CursorWait objCursorWait = await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
             try
             {
-                token.ThrowIfCancellationRequested();
-                // Run through all of the items in the Suite list.
-                using (XmlNodeList xmlChildrenList = xmlSuite.SelectNodes(_strType + "s/" + _strType))
+                IAsyncDisposable objLocker =
+                await _objCharacter.LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
+                try
                 {
-                    if (xmlChildrenList?.Count > 0)
+                    token.ThrowIfCancellationRequested();
+                    // Run through all of the items in the Suite list.
+                    using (XmlNodeList xmlChildrenList = xmlSuite.SelectNodes(_strType + "s/" + _strType))
                     {
-                        foreach (XmlNode xmlChildItem in xmlChildrenList)
+                        if (xmlChildrenList?.Count > 0)
                         {
-                            int intRating = 0;
-                            xmlChildItem.TryGetInt32FieldQuickly("rating", ref intRating);
-                            string strName = string.Empty;
-                            xmlChildItem.TryGetStringFieldQuickly("name", ref strName);
-
-                            // Retrieve the information for the current piece of Cyberware and add it to the ESS and Cost totals.
-                            XmlNode objXmlCyberware =
-                                _objXmlDocument.TryGetNodeByNameOrId("/chummer/" + _strType + "s/" + _strType,
-                                    strName.CleanXPath());
-
-                            List<Weapon> lstWeapons = new List<Weapon>(1);
-                            List<Vehicle> lstVehicles = new List<Vehicle>(1);
-                            Cyberware objCyberware = new Cyberware(_objCharacter);
-                            try
+                            foreach (XmlNode xmlChildItem in xmlChildrenList)
                             {
-                                await objCyberware.CreateAsync(objXmlCyberware, objGrade, _eSource, intRating, lstWeapons,
-                                    lstVehicles, false, false, token: token).ConfigureAwait(false);
-                                objCyberware.Suite = true;
+                                int intRating = 0;
+                                xmlChildItem.TryGetInt32FieldQuickly("rating", ref intRating);
+                                string strName = string.Empty;
+                                xmlChildItem.TryGetStringFieldQuickly("name", ref strName);
 
-                                lstChildren.Add(objCyberware);
+                                // Retrieve the information for the current piece of Cyberware and add it to the ESS and Cost totals.
+                                XmlNode objXmlCyberware =
+                                    _objXmlDocument.TryGetNodeByNameOrId("/chummer/" + _strType + "s/" + _strType,
+                                        strName);
 
-                                await ParseNode(xmlChildItem, objGrade, await objCyberware.GetChildrenAsync(token).ConfigureAwait(false), token).ConfigureAwait(false);
-                            }
-                            catch
-                            {
-                                await objCyberware.DeleteCyberwareAsync(token: CancellationToken.None).ConfigureAwait(false);
-                                throw;
+                                List<Weapon> lstWeapons = new List<Weapon>(1);
+                                List<Vehicle> lstVehicles = new List<Vehicle>(1);
+                                Cyberware objCyberware = new Cyberware(_objCharacter);
+                                try
+                                {
+                                    await objCyberware.CreateAsync(objXmlCyberware, objGrade, _eSource, intRating, lstWeapons,
+                                        lstVehicles, false, false, token: token).ConfigureAwait(false);
+                                    objCyberware.Suite = true;
+
+                                    lstChildren.Add(objCyberware);
+
+                                    await ParseNode(xmlChildItem, objGrade, await objCyberware.GetChildrenAsync(token).ConfigureAwait(false), token).ConfigureAwait(false);
+                                }
+                                catch
+                                {
+                                    await objCyberware.DeleteCyberwareAsync(token: CancellationToken.None).ConfigureAwait(false);
+                                    throw;
+                                }
                             }
                         }
                     }
                 }
+                finally
+                {
+                    await objLocker.DisposeAsync().ConfigureAwait(false);
+                }
             }
             finally
             {
-                await objLocker.DisposeAsync().ConfigureAwait(false);
+                await objCursorWait.DisposeAsync().ConfigureAwait(false);
             }
         }
 
@@ -341,7 +349,7 @@ namespace Chummer
             objCyberwareLabelString.AppendLine(await objCyberware.GetCurrentDisplayNameAsync(token).ConfigureAwait(false));
             ++intDepth;
             await (await objCyberware.GetChildrenAsync(token).ConfigureAwait(false)).ForEachAsync(
-                objPlugin => WriteList(objCyberwareLabelString, objPlugin, intDepth, token), token).ConfigureAwait(false);
+                (objPlugin, t) => WriteList(objCyberwareLabelString, objPlugin, intDepth, t), token).ConfigureAwait(false);
         }
 
         #endregion Methods

@@ -52,7 +52,6 @@ namespace Chummer
         /// To make things easy, all the collections elements will be present in e.OldItems.
         /// Use this event instead of BeforeClearCollectionChanged for tasks that will be awaited before completion.
         /// </summary>
-        [SuppressMessage("Design", "CA1070:Do not declare event fields as virtual", Justification = "We do want to override this, actually. Just make sure that any override has explicit adders and removers defined.")]
         public virtual event AsyncNotifyCollectionChangedEventHandler BeforeClearCollectionChangedAsync
         {
             add => _setBeforeClearCollectionChangedAsync.TryAdd(value);
@@ -131,6 +130,7 @@ namespace Chummer
             remove => _setPropertyChangedAsync.Remove(value);
         }
 
+        [SuppressMessage("Design", "CA1070:Do not declare event fields as virtual", Justification = "We do want to override this, actually. Just make sure that any override has explicit adders and removers defined.")]
         protected virtual event MultiplePropertiesChangedEventHandler MultiplePropertiesChanged;
 
         event MultiplePropertiesChangedEventHandler INotifyMultiplePropertiesChanged.MultiplePropertiesChanged
@@ -181,9 +181,9 @@ namespace Chummer
             return this.OnMultiplePropertyChangedAsync(token, strPropertyName);
         }
 
-        public void OnMultiplePropertiesChanged(IReadOnlyCollection<string> lstPropertyNames)
+        public virtual void OnMultiplePropertiesChanged(IReadOnlyCollection<string> lstPropertyNames)
         {
-            if (_setMultiplePropertiesChangedAsync.Count > 0)
+            if (!_setMultiplePropertiesChangedAsync.IsEmpty)
             {
                 MultiplePropertiesChangedEventArgs objArgs =
                     new MultiplePropertiesChangedEventArgs(lstPropertyNames);
@@ -214,7 +214,7 @@ namespace Chummer
                 });
             }
 
-            if (_setPropertyChangedAsync.Count > 0)
+            if (!_setPropertyChangedAsync.IsEmpty)
             {
                 List<PropertyChangedEventArgs> lstArgsList = lstPropertyNames.Select(x => new PropertyChangedEventArgs(x)).ToList();
                 List<Func<Task>> lstFuncs = new List<Func<Task>>(lstArgsList.Count * _setPropertyChangedAsync.Count);
@@ -256,13 +256,13 @@ namespace Chummer
             }
         }
 
-        public async Task OnMultiplePropertiesChangedAsync(IReadOnlyCollection<string> lstPropertyNames, CancellationToken token = default)
+        public async virtual Task OnMultiplePropertiesChangedAsync(IReadOnlyCollection<string> lstPropertyNames, CancellationToken token = default)
         {
-            if (_setMultiplePropertiesChangedAsync.Count > 0)
+            if (!_setMultiplePropertiesChangedAsync.IsEmpty)
             {
                 MultiplePropertiesChangedEventArgs objArgs =
                     new MultiplePropertiesChangedEventArgs(lstPropertyNames);
-                await ParallelExtensions.ForEachAsync(_setMultiplePropertiesChangedAsync, objEvent => objEvent.Invoke(this, objArgs, token), token).ConfigureAwait(false);
+                await ParallelExtensions.ForEachAsync(_setMultiplePropertiesChangedAsync, (objEvent, t) => objEvent.Invoke(this, objArgs, t), token).ConfigureAwait(false);
                 if (MultiplePropertiesChanged != null)
                 {
                     await Utils.RunOnMainThreadAsync(() =>
@@ -283,7 +283,7 @@ namespace Chummer
                 }, token: token).ConfigureAwait(false);
             }
 
-            if (_setPropertyChangedAsync.Count > 0)
+            if (!_setPropertyChangedAsync.IsEmpty)
             {
                 List<PropertyChangedEventArgs> lstArgsList = lstPropertyNames
                     .Select(x => new PropertyChangedEventArgs(x)).ToList();
@@ -296,17 +296,18 @@ namespace Chummer
                         lstAsyncEventsList.Add(new ValueTuple<PropertyChangedAsyncEventHandler, PropertyChangedEventArgs>(objEvent, objArg));
                     }
                 }
-                await ParallelExtensions.ForEachAsync(lstAsyncEventsList, tupEvent => tupEvent.Item1.Invoke(this, tupEvent.Item2, token), token).ConfigureAwait(false);
+                await ParallelExtensions.ForEachAsync(lstAsyncEventsList, (tupEvent, t) => tupEvent.Item1.Invoke(this, tupEvent.Item2, t), token).ConfigureAwait(false);
 
                 if (PropertyChanged != null)
                 {
-                    await Utils.RunOnMainThreadAsync(() =>
+                    await Utils.RunOnMainThreadAsync(t =>
                     {
                         if (PropertyChanged != null)
                         {
                             // ReSharper disable once AccessToModifiedClosure
                             foreach (PropertyChangedEventArgs objArgs in lstArgsList)
                             {
+                                t.ThrowIfCancellationRequested();
                                 base.OnPropertyChanged(objArgs);
                             }
                         }
@@ -359,7 +360,7 @@ namespace Chummer
             {
                 using (BlockReentrancy())
                 {
-                    if (_setBeforeClearCollectionChangedAsync.Count != 0)
+                    if (!_setBeforeClearCollectionChangedAsync.IsEmpty)
                     {
                         NotifyCollectionChangedEventArgs objArgs =
                             new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Remove,
@@ -400,13 +401,13 @@ namespace Chummer
                 token.ThrowIfCancellationRequested();
                 using (BlockReentrancy())
                 {
-                    if (_setBeforeClearCollectionChangedAsync.Count != 0)
+                    if (!_setBeforeClearCollectionChangedAsync.IsEmpty)
                     {
                         NotifyCollectionChangedEventArgs objArgs =
                                 new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Remove,
                                     (IList)Items);
                         await ParallelExtensions.ForEachAsync(
-                                _setBeforeClearCollectionChangedAsync, x => x.Invoke(this, objArgs, token), token)
+                                _setBeforeClearCollectionChangedAsync, (x, t) => x.Invoke(this, objArgs, t), token)
                             .ConfigureAwait(false);
                         BeforeClearCollectionChanged?.Invoke(this, objArgs);
                     }
@@ -473,7 +474,7 @@ namespace Chummer
             IDisposable objLocker = CollectionChangedLock?.EnterReadLockWithUpgradeableParent();
             try
             {
-                if (_setCollectionChangedAsync.Count != 0)
+                if (!_setCollectionChangedAsync.IsEmpty)
                 {
                     List<Func<Task>> lstFuncs = new List<Func<Task>>(_setCollectionChangedAsync.Count);
                     foreach (AsyncNotifyCollectionChangedEventHandler objEvent in _setCollectionChangedAsync)
@@ -497,9 +498,9 @@ namespace Chummer
             try
             {
                 token.ThrowIfCancellationRequested();
-                if (_setCollectionChangedAsync.Count != 0)
+                if (!_setCollectionChangedAsync.IsEmpty)
                 {
-                    await ParallelExtensions.ForEachAsync(_setCollectionChangedAsync, x => x.Invoke(this, e, token), token)
+                    await ParallelExtensions.ForEachAsync(_setCollectionChangedAsync, (x, t) => x.Invoke(this, e, t), token)
                         .ConfigureAwait(false);
                 }
                 base.OnCollectionChanged(e);
@@ -520,24 +521,23 @@ namespace Chummer
         /// Like CollectionChanged, occurs when an item is added, removed, changed, moved, or the entire list is refreshed.
         /// Use this event instead of CollectionChanged for tasks that will be awaited before completion.
         /// </summary>
-        [SuppressMessage("Design", "CA1070:Do not declare event fields as virtual", Justification = "We do want to override this, actually. Just make sure that any override has explicit adders and removers defined.")]
         public virtual event AsyncNotifyCollectionChangedEventHandler CollectionChangedAsync
         {
             add => _setCollectionChangedAsync.TryAdd(value);
             remove => _setCollectionChangedAsync.Remove(value);
         }
 
-        public Task<IEnumerator<T>> GetEnumeratorAsync(CancellationToken token = default)
+        public virtual Task<IEnumerator<T>> GetEnumeratorAsync(CancellationToken token = default)
         {
             return token.IsCancellationRequested ? Task.FromCanceled<IEnumerator<T>>(token) : Task.FromResult(GetEnumerator());
         }
 
-        public Task<int> GetCountAsync(CancellationToken token = default)
+        public virtual Task<int> GetCountAsync(CancellationToken token = default)
         {
             return token.IsCancellationRequested ? Task.FromCanceled<int>(token) : Task.FromResult(Count);
         }
 
-        public async Task AddAsync(T item, CancellationToken token = default)
+        public async virtual Task AddAsync(T item, CancellationToken token = default)
         {
             await InsertItemAsync(await GetCountAsync(token).ConfigureAwait(false), item, token).ConfigureAwait(false);
         }
@@ -547,12 +547,12 @@ namespace Chummer
             return ClearItemsAsync(token);
         }
 
-        public Task<bool> ContainsAsync(T item, CancellationToken token = default)
+        public virtual Task<bool> ContainsAsync(T item, CancellationToken token = default)
         {
             return token.IsCancellationRequested ? Task.FromCanceled<bool>(token) : Task.FromResult(Contains(item));
         }
 
-        public Task CopyToAsync(T[] array, int index, CancellationToken token = default)
+        public virtual Task CopyToAsync(T[] array, int index, CancellationToken token = default)
         {
             if (token.IsCancellationRequested)
                 return Task.FromCanceled(token);
@@ -560,7 +560,7 @@ namespace Chummer
             return Task.CompletedTask;
         }
 
-        public async Task<bool> RemoveAsync(T item, CancellationToken token = default)
+        public async virtual Task<bool> RemoveAsync(T item, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
             int index = await IndexOfAsync(item, token).ConfigureAwait(false);
@@ -570,7 +570,7 @@ namespace Chummer
             return true;
         }
 
-        public Task<T> GetValueAtAsync(int index, CancellationToken token = default)
+        public virtual Task<T> GetValueAtAsync(int index, CancellationToken token = default)
         {
             return token.IsCancellationRequested ? Task.FromCanceled<T>(token) : Task.FromResult(this[index]);
         }
@@ -580,7 +580,7 @@ namespace Chummer
             return SetItemAsync(index, value, token);
         }
 
-        public Task<int> IndexOfAsync(T item, CancellationToken token = default)
+        public virtual Task<int> IndexOfAsync(T item, CancellationToken token = default)
         {
             return token.IsCancellationRequested ? Task.FromCanceled<int>(token) : Task.FromResult(IndexOf(item));
         }

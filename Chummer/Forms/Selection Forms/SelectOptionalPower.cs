@@ -44,7 +44,7 @@ namespace Chummer
             _lstPowerExtraPairs = lstPowerExtraPairs.ToList();
         }
 
-        private void cmdOK_Click(object sender, EventArgs e)
+        private void cmdOK_Click(object _, EventArgs e)
         {
             if (cboPower.SelectedValue is ValueTuple<string, string> objSelectedItem)
             {
@@ -55,7 +55,7 @@ namespace Chummer
             }
         }
 
-        private async void SelectOptionalPower_Load(object sender, EventArgs e)
+        private async void SelectOptionalPower_Load(object _, EventArgs e)
         {
             using (new FetchSafelyFromSafeObjectPool<List<ListItem>>(Utils.ListItemListPool, out List<ListItem> lstPowerItems))
             {
@@ -64,8 +64,10 @@ namespace Chummer
                     string strName = string.IsNullOrEmpty(strPowerExtra)
                         ? await _objCharacter.TranslateExtraAsync(strPowerName).ConfigureAwait(false)
                         : await _objCharacter.TranslateExtraAsync(strPowerName).ConfigureAwait(false)
-                          + await LanguageManager.GetStringAsync("String_Space").ConfigureAwait(false) + "("
-                          + await _objCharacter.TranslateExtraAsync(strPowerExtra).ConfigureAwait(false) + ")";
+                          + await LanguageManager.GetStringAsync("String_Space").ConfigureAwait(false)
+                          + await LanguageManager.GetStringAsync("String_LeftPar").ConfigureAwait(false)
+                          + await _objCharacter.TranslateExtraAsync(strPowerExtra).ConfigureAwait(false)
+                          + await LanguageManager.GetStringAsync("String_RightPar").ConfigureAwait(false);
                     lstPowerItems.Add(new ListItem(new ValueTuple<string, string>(strPowerName, strPowerExtra), strName));
                 }
 
@@ -91,7 +93,7 @@ namespace Chummer
             }
         }
 
-        private void cmdCancel_Click(object sender, EventArgs e)
+        private void cmdCancel_Click(object _, EventArgs e)
         {
             DialogResult = DialogResult.Cancel;
             Close();

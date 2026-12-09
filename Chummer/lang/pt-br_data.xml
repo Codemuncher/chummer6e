@@ -2405,8 +2405,8 @@
       </bioware>
       <bioware>
         <id>b69a23aa-4543-4e8a-95a1-4a0f9f5250e9</id>
-        <name>Revitilization</name>
-        <translate>Revitilization</translate>
+        <name>Revitalization</name>
+        <translate>Revitalization</translate>
         <altpage>157</altpage>
       </bioware>
       <bioware>
@@ -15931,8 +15931,8 @@
       </gear>
       <gear>
         <id>623827ad-2707-4522-ae26-615a6fdcd3a9</id>
-        <name>Taranke Tiger</name>
-        <translate>Taranke Tiger</translate>
+        <name>Tanake Tiger</name>
+        <translate>Tanake Tiger</translate>
         <altpage>143</altpage>
       </gear>
       <gear>
@@ -16447,8 +16447,8 @@
       </gear>
       <gear>
         <id>65f9b202-299c-4cc9-8979-67ebcb208e32</id>
-        <name>MTC Sarari-Man, Terminal (2050)</name>
-        <translate>MTC Sarari-Man, Terminal (2050)</translate>
+        <name>MCT Sarari-Man, Terminal (2050)</name>
+        <translate>MCT Sarari-Man, Terminal (2050)</translate>
         <altpage>170</altpage>
       </gear>
       <gear>
@@ -22687,7 +22687,7 @@
       </quality>
       <quality translated="True">
         <id>db579224-99c7-48e0-84ab-77a987a84f4a</id>
-        <name>Double Jointed</name>
+        <name>Double-Jointed</name>
         <translate>Ultraflexibilidade</translate>
         <altpage>77</altpage>
       </quality>
@@ -31652,7 +31652,7 @@
       <spell>
         <id>e59a2be4-41b5-4b3e-aa5b-c4881a021cae</id>
         <name>Net Bind</name>
-        <translate>Net Bind</translate>
+        <translate>Net</translate>
         <altpage>113</altpage>
       </spell>
       <spell>
@@ -33120,8 +33120,8 @@
       </tradition>
       <tradition>
         <id>4eaf37d8-1fa9-4ba3-898a-3130a62fe09e</id>
-        <name>Svetoid</name>
-        <translate>Svetoid</translate>
+        <name>Svetovid</name>
+        <translate>Svetovid</translate>
         <altpage>115</altpage>
       </tradition>
       <tradition>
@@ -33706,14 +33706,14 @@
       </vehicle>
       <vehicle>
         <id>026beaac-5e92-4210-943a-97f5455d98ec</id>
-        <name>Dodge Hurricane Crew Modell</name>
-        <translate>Dodge Hurricane Crew Modell</translate>
+        <name>Dodge Hurricane Crew Model</name>
+        <translate>Dodge Hurricane Crew Model</translate>
         <altpage>42</altpage>
       </vehicle>
       <vehicle>
         <id>4d38b501-1b40-4eb2-a4be-4ec0fb099cdf</id>
-        <name>Dodge Hurricane Security Modell</name>
-        <translate>Dodge Hurricane Security Modell</translate>
+        <name>Dodge Hurricane Security Model</name>
+        <translate>Dodge Hurricane Security Model</translate>
         <altpage>42</altpage>
       </vehicle>
       <vehicle>
@@ -33724,14 +33724,14 @@
       </vehicle>
       <vehicle>
         <id>3748c902-c5f0-4173-bc4e-d5fab28418bc</id>
-        <name>Mercedes-Benz Tornado Crew Modell</name>
-        <translate>Mercedes-Benz Tornado Crew Modell</translate>
+        <name>Mercedes-Benz Tornado Crew Model</name>
+        <translate>Mercedes-Benz Tornado Crew Model</translate>
         <altpage>42</altpage>
       </vehicle>
       <vehicle>
         <id>d823558b-3d98-47eb-924a-3f3db1565eb1</id>
-        <name>Mercedes-Benz Tornado Security Modell</name>
-        <translate>Mercedes-Benz Tornado Security Modell</translate>
+        <name>Mercedes-Benz Tornado Security Model</name>
+        <translate>Mercedes-Benz Tornado Security Model</translate>
         <altpage>42</altpage>
       </vehicle>
       <vehicle>
@@ -33754,8 +33754,8 @@
       </vehicle>
       <vehicle>
         <id>453d90d0-8ec0-4d0a-9478-1dde666c0b24</id>
-        <name>Mercedes-Benz CityMog / Dodge City Basis Modell</name>
-        <translate>Mercedes-Benz CityMog / Dodge City Basis Modell</translate>
+        <name>Mercedes-Benz CityMog / Dodge City Basis Model</name>
+        <translate>Mercedes-Benz CityMog / Dodge City Basis Model</translate>
         <altpage>42</altpage>
       </vehicle>
       <vehicle>
@@ -33934,8 +33934,8 @@
       </vehicle>
       <vehicle>
         <id>90234226-413e-4fac-89ce-ffce9db69b12</id>
-        <name>Ruhrmetal Wolf II</name>
-        <translate>Ruhrmetal Wolf II</translate>
+        <name>Ruhrmetall Wolf II</name>
+        <translate>Ruhrmetall Wolf II</translate>
         <altpage>77</altpage>
       </vehicle>
       <vehicle>
@@ -34306,8 +34306,8 @@
       </vehicle>
       <vehicle>
         <id>0ff86ef9-e35d-4f8f-bc64-0303f81f11c7</id>
-        <name>NeoNET Prarie Dog (Small)</name>
-        <translate>NeoNET Prarie Dog (Small)</translate>
+        <name>NeoNET Prairie Dog (Small)</name>
+        <translate>NeoNET Prairie Dog (Small)</translate>
         <altpage>134</altpage>
       </vehicle>
       <vehicle>
@@ -34426,8 +34426,8 @@
       </vehicle>
       <vehicle>
         <id>e0343c07-3a15-4596-bcc0-5a2d6d160a6b</id>
-        <name>Saeder-Krupp MK-170 Neptune (Large)</name>
-        <translate>Saeder-Krupp MK-170 Neptune (Large)</translate>
+        <name>Saeder-Krupp MK-17D Neptune (Large)</name>
+        <translate>Saeder-Krupp MK-17D Neptune (Large)</translate>
         <altpage>143</altpage>
       </vehicle>
       <vehicle>
@@ -35008,8 +35008,8 @@
       </vehicle>
       <vehicle>
         <id>bc26a329-cf64-4a2d-841a-599f480762ff</id>
-        <name>Hughes Stallion WK-4 (2050)</name>
-        <translate>Hughes Stallion WK-4 (2050)</translate>
+        <name>Hughes WK-2 Stallion (2050)</name>
+        <translate>Hughes WK-2 Stallion (2050)</translate>
         <altpage>210</altpage>
       </vehicle>
       <vehicle>
@@ -35296,8 +35296,8 @@
       </vehicle>
       <vehicle>
         <id>b448855b-57e7-435a-b523-174adb276674</id>
-        <name>NeoNET Juggernaut</name>
-        <translate>NeoNET Juggernaut</translate>
+        <name>NeoNET Juggernaught</name>
+        <translate>NeoNET Juggernaught</translate>
         <altpage>147</altpage>
       </vehicle>
       <vehicle>
@@ -35434,14 +35434,14 @@
       </vehicle>
       <vehicle>
         <id>31a6d5b8-025e-4391-b302-ff4ae38ae196</id>
-        <name>Dodge Hurricane Crew Modell</name>
-        <translate>Dodge Hurricane Crew Modell</translate>
+        <name>Dodge Hurricane Crew Model</name>
+        <translate>Dodge Hurricane Crew Model</translate>
         <altpage>57</altpage>
       </vehicle>
       <vehicle>
         <id>6a8c2884-7ca3-4070-a87f-5aff00b852f8</id>
-        <name>Dodge Hurricane Security Modell</name>
-        <translate>Dodge Hurricane Security Modell</translate>
+        <name>Dodge Hurricane Security Model</name>
+        <translate>Dodge Hurricane Security Model</translate>
         <altpage>57</altpage>
       </vehicle>
       <vehicle>
@@ -36868,8 +36868,8 @@
       </weapon>
       <weapon>
         <id>fd7f400f-c8d5-4e8c-94aa-001109635f19</id>
-        <name>Nissan Optimum II</name>
-        <translate>Nissan Optimum II</translate>
+        <name>Nitama Optimum II</name>
+        <translate>Nitama Optimum II</translate>
         <altpage>38</altpage>
       </weapon>
       <weapon>
@@ -37474,8 +37474,8 @@
       </weapon>
       <weapon>
         <id>c0857027-d3b2-4677-bc97-3f98bcc6f80f</id>
-        <name>Ultamax HMG-2</name>
-        <translate>Ultamax HMG-2</translate>
+        <name>Ultimax HMG-2</name>
+        <translate>Ultimax HMG-2</translate>
         <altpage>45</altpage>
       </weapon>
       <weapon>
@@ -37834,8 +37834,8 @@
       </weapon>
       <weapon>
         <id>08e04ae5-ee6f-451d-8dc9-7873b6f9d3a5</id>
-        <name>Ultamax MMG</name>
-        <translate>Ultamax MMG</translate>
+        <name>Ultimax MMG</name>
+        <translate>Ultimax MMG</translate>
         <altpage>44</altpage>
       </weapon>
       <weapon>
@@ -38308,8 +38308,8 @@
       </weapon>
       <weapon>
         <id>232dfc49-21ad-4b90-b05f-e5523b3ee142</id>
-        <name>Nissan Optimum II Shotgun</name>
-        <translate>Nissan Optimum II Shotgun</translate>
+        <name>Nitama Optimum II Shotgun</name>
+        <translate>Nitama Optimum II Shotgun</translate>
         <altpage>38</altpage>
       </weapon>
       <weapon>
@@ -38866,8 +38866,8 @@
       </weapon>
       <weapon>
         <id>847a9604-0890-4f24-bea2-83d372feef7e</id>
-        <name>Beretta Modell 101T (2050)</name>
-        <translate>Beretta Modell 101T (2050)</translate>
+        <name>Beretta Model 101T (2050)</name>
+        <translate>Beretta Model 101T (2050)</translate>
         <altpage>184</altpage>
       </weapon>
       <weapon>
@@ -38938,14 +38938,14 @@
       </weapon>
       <weapon>
         <id>459205e8-54bd-44aa-ba25-f7fb8d056d70</id>
-        <name>AK-97 Karabiner (2050)</name>
-        <translate>AK-97 Karabiner (2050)</translate>
+        <name>AK-97 Carbine (2050)</name>
+        <translate>AK-97 Carbine (2050)</translate>
         <altpage>185</altpage>
       </weapon>
       <weapon>
         <id>fe671fb0-85ba-4d10-9fa6-e3dff6c55645</id>
-        <name>Beretta Modell 70 (2050)</name>
-        <translate>Beretta Modell 70 (2050)</translate>
+        <name>Beretta Model 70 (2050)</name>
+        <translate>Beretta Model 70 (2050)</translate>
         <altpage>185</altpage>
       </weapon>
       <weapon>
@@ -40122,8 +40122,8 @@
       </accessory>
       <accessory>
         <id>e6b1550c-c392-4e85-b618-04f8a09b8020</id>
-        <name>Gyro Mount, default (2050) </name>
-        <translate>Gyro Mount, default (2050) </translate>
+        <name>Gyro Mount, Default (2050) </name>
+        <translate>Gyro Mount, Default (2050) </translate>
         <altpage>189</altpage>
       </accessory>
       <accessory>

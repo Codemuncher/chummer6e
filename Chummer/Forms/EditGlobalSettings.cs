@@ -51,7 +51,9 @@ namespace Chummer
         // List of sourcebook infos, needed to make sure we don't directly modify ones in the options unless we save our options
         private ConcurrentDictionary<string, SourcebookInfo> _dicSourcebookInfos;
 
-        private bool _blnDirty;
+        private bool _blnDirtyRestartNeeded;
+
+        private bool _blnDirtyNoRestartNeeded;
         private int _intSkipRefresh;
         private int _intLoading = 1;
         private string _strSelectedLanguage = GlobalSettings.Language;
@@ -88,7 +90,7 @@ namespace Chummer
             }
         }
 
-        private async void EditGlobalSettings_Load(object sender, EventArgs e)
+        private async void EditGlobalSettings_Load(object _, EventArgs e)
         {
             _dicSourcebookInfos =
                 new ConcurrentDictionary<string, SourcebookInfo>(await GlobalSettings.GetSourcebookInfosAsync()
@@ -126,18 +128,20 @@ namespace Chummer
                     await PromptPdfLocation().ConfigureAwait(false);
                 _strSelectCodeOnRefresh = string.Empty;
             }
+
+            _ = RefreshCustomDataUpdateAvailabilityAsync();
         }
 
         #endregion Form Events
 
         #region Control Events
 
-        private async void cmdOK_Click(object sender, EventArgs e)
+        private async void cmdOK_Click(object _, EventArgs e)
         {
             CursorWait objCursorWait = await CursorWait.NewAsync(this).ConfigureAwait(false);
             try
             {
-                if (_blnDirty)
+                if (_blnDirtyRestartNeeded || _blnDirtyNoRestartNeeded)
                 {
                     string text = await LanguageManager.GetStringAsync("Message_Options_SaveForms",
                                                                        _strSelectedLanguage).ConfigureAwait(false);
@@ -158,9 +162,9 @@ namespace Chummer
                 await objCursorWait.DisposeAsync().ConfigureAwait(false);
             }
 
-            if (_blnDirty)
+            if (_blnDirtyRestartNeeded)
             {
-                await Utils.RestartApplication(_objSelectedCultureInfo, _strSelectedLanguage, "Message_Options_CloseForms")
+                await Utils.RestartApplication(_strSelectedLanguage, "Message_Options_CloseForms")
                            .ConfigureAwait(false);
             }
 
@@ -230,7 +234,7 @@ namespace Chummer
             try
             {
                 await PopulateXsltList().ConfigureAwait(false);
-                OptionsChanged(sender, e);
+                OptionsChangedNoRestartNeeded(sender, e);
             }
             finally
             {
@@ -238,7 +242,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdVerify_Click(object sender, EventArgs e)
+        private async void cmdVerify_Click(object _, EventArgs e)
         {
             CursorWait objCursorWait = await CursorWait.NewAsync(this).ConfigureAwait(false);
             try
@@ -251,7 +255,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdVerifyData_Click(object sender, EventArgs e)
+        private async void cmdVerifyData_Click(object _, EventArgs e)
         {
             CursorWait objCursorWait = await CursorWait.NewAsync(this).ConfigureAwait(false);
             try
@@ -276,7 +280,7 @@ namespace Chummer
                     = Path.Combine(Utils.GetLanguageFolderPath, "results_" + strSelectedLanguage + ".xml");
                 await Program.ShowScrollableMessageBoxAsync(
                     this,
-                    string.Format(_objSelectedCultureInfo,
+                    StringExtensions.FastFormat(
                         await LanguageManager.GetStringAsync("Message_Options_ValidationResults",
                             _strSelectedLanguage).ConfigureAwait(false),
                         strFilePath),
@@ -291,17 +295,17 @@ namespace Chummer
             }
         }
 
-        private async void cmdPDFAppPath_Click(object sender, EventArgs e)
+        private async void cmdPDFAppPath_Click(object _, EventArgs e)
         {
             await PromptPdfAppPath().ConfigureAwait(false);
         }
 
-        private async void cmdPDFLocation_Click(object sender, EventArgs e)
+        private async void cmdPDFLocation_Click(object _, EventArgs e)
         {
             await PromptPdfLocation().ConfigureAwait(false);
         }
 
-        private void lstGlobalSourcebookInfos_SelectedIndexChanged(object sender, EventArgs e)
+        private void lstGlobalSourcebookInfos_SelectedIndexChanged(object _, EventArgs e)
         {
             string strSelectedCode = lstGlobalSourcebookInfos.SelectedValue?.ToString() ?? string.Empty;
 
@@ -337,7 +341,7 @@ namespace Chummer
                     Offset = intOffset
                 };
                 // If the Sourcebook was not found in the options, add it.
-                _dicSourcebookInfos.AddOrUpdate(strTag, objFoundSource, (x, y) =>
+                _dicSourcebookInfos.AddOrUpdate(strTag, objFoundSource, (_, y) =>
                 {
                     y.Offset = intOffset;
                     objFoundSource.Dispose();
@@ -346,7 +350,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdPDFTest_Click(object sender, EventArgs e)
+        private async void cmdPDFTest_Click(object _, EventArgs e)
         {
             CursorWait objCursorWait = await CursorWait.NewAsync(this).ConfigureAwait(false);
             try
@@ -378,8 +382,7 @@ namespace Chummer
                     (await LanguageManager
                         .GetStringAsync(
                             "Message_Options_ConfirmTelemetry",
-                            _strSelectedLanguage).ConfigureAwait(false))
-                    .WordWrap(),
+                            _strSelectedLanguage).ConfigureAwait(false)),
                     await LanguageManager
                         .GetStringAsync(
                             "MessageTitle_Options_ConfirmTelemetry",
@@ -424,7 +427,7 @@ namespace Chummer
                     this,
                     (await LanguageManager
                         .GetStringAsync("Message_Options_ConfirmDetailedTelemetry", _strSelectedLanguage)
-                        .ConfigureAwait(false)).WordWrap(),
+                        .ConfigureAwait(false)),
                     await LanguageManager
                         .GetStringAsync("MessageTitle_Options_ConfirmDetailedTelemetry", _strSelectedLanguage)
                         .ConfigureAwait(false), MessageBoxButtons.YesNo, MessageBoxIcon.Warning).ConfigureAwait(false) != DialogResult.Yes)
@@ -458,13 +461,13 @@ namespace Chummer
             OptionsChanged(sender, e);
         }
 
-        private void cboUseLoggingHelp_Click(object sender, EventArgs e)
+        private void cboUseLoggingHelp_Click(object _, EventArgs e)
         {
             //open the telemetry document
             Process.Start(new ProcessStartInfo("https://docs.google.com/document/d/1LThAg6U5qXzHAfIRrH0Kb7griHrPN0hy7ab8FSJDoFY/edit?usp=sharing") { UseShellExecute = true });
         }
 
-        private void cmdPluginsHelp_Click(object sender, EventArgs e)
+        private void cmdPluginsHelp_Click(object _, EventArgs e)
         {
             Process.Start(new ProcessStartInfo("https://docs.google.com/document/d/1WOPB7XJGgcmxg7REWxF6HdP3kQdtHpv6LJOXZtLggxM/edit?usp=sharing") { UseShellExecute = true });
         }
@@ -529,10 +532,10 @@ namespace Chummer
         {
             if (_intLoading > 0)
                 return;
-            bool blnShowQualitySelector = Equals(cboMugshotCompression.SelectedValue, "jpeg_manual");
+            bool blnShowQualitySelector = "jpeg_manual".Equals(cboMugshotCompression.SelectedValue?.ToString(), StringComparison.Ordinal);
             lblMugshotCompressionQuality.Visible = blnShowQualitySelector;
             nudMugshotCompressionQuality.Visible = blnShowQualitySelector;
-            OptionsChanged(sender, e);
+            OptionsChangedNoRestartNeeded(sender, e);
         }
 
         private async void cboColorMode_SelectedIndexChanged(object sender, EventArgs e)
@@ -581,7 +584,7 @@ namespace Chummer
                 await objCursorWait.DisposeAsync().ConfigureAwait(false);
             }
 
-            OptionsChanged(sender, e);
+            OptionsChangedNoRestartNeeded(sender, e);
         }
 
         private async void btnHasNotesColorSelect_Click(object sender, EventArgs e)
@@ -601,7 +604,7 @@ namespace Chummer
                 if (_eSelectedColorModeSetting == ColorMode.Dark || (_eSelectedColorModeSetting == ColorMode.Automatic && ColorManager.DoesRegistrySayDarkMode()))
                     objPreviewColor = ColorManager.GenerateDarkModeColor(objPreviewColor);
                 await pnlHasNotesColorPreview.DoThreadSafeAsync(x => x.BackColor = objPreviewColor).ConfigureAwait(false);
-                OptionsChanged(sender, e);
+                OptionsChangedNoRestartNeeded(sender, e);
             }
         }
 
@@ -619,13 +622,14 @@ namespace Chummer
                 chkPrintFreeExpenses.Checked = false;
             }
 
-            OptionsChanged(sender, e);
+            OptionsChangedNoRestartNeeded(sender, e);
         }
 
         private void cmdRemovePDFLocation_Click(object sender, EventArgs e)
         {
             UpdateSourcebookInfoPath(string.Empty);
             txtPDFLocation.Text = string.Empty;
+            OptionsChangedNoRestartNeeded(sender, e);
         }
 
         private void txtPDFLocation_TextChanged(object sender, EventArgs e)
@@ -634,7 +638,7 @@ namespace Chummer
                 return;
             cmdRemovePDFLocation.Enabled = txtPDFLocation.TextLength > 0;
             cmdPDFTest.Enabled = txtPDFAppPath.TextLength > 0 && txtPDFLocation.TextLength > 0;
-            OptionsChanged(sender, e);
+            OptionsChangedNoRestartNeeded(sender, e);
         }
 
         private void cmdRemoveCharacterRoster_Click(object sender, EventArgs e)
@@ -649,7 +653,7 @@ namespace Chummer
             txtPDFAppPath.Text = string.Empty;
             cmdRemovePDFAppPath.Enabled = false;
             cmdPDFTest.Enabled = false;
-            OptionsChanged(sender, e);
+            OptionsChangedNoRestartNeeded(sender, e);
         }
 
         private async void chkLifeModules_CheckedChanged(object sender, EventArgs e)
@@ -682,7 +686,7 @@ namespace Chummer
             OptionsChanged(sender, e);
         }
 
-        private async void cmdAddCustomDirectory_Click(object sender, EventArgs e)
+        private async void cmdAddCustomDirectory_Click(object _, EventArgs e)
         {
             // Prompt the user to select a save file to associate with this Contact.
             string strSelectedPath = string.Empty;
@@ -717,13 +721,12 @@ namespace Chummer
                 if (objNewCustomDataDirectory.XmlException != default)
                 {
                     await Program.ShowScrollableMessageBoxAsync(this,
-                        string.Format(_objSelectedCultureInfo,
+                        StringExtensions.FastFormat(
                             await LanguageManager
                                 .GetStringAsync(
                                     "Message_FailedLoad", _strSelectedLanguage)
                                 .ConfigureAwait(false),
                             objNewCustomDataDirectory.XmlException.Message),
-                        string.Format(_objSelectedCultureInfo,
                             await LanguageManager
                                 .GetStringAsync(
                                     "MessageTitle_FailedLoad", _strSelectedLanguage)
@@ -731,7 +734,7 @@ namespace Chummer
                             await LanguageManager
                                 .GetStringAsync("String_Space", _strSelectedLanguage)
                                 .ConfigureAwait(false) + objNewCustomDataDirectory.Name
-                            + Path.DirectorySeparatorChar + "manifest.xml"),
+                            + Path.DirectorySeparatorChar + "manifest.xml",
                         MessageBoxButtons.OK, MessageBoxIcon.Error).ConfigureAwait(false);
                     return;
                 }
@@ -740,8 +743,7 @@ namespace Chummer
                 if (_setCustomDataDirectoryInfos.Any(x => x.DirectoryPath == strDirectoryPath))
                 {
                     await Program.ShowScrollableMessageBoxAsync(this,
-                        string.Format(
-                            _objSelectedCultureInfo,
+                        StringExtensions.FastFormat(
                             await LanguageManager.GetStringAsync(
                                 "Message_Duplicate_CustomDataDirectoryPath",
                                 _strSelectedLanguage).ConfigureAwait(false),
@@ -764,8 +766,7 @@ namespace Chummer
                             if (objExistingInfo.HasManifest)
                             {
                                 await Program.ShowScrollableMessageBoxAsync(
-                                    string.Format(
-                                        GlobalSettings.CultureInfo,
+                                    StringExtensions.FastFormat(
                                         await LanguageManager.GetStringAsync(
                                             "Message_Duplicate_CustomDataDirectory").ConfigureAwait(false),
                                         objExistingInfo.Name, objNewCustomDataDirectory.Name),
@@ -797,10 +798,9 @@ namespace Chummer
                 if (_setCustomDataDirectoryInfos.Any(x =>
                                                          objNewCustomDataDirectory.CharacterSettingsSaveKey.Equals(
                                                              x.CharacterSettingsSaveKey,
-                                                             StringComparison.OrdinalIgnoreCase))
+                                                             Utils.PathStringComparison))
                     && await Program.ShowScrollableMessageBoxAsync(this,
-                        string.Format(
-                            _objSelectedCultureInfo,
+                        StringExtensions.FastFormat(
                             await LanguageManager.GetStringAsync(
                                 "Message_Duplicate_CustomDataDirectoryName",
                                 _strSelectedLanguage).ConfigureAwait(false),
@@ -827,7 +827,7 @@ namespace Chummer
             PopulateCustomDataDirectoryListBox();
         }
 
-        private async void cmdRenameCustomDataDirectory_Click(object sender, EventArgs e)
+        private async void cmdRenameCustomDataDirectory_Click(object _, EventArgs e)
         {
             if (await lsbCustomDataDirectories.DoThreadSafeFuncAsync(x => x.SelectedIndex).ConfigureAwait(false) == -1)
                 return;
@@ -853,13 +853,12 @@ namespace Chummer
                 if (objNewInfo.XmlException != default)
                 {
                     await Program.ShowScrollableMessageBoxAsync(this,
-                        string.Format(_objSelectedCultureInfo,
+                        StringExtensions.FastFormat(
                             await LanguageManager
                                 .GetStringAsync(
                                     "Message_FailedLoad", _strSelectedLanguage)
                                 .ConfigureAwait(false),
                             objNewInfo.XmlException.Message),
-                        string.Format(_objSelectedCultureInfo,
                             await LanguageManager
                                 .GetStringAsync(
                                     "MessageTitle_FailedLoad", _strSelectedLanguage)
@@ -867,7 +866,7 @@ namespace Chummer
                             await LanguageManager
                                 .GetStringAsync("String_Space", _strSelectedLanguage)
                                 .ConfigureAwait(false) + objNewInfo.Name
-                            + Path.DirectorySeparatorChar + "manifest.xml"),
+                            + Path.DirectorySeparatorChar + "manifest.xml",
                         MessageBoxButtons.OK, MessageBoxIcon.Error).ConfigureAwait(false);
                     return;
                 }
@@ -875,10 +874,9 @@ namespace Chummer
                 if (_setCustomDataDirectoryInfos.Any(x => x != objInfoToRename &&
                                                           objNewInfo.CharacterSettingsSaveKey.Equals(
                                                               x.CharacterSettingsSaveKey,
-                                                              StringComparison.OrdinalIgnoreCase)) &&
+                                                              Utils.PathStringComparison)) &&
                     await Program.ShowScrollableMessageBoxAsync(this,
-                        string.Format(
-                            _objSelectedCultureInfo,
+                        StringExtensions.FastFormat(
                             await LanguageManager.GetStringAsync(
                                 "Message_Duplicate_CustomDataDirectoryName",
                                 _strSelectedLanguage).ConfigureAwait(false), objNewInfo.Name),
@@ -893,7 +891,120 @@ namespace Chummer
             }
         }
 
-        private void cmdCancel_Click(object sender, EventArgs e)
+        private async void cmdUpdateCustomDataDirectory_Click(object _, EventArgs e)
+        {
+            if (await lsbCustomDataDirectories.DoThreadSafeFuncAsync(x => x.SelectedIndex).ConfigureAwait(false) == -1)
+                return;
+            ListItem objSelected = await lsbCustomDataDirectories.DoThreadSafeFuncAsync(x => (ListItem)x.SelectedItem)
+                                                                 .ConfigureAwait(false);
+            CustomDataDirectoryInfo objInfoToUpdate
+                = await ReloadCustomDataDirectoryInfoInSetAsync((CustomDataDirectoryInfo)objSelected.Value)
+                      .ConfigureAwait(false);
+            if (!objInfoToUpdate.HasManifest)
+                return;
+
+            objInfoToUpdate = await EnsureCustomDataUpdateLocationAsync(objInfoToUpdate).ConfigureAwait(false);
+            if (objInfoToUpdate == null || !objInfoToUpdate.HasUpdateLocation)
+                return;
+
+            CursorWait objCursorWait = await CursorWait.NewAsync(this).ConfigureAwait(false);
+            try
+            {
+                CustomDataDirectoryUpdater.RemoteReleaseInfo objRemoteRelease;
+                try
+                {
+                    objRemoteRelease = await CustomDataDirectoryUpdater
+                                             .GetRemoteReleaseInfoAsync(objInfoToUpdate.UpdateLocation)
+                                             .ConfigureAwait(false);
+                }
+                catch (Exception ex) when (!(ex is OperationCanceledException))
+                {
+                    await Program.ShowScrollableMessageBoxAsync(this,
+                        StringExtensions.FastFormat(
+                            await LanguageManager
+                                .GetStringAsync("Message_CustomDataDirectory_UpdateFailed", _strSelectedLanguage)
+                                .ConfigureAwait(false),
+                            objInfoToUpdate.Name, ex.Message),
+                        await LanguageManager
+                            .GetStringAsync("MessageTitle_CustomDataDirectory_UpdateFailed", _strSelectedLanguage)
+                            .ConfigureAwait(false),
+                        MessageBoxButtons.OK, MessageBoxIcon.Error).ConfigureAwait(false);
+                    return;
+                }
+
+                ValueVersion objLocalVersion
+                    = CustomDataDirectoryUpdater.GetEffectiveLocalVersion(objInfoToUpdate);
+                if (objRemoteRelease.Version <= objLocalVersion)
+                {
+                    await Program.ShowScrollableMessageBoxAsync(this,
+                        StringExtensions.FastFormat(
+                            await LanguageManager
+                                .GetStringAsync("Message_CustomDataDirectory_AlreadyUpToDate", _strSelectedLanguage)
+                                .ConfigureAwait(false),
+                            objInfoToUpdate.Name, objLocalVersion.ToString()),
+                        await LanguageManager
+                            .GetStringAsync("MessageTitle_CustomDataDirectory_AlreadyUpToDate", _strSelectedLanguage)
+                            .ConfigureAwait(false),
+                        MessageBoxButtons.OK, MessageBoxIcon.Information).ConfigureAwait(false);
+                    return;
+                }
+
+                if (await Program.ShowScrollableMessageBoxAsync(this,
+                        StringExtensions.FastFormat(
+                            await LanguageManager
+                                .GetStringAsync("Message_CustomDataDirectory_UpdateAvailable", _strSelectedLanguage)
+                                .ConfigureAwait(false),
+                            objInfoToUpdate.Name, objRemoteRelease.Version.ToString(), objLocalVersion.ToString()),
+                        await LanguageManager
+                            .GetStringAsync("MessageTitle_CustomDataDirectory_UpdateAvailable", _strSelectedLanguage)
+                            .ConfigureAwait(false),
+                        MessageBoxButtons.YesNo, MessageBoxIcon.Question).ConfigureAwait(false) != DialogResult.Yes)
+                    return;
+
+                string strError = await CustomDataDirectoryUpdater
+                                        .ApplyUpdateAsync(objInfoToUpdate, objRemoteRelease)
+                                        .ConfigureAwait(false);
+                if (!string.IsNullOrEmpty(strError))
+                {
+                    await Program.ShowScrollableMessageBoxAsync(this,
+                        StringExtensions.FastFormat(
+                            await LanguageManager
+                                .GetStringAsync("Message_CustomDataDirectory_UpdateFailed", _strSelectedLanguage)
+                                .ConfigureAwait(false),
+                            objInfoToUpdate.Name, strError),
+                        await LanguageManager
+                            .GetStringAsync("MessageTitle_CustomDataDirectory_UpdateFailed", _strSelectedLanguage)
+                            .ConfigureAwait(false),
+                        MessageBoxButtons.OK, MessageBoxIcon.Error).ConfigureAwait(false);
+                    return;
+                }
+
+                CustomDataDirectoryInfo objUpdatedInfo
+                    = await ReloadCustomDataDirectoryInfoInSetAsync(objInfoToUpdate).ConfigureAwait(false);
+                await CustomDataDirectoryUpdater.CheckUpdateAvailabilityAsync(objUpdatedInfo).ConfigureAwait(false);
+                await PopulateCustomDataDirectoryListBoxAsync().ConfigureAwait(false);
+                await UpdateCustomDataDirectoryInfoPanelAsync(objUpdatedInfo).ConfigureAwait(false);
+                await UpdateCustomDataTabTitleAsync().ConfigureAwait(false);
+                await Program.ShowScrollableMessageBoxAsync(this,
+                    StringExtensions.FastFormat(
+                        await LanguageManager
+                            .GetStringAsync("Message_CustomDataDirectory_UpdateSuccess", _strSelectedLanguage)
+                            .ConfigureAwait(false),
+                        objUpdatedInfo.Name, objRemoteRelease.Version.ToString()),
+                    await LanguageManager
+                        .GetStringAsync("MessageTitle_CustomDataDirectory_UpdateSuccess", _strSelectedLanguage)
+                        .ConfigureAwait(false),
+                    MessageBoxButtons.OK, MessageBoxIcon.Information).ConfigureAwait(false);
+                if (Program.MainForm is ChummerMainForm frmMain && !frmMain.IsDisposed)
+                    await frmMain.RefreshMainFormTitleAsync().ConfigureAwait(false);
+            }
+            finally
+            {
+                await objCursorWait.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
+        private void cmdCancel_Click(object _, EventArgs e)
         {
             DialogResult = DialogResult.Cancel;
             Close();
@@ -906,7 +1017,7 @@ namespace Chummer
         }
 
 #if DEBUG
-        private async void cmdUploadPastebin_Click(object sender, EventArgs e)
+        private async void cmdUploadPastebin_Click(object _, EventArgs e)
         {
             const string strFilePath = "Insert local file here";
             System.Collections.Specialized.NameValueCollection data
@@ -951,13 +1062,13 @@ namespace Chummer
             }
         }
 #else
-        private void cmdUploadPastebin_Click(object sender, EventArgs e)
+        private void cmdUploadPastebin_Click(object _, EventArgs e)
         {
             // Method intentionally left empty.
         }
 #endif
 
-        private async void clbPlugins_VisibleChanged(object sender, EventArgs e)
+        private async void clbPlugins_VisibleChanged(object _, EventArgs e)
         {
             await clbPlugins.DoThreadSafeAsync(x => x.Items.Clear()).ConfigureAwait(false);
             if (await Program.PluginLoader.MyPlugins.GetCountAsync().ConfigureAwait(false) == 0)
@@ -1001,7 +1112,7 @@ namespace Chummer
             }
         }
 
-        private void clbPlugins_SelectedValueChanged(object sender, EventArgs e)
+        private void clbPlugins_SelectedValueChanged(object _, EventArgs e)
         {
             UserControl pluginControl = (clbPlugins.SelectedItem as IPlugin)?.GetOptionsControl();
             if (pluginControl != null)
@@ -1018,7 +1129,7 @@ namespace Chummer
             {
                 string strPlugin = (await clbPlugins.DoThreadSafeFuncAsync(x => x.Items[e.Index]).ConfigureAwait(false))?.ToString() ?? string.Empty;
                 bool blnNewValue = e.NewValue == CheckState.Checked;
-                GlobalSettings.PluginsEnabledDic.AddOrUpdate(strPlugin, blnNewValue, (x, y) => blnNewValue);
+                GlobalSettings.PluginsEnabledDic.AddOrUpdate(strPlugin, blnNewValue, (_, y) => blnNewValue);
                 OptionsChanged(sender, e);
             }
             finally
@@ -1031,42 +1142,77 @@ namespace Chummer
         {
             cmdRemovePDFAppPath.Enabled = txtPDFAppPath.TextLength > 0;
             cmdPDFTest.Enabled = txtPDFAppPath.TextLength > 0 && txtPDFLocation.TextLength > 0;
-            OptionsChanged(sender, e);
+            OptionsChangedNoRestartNeeded(sender, e);
         }
 
-        private async void lsbCustomDataDirectories_SelectedIndexChanged(object sender, EventArgs e)
+        private async void lsbCustomDataDirectories_SelectedIndexChanged(object _, EventArgs e)
         {
             if (_intSkipRefresh > 0)
                 return;
             ListItem objSelectedItem = await lsbCustomDataDirectories
-                                             .DoThreadSafeFuncAsync(x => (ListItem) x.SelectedItem)
+                                             .DoThreadSafeFuncAsync(x => (ListItem)x.SelectedItem)
                                              .ConfigureAwait(false);
-            CustomDataDirectoryInfo objSelected = (CustomDataDirectoryInfo) objSelectedItem.Value;
+            CustomDataDirectoryInfo objSelected = (CustomDataDirectoryInfo)objSelectedItem.Value;
+            await UpdateCustomDataDirectoryInfoPanelAsync(objSelected).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Populates the detail panel for the selected custom data directory, including update availability indicators.
+        /// </summary>
+        /// <param name="objSelected">Custom data directory to display, or null to hide the detail panel.</param>
+        /// <param name="token">Cancellation token to listen to.</param>
+        private async Task UpdateCustomDataDirectoryInfoPanelAsync(CustomDataDirectoryInfo objSelected,
+            CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
             if (objSelected == null)
             {
-                await gpbDirectoryInfo.DoThreadSafeAsync(x => x.Visible = false).ConfigureAwait(false);
+                await gpbDirectoryInfo.DoThreadSafeAsync(x => x.Visible = false, token).ConfigureAwait(false);
+                await cmdUpdateCustomDataDirectory.DoThreadSafeAsync(x => x.Enabled = false, token)
+                                                  .ConfigureAwait(false);
                 return;
             }
 
-            await gpbDirectoryInfo.DoThreadSafeAsync(x => x.SuspendLayout()).ConfigureAwait(false);
+            await cmdUpdateCustomDataDirectory.DoThreadSafeAsync(x => x.Enabled = objSelected.HasManifest, token)
+                                              .ConfigureAwait(false);
+
+            bool blnUpdateAvailable
+                = CustomDataDirectoryUpdater.GetCachedAvailability(objSelected).IsUpdateAvailable;
+            await cmdUpdateCustomDataDirectory.DoThreadSafeAsync(x =>
+            {
+                x.Font = new Font(x.Font,
+                    blnUpdateAvailable ? FontStyle.Bold : FontStyle.Regular);
+            }, token).ConfigureAwait(false);
+
+            await gpbDirectoryInfo.DoThreadSafeAsync(x => x.SuspendLayout(), token).ConfigureAwait(false);
             try
             {
                 string strDescription = _strSelectedLanguage == GlobalSettings.Language
-                    ? await objSelected.GetCurrentDisplayDescriptionAsync().ConfigureAwait(false)
-                    : await objSelected.DisplayDescriptionAsync(_strSelectedLanguage).ConfigureAwait(false);
-                await txtDirectoryDescription.DoThreadSafeAsync(x => x.Text = strDescription).ConfigureAwait(false);
-                await lblDirectoryVersion.DoThreadSafeAsync(x => x.Text = objSelected.MyVersion.ToString())
-                                         .ConfigureAwait(false);
-                string strAuthors = ReferenceEquals(_objSelectedCultureInfo, GlobalSettings.CultureInfo) && _strSelectedLanguage == GlobalSettings.Language
-                    ? await objSelected.GetCurrentDisplayAuthorsAsync().ConfigureAwait(false)
-                    : await objSelected.DisplayAuthorsAsync(_objSelectedCultureInfo, _strSelectedLanguage).ConfigureAwait(false);
-                await lblDirectoryAuthors.DoThreadSafeAsync(x => x.Text = strAuthors).ConfigureAwait(false);
-                await lblDirectoryName.DoThreadSafeAsync(x => x.Text = objSelected.Name).ConfigureAwait(false);
+                    ? await objSelected.GetCurrentDisplayDescriptionAsync(token).ConfigureAwait(false)
+                    : await objSelected.DisplayDescriptionAsync(_strSelectedLanguage, token).ConfigureAwait(false);
+                await txtDirectoryDescription.DoThreadSafeAsync(x => x.Text = strDescription, token)
+                                             .ConfigureAwait(false);
+                string strVersionText = CustomDataDirectoryUpdater.GetVersionDisplayText(objSelected,
+                    _strSelectedLanguage);
+                await lblDirectoryVersion.DoThreadSafeAsync(x =>
+                {
+                    x.Text = strVersionText;
+                    x.ForeColor = blnUpdateAvailable
+                        ? ColorManager.Highlight
+                        : ColorManager.WindowText;
+                }, token).ConfigureAwait(false);
+                string strAuthors = _strSelectedLanguage == GlobalSettings.Language
+                    ? await objSelected.GetCurrentDisplayAuthorsAsync(token).ConfigureAwait(false)
+                    : await objSelected.DisplayAuthorsAsync(_strSelectedLanguage, token)
+                                      .ConfigureAwait(false);
+                await lblDirectoryAuthors.DoThreadSafeAsync(x => x.Text = strAuthors, token).ConfigureAwait(false);
+                await lblDirectoryName.DoThreadSafeAsync(x => x.Text = objSelected.Name, token).ConfigureAwait(false);
                 string strText = objSelected.DirectoryPath.Replace(Utils.GetStartupPath,
                                                                    await LanguageManager
-                                                                         .GetStringAsync("String_Chummer5a", _strSelectedLanguage)
+                                                                         .GetStringAsync("String_Chummer5a", _strSelectedLanguage,
+                                                                             token: token)
                                                                          .ConfigureAwait(false));
-                await lblDirectoryPath.DoThreadSafeAsync(x => x.Text = strText).ConfigureAwait(false);
+                await lblDirectoryPath.DoThreadSafeAsync(x => x.Text = strText, token).ConfigureAwait(false);
 
                 if (objSelected.DependenciesList.Count > 0)
                 {
@@ -1075,14 +1221,13 @@ namespace Chummer
                     {
                         foreach (DirectoryDependency dependency in objSelected.DependenciesList)
                             sbdDependencies.AppendLine(dependency.CurrentDisplayName);
-                        await lblDependencies.DoThreadSafeAsync(x => x.Text = sbdDependencies.ToString())
+                        await lblDependencies.DoThreadSafeAsync(x => x.Text = sbdDependencies.ToString(), token)
                                              .ConfigureAwait(false);
                     }
                 }
                 else
                 {
-                    //Make sure all old information is discarded
-                    await lblDependencies.DoThreadSafeAsync(x => x.Text = string.Empty).ConfigureAwait(false);
+                    await lblDependencies.DoThreadSafeAsync(x => x.Text = string.Empty, token).ConfigureAwait(false);
                 }
 
                 if (objSelected.IncompatibilitiesList.Count > 0)
@@ -1091,25 +1236,22 @@ namespace Chummer
                                                                   out StringBuilder sbdIncompatibilities))
                     {
                         foreach (DirectoryDependency exclusivity in objSelected.IncompatibilitiesList)
-                        {
                             sbdIncompatibilities.AppendLine(exclusivity.CurrentDisplayName);
-                        }
-
-                        await lblIncompatibilities.DoThreadSafeAsync(x => x.Text = sbdIncompatibilities.ToString())
+                        await lblIncompatibilities.DoThreadSafeAsync(x => x.Text = sbdIncompatibilities.ToString(), token)
                                                   .ConfigureAwait(false);
                     }
                 }
                 else
                 {
-                    //Make sure all old information is discarded
-                    await lblIncompatibilities.DoThreadSafeAsync(x => x.Text = string.Empty).ConfigureAwait(false);
+                    await lblIncompatibilities.DoThreadSafeAsync(x => x.Text = string.Empty, token)
+                                              .ConfigureAwait(false);
                 }
 
-                await gpbDirectoryInfo.DoThreadSafeAsync(x => x.Visible = true).ConfigureAwait(false);
+                await gpbDirectoryInfo.DoThreadSafeAsync(x => x.Visible = true, token).ConfigureAwait(false);
             }
             finally
             {
-                await gpbDirectoryInfo.DoThreadSafeAsync(x => x.ResumeLayout()).ConfigureAwait(false);
+                await gpbDirectoryInfo.DoThreadSafeAsync(x => x.ResumeLayout(), token).ConfigureAwait(false);
             }
         }
 
@@ -1197,8 +1339,7 @@ namespace Chummer
                 }
                 catch
                 {
-                    await Program.ShowScrollableMessageBoxAsync(this, string.Format(
-                            _objSelectedCultureInfo,
+                    await Program.ShowScrollableMessageBoxAsync(this, StringExtensions.FastFormat(
                             await LanguageManager.GetStringAsync(
                                 "Message_Options_FileIsNotPDF",
                                 _strSelectedLanguage, token: token).ConfigureAwait(false),
@@ -1237,10 +1378,11 @@ namespace Chummer
                     using (OpenFileDialog dlgOpenFile = new OpenFileDialog())
                     {
                         dlgOpenFile.Filter = strFilter;
-                        if (!string.IsNullOrEmpty(txtPDFAppPath.Text) && File.Exists(txtPDFAppPath.Text))
+                        string strPdfAppPath = txtPDFAppPath.Text;
+                        if (!string.IsNullOrEmpty(strPdfAppPath) && File.Exists(strPdfAppPath))
                         {
-                            dlgOpenFile.InitialDirectory = Path.GetDirectoryName(txtPDFAppPath.Text);
-                            dlgOpenFile.FileName = Path.GetFileName(txtPDFAppPath.Text);
+                            dlgOpenFile.InitialDirectory = Path.GetDirectoryName(strPdfAppPath);
+                            dlgOpenFile.FileName = Path.GetFileName(strPdfAppPath);
                         }
 
                         DialogResult eReturn = dlgOpenFile.ShowDialog(x);
@@ -1263,7 +1405,7 @@ namespace Chummer
                     && setAppNames.Contains(strAppNameUpper))
                     return;
 
-                await _dicCachedPdfAppNames.ForEachWithBreakAsync(async kvpEntry =>
+                await _dicCachedPdfAppNames.ForEachWithBreakAsync(async (kvpEntry, t) =>
                 {
                     if (kvpEntry.Value.Contains(strAppNameUpper))
                     {
@@ -1279,7 +1421,7 @@ namespace Chummer
                                 if (x.SelectedIndex == -1)
                                     x.SelectedIndex = 0;
                             }
-                        }, token).ConfigureAwait(false);
+                        }, t).ConfigureAwait(false);
                         return false;
                     }
 
@@ -1312,7 +1454,7 @@ namespace Chummer
             }, token).ConfigureAwait(false);
 
             await PopulatePdfParameters(token).ConfigureAwait(false);
-            PopulateCustomDataDirectoryListBox();
+            await PopulateCustomDataDirectoryListBoxAsync(token).ConfigureAwait(false);
             await PopulateApplicationInsightsOptions(token).ConfigureAwait(false);
             await PopulateColorModes(token).ConfigureAwait(false);
             await PopulateDpiScalingMethods(token).ConfigureAwait(false);
@@ -1390,7 +1532,7 @@ namespace Chummer
             }
 
             // Then try custom data books
-            foreach (KeyValuePair<string, CharacterSettings> kvpCustomSettings in SettingsManager.LoadedCharacterSettings)
+            foreach (KeyValuePair<string, CharacterSettings> kvpCustomSettings in await SettingsManager.GetLoadedCharacterSettingsAsync(token).ConfigureAwait(false))
             {
                 CharacterSettings objCustomSettings = kvpCustomSettings.Value;
                 foreach (XPathNavigator objXmlBook in (await XmlManager.LoadXPathAsync("books.xml",
@@ -1413,12 +1555,15 @@ namespace Chummer
         private void PopulateCustomDataDirectoryListBox()
         {
             ListItem objOldSelected;
+            string strOldSelectedPath = string.Empty;
             Interlocked.Increment(ref _intSkipRefresh);
             try
             {
                 objOldSelected = lsbCustomDataDirectories.SelectedIndex != -1
                     ? (ListItem)lsbCustomDataDirectories.SelectedItem
                     : ListItem.Blank;
+                if (objOldSelected.Value is CustomDataDirectoryInfo objOldSelectedInfo)
+                    strOldSelectedPath = objOldSelectedInfo.DirectoryPath;
                 lsbCustomDataDirectories.BeginUpdate();
                 try
                 {
@@ -1427,29 +1572,42 @@ namespace Chummer
                         lsbCustomDataDirectories.Items.Clear();
                         foreach (CustomDataDirectoryInfo objCustomDataDirectory in _setCustomDataDirectoryInfos)
                         {
-                            ListItem objItem = new ListItem(objCustomDataDirectory, objCustomDataDirectory.Name);
+                            ListItem objItem = new ListItem(objCustomDataDirectory,
+                                CustomDataDirectoryUpdater.GetListDisplayName(objCustomDataDirectory,
+                                    _strSelectedLanguage));
                             lsbCustomDataDirectories.Items.Add(objItem);
                         }
                     }
                     else
                     {
-                        HashSet<CustomDataDirectoryInfo> setListedInfos = new HashSet<CustomDataDirectoryInfo>();
+                        HashSet<string> setListedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                         for (int iI = lsbCustomDataDirectories.Items.Count - 1; iI >= 0; --iI)
                         {
                             ListItem objExistingItem = (ListItem)lsbCustomDataDirectories.Items[iI];
                             CustomDataDirectoryInfo objExistingInfo
                                 = (CustomDataDirectoryInfo)objExistingItem.Value;
-                            if (!_setCustomDataDirectoryInfos.Contains(objExistingInfo))
+                            CustomDataDirectoryInfo objCurrentInfo = _setCustomDataDirectoryInfos.FirstOrDefault(x =>
+                                x.DirectoryPath.Equals(objExistingInfo.DirectoryPath,
+                                    Utils.PathStringComparison));
+                            if (objCurrentInfo == null)
+                            {
                                 lsbCustomDataDirectories.Items.RemoveAt(iI);
-                            else
-                                setListedInfos.Add(objExistingInfo);
+                                continue;
+                            }
+
+                            setListedPaths.Add(objCurrentInfo.DirectoryPath);
+                            string strNewName = CustomDataDirectoryUpdater.GetListDisplayName(objCurrentInfo,
+                                _strSelectedLanguage);
+                            if (objExistingItem.Name != strNewName || !ReferenceEquals(objExistingInfo, objCurrentInfo))
+                                lsbCustomDataDirectories.Items[iI] = new ListItem(objCurrentInfo, strNewName);
                         }
 
                         foreach (CustomDataDirectoryInfo objCustomDataDirectory in _setCustomDataDirectoryInfos
-                                     .Where(
-                                         y => !setListedInfos.Contains(y)))
+                                     .Where(y => !setListedPaths.Contains(y.DirectoryPath)))
                         {
-                            ListItem objItem = new ListItem(objCustomDataDirectory, objCustomDataDirectory.Name);
+                            ListItem objItem = new ListItem(objCustomDataDirectory,
+                                CustomDataDirectoryUpdater.GetListDisplayName(objCustomDataDirectory,
+                                    _strSelectedLanguage));
                             lsbCustomDataDirectories.Items.Add(objItem);
                         }
                     }
@@ -1470,7 +1628,179 @@ namespace Chummer
                 Interlocked.Decrement(ref _intSkipRefresh);
             }
 
+            if (!string.IsNullOrEmpty(strOldSelectedPath))
+            {
+                for (int i = 0; i < lsbCustomDataDirectories.Items.Count; ++i)
+                {
+                    if (((CustomDataDirectoryInfo)((ListItem)lsbCustomDataDirectories.Items[i]).Value).DirectoryPath
+                        .Equals(strOldSelectedPath, Utils.PathStringComparison))
+                    {
+                        lsbCustomDataDirectories.SelectedIndex = i;
+                        return;
+                    }
+                }
+            }
+
             lsbCustomDataDirectories.SelectedItem = objOldSelected;
+        }
+
+        private Task PopulateCustomDataDirectoryListBoxAsync(CancellationToken token = default)
+            => this.DoThreadSafeAsync(PopulateCustomDataDirectoryListBox, token);
+
+        /// <summary>
+        /// Reloads custom data directories from disk, checks for remote updates, and refreshes related UI elements.
+        /// </summary>
+        /// <param name="token">Cancellation token to listen to.</param>
+        private async Task RefreshCustomDataUpdateAvailabilityAsync(CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            await ReloadAllCustomDataDirectoryInfosFromDiskAsync(token).ConfigureAwait(false);
+            await CustomDataDirectoryUpdater
+                  .CheckAllUpdateAvailabilitiesAsync(_setCustomDataDirectoryInfos, token).ConfigureAwait(false);
+            if (IsDisposed)
+                return;
+            await PopulateCustomDataDirectoryListBoxAsync(token).ConfigureAwait(false);
+            await RefreshSelectedCustomDataDirectoryPanelAsync(token).ConfigureAwait(false);
+            await UpdateCustomDataTabTitleAsync(token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Reloads every custom data directory in the settings form from its on-disk manifest.xml.
+        /// </summary>
+        /// <param name="token">Cancellation token to listen to.</param>
+        private async Task ReloadAllCustomDataDirectoryInfosFromDiskAsync(CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            List<CustomDataDirectoryInfo> lstOldInfos = _setCustomDataDirectoryInfos.ToList();
+            _setCustomDataDirectoryInfos.Clear();
+            foreach (CustomDataDirectoryInfo objInfo in lstOldInfos)
+            {
+                _setCustomDataDirectoryInfos.Add(
+                    await CustomDataDirectoryInfo.CreateAsync(objInfo.Name, objInfo.DirectoryPath, token)
+                                                 .ConfigureAwait(false));
+            }
+        }
+
+        /// <summary>
+        /// Reloads a single custom data directory from disk and replaces the stale entry in the form's collection.
+        /// </summary>
+        /// <param name="objInfo">Stale custom data directory entry to replace.</param>
+        /// <param name="token">Cancellation token to listen to.</param>
+        /// <returns>The reloaded custom data directory info.</returns>
+        private async Task<CustomDataDirectoryInfo> ReloadCustomDataDirectoryInfoInSetAsync(
+            CustomDataDirectoryInfo objInfo, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            CustomDataDirectoryInfo objFreshInfo
+                = await CustomDataDirectoryInfo.CreateAsync(objInfo.Name, objInfo.DirectoryPath, token)
+                                               .ConfigureAwait(false);
+            _setCustomDataDirectoryInfos.Remove(objInfo);
+            _setCustomDataDirectoryInfos.Add(objFreshInfo);
+            return objFreshInfo;
+        }
+
+        /// <summary>
+        /// Ensures a custom data directory has an update location, prompting the user to enter one if needed.
+        /// </summary>
+        /// <param name="objInfo">Custom data directory that should have an update location.</param>
+        /// <param name="token">Cancellation token to listen to.</param>
+        /// <returns>The updated custom data directory info, or null if the user cancelled or entered an invalid URL.</returns>
+        private async Task<CustomDataDirectoryInfo> EnsureCustomDataUpdateLocationAsync(
+            CustomDataDirectoryInfo objInfo, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (objInfo.HasUpdateLocation)
+                return objInfo;
+
+            string strDescription = await LanguageManager
+                                          .GetStringAsync("Message_CustomDataDirectory_PromptUpdateLocation",
+                                              _strSelectedLanguage, token: token).ConfigureAwait(false);
+            using (ThreadSafeForm<SelectText> frmPromptUpdateLocation = await ThreadSafeForm<SelectText>.GetAsync(
+                       () => new SelectText
+                       {
+                           Description = strDescription
+                       }, token).ConfigureAwait(false))
+            {
+                if (await frmPromptUpdateLocation.ShowDialogSafeAsync(this, token).ConfigureAwait(false)
+                    != DialogResult.OK)
+                    return null;
+
+                string strUpdateLocation = frmPromptUpdateLocation.MyForm.SelectedValue?.Trim();
+                if (string.IsNullOrEmpty(strUpdateLocation)
+                    || !CustomDataDirectoryUpdater.IsSupportedUpdateLocation(strUpdateLocation))
+                {
+                    await Program.ShowScrollableMessageBoxAsync(this,
+                        await LanguageManager
+                            .GetStringAsync("Message_CustomDataDirectory_InvalidUpdateLocation", _strSelectedLanguage,
+                                token: token).ConfigureAwait(false),
+                        await LanguageManager
+                            .GetStringAsync("MessageTitle_CustomDataDirectory_InvalidUpdateLocation",
+                                _strSelectedLanguage, token: token).ConfigureAwait(false),
+                        MessageBoxButtons.OK, MessageBoxIcon.Error, token: token).ConfigureAwait(false);
+                    return null;
+                }
+
+                (bool blnSuccess, string strError) = await CustomDataDirectoryUpdater.TrySetUpdateLocationInManifestAsync(objInfo.DirectoryPath,
+                        strUpdateLocation, token).ConfigureAwait(false);
+                if (!blnSuccess)
+                {
+                    await Program.ShowScrollableMessageBoxAsync(this,
+                        StringExtensions.FastFormat(
+                            await LanguageManager
+                                .GetStringAsync("Message_CustomDataDirectory_UpdateFailed", _strSelectedLanguage,
+                                    token: token).ConfigureAwait(false),
+                            objInfo.Name, strError),
+                        await LanguageManager
+                            .GetStringAsync("MessageTitle_CustomDataDirectory_UpdateFailed", _strSelectedLanguage,
+                                token: token).ConfigureAwait(false),
+                        MessageBoxButtons.OK, MessageBoxIcon.Error, token: token).ConfigureAwait(false);
+                    return null;
+                }
+
+                return await ReloadCustomDataDirectoryInfoInSetAsync(objInfo, token).ConfigureAwait(false);
+            }
+        }
+
+        /// <summary>
+        /// Refreshes the detail panel for the currently selected custom data directory after a background reload.
+        /// </summary>
+        /// <param name="token">Cancellation token to listen to.</param>
+        private async Task RefreshSelectedCustomDataDirectoryPanelAsync(CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (await lsbCustomDataDirectories.DoThreadSafeFuncAsync(x => x.SelectedIndex, token)
+                                              .ConfigureAwait(false) < 0)
+                return;
+            string strSelectedPath = await lsbCustomDataDirectories.DoThreadSafeFuncAsync(x =>
+            {
+                ListItem objItem = (ListItem)x.SelectedItem;
+                return ((CustomDataDirectoryInfo)objItem.Value).DirectoryPath;
+            }, token).ConfigureAwait(false);
+            CustomDataDirectoryInfo objFreshInfo = _setCustomDataDirectoryInfos.FirstOrDefault(x =>
+                x.DirectoryPath.Equals(strSelectedPath, Utils.PathStringComparison));
+            if (objFreshInfo != null)
+                await UpdateCustomDataDirectoryInfoPanelAsync(objFreshInfo, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Updates the Custom Data Directories tab title to indicate when updates are available.
+        /// </summary>
+        /// <param name="token">Cancellation token to listen to.</param>
+        private async Task UpdateCustomDataTabTitleAsync(CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            string strTabText = await LanguageManager
+                                      .GetStringAsync("Tab_Options_CustomDataDirectories", _strSelectedLanguage,
+                                          token: token).ConfigureAwait(false);
+            if (_setCustomDataDirectoryInfos.Any(x =>
+                    CustomDataDirectoryUpdater.GetCachedAvailability(x).IsUpdateAvailable))
+            {
+                strTabText += await LanguageManager
+                                   .GetStringAsync("String_CustomData_UpdatesAvailableMenuSuffix", _strSelectedLanguage,
+                                       token: token).ConfigureAwait(false);
+            }
+
+            await tabCustomDataDirectories.DoThreadSafeAsync(x => x.Text = strTabText, token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -1554,6 +1884,20 @@ namespace Chummer
                                         .ConfigureAwait(false);
             await chkSearchInCategoryOnly.DoThreadSafeAsync(x => x.Checked = GlobalSettings.SearchInCategoryOnly, token)
                                          .ConfigureAwait(false);
+            await chkGroupVehicleModsByCategory
+                  .DoThreadSafeAsync(x => x.Checked = GlobalSettings.GroupVehicleModsByCategory, token)
+                  .ConfigureAwait(false);
+            await chkAlphabetizeTreeNodesOnInsert
+                  .DoThreadSafeAsync(x => x.Checked = GlobalSettings.AlphabetizeTreeNodesOnInsert, token)
+                  .ConfigureAwait(false);
+            await chkUseImprovementGroupNameInTooltips
+                  .DoThreadSafeAsync(x => x.Checked = GlobalSettings.UseImprovementGroupNameInTooltips, token)
+                  .ConfigureAwait(false);
+            await chkNestWeaponMountsUnderWeaponsCategory.DoThreadSafeAsync(x =>
+            {
+                x.Checked = GlobalSettings.NestWeaponMountsUnderWeaponsCategory;
+                x.Enabled = GlobalSettings.GroupVehicleModsByCategory;
+            }, token).ConfigureAwait(false);
             await chkAllowSkillDiceRolling
                   .DoThreadSafeAsync(x => x.Checked = GlobalSettings.AllowSkillDiceRolling, token)
                   .ConfigureAwait(false);
@@ -1683,6 +2027,18 @@ namespace Chummer
             GlobalSettings.SearchInCategoryOnly = await chkSearchInCategoryOnly
                                                         .DoThreadSafeFuncAsync(x => x.Checked, token)
                                                         .ConfigureAwait(false);
+            GlobalSettings.GroupVehicleModsByCategory = await chkGroupVehicleModsByCategory
+                                                              .DoThreadSafeFuncAsync(x => x.Checked, token)
+                                                              .ConfigureAwait(false);
+            GlobalSettings.AlphabetizeTreeNodesOnInsert = await chkAlphabetizeTreeNodesOnInsert
+                                                                .DoThreadSafeFuncAsync(x => x.Checked, token)
+                                                                .ConfigureAwait(false);
+            GlobalSettings.UseImprovementGroupNameInTooltips = await chkUseImprovementGroupNameInTooltips
+                                                                     .DoThreadSafeFuncAsync(x => x.Checked, token)
+                                                                     .ConfigureAwait(false);
+            GlobalSettings.NestWeaponMountsUnderWeaponsCategory
+                = await chkNestWeaponMountsUnderWeaponsCategory.DoThreadSafeFuncAsync(x => x.Checked, token)
+                                                               .ConfigureAwait(false);
             GlobalSettings.AllowSkillDiceRolling = await chkAllowSkillDiceRolling
                                                          .DoThreadSafeFuncAsync(x => x.Checked, token)
                                                          .ConfigureAwait(false);
@@ -1919,9 +2275,9 @@ namespace Chummer
             }
 
             bool blnShowQualitySelector
-                = Equals(
+                = "jpeg_manual".Equals(
                     await cboMugshotCompression.DoThreadSafeFuncAsync(x => x.SelectedValue?.ToString(), token)
-                                               .ConfigureAwait(false), "jpeg_manual");
+                                               .ConfigureAwait(false), StringComparison.Ordinal);
             await lblMugshotCompressionQuality.DoThreadSafeAsync(x => x.Visible = blnShowQualitySelector, token)
                                               .ConfigureAwait(false);
             await nudMugshotCompressionQuality.DoThreadSafeAsync(x => x.Visible = blnShowQualitySelector, token)
@@ -2109,7 +2465,7 @@ namespace Chummer
         private async Task SetToolTips(CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
-            await chkUseLogging.SetToolTipTextAsync(string.Format(_objSelectedCultureInfo,
+            await chkUseLogging.SetToolTipTextAsync(StringExtensions.FastFormat(
                                                                              await LanguageManager.GetStringAsync(
                                                                                      "Tip_Options_TelemetryId",
                                                                                      _strSelectedLanguage, token: token)
@@ -2118,8 +2474,8 @@ namespace Chummer
                                                                                  .ToString(
                                                                                      "D",
                                                                                      GlobalSettings
-                                                                                         .InvariantCultureInfo))
-                                                                         .WordWrap(), token).ConfigureAwait(false);
+                                                                                         .InvariantCultureInfo)),
+                                                                                         token).ConfigureAwait(false);
         }
 
         private async Task RefreshLanguageDocumentNames(CancellationToken token = default)
@@ -2130,13 +2486,13 @@ namespace Chummer
             foreach (string strFilePath in Directory.EnumerateFiles(Utils.GetLanguageFolderPath, "*.xml"))
             {
                 token.ThrowIfCancellationRequested();
-                if (strFilePath.EndsWith("_data.xml"))
+                if (strFilePath.EndsWith("_data.xml", Utils.PathStringComparison))
                     continue;
                 string strLanguageName = await LanguageManager.GetLanguageNameFromFileNameAsync(strFilePath, token: token).ConfigureAwait(false);
                 if (string.IsNullOrEmpty(strLanguageName))
                     continue;
                 token.ThrowIfCancellationRequested();
-                _dicCachedLanguageDocumentNames.AddOrUpdate(Path.GetFileNameWithoutExtension(strFilePath), x => strLanguageName, (x, y) => strLanguageName);
+                _dicCachedLanguageDocumentNames.AddOrUpdate(Path.GetFileNameWithoutExtension(strFilePath), _ => strLanguageName, (_, y) => strLanguageName);
             }
         }
 
@@ -2352,7 +2708,7 @@ namespace Chummer
                     Path = strPath
                 };
                 // If the Sourcebook was not found in the options, add it.
-                _dicSourcebookInfos.AddOrUpdate(strTag, objFoundSource, (x, y) =>
+                _dicSourcebookInfos.AddOrUpdate(strTag, objFoundSource, (_, y) =>
                 {
                     y.Path = strPath;
                     objFoundSource.Dispose();
@@ -2361,11 +2717,33 @@ namespace Chummer
             }
         }
 
-        private void OptionsChanged(object sender, EventArgs e)
+        private void OptionsChanged(object sender, EventArgs _)
         {
             if (_intLoading == 0)
             {
-                _blnDirty = true;
+                _blnDirtyRestartNeeded = true;
+            }
+
+            if (ReferenceEquals(sender, chkGroupVehicleModsByCategory))
+            {
+                chkNestWeaponMountsUnderWeaponsCategory.Enabled = chkGroupVehicleModsByCategory.Checked;
+                if (!chkGroupVehicleModsByCategory.Checked)
+                    chkNestWeaponMountsUnderWeaponsCategory.Checked = false;
+            }
+        }
+
+        private void OptionsChangedNoRestartNeeded(object sender, EventArgs _)
+        {
+            if (_intLoading == 0)
+            {
+                _blnDirtyNoRestartNeeded = true;
+            }
+
+            if (ReferenceEquals(sender, chkGroupVehicleModsByCategory))
+            {
+                chkNestWeaponMountsUnderWeaponsCategory.Enabled = chkGroupVehicleModsByCategory.Checked;
+                if (!chkGroupVehicleModsByCategory.Checked)
+                    chkNestWeaponMountsUnderWeaponsCategory.Checked = false;
             }
         }
 
@@ -2451,7 +2829,7 @@ namespace Chummer
                                 ?.Value, out int intMatchPage))
                             continue;
                         ValueTuple<string, int> tupValue = new ValueTuple<string, int>(strMatchText, intMatchPage);
-                        dicPatternsToMatch.AddOrUpdate(strCode, tupValue, (x, y) => tupValue);
+                        dicPatternsToMatch.AddOrUpdate(strCode, tupValue, (_, y) => tupValue);
                     }
 
                     foreach (XPathNavigator objBook in objBooks
@@ -2481,14 +2859,14 @@ namespace Chummer
                         if (string.IsNullOrEmpty(strMatchText))
                             continue;
                         if (dicPatternsToMatch.TryGetValue(strCode, out ValueTuple<string, int> tupMainValue)
-                            && string.Equals(strMatchText, tupMainValue.Item1))
+                            && string.Equals(strMatchText, tupMainValue.Item1, StringComparison.Ordinal))
                             continue;
                         if (!int.TryParse(
                                 objMatch.SelectSingleNodeAndCacheExpression("page")
                                 ?.Value, out int intMatchPage))
                             continue;
                         ValueTuple<string, int> tupValue = new ValueTuple<string, int>(strMatchText, intMatchPage);
-                        dicBackupPatternsToMatch.AddOrUpdate(strCode, tupValue, (x, y) => tupValue);
+                        dicBackupPatternsToMatch.AddOrUpdate(strCode, tupValue, (_, y) => tupValue);
                     }
 
                     using (ThreadSafeForm<LoadingBar> frmLoadingBar
@@ -2499,28 +2877,30 @@ namespace Chummer
                             await ScanFilesForPDFTexts(astrFiles, dicPatternsToMatch, dicBackupPatternsToMatch, frmLoadingBar.MyForm)
                                 .ConfigureAwait(false);
                         sw.Stop();
-                        using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
-                                   out StringBuilder sbdFeedback))
+                        if (Log.IsInfoEnabled)
                         {
-                            sbdFeedback.AppendLine().AppendLine()
-                                .AppendLine("-------------------------------------------------------------")
-                                .AppendFormat(GlobalSettings.InvariantCultureInfo,
-                                    "Scan for PDFs in Folder {0} completed in {1}ms.{2}{3} sourcebook(s) was/were found:",
-                                    strSelectedPath, sw.ElapsedMilliseconds, Environment.NewLine,
-                                    list.Count).AppendLine().AppendLine();
-                            foreach (SourcebookInfo sourcebook in list)
+                            using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
+                                       out StringBuilder sbdFeedback))
                             {
-                                sbdFeedback.AppendFormat(GlobalSettings.InvariantCultureInfo,
-                                    "{0} with Offset {1} path: {2}", sourcebook.Code,
-                                    sourcebook.Offset, sourcebook.Path).AppendLine();
-                            }
+                                sbdFeedback.AppendLine().AppendLine()
+                                    .AppendLine("-------------------------------------------------------------")
+                                    .Append("Scan for PDFs in Folder ", strSelectedPath, " completed in ")
+                                    .AppendLine(sw.ElapsedMilliseconds.ToString(GlobalSettings.InvariantCultureInfo), "ms.")
+                                    .AppendLine(list.Count.ToString(GlobalSettings.InvariantCultureInfo), " sourcebook(s) was/were found:")
+                                    .AppendLine();
+                                foreach (SourcebookInfo sourcebook in list)
+                                {
+                                    sbdFeedback.Append(sourcebook.Code, " with Offset ", sourcebook.Offset.ToString(GlobalSettings.InvariantCultureInfo))
+                                        .AppendLine(" path: ", sourcebook.Path);
+                                }
 
-                            sbdFeedback.AppendLine()
-                                .AppendLine("-------------------------------------------------------------");
-                            Log.Info(sbdFeedback.ToString());
+                                sbdFeedback.AppendLine()
+                                    .AppendLine("-------------------------------------------------------------");
+                                Log.Info(sbdFeedback.ToString());
+                            }
                         }
 
-                        string message = string.Format(_objSelectedCultureInfo,
+                        string message = StringExtensions.FastFormat(_objSelectedCultureInfo,
                             await LanguageManager.GetStringAsync(
                                     "Message_FoundPDFsInFolder",
                                     _strSelectedLanguage)
@@ -2553,17 +2933,17 @@ namespace Chummer
             if (dicPatternsToMatch != null)
             {
                 int intFileCounter = 0;
-                await ParallelExtensions.ForEachAsync(lstFiles, async strFile =>
+                await ParallelExtensions.ForEachAsync(lstFiles, async (strFile, t) =>
                 {
                     if (!dicPatternsToMatch.IsEmpty)
                     {
                         Interlocked.Increment(ref intFileCounter);
-                        foreach (SourcebookInfo objInfo in await GetSourcebookInfo(strFile, dicPatternsToMatch).ConfigureAwait(false))
+                        foreach (SourcebookInfo objInfo in await GetSourcebookInfo(strFile, dicPatternsToMatch, innerToken: t).ConfigureAwait(false))
                         {
                             // ReSharper disable once AccessToDisposedClosure
                             if (objInfo == null)
                                 continue;
-                            dicResults.AddOrUpdate(objInfo.Code, objInfo, (x, y) =>
+                            dicResults.AddOrUpdate(objInfo.Code, objInfo, (_, y) =>
                             {
                                 y.Path = objInfo.Path;
                                 y.Offset = objInfo.Offset;
@@ -2587,17 +2967,17 @@ namespace Chummer
             {
                 string strFallbackFormat = await LanguageManager.GetStringAsync("String_Fallback_Pattern", _strSelectedLanguage, token: token).ConfigureAwait(false);
                 int intFileCounter = 0;
-                await ParallelExtensions.ForEachAsync(lstFiles, async strFile =>
+                await ParallelExtensions.ForEachAsync(lstFiles, async (strFile, t) =>
                 {
                     if (!dicBackupPatternsToMatch.IsEmpty)
                     {
                         Interlocked.Increment(ref intFileCounter);
-                        foreach (SourcebookInfo objInfo in await GetSourcebookInfo(strFile, dicBackupPatternsToMatch, strFallbackFormat).ConfigureAwait(false))
+                        foreach (SourcebookInfo objInfo in await GetSourcebookInfo(strFile, dicBackupPatternsToMatch, strFallbackFormat, t).ConfigureAwait(false))
                         {
                             // ReSharper disable once AccessToDisposedClosure
                             if (objInfo == null)
                                 continue;
-                            dicResults.AddOrUpdate(objInfo.Code, objInfo, (x, y) =>
+                            dicResults.AddOrUpdate(objInfo.Code, objInfo, (_, y) =>
                             {
                                 y.Path = objInfo.Path;
                                 y.Offset = objInfo.Offset;
@@ -2618,16 +2998,16 @@ namespace Chummer
                 }
             }
 
-            async Task<List<SourcebookInfo>> GetSourcebookInfo(string strBookFile, ConcurrentDictionary<string, ValueTuple<string, int>> dicPatternsToUse, string strProgressBarTextFormat = "")
+            async Task<List<SourcebookInfo>> GetSourcebookInfo(string strBookFile, ConcurrentDictionary<string, ValueTuple<string, int>> dicPatternsToUse, string strProgressBarTextFormat = "", CancellationToken innerToken = default)
             {
                 FileInfo objFileInfo = new FileInfo(strBookFile);
                 string strText = string.IsNullOrEmpty(strProgressBarTextFormat)
                     ? objFileInfo.Name
-                    : string.Format(_objSelectedCultureInfo, strProgressBarTextFormat, objFileInfo.Name);
+                    : StringExtensions.FastFormat(strProgressBarTextFormat, objFileInfo.Name);
                 await frmProgressBar
-                      .PerformStepAsync(strText, LoadingBar.ProgressBarTextPatterns.Scanning, token)
+                      .PerformStepAsync(strText, LoadingBar.ProgressBarTextPatterns.Scanning, innerToken)
                       .ConfigureAwait(false);
-                return await ScanPDFForMatchingText(objFileInfo.FullName, dicPatternsToUse, token).ConfigureAwait(false);
+                return await ScanPDFForMatchingText(objFileInfo.FullName, dicPatternsToUse, innerToken).ConfigureAwait(false);
             }
 
             List<SourcebookInfo> lstReturn
@@ -2635,7 +3015,7 @@ namespace Chummer
             foreach (KeyValuePair<string, SourcebookInfo> kvpInfo in dicResults)
             {
                 token.ThrowIfCancellationRequested();
-                lstReturn.Add(_dicSourcebookInfos.AddOrUpdate(kvpInfo.Key, kvpInfo.Value, (x, y) =>
+                lstReturn.Add(_dicSourcebookInfos.AddOrUpdate(kvpInfo.Key, kvpInfo.Value, (_, y) =>
                 {
                     y.Path = kvpInfo.Value.Path;
                     y.Offset = kvpInfo.Value.Offset;
@@ -2801,6 +3181,19 @@ namespace Chummer
                     return sbdAllLines.ToString();
                 }
             }
+        }
+
+        private void imgLanguageFlag_DpiChangedAfterParent(object _, EventArgs e)
+        {
+            imgLanguageFlag.Image = FlagImageGetter.GetFlagFromCountryCode(_strSelectedLanguage.Substring(3, 2),
+                        Math.Min(imgLanguageFlag.Width, imgLanguageFlag.Height));
+        }
+
+        private void imgSheetLanguageFlag_DpiChangedAfterParent(object _, EventArgs e)
+        {
+            string strSelectedSheetLanguage = cboSheetLanguage.SelectedValue?.ToString();
+            imgSheetLanguageFlag.Image = FlagImageGetter.GetFlagFromCountryCode(strSelectedSheetLanguage?.Substring(3, 2),
+                        Math.Min(imgSheetLanguageFlag.Width, imgSheetLanguageFlag.Height));
         }
     }
 }

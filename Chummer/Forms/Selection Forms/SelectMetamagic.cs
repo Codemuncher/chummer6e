@@ -60,7 +60,7 @@ namespace Chummer
                 : "/chummer/metamagics/metamagic";
         }
 
-        private async void SelectMetamagic_Load(object sender, EventArgs e)
+        private async void SelectMetamagic_Load(object _, EventArgs e)
         {
             // Load the Metamagic information.
             if (_blnTechnomancer)
@@ -84,10 +84,10 @@ namespace Chummer
                         _lstMetamagicLimits.Add(strName);
                 }
             }
-            string strText = string.Format(GlobalSettings.CultureInfo,
+            string strText = StringExtensions.FastFormat(
                                            await LanguageManager.GetStringAsync("Title_SelectGeneric").ConfigureAwait(false), _strType);
             await this.DoThreadSafeAsync(x => x.Text = strText).ConfigureAwait(false);
-            string strLimitText = string.Format(GlobalSettings.CultureInfo,
+            string strLimitText = StringExtensions.FastFormat(
                                                 await LanguageManager.GetStringAsync(
                                                     "Checkbox_SelectGeneric_LimitList").ConfigureAwait(false), _strType);
             await chkLimitList.DoThreadSafeAsync(x => x.Text = strLimitText).ConfigureAwait(false);
@@ -96,7 +96,7 @@ namespace Chummer
             await BuildMetamagicList().ConfigureAwait(false);
         }
 
-        private async void lstMetamagic_SelectedIndexChanged(object sender, EventArgs e)
+        private async void lstMetamagic_SelectedIndexChanged(object _, EventArgs e)
         {
             if (_blnLoading)
                 return;
@@ -127,28 +127,28 @@ namespace Chummer
             }
         }
 
-        private async void cmdOK_Click(object sender, EventArgs e)
+        private async void cmdOK_Click(object _, EventArgs e)
         {
             await AcceptForm().ConfigureAwait(false);
         }
 
-        private void cmdCancel_Click(object sender, EventArgs e)
+        private void cmdCancel_Click(object _, EventArgs e)
         {
             DialogResult = DialogResult.Cancel;
             Close();
         }
 
-        private async void lstMetamagic_DoubleClick(object sender, EventArgs e)
+        private async void lstMetamagic_DoubleClick(object _, EventArgs e)
         {
             await AcceptForm().ConfigureAwait(false);
         }
 
-        private async void chkLimitList_CheckedChanged(object sender, EventArgs e)
+        private async void chkLimitList_CheckedChanged(object _, EventArgs e)
         {
             await BuildMetamagicList().ConfigureAwait(false);
         }
 
-        private async void txtSearch_TextChanged(object sender, EventArgs e)
+        private async void txtSearch_TextChanged(object _, EventArgs e)
         {
             await BuildMetamagicList().ConfigureAwait(false);
         }
@@ -260,7 +260,7 @@ namespace Chummer
             }
         }
 
-        private async void OpenSourceFromLabel(object sender, EventArgs e)
+        private async void OpenSourceFromLabel(object sender, EventArgs _)
         {
             await CommonFunctions.OpenPdfFromControl(sender).ConfigureAwait(false);
         }

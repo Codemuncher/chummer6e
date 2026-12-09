@@ -34,10 +34,10 @@ namespace Chummer
             this.UpdateParentForToolTipControls();
         }
 
-        private async void InitiativeRoller_Load(object sender, EventArgs e)
+        private async void InitiativeRoller_Load(object _, EventArgs e)
         {
-            string strText = await LanguageManager.GetStringAsync("Label_LifestyleNuyen_ResultOf").ConfigureAwait(false);
-            await lblDice.DoThreadSafeAsync(x => x.Text = string.Format(GlobalSettings.CultureInfo, strText, Dice)).ConfigureAwait(false);
+            string strText = StringExtensions.FastFormat(GlobalSettings.CultureInfo, await LanguageManager.GetStringAsync("Label_LifestyleNuyen_ResultOf").ConfigureAwait(false), Dice);
+            await lblDice.DoThreadSafeAsync(x => x.Text = strText).ConfigureAwait(false);
             await nudDiceResult.DoThreadSafeAsync(x =>
             {
                 x.Maximum = Dice * 6;
@@ -45,7 +45,7 @@ namespace Chummer
             }).ConfigureAwait(false);
         }
 
-        private void cmdOK_Click(object sender, EventArgs e)
+        private void cmdOK_Click(object _, EventArgs e)
         {
             DialogResult = DialogResult.OK;
             Close();

@@ -160,6 +160,11 @@ namespace Chummer
             public void SetXmlContent(XmlDocument objContent, CancellationToken token = default)
             {
                 token.ThrowIfCancellationRequested();
+                using (LockObject.EnterReadLock(token))
+                {
+                    if (ReferenceEquals(_xmlContent, objContent))
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock(token))
                 {
                     if (ReferenceEquals(_xmlContent, objContent))
@@ -207,6 +212,18 @@ namespace Chummer
             {
                 token.ThrowIfCancellationRequested();
                 IAsyncDisposable objLocker =
+                    await LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
+                try
+                {
+                    token.ThrowIfCancellationRequested();
+                    if (ReferenceEquals(_xmlContent, objContent))
+                        return;
+                }
+                finally
+                {
+                    await objLocker.DisposeAsync().ConfigureAwait(false);
+                }
+                objLocker =
                     await LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
                 try
                 {
@@ -343,11 +360,12 @@ namespace Chummer
             new ConcurrentDictionary<KeyArray<string>, XmlReference>(); // Key is language + array of all file paths for the complete combination of data used
 
         private static readonly AsyncFriendlyReaderWriterLock s_objDataDirectoriesLock = new AsyncFriendlyReaderWriterLock();
-        private static readonly HashSet<string> s_SetDataDirectories = new HashSet<string>(2)
+        private static readonly IReadOnlyCollection<string> s_SetBaseDataDirectories = new HashSet<string>(2)
         {
             Utils.GetDataFolderPath,
             Utils.GetPacksFolderPath
         };
+        private static readonly HashSet<string> s_SetDataDirectories = new HashSet<string>(s_SetBaseDataDirectories);
         private static readonly Dictionary<string, HashSet<string>> s_DicPathsWithCustomFiles = new Dictionary<string, HashSet<string>>();
         private static readonly ConcurrentDictionary<string, Exception> s_DicCustomFilePathsWithExceptions = new ConcurrentDictionary<string, Exception>();
 
@@ -360,21 +378,86 @@ namespace Chummer
         {
             if (Utils.IsDesignerMode || Utils.IsRunningInVisualStudio)
                 return;
-            foreach (string strFileName in Utils.BasicDataFileNames)
+            // Add in default customdata directory's paths pre-emptively, since we know they're going to be loaded in as custom data directories
+            string strCustomDataRootPath = Utils.GetCustomDataFolderPath;
+            if (Directory.Exists(strCustomDataRootPath))
             {
-                if (!s_DicPathsWithCustomFiles.TryGetValue(strFileName, out HashSet<string> setLoop))
-                {
-                    setLoop = new HashSet<string>();
-                    s_DicPathsWithCustomFiles.Add(strFileName, setLoop);
-                }
-                else
-                    setLoop.Clear();
-                setLoop.AddRange(CompileRelevantCustomDataPaths(strFileName, s_SetDataDirectories));
+                foreach (string strLoopDirectoryPath in Directory.EnumerateDirectories(strCustomDataRootPath))
+                    s_SetDataDirectories.Add(strLoopDirectoryPath);
             }
+            ReassemblePathsWithCustomFiles();
         }
 
         public static void RebuildDataDirectoryInfo(IEnumerable<CustomDataDirectoryInfo> lstCustomDirectories, CancellationToken token = default)
         {
+            token.ThrowIfCancellationRequested();
+            if (Utils.IsDesignerMode || Utils.IsRunningInVisualStudio)
+                lstCustomDirectories = null;
+            // Quick sanity checks to make sure our new custom directories are indeed different from our old ones and require a rebuild
+            if (lstCustomDirectories == null)
+            {
+                using (s_objDataDirectoriesLock.EnterReadLock(token))
+                {
+                    if (s_SetDataDirectories.SetEquals(s_SetBaseDataDirectories))
+                        return;
+                }
+            }
+            else if (lstCustomDirectories is IReadOnlyCollection<CustomDataDirectoryInfo> lstCollection1)
+            {
+                int intCount = lstCollection1.Count;
+                if (intCount == 0)
+                {
+                    using (s_objDataDirectoriesLock.EnterReadLock(token))
+                    {
+                        if (s_SetDataDirectories.SetEquals(s_SetBaseDataDirectories))
+                            return;
+                    }
+                }
+                else
+                {
+                    using (s_objDataDirectoriesLock.EnterReadLock(token))
+                    {
+                        if (s_SetDataDirectories.Count == s_SetBaseDataDirectories.Count + intCount)
+                        {
+                            using (new FetchSafelyFromSafeObjectPool<HashSet<string>>(Utils.StringHashSetPool, out HashSet<string> setTemp))
+                            {
+                                setTemp.AddRange(s_SetBaseDataDirectories);
+                                setTemp.AddRange(lstCollection1.Select(x => x.DirectoryPath));
+                                if (s_SetDataDirectories.SetEquals(setTemp))
+                                    return;
+                            }
+                        }
+                    }
+                }
+            }
+            else if (lstCustomDirectories is ICollection<CustomDataDirectoryInfo> lstCollection2)
+            {
+                int intCount = lstCollection2.Count;
+                if (intCount == 0)
+                {
+                    using (s_objDataDirectoriesLock.EnterReadLock(token))
+                    {
+                        if (s_SetDataDirectories.SetEquals(s_SetBaseDataDirectories))
+                            return;
+                    }
+                }
+                else
+                {
+                    using (s_objDataDirectoriesLock.EnterReadLock(token))
+                    {
+                        if (s_SetDataDirectories.Count == s_SetBaseDataDirectories.Count + intCount)
+                        {
+                            using (new FetchSafelyFromSafeObjectPool<HashSet<string>>(Utils.StringHashSetPool, out HashSet<string> setTemp))
+                            {
+                                setTemp.AddRange(s_SetBaseDataDirectories);
+                                setTemp.AddRange(lstCollection2.Select(x => x.DirectoryPath));
+                                if (s_SetDataDirectories.SetEquals(setTemp))
+                                    return;
+                            }
+                        }
+                    }
+                }
+            }
             using (s_objDataDirectoriesLock.EnterWriteLock(token))
             {
                 token.ThrowIfCancellationRequested();
@@ -392,37 +475,122 @@ namespace Chummer
                 token.ThrowIfCancellationRequested();
                 s_SetDataDirectories.Clear();
                 token.ThrowIfCancellationRequested();
-                s_SetDataDirectories.Add(Utils.GetDataFolderPath);
+                s_SetDataDirectories.AddRange(s_SetBaseDataDirectories);
                 token.ThrowIfCancellationRequested();
-                s_SetDataDirectories.Add(Utils.GetPacksFolderPath);
-                token.ThrowIfCancellationRequested();
-                foreach (CustomDataDirectoryInfo objCustomDataDirectory in lstCustomDirectories)
+                if (lstCustomDirectories != null)
                 {
-                    token.ThrowIfCancellationRequested();
-                    s_SetDataDirectories.Add(objCustomDataDirectory.DirectoryPath);
-                }
-
-                if (!Utils.IsDesignerMode && !Utils.IsRunningInVisualStudio)
-                {
-                    foreach (string strFileName in Utils.BasicDataFileNames)
+                    foreach (CustomDataDirectoryInfo objCustomDataDirectory in lstCustomDirectories)
                     {
                         token.ThrowIfCancellationRequested();
-                        if (!s_DicPathsWithCustomFiles.TryGetValue(strFileName, out HashSet<string> setLoop))
-                        {
-                            setLoop = new HashSet<string>();
-                            s_DicPathsWithCustomFiles.Add(strFileName, setLoop);
-                        }
-                        else
-                            setLoop.Clear();
-                        token.ThrowIfCancellationRequested();
-                        setLoop.AddRange(CompileRelevantCustomDataPaths(strFileName, s_SetDataDirectories, token));
+                        s_SetDataDirectories.Add(objCustomDataDirectory.DirectoryPath);
                     }
                 }
+                token.ThrowIfCancellationRequested();
+                if (!Utils.IsDesignerMode && !Utils.IsRunningInVisualStudio)
+                    ReassemblePathsWithCustomFiles(token);
             }
         }
 
         public static async Task RebuildDataDirectoryInfoAsync(IEnumerable<CustomDataDirectoryInfo> lstCustomDirectories, CancellationToken token = default)
         {
+            token.ThrowIfCancellationRequested();
+            if (Utils.IsDesignerMode || Utils.IsRunningInVisualStudio)
+                lstCustomDirectories = null;
+            // Quick sanity checks to make sure our new custom directories are indeed different from our old ones and require a rebuild
+            if (lstCustomDirectories == null)
+            {
+                IAsyncDisposable objReadLocker = await s_objDataDirectoriesLock.EnterReadLockAsync(token).ConfigureAwait(false);
+                try
+                {
+                    token.ThrowIfCancellationRequested();
+                    if (s_SetDataDirectories.SetEquals(s_SetBaseDataDirectories))
+                        return;
+                }
+                finally
+                {
+                    await objReadLocker.DisposeAsync().ConfigureAwait(false);
+                }
+            }
+            else if (lstCustomDirectories is IReadOnlyCollection<CustomDataDirectoryInfo> lstCollection1)
+            {
+                int intCount = lstCollection1.Count;
+                if (intCount == 0)
+                {
+                    IAsyncDisposable objReadLocker = await s_objDataDirectoriesLock.EnterReadLockAsync(token).ConfigureAwait(false);
+                    try
+                    {
+                        token.ThrowIfCancellationRequested();
+                        if (s_SetDataDirectories.SetEquals(s_SetBaseDataDirectories))
+                            return;
+                    }
+                    finally
+                    {
+                        await objReadLocker.DisposeAsync().ConfigureAwait(false);
+                    }
+                }
+                else
+                {
+                    IAsyncDisposable objReadLocker = await s_objDataDirectoriesLock.EnterReadLockAsync(token).ConfigureAwait(false);
+                    try
+                    {
+                        token.ThrowIfCancellationRequested();
+                        if (s_SetDataDirectories.Count == s_SetBaseDataDirectories.Count + intCount)
+                        {
+                            using (new FetchSafelyFromSafeObjectPool<HashSet<string>>(Utils.StringHashSetPool, out HashSet<string> setTemp))
+                            {
+                                setTemp.AddRange(s_SetBaseDataDirectories);
+                                setTemp.AddRange(lstCollection1.Select(x => x.DirectoryPath));
+                                if (s_SetDataDirectories.SetEquals(setTemp))
+                                    return;
+                            }
+                        }
+                    }
+                    finally
+                    {
+                        await objReadLocker.DisposeAsync().ConfigureAwait(false);
+                    }
+                }
+            }
+            else if (lstCustomDirectories is ICollection<CustomDataDirectoryInfo> lstCollection2)
+            {
+                int intCount = lstCollection2.Count;
+                if (intCount == 0)
+                {
+                    IAsyncDisposable objReadLocker = await s_objDataDirectoriesLock.EnterReadLockAsync(token).ConfigureAwait(false);
+                    try
+                    {
+                        token.ThrowIfCancellationRequested();
+                        if (s_SetDataDirectories.SetEquals(s_SetBaseDataDirectories))
+                            return;
+                    }
+                    finally
+                    {
+                        await objReadLocker.DisposeAsync().ConfigureAwait(false);
+                    }
+                }
+                else
+                {
+                    IAsyncDisposable objReadLocker = await s_objDataDirectoriesLock.EnterReadLockAsync(token).ConfigureAwait(false);
+                    try
+                    {
+                        token.ThrowIfCancellationRequested();
+                        if (s_SetDataDirectories.Count == s_SetBaseDataDirectories.Count + intCount)
+                        {
+                            using (new FetchSafelyFromSafeObjectPool<HashSet<string>>(Utils.StringHashSetPool, out HashSet<string> setTemp))
+                            {
+                                setTemp.AddRange(s_SetBaseDataDirectories);
+                                setTemp.AddRange(lstCollection2.Select(x => x.DirectoryPath));
+                                if (s_SetDataDirectories.SetEquals(setTemp))
+                                    return;
+                            }
+                        }
+                    }
+                    finally
+                    {
+                        await objReadLocker.DisposeAsync().ConfigureAwait(false);
+                    }
+                }
+            }
             IAsyncDisposable objLocker = await s_objDataDirectoriesLock.EnterWriteLockAsync(token).ConfigureAwait(false);
             try
             {
@@ -441,32 +609,19 @@ namespace Chummer
                 s_DicXmlDocuments.Clear();
                 s_SetDataDirectories.Clear();
                 token.ThrowIfCancellationRequested();
-                s_SetDataDirectories.Add(Utils.GetDataFolderPath);
+                s_SetDataDirectories.AddRange(s_SetBaseDataDirectories);
                 token.ThrowIfCancellationRequested();
-                s_SetDataDirectories.Add(Utils.GetPacksFolderPath);
-                token.ThrowIfCancellationRequested();
-                foreach (CustomDataDirectoryInfo objCustomDataDirectory in lstCustomDirectories)
+                if (lstCustomDirectories != null)
                 {
-                    token.ThrowIfCancellationRequested();
-                    s_SetDataDirectories.Add(objCustomDataDirectory.DirectoryPath);
-                }
-
-                if (!Utils.IsDesignerMode && !Utils.IsRunningInVisualStudio)
-                {
-                    foreach (string strFileName in Utils.BasicDataFileNames)
+                    foreach (CustomDataDirectoryInfo objCustomDataDirectory in lstCustomDirectories)
                     {
                         token.ThrowIfCancellationRequested();
-                        if (!s_DicPathsWithCustomFiles.TryGetValue(strFileName, out HashSet<string> setLoop))
-                        {
-                            setLoop = new HashSet<string>();
-                            s_DicPathsWithCustomFiles.Add(strFileName, setLoop);
-                        }
-                        else
-                            setLoop.Clear();
-                        token.ThrowIfCancellationRequested();
-                        setLoop.AddRange(CompileRelevantCustomDataPaths(strFileName, s_SetDataDirectories, token));
+                        s_SetDataDirectories.Add(objCustomDataDirectory.DirectoryPath);
                     }
                 }
+                token.ThrowIfCancellationRequested();
+                if (!Utils.IsDesignerMode && !Utils.IsRunningInVisualStudio)
+                    await ReassemblePathsWithCustomFilesAsync(token).ConfigureAwait(false);
             }
             finally
             {
@@ -487,7 +642,7 @@ namespace Chummer
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static XPathNavigator LoadXPath(string strFileName, IReadOnlyCollection<string> lstEnabledCustomDataPaths = null, string strLanguage = "", bool blnLoadFile = false, CancellationToken token = default)
         {
-            return Utils.SafelyRunSynchronously(() => LoadXPathCoreAsync(true, strFileName, lstEnabledCustomDataPaths, strLanguage, blnLoadFile, token), token);
+            return Utils.SafelyRunSynchronously(t => LoadXPathCoreAsync(true, strFileName, lstEnabledCustomDataPaths, strLanguage, blnLoadFile, t), token);
         }
 
         /// <summary>
@@ -539,6 +694,10 @@ namespace Chummer
                         : await XPathNavigatorExtensions.GetEmptyDocumentNavigatorAsync(token).ConfigureAwait(false);
                 }
             }
+
+            // Ensure GlobalSettings is initialized first, otherwise the initial loading of data directories in its constructor is going to cause a locking issue
+            GC.KeepAlive(GlobalSettings.SafeXmlReaderSettings);
+
             string[] astrRelevantCustomDataPaths = Array.Empty<string>();
             if (lstEnabledCustomDataPaths != null)
             {
@@ -636,9 +795,7 @@ namespace Chummer
             }
 
             bool blnHasCustomData = astrRelevantCustomDataPaths.Length > 0;
-            List<string> lstKey = new List<string>(2 + astrRelevantCustomDataPaths.Length) { strLanguage, strPath };
-            lstKey.AddRange(astrRelevantCustomDataPaths);
-            KeyArray<string> objDataKey = new KeyArray<string>(lstKey);
+            KeyArray<string> objDataKey = new KeyArray<string>(strLanguage, strPath, astrRelevantCustomDataPaths);
 
             token.ThrowIfCancellationRequested();
             IDisposable objLocker3 = null;
@@ -743,7 +900,7 @@ namespace Chummer
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static XmlDocument Load(string strFileName, IReadOnlyCollection<string> lstEnabledCustomDataPaths = null, string strLanguage = "", bool blnLoadFile = false, CancellationToken token = default)
         {
-            return Utils.SafelyRunSynchronously(() => LoadCoreAsync(true, strFileName, lstEnabledCustomDataPaths, strLanguage, blnLoadFile, token), token);
+            return Utils.SafelyRunSynchronously(t => LoadCoreAsync(true, strFileName, lstEnabledCustomDataPaths, strLanguage, blnLoadFile, t), token);
         }
 
         /// <summary>
@@ -777,6 +934,10 @@ namespace Chummer
             strFileName = Path.GetFileName(strFileName);
             // Wait to make sure our data directories are loaded before proceeding
             token.ThrowIfCancellationRequested();
+
+            // Ensure GlobalSettings is initialized first, otherwise the initial loading of data directories in its constructor is going to cause a locking issue
+            GC.KeepAlive(GlobalSettings.SafeXmlReaderSettings);
+
             IDisposable objLocker = null;
             IAsyncDisposable objLockerAsync = null;
             if (blnSync)
@@ -789,7 +950,7 @@ namespace Chummer
                 token.ThrowIfCancellationRequested();
                 foreach (string strDirectory in s_SetDataDirectories)
                 {
-                    if (strDirectory.StartsWith(Utils.GetPacksFolderPath, StringComparison.OrdinalIgnoreCase) && strFileName != "packs.xml")
+                    if (strDirectory.StartsWith(Utils.GetPacksFolderPath, Utils.PathStringComparison) && strFileName != "packs.xml")
                         continue;
                     strPath = Path.Combine(strDirectory, strFileName);
                     if (File.Exists(strPath))
@@ -818,9 +979,7 @@ namespace Chummer
                     astrRelevantCustomDataPaths = CompileRelevantCustomDataPaths(strFileName, lstEnabledCustomDataPaths, token)
                         .ToArray();
                 bool blnHasCustomData = astrRelevantCustomDataPaths.Length > 0;
-                List<string> lstKey = new List<string>(2 + astrRelevantCustomDataPaths.Length) { strLanguage, strPath };
-                lstKey.AddRange(astrRelevantCustomDataPaths);
-                KeyArray<string> objDataKey = new KeyArray<string>(lstKey);
+                KeyArray<string> objDataKey = new KeyArray<string>(strLanguage, strPath, astrRelevantCustomDataPaths);
 
                 XmlDocument xmlReturn = null;
                 // Create a new document that everything will be merged into.
@@ -834,7 +993,7 @@ namespace Chummer
                     {
                         do
                         {
-                            xmlReferenceOfReturn = s_DicXmlDocuments.GetOrAdd(objDataKey, x => xmlNewReference.Value);
+                            xmlReferenceOfReturn = s_DicXmlDocuments.GetOrAdd(objDataKey, _ => xmlNewReference.Value);
                             if (xmlReferenceOfReturn == null)
                                 s_DicXmlDocuments.TryUpdate(objDataKey, xmlNewReference.Value, null);
                         } while (xmlReferenceOfReturn == null);
@@ -1198,7 +1357,7 @@ namespace Chummer
                             sbdDuplicatesNames.AppendJoin(Environment.NewLine, lstDuplicateNames);
                         }
 
-                        Program.ShowScrollableMessageBox(string.Format(GlobalSettings.CultureInfo,
+                        Program.ShowScrollableMessageBox(StringExtensions.FastFormat(GlobalSettings.CultureInfo,
                                                                        LanguageManager.GetString(
                                                                            "Message_DuplicateGuidWarning",
                                                                            token: token),
@@ -1211,7 +1370,7 @@ namespace Chummer
 
             if (lstItemsWithMalformedIDs.Count > 0)
             {
-                Program.ShowScrollableMessageBox(string.Format(GlobalSettings.CultureInfo,
+                Program.ShowScrollableMessageBox(StringExtensions.FastFormat(GlobalSettings.CultureInfo,
                                                                LanguageManager.GetString(
                                                                    "Message_NonGuidIdWarning", token: token),
                                                                lstItemsWithMalformedIDs.Count,
@@ -1522,6 +1681,118 @@ namespace Chummer
             return string.Empty;
         }
 
+        private static void ReassemblePathsWithCustomFiles(CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            using (s_objDataDirectoriesLock.EnterWriteLock(token))
+            {
+                // Set up the dictionary for paths first, since its keys will double as a check for if a given file corresponds to a basic data file
+                foreach (string strFileName in Utils.BasicDataFileNames)
+                {
+                    token.ThrowIfCancellationRequested();
+                    if (strFileName == "improvements.xml") // This is a special data file, it should not get custom modifications
+                        continue;
+                    if (!s_DicPathsWithCustomFiles.TryGetValue(strFileName, out HashSet<string> setLoop))
+                    {
+                        setLoop = new HashSet<string>();
+                        s_DicPathsWithCustomFiles.Add(strFileName, setLoop);
+                    }
+                    else
+                        setLoop.Clear();
+                }
+                // Because of the way file enumeration works, it's faster to enumerate by folder and slot each folder's entries into the right base file's hashset
+                // than to enumerate by base file and go through data directories looking for matching files via enumeration
+                foreach (string strLoopPath in s_SetDataDirectories)
+                {
+                    if (Directory.Exists(strLoopPath))
+                    {
+                        // Always keep packs folder present for packs, even if it is currently empty (because we can add or remove files from editing PACKS in-program)
+                        if (strLoopPath.StartsWith(Utils.GetPacksFolderPath, Utils.PathStringComparison)
+                            && s_DicPathsWithCustomFiles.TryGetValue("packs.xml", out HashSet<string> setPacks))
+                        {
+                            setPacks.Add(strLoopPath);
+                        }
+
+                        foreach (string strLoopFile in Directory.EnumerateFiles(strLoopPath, "*_*.xml",
+                                                                                    SearchOption.AllDirectories))
+                        {
+                            token.ThrowIfCancellationRequested();
+                            string strInnerFileName = Path.GetFileName(strLoopFile);
+                            if (strInnerFileName.StartsWith("override_", Utils.PathStringComparison)
+                                || strInnerFileName.StartsWith("custom_", Utils.PathStringComparison)
+                                || strInnerFileName.StartsWith("amend_", Utils.PathStringComparison))
+                            {
+                                int intLastUnderscore = strInnerFileName.LastIndexOf('_') + 1;
+                                if (s_DicPathsWithCustomFiles.TryGetValue(strInnerFileName.Substring(intLastUnderscore), out HashSet<string> setLoop))
+                                {
+                                    setLoop.Add(strLoopPath);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        private static async Task ReassemblePathsWithCustomFilesAsync(CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            IAsyncDisposable objLocker = await s_objDataDirectoriesLock.EnterWriteLockAsync(token).ConfigureAwait(false);
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                // Set up the dictionary for paths first, since its keys will double as a check for if a given file corresponds to a basic data file
+                foreach (string strFileName in Utils.BasicDataFileNames)
+                {
+                    token.ThrowIfCancellationRequested();
+                    if (strFileName == "improvements.xml") // This is a special data file, it should not get custom modifications
+                        continue;
+                    if (!s_DicPathsWithCustomFiles.TryGetValue(strFileName, out HashSet<string> setLoop))
+                    {
+                        setLoop = new HashSet<string>();
+                        s_DicPathsWithCustomFiles.Add(strFileName, setLoop);
+                    }
+                    else
+                        setLoop.Clear();
+                }
+                // Because of the way file enumeration works, it's faster to enumerate by folder and slot each folder's entries into the right base file's hashset
+                // than to enumerate by base file and go through data directories looking for matching files via enumeration
+                foreach (string strLoopPath in s_SetDataDirectories)
+                {
+                    if (Directory.Exists(strLoopPath))
+                    {
+                        // Always keep packs folder present for packs, even if it is currently empty (because we can add or remove files from editing PACKS in-program)
+                        if (strLoopPath.StartsWith(Utils.GetPacksFolderPath, Utils.PathStringComparison)
+                            && s_DicPathsWithCustomFiles.TryGetValue("packs.xml", out HashSet<string> setPacks))
+                        {
+                            setPacks.Add(strLoopPath);
+                        }
+
+                        foreach (string strLoopFile in Directory.EnumerateFiles(strLoopPath, "*_*.xml",
+                                                                                SearchOption.AllDirectories))
+                        {
+                            token.ThrowIfCancellationRequested();
+                            string strInnerFileName = Path.GetFileName(strLoopFile);
+                            if (strInnerFileName.StartsWith("override_", Utils.PathStringComparison)
+                                || strInnerFileName.StartsWith("custom_", Utils.PathStringComparison)
+                                || strInnerFileName.StartsWith("amend_", Utils.PathStringComparison))
+                            {
+                                int intLastUnderscore = strInnerFileName.LastIndexOf('_') + 1;
+                                if (s_DicPathsWithCustomFiles.TryGetValue(strInnerFileName.Substring(intLastUnderscore), out HashSet<string> setLoop))
+                                {
+                                    setLoop.Add(strLoopPath);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            finally
+            {
+                await objLocker.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
         /// <summary>
         /// Filter through a list of data paths and return a list of ones that modify the given file. Used to recycle data files between different rule sets.
         /// </summary>
@@ -1537,26 +1808,129 @@ namespace Chummer
             foreach (string strLoopPath in lstPaths)
             {
                 token.ThrowIfCancellationRequested();
-                if (!Directory.Exists(strLoopPath))
-                    continue;
-                if (strLoopPath.StartsWith(Utils.GetPacksFolderPath, StringComparison.OrdinalIgnoreCase))
+                if (strLoopPath.StartsWith(Utils.GetPacksFolderPath, Utils.PathStringComparison))
                 {
-                    if (strFileName == "packs.xml")
+                    if (strFileName == "packs.xml" && Directory.Exists(strLoopPath))
                         yield return strLoopPath; // Always keep packs folder present for packs, even if it is currently empty (because we can add or remove files from editing PACKS in-program)
-                    else
-                        continue;
                 }
-                foreach (string strLoopFile in Directory.EnumerateFiles(strLoopPath, "*_" + strFileName,
-                                                                        SearchOption.AllDirectories))
+                else if (Directory.Exists(strLoopPath))
+                {
+                    foreach (string strLoopFile in Directory.EnumerateFiles(strLoopPath, "*_" + strFileName,
+                                                                            SearchOption.AllDirectories))
+                    {
+                        token.ThrowIfCancellationRequested();
+                        string strInnerFileName = Path.GetFileName(strLoopFile);
+                        if (strInnerFileName.StartsWith("override_", Utils.PathStringComparison)
+                            || strInnerFileName.StartsWith("custom_", Utils.PathStringComparison)
+                            || strInnerFileName.StartsWith("amend_", Utils.PathStringComparison))
+                        {
+                            yield return strLoopPath;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Filter through a list of data paths and return a list of ones that modify the given file. Used to recycle data files between different rule sets.
+        /// </summary>
+        /// <param name="strFileName">Name of the file that would be modified by custom data files.</param>
+        /// <param name="lstPaths">Paths to check for custom data files relevant to <paramref name="strFileName"/>.</param>
+        /// <param name="token">CancellationToken to use.</param>
+        /// <returns>A list of paths with <paramref name="lstPaths"/> that is relevant to <paramref name="strFileName"/>, in the same order that they are in <paramref name="lstPaths"/>.</returns>
+        private static IEnumerable<string> CompileRelevantCustomDataPaths(string strFileName, IReadOnlyCollection<string> lstPaths, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (strFileName == "improvements.xml" || lstPaths == null)
+                yield break;
+            int intEstimatedFileCount = lstPaths.Count * 4; // We don't know how many files each directory will have, so we'll assume 4 to be on the safe side (less = safer)
+            if (intEstimatedFileCount > Utils.ThresholdToParallelizeForSmartMethods)
+            {
+                List<string> lstReturn = new List<string>(intEstimatedFileCount);
+                DebuggableSemaphoreSlim objListAddSemaphore = Utils.SemaphorePool.Get();
+                try
+                {
+                    ParallelOptions objOptions = new ParallelOptions
+                    {
+                        CancellationToken = token
+                    };
+                    Parallel.ForEach(lstPaths, objOptions, strLoopPath =>
+                    {
+                        token.ThrowIfCancellationRequested();
+                        if (strLoopPath.StartsWith(Utils.GetPacksFolderPath, Utils.PathStringComparison))
+                        {
+                            if (strFileName == "packs.xml" && Directory.Exists(strLoopPath))
+                            {
+                                objListAddSemaphore.SafeWait(token);
+                                try
+                                {
+                                    lstReturn.Add(strLoopPath); // Always keep packs folder present for packs, even if it is currently empty (because we can add or remove files from editing PACKS in-program)
+                                }
+                                finally
+                                {
+                                    objListAddSemaphore.Release();
+                                }
+                            }
+                        }
+                        else if (Directory.Exists(strLoopPath))
+                        {
+                            foreach (string strLoopFile in Directory.EnumerateFiles(strLoopPath, "*_" + strFileName,
+                                                                                    SearchOption.AllDirectories))
+                            {
+                                token.ThrowIfCancellationRequested();
+                                string strInnerFileName = Path.GetFileName(strLoopFile);
+                                if (strInnerFileName.StartsWith("override_", Utils.PathStringComparison)
+                                    || strInnerFileName.StartsWith("custom_", Utils.PathStringComparison)
+                                    || strInnerFileName.StartsWith("amend_", Utils.PathStringComparison))
+                                {
+                                    objListAddSemaphore.SafeWait(token);
+                                    try
+                                    {
+                                        lstReturn.Add(strLoopPath);
+                                    }
+                                    finally
+                                    {
+                                        objListAddSemaphore.Release();
+                                    }
+                                    return;
+                                }
+                            }
+                        }
+                    });
+                }
+                finally
+                {
+                    Utils.SemaphorePool.Return(ref objListAddSemaphore);
+                }
+                foreach (string strReturn in lstReturn)
+                    yield return strReturn;
+            }
+            else
+            {
+                foreach (string strLoopPath in lstPaths)
                 {
                     token.ThrowIfCancellationRequested();
-                    string strInnerFileName = Path.GetFileName(strLoopFile);
-                    if (strInnerFileName.StartsWith("override_", StringComparison.OrdinalIgnoreCase)
-                        || strInnerFileName.StartsWith("custom_", StringComparison.OrdinalIgnoreCase)
-                        || strInnerFileName.StartsWith("amend_", StringComparison.OrdinalIgnoreCase))
+                    if (strLoopPath.StartsWith(Utils.GetPacksFolderPath, Utils.PathStringComparison))
                     {
-                        yield return strLoopPath;
-                        break;
+                        if (strFileName == "packs.xml" && Directory.Exists(strLoopPath))
+                            yield return strLoopPath; // Always keep packs folder present for packs, even if it is currently empty (because we can add or remove files from editing PACKS in-program)
+                    }
+                    else if (Directory.Exists(strLoopPath))
+                    {
+                        foreach (string strLoopFile in Directory.EnumerateFiles(strLoopPath, "*_" + strFileName,
+                                                                                SearchOption.AllDirectories))
+                        {
+                            token.ThrowIfCancellationRequested();
+                            string strInnerFileName = Path.GetFileName(strLoopFile);
+                            if (strInnerFileName.StartsWith("override_", Utils.PathStringComparison)
+                                || strInnerFileName.StartsWith("custom_", Utils.PathStringComparison)
+                                || strInnerFileName.StartsWith("amend_", Utils.PathStringComparison))
+                            {
+                                yield return strLoopPath;
+                                break;
+                            }
+                        }
                     }
                 }
             }
@@ -1574,16 +1948,16 @@ namespace Chummer
                 if (s_DicCustomFilePathsWithExceptions.ContainsKey(strFile))
                     continue;
                 string strLoopFileName = Path.GetFileName(strFile);
-                if (!strLoopFileName.StartsWith("override_", StringComparison.OrdinalIgnoreCase)
-                    && !strLoopFileName.StartsWith("custom_", StringComparison.OrdinalIgnoreCase)
-                    && !strLoopFileName.StartsWith("amend_", StringComparison.OrdinalIgnoreCase))
+                if (!strLoopFileName.StartsWith("override_", Utils.PathStringComparison)
+                    && !strLoopFileName.StartsWith("custom_", Utils.PathStringComparison)
+                    && !strLoopFileName.StartsWith("amend_", Utils.PathStringComparison))
                     continue;
                 lstPossibleCustomFiles.Add(strFile);
             }
             foreach (string strFile in lstPossibleCustomFiles)
             {
                 token.ThrowIfCancellationRequested();
-                if (!Path.GetFileName(strFile).StartsWith("override_", StringComparison.OrdinalIgnoreCase))
+                if (!Path.GetFileName(strFile).StartsWith("override_", Utils.PathStringComparison))
                     continue;
                 try
                 {
@@ -1643,7 +2017,7 @@ namespace Chummer
                                     if (!string.IsNullOrEmpty(strFilter))
                                     {
                                         XmlNode objItem = xmlDataDoc.SelectSingleNode(
-                                            "/chummer/" + objNode.Name + "/" + objType.Name + "[" + strFilter + "]");
+                                            "/chummer/".ConcatFast(objNode.Name, "/", objType.Name, "[", strFilter, "]"));
                                         if (objItem != null)
                                         {
                                             objItem.InnerXml = objType.InnerXmlViaPool(token);
@@ -1663,7 +2037,7 @@ namespace Chummer
                     Utils.BreakIfDebug();
 #endif
                     if (blnCacheFileExceptions)
-                        s_DicCustomFilePathsWithExceptions.AddOrUpdate(strFile, e, (x, y) => y);
+                        s_DicCustomFilePathsWithExceptions.AddOrUpdate(strFile, e, (_, y) => y);
                 }
             }
 
@@ -1671,7 +2045,7 @@ namespace Chummer
             foreach (string strFile in lstPossibleCustomFiles)
             {
                 token.ThrowIfCancellationRequested();
-                if (!Path.GetFileName(strFile).StartsWith("custom_", StringComparison.OrdinalIgnoreCase))
+                if (!Path.GetFileName(strFile).StartsWith("custom_", Utils.PathStringComparison))
                     continue;
                 try
                 {
@@ -1737,8 +2111,8 @@ namespace Chummer
                                         }
                                         token.ThrowIfCancellationRequested();
                                         XmlNode objItem = xmlDataDoc.SelectSingleNode(string.IsNullOrEmpty(strParentNodeFilter)
-                                            ? "/chummer/" + objParentNode.Name + "/" + objChild.Name + "[" + strFilter + "]"
-                                            : "/chummer/" + objParentNode.Name + "[" + strParentNodeFilter + "]/" + objChild.Name + "[" + strFilter + "]");
+                                            ? "/chummer/".ConcatFast(objParentNode.Name, "/", objChild.Name, "[", strFilter, "]")
+                                            : "/chummer/".ConcatFast(objParentNode.Name, "[", strParentNodeFilter, "]/", objChild.Name, "[", strFilter, "]"));
                                         if (objItem != null)
                                             lstDelete.Add(objChild);
                                     }
@@ -1810,7 +2184,7 @@ namespace Chummer
                     Utils.BreakIfDebug();
 #endif
                     if (blnCacheFileExceptions)
-                        s_DicCustomFilePathsWithExceptions.AddOrUpdate(strFile, e, (x, y) => y);
+                        s_DicCustomFilePathsWithExceptions.AddOrUpdate(strFile, e, (_, y) => y);
                 }
             }
 
@@ -1818,7 +2192,7 @@ namespace Chummer
             foreach (string strFile in lstPossibleCustomFiles)
             {
                 token.ThrowIfCancellationRequested();
-                if (!Path.GetFileName(strFile).StartsWith("amend_", StringComparison.OrdinalIgnoreCase))
+                if (!Path.GetFileName(strFile).StartsWith("amend_", Utils.PathStringComparison))
                     continue;
                 try
                 {
@@ -1847,7 +2221,7 @@ namespace Chummer
                     Utils.BreakIfDebug();
 #endif
                     if (blnCacheFileExceptions)
-                        s_DicCustomFilePathsWithExceptions.AddOrUpdate(strFile, e, (x, y) => y);
+                        s_DicCustomFilePathsWithExceptions.AddOrUpdate(strFile, e, (_, y) => y);
                 }
             }
 
@@ -1863,8 +2237,8 @@ namespace Chummer
                     {
                         string strFileNoPath = Path.GetFileName(strFile);
                         Program.ShowMessageBox(
-                            string.Format(GlobalSettings.CultureInfo, strMessage, strFile, ex.Message),
-                            string.Format(GlobalSettings.CultureInfo, strTitle, strFileNoPath), icon: System.Windows.Forms.MessageBoxIcon.Error);
+                            StringExtensions.FastFormat(strMessage, strFile, ex.Message),
+                            StringExtensions.FastFormat(strTitle, strFileNoPath), icon: System.Windows.Forms.MessageBoxIcon.Error);
                     }
                 }
             }
@@ -1884,16 +2258,16 @@ namespace Chummer
                 if (s_DicCustomFilePathsWithExceptions.ContainsKey(strFile))
                     continue;
                 string strLoopFileName = Path.GetFileName(strFile);
-                if (!strLoopFileName.StartsWith("override_", StringComparison.OrdinalIgnoreCase)
-                    && !strLoopFileName.StartsWith("custom_", StringComparison.OrdinalIgnoreCase)
-                    && !strLoopFileName.StartsWith("amend_", StringComparison.OrdinalIgnoreCase))
+                if (!strLoopFileName.StartsWith("override_", Utils.PathStringComparison)
+                    && !strLoopFileName.StartsWith("custom_", Utils.PathStringComparison)
+                    && !strLoopFileName.StartsWith("amend_", Utils.PathStringComparison))
                     continue;
                 lstPossibleCustomFiles.Add(strFile);
             }
             foreach (string strFile in lstPossibleCustomFiles)
             {
                 token.ThrowIfCancellationRequested();
-                if (!Path.GetFileName(strFile).StartsWith("override_", StringComparison.OrdinalIgnoreCase))
+                if (!Path.GetFileName(strFile).StartsWith("override_", Utils.PathStringComparison))
                     continue;
                 try
                 {
@@ -1956,7 +2330,7 @@ namespace Chummer
                                     {
                                         token.ThrowIfCancellationRequested();
                                         XmlNode objItem = xmlDataDoc.SelectSingleNode(
-                                            "/chummer/" + objNode.Name + "/" + objType.Name + "[" + strFilter + "]");
+                                            "/chummer/".ConcatFast(objNode.Name, "/", objType.Name, "[", strFilter, "]"));
                                         if (objItem != null)
                                         {
                                             objItem.InnerXml = objType.InnerXmlViaPool(token);
@@ -1976,7 +2350,7 @@ namespace Chummer
                     Utils.BreakIfDebug();
 #endif
                     if (blnCacheFileExceptions)
-                        s_DicCustomFilePathsWithExceptions.AddOrUpdate(strFile, e, (x, y) => y);
+                        s_DicCustomFilePathsWithExceptions.AddOrUpdate(strFile, e, (_, y) => y);
                 }
             }
 
@@ -1984,7 +2358,7 @@ namespace Chummer
             foreach (string strFile in lstPossibleCustomFiles)
             {
                 token.ThrowIfCancellationRequested();
-                if (!Path.GetFileName(strFile).StartsWith("custom_", StringComparison.OrdinalIgnoreCase))
+                if (!Path.GetFileName(strFile).StartsWith("custom_", Utils.PathStringComparison))
                     continue;
                 try
                 {
@@ -2052,8 +2426,8 @@ namespace Chummer
                                         }
                                         token.ThrowIfCancellationRequested();
                                         XmlNode objItem = xmlDataDoc.SelectSingleNode(string.IsNullOrEmpty(strParentNodeFilter)
-                                            ? "/chummer/" + objParentNode.Name + "/" + objChild.Name + "[" + strFilter + "]"
-                                            : "/chummer/" + objParentNode.Name + "[" + strParentNodeFilter + "]/" + objChild.Name + "[" + strFilter + "]");
+                                            ? "/chummer/".ConcatFast(objParentNode.Name, "/", objChild.Name, "[", strFilter, "]")
+                                            : "/chummer/".ConcatFast(objParentNode.Name, "[", strParentNodeFilter, "]/", objChild.Name, "[", strFilter, "]"));
                                         if (objItem != null)
                                             lstDelete.Add(objChild);
                                     }
@@ -2124,7 +2498,7 @@ namespace Chummer
                     Utils.BreakIfDebug();
 #endif
                     if (blnCacheFileExceptions)
-                        s_DicCustomFilePathsWithExceptions.AddOrUpdate(strFile, e, (x, y) => y);
+                        s_DicCustomFilePathsWithExceptions.AddOrUpdate(strFile, e, (_, y) => y);
                 }
             }
 
@@ -2132,7 +2506,7 @@ namespace Chummer
             foreach (string strFile in lstPossibleCustomFiles)
             {
                 token.ThrowIfCancellationRequested();
-                if (!Path.GetFileName(strFile).StartsWith("amend_", StringComparison.OrdinalIgnoreCase))
+                if (!Path.GetFileName(strFile).StartsWith("amend_", Utils.PathStringComparison))
                     continue;
                 try
                 {
@@ -2161,7 +2535,7 @@ namespace Chummer
                     Utils.BreakIfDebug();
 #endif
                     if (blnCacheFileExceptions)
-                        s_DicCustomFilePathsWithExceptions.AddOrUpdate(strFile, e, (x, y) => y);
+                        s_DicCustomFilePathsWithExceptions.AddOrUpdate(strFile, e, (_, y) => y);
                 }
             }
 
@@ -2177,8 +2551,8 @@ namespace Chummer
                     {
                         string strFileNoPath = Path.GetFileName(strFile);
                         await Program.ShowMessageBoxAsync(
-                            string.Format(GlobalSettings.CultureInfo, strMessage, strFile, ex.Message),
-                            string.Format(GlobalSettings.CultureInfo, strTitle, strFileNoPath), icon: System.Windows.Forms.MessageBoxIcon.Error, token: token).ConfigureAwait(false);
+                            StringExtensions.FastFormat(strMessage, strFile, ex.Message),
+                            StringExtensions.FastFormat(strTitle, strFileNoPath), icon: System.Windows.Forms.MessageBoxIcon.Error, token: token).ConfigureAwait(false);
                     }
                 }
             }
@@ -2730,17 +3104,118 @@ namespace Chummer
                     StripAmendAttributesRecursively(xmlChildNode, token);
         }
 
-        public static bool AnyXslFiles(string strLanguage, IEnumerable<Character> lstCharacters = null, CancellationToken token = default)
+        public static bool AnyXslFiles(string strLanguage, Character objCharacter = null, CancellationToken token = default)
+        {
+            GetXslFilesFromLocalDirectory(strLanguage, out bool blnReturn, out List<ListItem> _, objCharacter, false, false, token);
+            return blnReturn;
+        }
+
+        public static bool AnyXslFiles(string strLanguage, IEnumerable<Character> lstCharacters, CancellationToken token = default)
         {
             GetXslFilesFromLocalDirectory(strLanguage, out bool blnReturn, out List<ListItem> _, lstCharacters, false, false, token);
             return blnReturn;
         }
 
         public static List<ListItem> GetXslFilesFromLocalDirectory(string strLanguage,
-                                                                   IEnumerable<Character> lstCharacters = null, bool blnUsePool = false, CancellationToken token = default)
+                                                                   Character objCharacter = null, bool blnUsePool = false, CancellationToken token = default)
+        {
+            GetXslFilesFromLocalDirectory(strLanguage, out bool _, out List<ListItem> lstReturn, objCharacter, true, blnUsePool, token);
+            return lstReturn;
+        }
+
+        public static List<ListItem> GetXslFilesFromLocalDirectory(string strLanguage,
+                                                                   IEnumerable<Character> lstCharacters, bool blnUsePool = false, CancellationToken token = default)
         {
             GetXslFilesFromLocalDirectory(strLanguage, out bool _, out List<ListItem> lstReturn, lstCharacters, true, blnUsePool, token);
             return lstReturn;
+        }
+
+        private static void GetXslFilesFromLocalDirectory(string strLanguage, out bool blnAnyItem, out List<ListItem> lstSheets, Character objCharacter, bool blnDoList, bool blnUsePool, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            blnAnyItem = false;
+            HashSet<string> setAddedSheetFileNames = blnDoList ? Utils.StringHashSetPool.Get() : null;
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                if (objCharacter != null)
+                {
+                    if (blnDoList)
+                        lstSheets = blnUsePool ? Utils.ListItemListPool.Get() : new List<ListItem>(10);
+                    else
+                        lstSheets = null;
+                    // Populate the XSL list with all of the manifested XSL files found in the sheets\[language] directory.
+                    token.ThrowIfCancellationRequested();
+                    foreach (XPathNavigator xmlSheet in objCharacter.LoadDataXPath("sheets.xml", strLanguage, token: token)
+                                                                    .SelectAndCacheExpression(
+                                                                        "/chummer/sheets[@lang="
+                                                                        + strLanguage.CleanXPath()
+                                                                        + "]/sheet[not(hide)]", token))
+                    {
+                        token.ThrowIfCancellationRequested();
+                        string strSheetFileName = xmlSheet.SelectSingleNodeAndCacheExpression("filename", token)?.Value;
+                        if (string.IsNullOrEmpty(strSheetFileName))
+                            continue;
+                        if (!blnDoList)
+                        {
+                            blnAnyItem = true;
+                            return;
+                        }
+                        token.ThrowIfCancellationRequested();
+                        if (!setAddedSheetFileNames.Add(strSheetFileName))
+                            continue;
+                        token.ThrowIfCancellationRequested();
+                        blnAnyItem = true;
+                        lstSheets.Add(new ListItem(
+                                          !strLanguage.Equals(GlobalSettings.DefaultLanguage,
+                                                              StringComparison.OrdinalIgnoreCase)
+                                              ? Path.Combine(strLanguage, strSheetFileName)
+                                              : strSheetFileName,
+                                          xmlSheet.SelectSingleNodeAndCacheExpression("name", token)?.Value
+                                          ?? LanguageManager.GetString("String_Unknown", token: token)));
+                    }
+                }
+                else
+                {
+                    XPathNodeIterator xmlIterator = LoadXPath("sheets.xml", null, strLanguage, token: token)
+                        .SelectAndCacheExpression(
+                            "/chummer/sheets[@lang=" + strLanguage.CleanXPath() + "]/sheet[not(hide)]", token);
+                    if (blnDoList)
+                        lstSheets = blnUsePool ? Utils.ListItemListPool.Get() : new List<ListItem>(xmlIterator.Count);
+                    else
+                        lstSheets = null;
+
+                    foreach (XPathNavigator xmlSheet in xmlIterator)
+                    {
+                        token.ThrowIfCancellationRequested();
+                        string strSheetFileName = xmlSheet.SelectSingleNodeAndCacheExpression("filename", token)?.Value;
+                        if (string.IsNullOrEmpty(strSheetFileName))
+                            continue;
+                        if (!blnDoList)
+                        {
+                            blnAnyItem = true;
+                            return;
+                        }
+                        token.ThrowIfCancellationRequested();
+                        if (!setAddedSheetFileNames.Add(strSheetFileName))
+                            continue;
+                        token.ThrowIfCancellationRequested();
+                        blnAnyItem = true;
+                        lstSheets.Add(new ListItem(
+                                          !strLanguage.Equals(GlobalSettings.DefaultLanguage,
+                                                              StringComparison.OrdinalIgnoreCase)
+                                              ? Path.Combine(strLanguage, strSheetFileName)
+                                              : strSheetFileName,
+                                          xmlSheet.SelectSingleNodeAndCacheExpression("name", token)?.Value
+                                          ?? LanguageManager.GetString("String_Unknown", token: token)));
+                    }
+                }
+            }
+            finally
+            {
+                if (setAddedSheetFileNames != null)
+                    Utils.StringHashSetPool.Return(ref setAddedSheetFileNames);
+            }
         }
 
         private static void GetXslFilesFromLocalDirectory(string strLanguage, out bool blnAnyItem, out List<ListItem> lstSheets, IEnumerable<Character> lstCharacters, bool blnDoList, bool blnUsePool, CancellationToken token = default)
@@ -2834,15 +3309,103 @@ namespace Chummer
             }
         }
 
-        public static async Task<bool> AnyXslFilesAsync(string strLanguage, IEnumerable<Character> lstCharacters = null, CancellationToken token = default)
+        public static async Task<bool> AnyXslFilesAsync(string strLanguage, Character objCharacter = null, CancellationToken token = default)
+        {
+            return (await GetXslFilesFromLocalDirectoryAsync(strLanguage, objCharacter, false, false, token).ConfigureAwait(false)).Item1;
+        }
+
+        public static async Task<List<ListItem>> GetXslFilesFromLocalDirectoryAsync(string strLanguage,
+                                                                   Character objCharacter = null, bool blnUsePool = false, CancellationToken token = default)
+        {
+            return (await GetXslFilesFromLocalDirectoryAsync(strLanguage, objCharacter, true, blnUsePool, token).ConfigureAwait(false)).Item2;
+        }
+
+        public static async Task<bool> AnyXslFilesAsync(string strLanguage, IEnumerable<Character> lstCharacters, CancellationToken token = default)
         {
             return (await GetXslFilesFromLocalDirectoryAsync(strLanguage, lstCharacters, false, false, token).ConfigureAwait(false)).Item1;
         }
 
         public static async Task<List<ListItem>> GetXslFilesFromLocalDirectoryAsync(string strLanguage,
-                                                                   IEnumerable<Character> lstCharacters = null, bool blnUsePool = false, CancellationToken token = default)
+                                                                   IEnumerable<Character> lstCharacters, bool blnUsePool = false, CancellationToken token = default)
         {
             return (await GetXslFilesFromLocalDirectoryAsync(strLanguage, lstCharacters, true, blnUsePool, token).ConfigureAwait(false)).Item2;
+        }
+
+        public static async Task<ValueTuple<bool, List<ListItem>>> GetXslFilesFromLocalDirectoryAsync(string strLanguage, Character objCharacter, bool blnDoList, bool blnUsePool, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            List<ListItem> lstSheets = null;
+            HashSet<string> setAddedSheetFileNames = blnDoList ? Utils.StringHashSetPool.Get() : null;
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                if (objCharacter != null)
+                {
+                    if (blnDoList)
+                        lstSheets = blnUsePool ? Utils.ListItemListPool.Get() : new List<ListItem>(10);
+                    // Populate the XSL list with all of the manifested XSL files found in the sheets\[language] directory.
+                    token.ThrowIfCancellationRequested();
+                    foreach (XPathNavigator xmlSheet in (await objCharacter.LoadDataXPathAsync("sheets.xml", strLanguage, token: token).ConfigureAwait(false))
+                                 .SelectAndCacheExpression(
+                                     "/chummer/sheets[@lang="
+                                     + strLanguage.CleanXPath()
+                                     + "]/sheet[not(hide)]", token: token))
+                    {
+                        token.ThrowIfCancellationRequested();
+                        string strSheetFileName = xmlSheet.SelectSingleNodeAndCacheExpression("filename", token: token)?.Value;
+                        if (string.IsNullOrEmpty(strSheetFileName))
+                            continue;
+                        if (!blnDoList)
+                            return new ValueTuple<bool, List<ListItem>>(true, null);
+                        token.ThrowIfCancellationRequested();
+                        if (!setAddedSheetFileNames.Add(strSheetFileName))
+                            continue;
+                        token.ThrowIfCancellationRequested();
+                        lstSheets.Add(new ListItem(
+                                          !strLanguage.Equals(GlobalSettings.DefaultLanguage,
+                                                              StringComparison.OrdinalIgnoreCase)
+                                              ? Path.Combine(strLanguage, strSheetFileName)
+                                              : strSheetFileName,
+                                          xmlSheet.SelectSingleNodeAndCacheExpression("name", token: token)?.Value
+                                          ?? await LanguageManager.GetStringAsync("String_Unknown", token: token).ConfigureAwait(false)));
+                    }
+                }
+                else
+                {
+                    XPathNodeIterator xmlIterator = (await LoadXPathAsync("sheets.xml", null, strLanguage, token: token).ConfigureAwait(false))
+                        .SelectAndCacheExpression(
+                            "/chummer/sheets[@lang=" + strLanguage.CleanXPath() + "]/sheet[not(hide)]", token: token);
+                    if (blnDoList)
+                        lstSheets = blnUsePool ? Utils.ListItemListPool.Get() : new List<ListItem>(xmlIterator.Count);
+
+                    foreach (XPathNavigator xmlSheet in xmlIterator)
+                    {
+                        token.ThrowIfCancellationRequested();
+                        string strSheetFileName = xmlSheet.SelectSingleNodeAndCacheExpression("filename", token: token)?.Value;
+                        if (string.IsNullOrEmpty(strSheetFileName))
+                            continue;
+                        if (!blnDoList)
+                            return new ValueTuple<bool, List<ListItem>>(true, null);
+                        token.ThrowIfCancellationRequested();
+                        if (!setAddedSheetFileNames.Add(strSheetFileName))
+                            continue;
+                        token.ThrowIfCancellationRequested();
+                        lstSheets.Add(new ListItem(
+                                          !strLanguage.Equals(GlobalSettings.DefaultLanguage,
+                                                              StringComparison.OrdinalIgnoreCase)
+                                              ? Path.Combine(strLanguage, strSheetFileName)
+                                              : strSheetFileName,
+                                          xmlSheet.SelectSingleNodeAndCacheExpression("name", token: token)?.Value
+                                          ?? await LanguageManager.GetStringAsync("String_Unknown", token: token).ConfigureAwait(false)));
+                    }
+                }
+            }
+            finally
+            {
+                if (setAddedSheetFileNames != null)
+                    Utils.StringHashSetPool.Return(ref setAddedSheetFileNames);
+            }
+            return new ValueTuple<bool, List<ListItem>>(lstSheets != null && lstSheets.Count > 0, lstSheets);
         }
 
         public static async Task<ValueTuple<bool, List<ListItem>>> GetXslFilesFromLocalDirectoryAsync(string strLanguage, IEnumerable<Character> lstCharacters, bool blnDoList, bool blnUsePool, CancellationToken token = default)
@@ -2977,12 +3540,12 @@ namespace Chummer
                         string strFileName = Path.GetFileName(strFile);
 
                         if (string.IsNullOrEmpty(strFileName)
-                            || strFileName.StartsWith("amend_", StringComparison.OrdinalIgnoreCase)
-                            || strFileName.StartsWith("custom_", StringComparison.OrdinalIgnoreCase)
-                            || strFileName.StartsWith("override_", StringComparison.OrdinalIgnoreCase)
-                            || strFile.EndsWith("packs.xml", StringComparison.OrdinalIgnoreCase)
-                            || strFile.EndsWith("lifemodules.xml", StringComparison.OrdinalIgnoreCase)
-                            || strFile.EndsWith("sheets.xml", StringComparison.OrdinalIgnoreCase))
+                            || strFileName.StartsWith("amend_", Utils.PathStringComparison)
+                            || strFileName.StartsWith("custom_", Utils.PathStringComparison)
+                            || strFileName.StartsWith("override_", Utils.PathStringComparison)
+                            || strFile.EndsWith("packs.xml", Utils.PathStringComparison)
+                            || strFile.EndsWith("lifemodules.xml", Utils.PathStringComparison)
+                            || strFile.EndsWith("sheets.xml", Utils.PathStringComparison))
                             continue;
 
                         // First pass: make sure the document exists.
@@ -3029,10 +3592,10 @@ namespace Chummer
                                              || strTypeName == "comforts"
                                              || strTypeName == "neighborhoods"
                                              || strTypeName == "securities")
-                                            && strFile.EndsWith("lifestyles.xml", StringComparison.OrdinalIgnoreCase))
+                                            && strFile.EndsWith("lifestyles.xml", Utils.PathStringComparison))
                                             continue;
                                         if (strTypeName == "modifiers"
-                                            && strFile.EndsWith("ranges.xml", StringComparison.OrdinalIgnoreCase))
+                                            && strFile.EndsWith("ranges.xml", Utils.PathStringComparison))
                                             continue;
 
                                         string strChildName = objChild.Name;
@@ -3073,9 +3636,9 @@ namespace Chummer
                                                         blnAltPage = true;
 
                                                     if (strFile.EndsWith("mentors.xml",
-                                                                         StringComparison.OrdinalIgnoreCase)
+                                                                         Utils.PathStringComparison)
                                                         || strFile.EndsWith(
-                                                            "paragons.xml", StringComparison.OrdinalIgnoreCase))
+                                                            "paragons.xml", Utils.PathStringComparison))
                                                     {
                                                         if (xmlNode.SelectSingleNodeAndCacheExpression(
                                                                 "altadvantage", token: token) != null)
@@ -3158,10 +3721,10 @@ namespace Chummer
                                                                 .SelectSingleNodeAndCacheExpression("name", token: token).Value;
                                                         XPathNavigator objTranslate =
                                                             objLanguageRoot.SelectSingleNode(
-                                                                "metatypes/metatype[name = "
-                                                                + strChildNameElement.CleanXPath()
-                                                                + "]/metavariants/metavariant[name = "
-                                                                + strMetavariantName.CleanXPath() + "]");
+                                                                "metatypes/metatype[name = ".ConcatFast(
+                                                                strChildNameElement.CleanXPath(),
+                                                                "]/metavariants/metavariant[name = ",
+                                                                strMetavariantName.CleanXPath(), "]"));
                                                         if (objTranslate != null)
                                                         {
                                                             bool blnTranslate
@@ -3226,7 +3789,7 @@ namespace Chummer
                                         {
                                             //Ignore this node, as it's a comment node.
                                         }
-                                        else if (strFile.EndsWith("tips.xml", StringComparison.OrdinalIgnoreCase))
+                                        else if (strFile.EndsWith("tips.xml", Utils.PathStringComparison))
                                         {
                                             XPathNavigator xmlText
                                                 = objChild.SelectSingleNodeAndCacheExpression("text", token: token);
@@ -3357,8 +3920,8 @@ namespace Chummer
                                     {
                                         string strChildName = objChild.Name;
                                         XPathNavigator objNode = objEnglishRoot.SelectSingleNode(
-                                            "/chummer/" + objType.Name + "/" + strChildName + "[name = "
-                                            + strChildNameElement.CleanXPath() + "]");
+                                            "/chummer/".ConcatFast(objType.Name, "/", strChildName, "[name = ",
+                                            strChildNameElement.CleanXPath(), "]"));
                                         if (objNode == null)
                                         {
                                             // <noentry>

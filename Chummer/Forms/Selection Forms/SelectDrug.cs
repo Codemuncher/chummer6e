@@ -45,7 +45,7 @@ namespace Chummer
         private bool _blnLockGrade;
         private int _intLoading = 1;
 
-        private const string _strNodeXPath = "Drugs/Drug";
+        private const string _strNodeXPath = "drugs/drug";
         private static string _sStrSelectGrade = string.Empty;
         private string _strOldSelectedGrade = string.Empty;
         private bool _blnOldGradeEnabled = true;
@@ -53,25 +53,42 @@ namespace Chummer
         private string _strForceGrade = string.Empty;
         private HashSet<string> _setBlackMarketMaps;
         private readonly XPathNavigator _xmlBaseDrugDataNode;
+        private readonly HashSet<string> _setAllowedCategories;
+        private const string CreateCustomSentinel = "CREATE_CUSTOM_DRUG";
 
         #region Control Events
 
-        public SelectDrug(Character objCharacter)
+        /// <summary>
+        /// Create a drug selection form for the character.
+        /// </summary>
+        /// <param name="objCharacter">Character purchasing or attaching the drug.</param>
+        /// <param name="strAllowedCategories">
+        /// Optional comma-separated drug categories to show. Empty means all catalog categories.
+        /// When Custom Drugs is included, a Create Custom entry is offered.
+        /// </param>
+        public SelectDrug(Character objCharacter, string strAllowedCategories = "")
         {
             _objCharacter = objCharacter ?? throw new ArgumentNullException(nameof(objCharacter));
             InitializeComponent();
             this.UpdateLightDarkMode();
             this.TranslateWinForm();
             this.UpdateParentForToolTipControls();
-            _xmlBaseDrugDataNode = objCharacter.LoadDataXPath("drugcomponents.xml").SelectSingleNodeAndCacheExpression("/chummer");
+            _xmlBaseDrugDataNode = objCharacter.LoadDataXPath(DrugsData.CatalogFileName).SelectSingleNodeAndCacheExpression("/chummer");
             _lstGrades = _objCharacter.GetGradesList(Improvement.ImprovementSource.Drug);
             _strNoneGradeId = _lstGrades.Find(x => x.Name == "None")?.SourceIDString;
             _setDisallowedGrades = Utils.StringHashSetPool.Get();
             _setBlackMarketMaps = Utils.StringHashSetPool.Get();
             _setBlackMarketMaps.AddRange(_objCharacter.GenerateBlackMarketMappings(_xmlBaseDrugDataNode));
+            _setAllowedCategories = Utils.StringHashSetPool.Get();
+            foreach (string strCategory in strAllowedCategories.TrimEndOnce(',').SplitNoAlloc(',', StringSplitOptions.RemoveEmptyEntries))
+            {
+                string strTrimmed = strCategory.Trim();
+                if (!string.IsNullOrEmpty(strTrimmed))
+                    _setAllowedCategories.Add(strTrimmed);
+            }
         }
 
-        private async void SelectDrug_Load(object sender, EventArgs e)
+        private async void SelectDrug_Load(object _, EventArgs e)
         {
             bool blnBlackMarketDiscount = await _objCharacter.GetBlackMarketDiscountAsync().ConfigureAwait(false);
             await chkBlackMarketDiscount.DoThreadSafeAsync(x => x.Visible = blnBlackMarketDiscount).ConfigureAwait(false);
@@ -95,7 +112,7 @@ namespace Chummer
                 int intMaxAvail = await (await _objCharacter.GetSettingsAsync().ConfigureAwait(false)).GetMaximumAvailabilityAsync().ConfigureAwait(false);
                 await chkHideOverAvailLimit.DoThreadSafeAsync(x =>
                 {
-                    x.Text = string.Format(GlobalSettings.CultureInfo, x.Text, intMaxAvail);
+                    x.Text = StringExtensions.FastFormat(GlobalSettings.CultureInfo, x.Text, intMaxAvail);
                     x.Visible = true;
                     x.Checked = GlobalSettings.HideItemsOverAvailLimit;
                 }).ConfigureAwait(false);
@@ -110,7 +127,6 @@ namespace Chummer
                 }).ConfigureAwait(false);
             }
 
-            // Populate the Grade list. Do not show the Adapsin Grades if Adapsin is not enabled for the character.
             await PopulateGrades(null, true, _objForcedGrade?.SourceIDString ?? string.Empty).ConfigureAwait(false);
 
             await cboGrade.DoThreadSafeAsync(x =>
@@ -127,7 +143,7 @@ namespace Chummer
             await RefreshList().ConfigureAwait(false);
         }
 
-        private async void cboGrade_SelectedIndexChanged(object sender, EventArgs e)
+        private async void cboGrade_SelectedIndexChanged(object _, EventArgs e)
         {
             await ProcessGradeChanged().ConfigureAwait(false);
         }
@@ -173,7 +189,7 @@ namespace Chummer
                 await UpdateDrugInfo(token).ConfigureAwait(false);
         }
 
-        private async void cboGrade_EnabledChanged(object sender, EventArgs e)
+        private async void cboGrade_EnabledChanged(object _, EventArgs e)
         {
             if (await cboGrade.DoThreadSafeFuncAsync(x => x.Enabled).ConfigureAwait(false) != _blnOldGradeEnabled)
             {
@@ -189,7 +205,7 @@ namespace Chummer
             }
         }
 
-        private async void lstDrug_SelectedIndexChanged(object sender, EventArgs e)
+        private async void lstDrug_SelectedIndexChanged(object _, EventArgs e)
         {
             if (Interlocked.CompareExchange(ref _intLoading, 1, 0) > 0)
                 return;
@@ -207,20 +223,6 @@ namespace Chummer
                 string strForceGrade;
                 if (xmlDrug != null)
                 {
-                    Dictionary<string, int> dicVehicleValues = null;
-                    if (ParentVehicle != null)
-                    {
-                        int intVehicleBody = await ParentVehicle.GetTotalBodyAsync().ConfigureAwait(false);
-                        int intVehiclePilot = await ParentVehicle.GetPilotAsync().ConfigureAwait(false);
-                        dicVehicleValues = new Dictionary<string, int>(4)
-                        {
-                            { "STRMaximum", Math.Max(1, intVehicleBody * 2) },
-                            { "AGIMaximum", Math.Max(1, intVehiclePilot * 2) },
-                            { "STRMinimum", Math.Max(1, intVehicleBody) },
-                            { "AGIMinimum", Math.Max(1, intVehiclePilot) }
-                        };
-                    }
-
                     strForceGrade = xmlDrug.SelectSingleNodeAndCacheExpression("forcegrade")?.Value;
                     // If the piece has a Rating value, enable the Rating control, otherwise, disable it and set its value to 0.
                     XPathNavigator xmlRatingNode = xmlDrug.SelectSingleNodeAndCacheExpression("rating");
@@ -231,7 +233,7 @@ namespace Chummer
                         // Not a simple integer, so we need to start mucking around with strings
                         if (strMinRating.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decValue))
                         {
-                            strMinRating = await _objCharacter.ProcessAttributesInXPathAsync(strMinRating, dicVehicleValues).ConfigureAwait(false);
+                            strMinRating = await _objCharacter.ProcessAttributesInXPathAsync(strMinRating).ConfigureAwait(false);
                             (bool blnIsSuccess, object objProcess) = await CommonFunctions
                                                                            .EvaluateInvariantXPathAsync(strMinRating)
                                                                            .ConfigureAwait(false);
@@ -247,7 +249,7 @@ namespace Chummer
                         // Not a simple integer, so we need to start mucking around with strings
                         if (strMaxRating.DoesNeedXPathProcessingToBeConvertedToNumber(out decValue))
                         {
-                            strMaxRating = await _objCharacter.ProcessAttributesInXPathAsync(strMaxRating, dicVehicleValues).ConfigureAwait(false);
+                            strMaxRating = await _objCharacter.ProcessAttributesInXPathAsync(strMaxRating).ConfigureAwait(false);
                             (bool blnIsSuccess, object objProcess) = await CommonFunctions
                                                                            .EvaluateInvariantXPathAsync(strMaxRating)
                                                                            .ConfigureAwait(false);
@@ -411,19 +413,19 @@ namespace Chummer
             await UpdateDrugInfo().ConfigureAwait(false);
         }
 
-        private async void nudRating_ValueChanged(object sender, EventArgs e)
+        private async void nudRating_ValueChanged(object _, EventArgs e)
         {
             if (_intLoading > 0)
                 return;
             await UpdateDrugInfo().ConfigureAwait(false);
         }
 
-        private async void chkHideOverAvailLimit_CheckedChanged(object sender, EventArgs e)
+        private async void chkHideOverAvailLimit_CheckedChanged(object _, EventArgs e)
         {
             await RefreshList().ConfigureAwait(false);
         }
 
-        private async void nudMarkup_ValueChanged(object sender, EventArgs e)
+        private async void nudMarkup_ValueChanged(object _, EventArgs e)
         {
             if (_intLoading > 0)
                 return;
@@ -434,19 +436,19 @@ namespace Chummer
             await UpdateDrugInfo().ConfigureAwait(false);
         }
 
-        private async void cmdOK_Click(object sender, EventArgs e)
+        private async void cmdOK_Click(object _, EventArgs e)
         {
             AddAgain = false;
             await AcceptForm().ConfigureAwait(false);
         }
 
-        private void cmdCancel_Click(object sender, EventArgs e)
+        private void cmdCancel_Click(object _, EventArgs e)
         {
             DialogResult = DialogResult.Cancel;
             Close();
         }
 
-        private async void chkHideBannedGrades_CheckedChanged(object sender, EventArgs e)
+        private async void chkHideBannedGrades_CheckedChanged(object _, EventArgs e)
         {
             if (_intLoading > 0)
                 return;
@@ -455,18 +457,18 @@ namespace Chummer
             await PopulateGrades().ConfigureAwait(false);
         }
 
-        private async void cmdOKAdd_Click(object sender, EventArgs e)
+        private async void cmdOKAdd_Click(object _, EventArgs e)
         {
             AddAgain = true;
             await AcceptForm().ConfigureAwait(false);
         }
 
-        private async void txtSearch_TextChanged(object sender, EventArgs e)
+        private async void txtSearch_TextChanged(object _, EventArgs e)
         {
             await RefreshList().ConfigureAwait(false);
         }
 
-        private async void chkFree_CheckedChanged(object sender, EventArgs e)
+        private async void chkFree_CheckedChanged(object _, EventArgs e)
         {
             if (_intLoading > 0)
                 return;
@@ -477,7 +479,7 @@ namespace Chummer
             await UpdateDrugInfo().ConfigureAwait(false);
         }
 
-        private async void chkBlackMarketDiscount_CheckedChanged(object sender, EventArgs e)
+        private async void chkBlackMarketDiscount_CheckedChanged(object _, EventArgs e)
         {
             if (_intLoading > 0)
                 return;
@@ -551,6 +553,11 @@ namespace Chummer
         public string SelectedDrug { get; private set; } = string.Empty;
 
         /// <summary>
+        /// Custom drug recipe built when the Create Custom entry is chosen (not added to Character.Drugs).
+        /// </summary>
+        public Drug SelectedCustomDrug { get; private set; }
+
+        /// <summary>
         /// Grade of the selected piece of Drug.
         /// </summary>
         public Grade SelectedGrade { get; private set; }
@@ -561,26 +568,11 @@ namespace Chummer
         public int SelectedRating { get; private set; }
 
         /// <summary>
-        /// Selected Essence cost discount.
-        /// </summary>
-        public int SelectedESSDiscount { get; private set; }
-
-        /// <summary>
-        /// Whether the selected Vehicle is used.
+        /// Whether Black Market Pipeline discount applies.
         /// </summary>
         public bool BlackMarketDiscount { get; private set; }
 
-        /// <summary>
-        /// Parent vehicle that the cyberlimb will be attached to.
-        /// </summary>
-        public Vehicle ParentVehicle { get; set; }
-
         public decimal Markup => _decMarkup;
-
-        /// <summary>
-        /// Parent Drug that the current selection will be added to.
-        /// </summary>
-        public Drug DrugParent { get; set; }
 
         /// <summary>
         /// Default text string to filter by.
@@ -618,7 +610,7 @@ namespace Chummer
             string strAvail = objXmlDrug.SelectSingleNodeAndCacheExpression("avail", token)?.Value;
             if (!string.IsNullOrEmpty(strAvail))
             {
-                string strAvailExpr = strAvail.ProcessFixedValuesString(intRating);
+                string strAvailExpr = strAvail.ProcessFixedValuesString(intRating, token);
                 string strSuffix = string.Empty;
                 char chrSuffix = strAvailExpr[strAvailExpr.Length - 1];
                 switch (chrSuffix)
@@ -647,9 +639,9 @@ namespace Chummer
                 if (strAvailExpr.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decValue))
                 {
                     strAvailExpr = await strAvailExpr.CheapReplaceAsync("MinRating",
-                                                                        async () =>
+                                                                        async t =>
                                                                             (await nudRating.DoThreadSafeFuncAsync(
-                                                                                x => x.MinimumAsInt, token: token).ConfigureAwait(false))
+                                                                                x => x.MinimumAsInt, token: t).ConfigureAwait(false))
                                                                             .ToString(GlobalSettings.InvariantCultureInfo), token: token)
                                                      .CheapReplaceAsync(
                                                          "Rating",
@@ -696,7 +688,7 @@ namespace Chummer
                 string strCost = objXmlDrug.SelectSingleNodeAndCacheExpression("cost", token)?.Value;
                 if (!string.IsNullOrEmpty(strCost))
                 {
-                    strCost = strCost.ProcessFixedValuesString(intRating);
+                    strCost = strCost.ProcessFixedValuesString(intRating, token);
                     // Check for a Variable Cost.
                     if (strCost.StartsWith("Variable(", StringComparison.Ordinal))
                     {
@@ -732,7 +724,7 @@ namespace Chummer
                     }
                     else if (strCost.DoesNeedXPathProcessingToBeConvertedToNumber(out decItemCost))
                     {
-                        strCost = await (await strCost.CheapReplaceAsync("MinRating", async () => (await nudRating.DoThreadSafeFuncAsync(x => x.MinimumAsInt, token: token).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false))
+                        strCost = await (await strCost.CheapReplaceAsync("MinRating", async t => (await nudRating.DoThreadSafeFuncAsync(x => x.MinimumAsInt, token: t).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false))
                                         .CheapReplaceAsync("Rating", () => intRating.ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
 
                         (bool blnIsSuccess, object objProcess) = await CommonFunctions.EvaluateInvariantXPathAsync(strCost, token).ConfigureAwait(false);
@@ -787,17 +779,17 @@ namespace Chummer
 
         private int _intSkipListRefresh;
 
-        private Task<bool> AnyItemInList(string strCategory = "", CancellationToken token = default)
+        private Task<bool> AnyItemInList(CancellationToken token = default)
         {
-            return RefreshList(strCategory, false, token);
+            return RefreshList(false, token);
         }
 
-        private Task<bool> RefreshList(string strCategory = "", CancellationToken token = default)
+        private Task<bool> RefreshList(CancellationToken token = default)
         {
-            return RefreshList(strCategory, true, token);
+            return RefreshList(true, token);
         }
 
-        private async Task<bool> RefreshList(string strCategory, bool blnDoUIUpdate, CancellationToken token = default)
+        private async Task<bool> RefreshList(bool blnDoUIUpdate, CancellationToken token = default)
         {
             if ((_intLoading > 0 || _intSkipListRefresh > 0) && blnDoUIUpdate)
                 return false;
@@ -855,6 +847,11 @@ namespace Chummer
                             .Select(x => x.ImprovedName)))
                         continue;
 
+                    string strDrugCategory = xmlDrug.SelectSingleNodeAndCacheExpression("category", token)?.Value;
+                    if (_setAllowedCategories.Count > 0
+                        && (string.IsNullOrEmpty(strDrugCategory) || !_setAllowedCategories.Contains(strDrugCategory)))
+                        continue;
+
                     string strMaxRating = xmlDrug.SelectSingleNodeAndCacheExpression("rating", token)?.Value;
                     string strMinRating = xmlDrug.SelectSingleNodeAndCacheExpression("minrating", token)?.Value;
                     int intMinRating = 1;
@@ -878,7 +875,7 @@ namespace Chummer
                         continue;
                     }
 
-                    if (ParentVehicle == null && !await xmlDrug.RequirementsMetAsync(_objCharacter, token: token).ConfigureAwait(false))
+                    if (!await xmlDrug.RequirementsMetAsync(_objCharacter, token: token).ConfigureAwait(false))
                         continue;
 
                     if (!blnDoUIUpdate)
@@ -917,11 +914,20 @@ namespace Chummer
                 if (blnDoUIUpdate)
                 {
                     lstDrugs.Sort(CompareListItems.CompareNames);
+                    if (_setAllowedCategories.Count > 0
+                        && (_setAllowedCategories.Contains("Custom Drugs")
+                            || _setAllowedCategories.Any(Drug.IsCustomDrugsCategory)))
+                    {
+                        lstDrugs.Insert(0, new ListItem(
+                            CreateCustomSentinel,
+                            await LanguageManager.GetStringAsync("Button_CreateCustomDrug", token: token)
+                                .ConfigureAwait(false)));
+                    }
                     if (intOverLimit > 0)
                     {
                         // Add after sort so that it's always at the end
                         lstDrugs.Add(new ListItem(string.Empty,
-                                                  string.Format(GlobalSettings.CultureInfo,
+                                                  StringExtensions.FastFormat(GlobalSettings.CultureInfo,
                                                                 await LanguageManager.GetStringAsync(
                                                                         "String_RestrictedItemsHidden", token: token)
                                                                     .ConfigureAwait(false),
@@ -976,6 +982,29 @@ namespace Chummer
             string strSelectedId = await lstDrug.DoThreadSafeFuncAsync(x => x.SelectedValue?.ToString(), token: token).ConfigureAwait(false);
             if (string.IsNullOrEmpty(strSelectedId))
                 return;
+
+            if (strSelectedId == CreateCustomSentinel)
+            {
+                using (ThreadSafeForm<CreateCustomDrug> frmCreate
+                       = await ThreadSafeForm<CreateCustomDrug>.GetAsync(
+                           () => new CreateCustomDrug(_objCharacter), token).ConfigureAwait(false))
+                {
+                    if (await frmCreate.ShowDialogSafeAsync(this, token).ConfigureAwait(false) != DialogResult.OK)
+                        return;
+                    SelectedCustomDrug = frmCreate.MyForm.CustomDrug;
+                    if (SelectedCustomDrug == null)
+                        return;
+                    SelectedDrug = string.Empty;
+                    await this.DoThreadSafeAsync(x =>
+                    {
+                        x.DialogResult = DialogResult.OK;
+                        x.Close();
+                    }, token: token).ConfigureAwait(false);
+                }
+
+                return;
+            }
+
             if (await cboGrade.DoThreadSafeFuncAsync(x => x.Text.StartsWith('*'), token: token).ConfigureAwait(false))
             {
                 await Program.ShowScrollableMessageBoxAsync(this,
@@ -1007,6 +1036,7 @@ namespace Chummer
 
             _sStrSelectGrade = SelectedGrade?.SourceIDString;
             SelectedDrug = strSelectedId;
+            SelectedCustomDrug = null;
             SelectedRating = await nudRating.DoThreadSafeFuncAsync(x => x.ValueAsInt, token: token).ConfigureAwait(false);
             BlackMarketDiscount = await chkBlackMarketDiscount.DoThreadSafeFuncAsync(x => x.Checked, token: token).ConfigureAwait(false);
             _decMarkup = await nudMarkup.DoThreadSafeFuncAsync(x => x.Value, token: token).ConfigureAwait(false);
@@ -1051,17 +1081,8 @@ namespace Chummer
                         //    continue;
                         if (_setDisallowedGrades.Contains(objWareGrade.Name))
                             continue;
-                        /*
-                        if (blnHideBannedGrades && !_objCharacter.Created && !_objCharacter.IgnoreRules && _objCharacter.BannedDrugGrades.Any(s => objWareGrade.Name.Contains(s)))
-                            continue;
-                        if (!blnHideBannedGrades && !_objCharacter.Created && !_objCharacter.IgnoreRules && _objCharacter.BannedDrugGrades.Any(s => objWareGrade.Name.Contains(s)))
-                        {
-                            lstGrade.Add(new ListItem(objWareGrade.SourceID.ToString("D", GlobalSettings.InvariantCultureInfo), '*' + await objWareGrade.GetCurrentDisplayNameAsync(token)));
-                        }
-                        else
-                        {
-                            lstGrade.Add(new ListItem(objWareGrade.SourceID.ToString("D", GlobalSettings.InvariantCultureInfo), await objWareGrade.GetCurrentDisplayNameAsync(token)));
-                        }*/
+                        lstGrade.Add(new ListItem(objWareGrade.SourceIDString,
+                            await objWareGrade.GetCurrentDisplayNameAsync(token).ConfigureAwait(false)));
                     }
 
                     string strOldSelected = await cboGrade.DoThreadSafeFuncAsync(x => x.SelectedValue?.ToString(), token: token).ConfigureAwait(false);
@@ -1102,7 +1123,7 @@ namespace Chummer
             _blnPopulatingGrades = false;
         }
 
-        private async void OpenSourceFromLabel(object sender, EventArgs e)
+        private async void OpenSourceFromLabel(object sender, EventArgs _)
         {
             await CommonFunctions.OpenPdfFromControl(sender).ConfigureAwait(false);
         }

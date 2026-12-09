@@ -103,10 +103,10 @@ namespace Chummer.Backend.Attributes
                             nameof(CharacterAttrib.MetatypeMinimum));
                     }
 
-                    if (_setMultiplePropertiesChangedAsync.Count > 0)
+                    if (!_setMultiplePropertiesChangedAsync.IsEmpty)
                     {
                         MultiplePropertiesChangedEventArgs objArgs =
-                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties.ToArray());
+                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties);
                         List<Func<Task>> lstFuncs = new List<Func<Task>>(_setMultiplePropertiesChangedAsync.Count);
                         foreach (MultiplePropertiesChangedAsyncEventHandler objEvent in _setMultiplePropertiesChangedAsync)
                         {
@@ -126,7 +126,7 @@ namespace Chummer.Backend.Attributes
                     else if (MultiplePropertiesChanged != null)
                     {
                         MultiplePropertiesChangedEventArgs objArgs =
-                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties.ToArray());
+                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties);
                         Utils.RunOnMainThread(() =>
                         {
                             // ReSharper disable once AccessToModifiedClosure
@@ -134,7 +134,7 @@ namespace Chummer.Backend.Attributes
                         });
                     }
 
-                    if (_setPropertyChangedAsync.Count > 0)
+                    if (!_setPropertyChangedAsync.IsEmpty)
                     {
                         List<PropertyChangedEventArgs> lstArgsList = setNamesOfChangedProperties.Select(x => new PropertyChangedEventArgs(x)).ToList();
                         List<Func<Task>> lstFuncs = new List<Func<Task>>(lstArgsList.Count * _setPropertyChangedAsync.Count);
@@ -217,11 +217,11 @@ namespace Chummer.Backend.Attributes
                             nameof(CharacterAttrib.MetatypeMinimum)).ConfigureAwait(false);
                     }
 
-                    if (_setMultiplePropertiesChangedAsync.Count > 0)
+                    if (!_setMultiplePropertiesChangedAsync.IsEmpty)
                     {
                         MultiplePropertiesChangedEventArgs objArgs =
-                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties.ToArray());
-                        await ParallelExtensions.ForEachAsync(_setMultiplePropertiesChangedAsync, objEvent => objEvent.Invoke(this, objArgs, token), token).ConfigureAwait(false);
+                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties);
+                        await ParallelExtensions.ForEachAsync(_setMultiplePropertiesChangedAsync, (objEvent, t) => objEvent.Invoke(this, objArgs, t), token).ConfigureAwait(false);
                         if (MultiplePropertiesChanged != null)
                         {
                             await Utils.RunOnMainThreadAsync(() =>
@@ -234,7 +234,7 @@ namespace Chummer.Backend.Attributes
                     else if (MultiplePropertiesChanged != null)
                     {
                         MultiplePropertiesChangedEventArgs objArgs =
-                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties.ToArray());
+                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties);
                         await Utils.RunOnMainThreadAsync(() =>
                         {
                             // ReSharper disable once AccessToModifiedClosure
@@ -242,7 +242,7 @@ namespace Chummer.Backend.Attributes
                         }, token: token).ConfigureAwait(false);
                     }
 
-                    if (_setPropertyChangedAsync.Count > 0)
+                    if (!_setPropertyChangedAsync.IsEmpty)
                     {
                         List<PropertyChangedEventArgs> lstArgsList = setNamesOfChangedProperties
                             .Select(x => new PropertyChangedEventArgs(x)).ToList();
@@ -255,18 +255,18 @@ namespace Chummer.Backend.Attributes
                                 lstAsyncEventsList.Add(new ValueTuple<PropertyChangedAsyncEventHandler, PropertyChangedEventArgs>(objEvent, objArg));
                             }
                         }
-                        await ParallelExtensions.ForEachAsync(lstAsyncEventsList, tupEvent => tupEvent.Item1.Invoke(this, tupEvent.Item2, token), token).ConfigureAwait(false);
+                        await ParallelExtensions.ForEachAsync(lstAsyncEventsList, (tupEvent, t) => tupEvent.Item1.Invoke(this, tupEvent.Item2, t), token).ConfigureAwait(false);
 
                         if (PropertyChanged != null)
                         {
-                            await Utils.RunOnMainThreadAsync(() =>
+                            await Utils.RunOnMainThreadAsync(t =>
                             {
                                 if (PropertyChanged != null)
                                 {
                                     // ReSharper disable once AccessToModifiedClosure
                                     foreach (PropertyChangedEventArgs objArgs in lstArgsList)
                                     {
-                                        token.ThrowIfCancellationRequested();
+                                        t.ThrowIfCancellationRequested();
                                         PropertyChanged.Invoke(this, objArgs);
                                     }
                                 }
@@ -275,14 +275,14 @@ namespace Chummer.Backend.Attributes
                     }
                     else if (PropertyChanged != null)
                     {
-                        await Utils.RunOnMainThreadAsync(() =>
+                        await Utils.RunOnMainThreadAsync(t =>
                         {
                             if (PropertyChanged != null)
                             {
                                 // ReSharper disable once AccessToModifiedClosure
                                 foreach (string strPropertyToChange in setNamesOfChangedProperties)
                                 {
-                                    token.ThrowIfCancellationRequested();
+                                    t.ThrowIfCancellationRequested();
                                     PropertyChanged.Invoke(this, new PropertyChangedEventArgs(strPropertyToChange));
                                 }
                             }
@@ -500,9 +500,8 @@ namespace Chummer.Backend.Attributes
         private readonly ThreadSafeObservableCollection<CharacterAttrib> _lstSpecialAttributes;
 
         private readonly
-            ConcurrentDictionary<string, UiPropertyChangerTracker>
-            _dicUIPropertyChangers =
-                new ConcurrentDictionary<string, UiPropertyChangerTracker>();
+            LockingDictionary<string, UiPropertyChangerTracker>
+            _dicUIPropertyChangers;
 
         private readonly struct UiPropertyChangerTracker : IEquatable<UiPropertyChangerTracker>
         {
@@ -531,13 +530,7 @@ namespace Chummer.Backend.Attributes
 
             public override int GetHashCode()
             {
-                unchecked
-                {
-                    int hashCode = Abbrev.GetHashCode();
-                    hashCode = (hashCode * 397) ^ PropertyChangedList.GetHashCode();
-                    hashCode = (hashCode * 397) ^ AsyncPropertyChangedList.GetHashCode();
-                    return hashCode;
-                }
+                return HashCode.Combine(Abbrev, PropertyChangedList, AsyncPropertyChangedList);
             }
         }
 
@@ -554,6 +547,7 @@ namespace Chummer.Backend.Attributes
             _lstAttributes = new ThreadSafeObservableCollection<CharacterAttrib>(LockObject);
             _lstNormalAttributes = new ThreadSafeObservableCollection<CharacterAttrib>(LockObject);
             _lstSpecialAttributes = new ThreadSafeObservableCollection<CharacterAttrib>(LockObject);
+            _dicUIPropertyChangers = new LockingDictionary<string, UiPropertyChangerTracker>(); // Don't set parent because this is not supposed to be dependent on it
             AttributeList.CollectionChangedAsync += AttributeListOnCollectionChanged;
             AttributeList.BeforeClearCollectionChangedAsync += AttributeListOnBeforeClearCollectionChanged;
             SpecialAttributeList.CollectionChangedAsync += SpecialAttributeListOnCollectionChanged;
@@ -625,7 +619,7 @@ namespace Chummer.Backend.Attributes
                         ValueTuple<string, AttributeCategory> tupKey =
                             new ValueTuple<string, AttributeCategory>(objAttribute.Abbrev,
                                 objAttribute.MetatypeCategory);
-                        _dicAttributes.AddOrUpdate(tupKey, objAttribute, (x, y) =>
+                        _dicAttributes.AddOrUpdate(tupKey, objAttribute, (_, y) =>
                         {
                             y.Dispose();
                             return objAttribute;
@@ -681,7 +675,7 @@ namespace Chummer.Backend.Attributes
                         ValueTuple<string, AttributeCategory> tupKey =
                             new ValueTuple<string, AttributeCategory>(objAttribute.Abbrev,
                                 objAttribute.MetatypeCategory);
-                        _dicAttributes.AddOrUpdate(tupKey, objAttribute, (x, y) =>
+                        _dicAttributes.AddOrUpdate(tupKey, objAttribute, (_, y) =>
                         {
                             y.Dispose();
                             return objAttribute;
@@ -695,17 +689,17 @@ namespace Chummer.Backend.Attributes
 
                     break;
                 case NotifyCollectionChangedAction.Reset:
-                    await AttributeList.ForEachAsync(async objAttribute =>
+                    await AttributeList.ForEachAsync(async (objAttribute, t) =>
                     {
                         ValueTuple<string, AttributeCategory> tupKey =
                             new ValueTuple<string, AttributeCategory>(objAttribute.Abbrev,
                                 objAttribute.MetatypeCategory);
-                        _dicAttributes.AddOrUpdate(tupKey, objAttribute, (x, y) =>
+                        _dicAttributes.AddOrUpdate(tupKey, objAttribute, (_, y) =>
                         {
                             y.Dispose();
                             return objAttribute;
                         });
-                        if (objAttribute == await GetAttributeByNameAsync(objAttribute.Abbrev, token)
+                        if (objAttribute == await GetAttributeByNameAsync(objAttribute.Abbrev, t)
                                 .ConfigureAwait(false))
                         {
                             objAttribute.MultiplePropertiesChangedAsync += RunExtraAsyncPropertyChanged(objAttribute.Abbrev);
@@ -728,7 +722,7 @@ namespace Chummer.Backend.Attributes
                         ValueTuple<string, AttributeCategory> tupKey =
                             new ValueTuple<string, AttributeCategory>(objAttribute.Abbrev,
                                 objAttribute.MetatypeCategory);
-                        _dicAttributes.AddOrUpdate(tupKey, objAttribute, (x, y) =>
+                        _dicAttributes.AddOrUpdate(tupKey, objAttribute, (_, y) =>
                         {
                             y.Dispose();
                             return objAttribute;
@@ -784,7 +778,7 @@ namespace Chummer.Backend.Attributes
                         ValueTuple<string, AttributeCategory> tupKey =
                             new ValueTuple<string, AttributeCategory>(objAttribute.Abbrev,
                                 objAttribute.MetatypeCategory);
-                        _dicAttributes.AddOrUpdate(tupKey, objAttribute, (x, y) =>
+                        _dicAttributes.AddOrUpdate(tupKey, objAttribute, (_, y) =>
                         {
                             y.Dispose();
                             return objAttribute;
@@ -798,17 +792,17 @@ namespace Chummer.Backend.Attributes
 
                     break;
                 case NotifyCollectionChangedAction.Reset:
-                    await SpecialAttributeList.ForEachAsync(async objAttribute =>
+                    await SpecialAttributeList.ForEachAsync(async (objAttribute, t) =>
                     {
                         ValueTuple<string, AttributeCategory> tupKey =
                             new ValueTuple<string, AttributeCategory>(objAttribute.Abbrev,
                                 objAttribute.MetatypeCategory);
-                        _dicAttributes.AddOrUpdate(tupKey, objAttribute, (x, y) =>
+                        _dicAttributes.AddOrUpdate(tupKey, objAttribute, (_, y) =>
                         {
                             y.Dispose();
                             return objAttribute;
                         });
-                        if (objAttribute == await GetAttributeByNameAsync(objAttribute.Abbrev, token)
+                        if (objAttribute == await GetAttributeByNameAsync(objAttribute.Abbrev, t)
                                 .ConfigureAwait(false))
                         {
                             objAttribute.MultiplePropertiesChangedAsync += RunExtraAsyncPropertyChanged(objAttribute.Abbrev);
@@ -838,6 +832,19 @@ namespace Chummer.Backend.Attributes
                 _lstNormalAttributes.Dispose();
                 _lstSpecialAttributes.Dispose();
                 _lstAttributes.Dispose();
+                if (_objCharacter?.IsDisposed == false)
+                {
+                    try
+                    {
+                        _objCharacter.MultiplePropertiesChangedAsync -= CharacterOnMultiplePropertiesChangedAsync;
+                    }
+                    catch (ObjectDisposedException)
+                    {
+                        //swallow this
+                    }
+                }
+                _dicUIPropertyChangers.Clear();
+                _dicUIPropertyChangers.Dispose();
                 // to help the GC
                 PropertyChanged = null;
                 MultiplePropertiesChanged = null;
@@ -865,6 +872,19 @@ namespace Chummer.Backend.Attributes
                 await _lstNormalAttributes.DisposeAsync().ConfigureAwait(false);
                 await _lstSpecialAttributes.DisposeAsync().ConfigureAwait(false);
                 await _lstAttributes.DisposeAsync().ConfigureAwait(false);
+                if (_objCharacter?.IsDisposed == false)
+                {
+                    try
+                    {
+                        _objCharacter.MultiplePropertiesChangedAsync -= CharacterOnMultiplePropertiesChangedAsync;
+                    }
+                    catch (ObjectDisposedException)
+                    {
+                        //swallow this
+                    }
+                }
+                await _dicUIPropertyChangers.ClearAsync().ConfigureAwait(false);
+                await _dicUIPropertyChangers.DisposeAsync().ConfigureAwait(false);
                 // to help the GC
                 PropertyChanged = null;
                 MultiplePropertiesChanged = null;
@@ -1462,7 +1482,7 @@ namespace Chummer.Backend.Attributes
 
         public void Load(XmlNode xmlSavedCharacterNode, CancellationToken token = default)
         {
-            Utils.SafelyRunSynchronously(() => LoadCoreAsync(true, xmlSavedCharacterNode, token), token);
+            Utils.SafelyRunSynchronously(t => LoadCoreAsync(true, xmlSavedCharacterNode, t), token);
         }
 
         public Task LoadAsync(XmlNode xmlSavedCharacterNode, CancellationToken token = default)
@@ -1685,8 +1705,8 @@ namespace Chummer.Backend.Attributes
                                         {
                                             try
                                             {
-                                                // ReSharper disable once MethodHasAsyncOverloadWithCancellation
-                                                objAttribute.Load(xmlAttributeNode);
+                                                // ReSharper disable once MethodHasAsyncOverload
+                                                objAttribute.Load(xmlAttributeNode, token);
                                                 // ReSharper disable once MethodHasAsyncOverloadWithCancellation
                                                 SpecialAttributeList.Add(objAttribute);
                                             }
@@ -1722,8 +1742,8 @@ namespace Chummer.Backend.Attributes
                                         {
                                             try
                                             {
-                                                // ReSharper disable once MethodHasAsyncOverloadWithCancellation
-                                                objAttribute.Load(xmlAttributeNode);
+                                                // ReSharper disable once MethodHasAsyncOverload
+                                                objAttribute.Load(xmlAttributeNode, token);
                                                 // ReSharper disable once MethodHasAsyncOverloadWithCancellation
                                                 AttributeList.Add(objAttribute);
                                             }
@@ -2277,11 +2297,27 @@ namespace Chummer.Backend.Attributes
             objNewValue.PropertyChangedList.Add(funcPropertyChanged);
             _dicUIPropertyChangers.AddOrUpdate(strAbbrev,
                 objNewValue,
-                (x, y) =>
+                (_, y) =>
                 {
                     y.PropertyChangedList.Add(funcPropertyChanged);
                     return y;
                 });
+        }
+
+        public Task RegisterPropertyChangedForActiveAttribute(string strAbbrev,
+            MultiplePropertiesChangedEventHandler funcPropertyChanged, CancellationToken token = default)
+        {
+            if (token.IsCancellationRequested)
+                return Task.FromCanceled(token);
+            UiPropertyChangerTracker objNewValue = new UiPropertyChangerTracker(strAbbrev);
+            objNewValue.PropertyChangedList.Add(funcPropertyChanged);
+            return _dicUIPropertyChangers.AddOrUpdateAsync(strAbbrev,
+                objNewValue,
+                (_, y) =>
+                {
+                    y.PropertyChangedList.Add(funcPropertyChanged);
+                    return y;
+                }, token);
         }
 
         public void RegisterAsyncPropertyChangedForActiveAttribute(string strAbbrev,
@@ -2291,11 +2327,27 @@ namespace Chummer.Backend.Attributes
             objNewValue.AsyncPropertyChangedList.Add(funcPropertyChanged);
             _dicUIPropertyChangers.AddOrUpdate(strAbbrev,
                 objNewValue,
-                (x, y) =>
+                (_, y) =>
                 {
                     y.AsyncPropertyChangedList.Add(funcPropertyChanged);
                     return y;
                 });
+        }
+
+        public Task RegisterAsyncPropertyChangedForActiveAttributeAsync(string strAbbrev,
+            MultiplePropertiesChangedAsyncEventHandler funcPropertyChanged, CancellationToken token = default)
+        {
+            if (token.IsCancellationRequested)
+                return Task.FromCanceled(token);
+            UiPropertyChangerTracker objNewValue = new UiPropertyChangerTracker(strAbbrev);
+            objNewValue.AsyncPropertyChangedList.Add(funcPropertyChanged);
+            return _dicUIPropertyChangers.AddOrUpdateAsync(strAbbrev,
+                objNewValue,
+                (_, y) =>
+                {
+                    y.AsyncPropertyChangedList.Add(funcPropertyChanged);
+                    return y;
+                }, token);
         }
 
         public void DeregisterPropertyChangedForActiveAttribute(string strAbbrev,
@@ -2307,6 +2359,15 @@ namespace Chummer.Backend.Attributes
             }
         }
 
+        public async Task DeregisterPropertyChangedForActiveAttributeAsync(string strAbbrev,
+            MultiplePropertiesChangedEventHandler funcPropertyChanged, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            (bool blnSuccess, UiPropertyChangerTracker objEvents) = await _dicUIPropertyChangers.TryGetValueAsync(strAbbrev, token).ConfigureAwait(false);
+            if (blnSuccess)
+                objEvents.PropertyChangedList.Remove(funcPropertyChanged);
+        }
+
         public void DeregisterAsyncPropertyChangedForActiveAttribute(string strAbbrev,
             MultiplePropertiesChangedAsyncEventHandler funcPropertyChanged)
         {
@@ -2314,6 +2375,15 @@ namespace Chummer.Backend.Attributes
             {
                 objEvents.AsyncPropertyChangedList.Remove(funcPropertyChanged);
             }
+        }
+
+        public async Task DeregisterAsyncPropertyChangedForActiveAttributeAsync(string strAbbrev,
+            MultiplePropertiesChangedAsyncEventHandler funcPropertyChanged, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            (bool blnSuccess, UiPropertyChangerTracker objEvents) = await _dicUIPropertyChangers.TryGetValueAsync(strAbbrev, token).ConfigureAwait(false);
+            if (blnSuccess)
+                objEvents.AsyncPropertyChangedList.Remove(funcPropertyChanged);
         }
 
         private MultiplePropertiesChangedEventHandler RunExtraPropertyChanged(string strAbbrev)
@@ -2387,72 +2457,72 @@ namespace Chummer.Backend.Attributes
                 }
             }
 
-            void BODVariant(object sender, MultiplePropertiesChangedEventArgs e)
+            void BODVariant(object _, MultiplePropertiesChangedEventArgs e)
             {
                 if (_dicUIPropertyChangers.TryGetValue("BOD", out UiPropertyChangerTracker objEvents))
                     CommonCode(objEvents, e);
             }
-            void AGIVariant(object sender, MultiplePropertiesChangedEventArgs e)
+            void AGIVariant(object _, MultiplePropertiesChangedEventArgs e)
             {
                 if (_dicUIPropertyChangers.TryGetValue("AGI", out UiPropertyChangerTracker objEvents))
                     CommonCode(objEvents, e);
             }
-            void REAVariant(object sender, MultiplePropertiesChangedEventArgs e)
+            void REAVariant(object _, MultiplePropertiesChangedEventArgs e)
             {
                 if (_dicUIPropertyChangers.TryGetValue("REA", out UiPropertyChangerTracker objEvents))
                     CommonCode(objEvents, e);
             }
-            void STRVariant(object sender, MultiplePropertiesChangedEventArgs e)
+            void STRVariant(object _, MultiplePropertiesChangedEventArgs e)
             {
                 if (_dicUIPropertyChangers.TryGetValue("STR", out UiPropertyChangerTracker objEvents))
                     CommonCode(objEvents, e);
             }
-            void CHAVariant(object sender, MultiplePropertiesChangedEventArgs e)
+            void CHAVariant(object _, MultiplePropertiesChangedEventArgs e)
             {
                 if (_dicUIPropertyChangers.TryGetValue("CHA", out UiPropertyChangerTracker objEvents))
                     CommonCode(objEvents, e);
             }
-            void INTVariant(object sender, MultiplePropertiesChangedEventArgs e)
+            void INTVariant(object _, MultiplePropertiesChangedEventArgs e)
             {
                 if (_dicUIPropertyChangers.TryGetValue("INT", out UiPropertyChangerTracker objEvents))
                     CommonCode(objEvents, e);
             }
-            void LOGVariant(object sender, MultiplePropertiesChangedEventArgs e)
+            void LOGVariant(object _, MultiplePropertiesChangedEventArgs e)
             {
                 if (_dicUIPropertyChangers.TryGetValue("LOG", out UiPropertyChangerTracker objEvents))
                     CommonCode(objEvents, e);
             }
-            void WILVariant(object sender, MultiplePropertiesChangedEventArgs e)
+            void WILVariant(object _, MultiplePropertiesChangedEventArgs e)
             {
                 if (_dicUIPropertyChangers.TryGetValue("WIL", out UiPropertyChangerTracker objEvents))
                     CommonCode(objEvents, e);
             }
-            void EDGVariant(object sender, MultiplePropertiesChangedEventArgs e)
+            void EDGVariant(object _, MultiplePropertiesChangedEventArgs e)
             {
                 if (_dicUIPropertyChangers.TryGetValue("EDG", out UiPropertyChangerTracker objEvents))
                     CommonCode(objEvents, e);
             }
-            void ESSVariant(object sender, MultiplePropertiesChangedEventArgs e)
+            void ESSVariant(object _, MultiplePropertiesChangedEventArgs e)
             {
                 if (_dicUIPropertyChangers.TryGetValue("ESS", out UiPropertyChangerTracker objEvents))
                     CommonCode(objEvents, e);
             }
-            void MAGVariant(object sender, MultiplePropertiesChangedEventArgs e)
+            void MAGVariant(object _, MultiplePropertiesChangedEventArgs e)
             {
                 if (_dicUIPropertyChangers.TryGetValue("MAG", out UiPropertyChangerTracker objEvents))
                     CommonCode(objEvents, e);
             }
-            void MAGAdeptVariant(object sender, MultiplePropertiesChangedEventArgs e)
+            void MAGAdeptVariant(object _, MultiplePropertiesChangedEventArgs e)
             {
                 if (_dicUIPropertyChangers.TryGetValue("MAGAdept", out UiPropertyChangerTracker objEvents))
                     CommonCode(objEvents, e);
             }
-            void RESVariant(object sender, MultiplePropertiesChangedEventArgs e)
+            void RESVariant(object _, MultiplePropertiesChangedEventArgs e)
             {
                 if (_dicUIPropertyChangers.TryGetValue("RES", out UiPropertyChangerTracker objEvents))
                     CommonCode(objEvents, e);
             }
-            void DEPVariant(object sender, MultiplePropertiesChangedEventArgs e)
+            void DEPVariant(object _, MultiplePropertiesChangedEventArgs e)
             {
                 if (_dicUIPropertyChangers.TryGetValue("DEP", out UiPropertyChangerTracker objEvents))
                     CommonCode(objEvents, e);
@@ -2499,7 +2569,7 @@ namespace Chummer.Backend.Attributes
             {
                 if (objEvents.AsyncPropertyChangedList.Count != 0)
                 {
-                    await ParallelExtensions.ForEachAsync(objEvents.AsyncPropertyChangedList, objEvent => objEvent.Invoke(this, e, token), token).ConfigureAwait(false);
+                    await ParallelExtensions.ForEachAsync(objEvents.AsyncPropertyChangedList, (objEvent, t) => objEvent.Invoke(this, e, t), token).ConfigureAwait(false);
                 }
                 if (objEvents.PropertyChangedList.Count != 0)
                 {
@@ -2513,117 +2583,103 @@ namespace Chummer.Backend.Attributes
                 }
             }
 
-            Task BODVariant(object sender, MultiplePropertiesChangedEventArgs e, CancellationToken token = default)
+            async Task BODVariant(object _, MultiplePropertiesChangedEventArgs e, CancellationToken token = default)
             {
-                if (token.IsCancellationRequested)
-                    return Task.FromCanceled(token);
-                return _dicUIPropertyChangers.TryGetValue("BOD", out UiPropertyChangerTracker objEvents)
-                    ? CommonCode(objEvents, e, token)
-                    : Task.CompletedTask;
+                token.ThrowIfCancellationRequested();
+                (bool blnSuccess, UiPropertyChangerTracker objEvents) = await _dicUIPropertyChangers.TryGetValueAsync("BOD", token).ConfigureAwait(false);
+                if (blnSuccess)
+                    await CommonCode(objEvents, e, token).ConfigureAwait(false);
             }
-            Task AGIVariant(object sender, MultiplePropertiesChangedEventArgs e, CancellationToken token = default)
+            async Task AGIVariant(object _, MultiplePropertiesChangedEventArgs e, CancellationToken token = default)
             {
-                if (token.IsCancellationRequested)
-                    return Task.FromCanceled(token);
-                return _dicUIPropertyChangers.TryGetValue("AGI", out UiPropertyChangerTracker objEvents)
-                    ? CommonCode(objEvents, e, token)
-                    : Task.CompletedTask;
+                token.ThrowIfCancellationRequested();
+                (bool blnSuccess, UiPropertyChangerTracker objEvents) = await _dicUIPropertyChangers.TryGetValueAsync("AGI", token).ConfigureAwait(false);
+                if (blnSuccess)
+                    await CommonCode(objEvents, e, token).ConfigureAwait(false);
             }
-            Task REAVariant(object sender, MultiplePropertiesChangedEventArgs e, CancellationToken token = default)
+            async Task REAVariant(object _, MultiplePropertiesChangedEventArgs e, CancellationToken token = default)
             {
-                if (token.IsCancellationRequested)
-                    return Task.FromCanceled(token);
-                return _dicUIPropertyChangers.TryGetValue("REA", out UiPropertyChangerTracker objEvents)
-                    ? CommonCode(objEvents, e, token)
-                    : Task.CompletedTask;
+                token.ThrowIfCancellationRequested();
+                (bool blnSuccess, UiPropertyChangerTracker objEvents) = await _dicUIPropertyChangers.TryGetValueAsync("REA", token).ConfigureAwait(false);
+                if (blnSuccess)
+                    await CommonCode(objEvents, e, token).ConfigureAwait(false);
             }
-            Task STRVariant(object sender, MultiplePropertiesChangedEventArgs e, CancellationToken token = default)
+            async Task STRVariant(object _, MultiplePropertiesChangedEventArgs e, CancellationToken token = default)
             {
-                if (token.IsCancellationRequested)
-                    return Task.FromCanceled(token);
-                return _dicUIPropertyChangers.TryGetValue("STR", out UiPropertyChangerTracker objEvents)
-                    ? CommonCode(objEvents, e, token)
-                    : Task.CompletedTask;
+                token.ThrowIfCancellationRequested();
+                (bool blnSuccess, UiPropertyChangerTracker objEvents) = await _dicUIPropertyChangers.TryGetValueAsync("STR", token).ConfigureAwait(false);
+                if (blnSuccess)
+                    await CommonCode(objEvents, e, token).ConfigureAwait(false);
             }
-            Task CHAVariant(object sender, MultiplePropertiesChangedEventArgs e, CancellationToken token = default)
+            async Task CHAVariant(object _, MultiplePropertiesChangedEventArgs e, CancellationToken token = default)
             {
-                if (token.IsCancellationRequested)
-                    return Task.FromCanceled(token);
-                return _dicUIPropertyChangers.TryGetValue("CHA", out UiPropertyChangerTracker objEvents)
-                    ? CommonCode(objEvents, e, token)
-                    : Task.CompletedTask;
+                token.ThrowIfCancellationRequested();
+                (bool blnSuccess, UiPropertyChangerTracker objEvents) = await _dicUIPropertyChangers.TryGetValueAsync("CHA", token).ConfigureAwait(false);
+                if (blnSuccess)
+                    await CommonCode(objEvents, e, token).ConfigureAwait(false);
             }
-            Task INTVariant(object sender, MultiplePropertiesChangedEventArgs e, CancellationToken token = default)
+            async Task INTVariant(object _, MultiplePropertiesChangedEventArgs e, CancellationToken token = default)
             {
-                if (token.IsCancellationRequested)
-                    return Task.FromCanceled(token);
-                return _dicUIPropertyChangers.TryGetValue("INT", out UiPropertyChangerTracker objEvents)
-                    ? CommonCode(objEvents, e, token)
-                    : Task.CompletedTask;
+                token.ThrowIfCancellationRequested();
+                (bool blnSuccess, UiPropertyChangerTracker objEvents) = await _dicUIPropertyChangers.TryGetValueAsync("INT", token).ConfigureAwait(false);
+                if (blnSuccess)
+                    await CommonCode(objEvents, e, token).ConfigureAwait(false);
             }
-            Task LOGVariant(object sender, MultiplePropertiesChangedEventArgs e, CancellationToken token = default)
+            async Task LOGVariant(object _, MultiplePropertiesChangedEventArgs e, CancellationToken token = default)
             {
-                if (token.IsCancellationRequested)
-                    return Task.FromCanceled(token);
-                return _dicUIPropertyChangers.TryGetValue("LOG", out UiPropertyChangerTracker objEvents)
-                    ? CommonCode(objEvents, e, token)
-                    : Task.CompletedTask;
+                token.ThrowIfCancellationRequested();
+                (bool blnSuccess, UiPropertyChangerTracker objEvents) = await _dicUIPropertyChangers.TryGetValueAsync("LOG", token).ConfigureAwait(false);
+                if (blnSuccess)
+                    await CommonCode(objEvents, e, token).ConfigureAwait(false);
             }
-            Task WILVariant(object sender, MultiplePropertiesChangedEventArgs e, CancellationToken token = default)
+            async Task WILVariant(object _, MultiplePropertiesChangedEventArgs e, CancellationToken token = default)
             {
-                if (token.IsCancellationRequested)
-                    return Task.FromCanceled(token);
-                return _dicUIPropertyChangers.TryGetValue("WIL", out UiPropertyChangerTracker objEvents)
-                    ? CommonCode(objEvents, e, token)
-                    : Task.CompletedTask;
+                token.ThrowIfCancellationRequested();
+                (bool blnSuccess, UiPropertyChangerTracker objEvents) = await _dicUIPropertyChangers.TryGetValueAsync("WIL", token).ConfigureAwait(false);
+                if (blnSuccess)
+                    await CommonCode(objEvents, e, token).ConfigureAwait(false);
             }
-            Task EDGVariant(object sender, MultiplePropertiesChangedEventArgs e, CancellationToken token = default)
+            async Task EDGVariant(object _, MultiplePropertiesChangedEventArgs e, CancellationToken token = default)
             {
-                if (token.IsCancellationRequested)
-                    return Task.FromCanceled(token);
-                return _dicUIPropertyChangers.TryGetValue("EDG", out UiPropertyChangerTracker objEvents)
-                    ? CommonCode(objEvents, e, token)
-                    : Task.CompletedTask;
+                token.ThrowIfCancellationRequested();
+                (bool blnSuccess, UiPropertyChangerTracker objEvents) = await _dicUIPropertyChangers.TryGetValueAsync("EDG", token).ConfigureAwait(false);
+                if (blnSuccess)
+                    await CommonCode(objEvents, e, token).ConfigureAwait(false);
             }
-            Task ESSVariant(object sender, MultiplePropertiesChangedEventArgs e, CancellationToken token = default)
+            async Task ESSVariant(object _, MultiplePropertiesChangedEventArgs e, CancellationToken token = default)
             {
-                if (token.IsCancellationRequested)
-                    return Task.FromCanceled(token);
-                return _dicUIPropertyChangers.TryGetValue("ESS", out UiPropertyChangerTracker objEvents)
-                    ? CommonCode(objEvents, e, token)
-                    : Task.CompletedTask;
+                token.ThrowIfCancellationRequested();
+                (bool blnSuccess, UiPropertyChangerTracker objEvents) = await _dicUIPropertyChangers.TryGetValueAsync("ESS", token).ConfigureAwait(false);
+                if (blnSuccess)
+                    await CommonCode(objEvents, e, token).ConfigureAwait(false);
             }
-            Task MAGVariant(object sender, MultiplePropertiesChangedEventArgs e, CancellationToken token = default)
+            async Task MAGVariant(object _, MultiplePropertiesChangedEventArgs e, CancellationToken token = default)
             {
-                if (token.IsCancellationRequested)
-                    return Task.FromCanceled(token);
-                return _dicUIPropertyChangers.TryGetValue("MAG", out UiPropertyChangerTracker objEvents)
-                    ? CommonCode(objEvents, e, token)
-                    : Task.CompletedTask;
+                token.ThrowIfCancellationRequested();
+                (bool blnSuccess, UiPropertyChangerTracker objEvents) = await _dicUIPropertyChangers.TryGetValueAsync("MAG", token).ConfigureAwait(false);
+                if (blnSuccess)
+                    await CommonCode(objEvents, e, token).ConfigureAwait(false);
             }
-            Task MAGAdeptVariant(object sender, MultiplePropertiesChangedEventArgs e, CancellationToken token = default)
+            async Task MAGAdeptVariant(object _, MultiplePropertiesChangedEventArgs e, CancellationToken token = default)
             {
-                if (token.IsCancellationRequested)
-                    return Task.FromCanceled(token);
-                return _dicUIPropertyChangers.TryGetValue("MAGAdept", out UiPropertyChangerTracker objEvents)
-                    ? CommonCode(objEvents, e, token)
-                    : Task.CompletedTask;
+                token.ThrowIfCancellationRequested();
+                (bool blnSuccess, UiPropertyChangerTracker objEvents) = await _dicUIPropertyChangers.TryGetValueAsync("MAGAdept", token).ConfigureAwait(false);
+                if (blnSuccess)
+                    await CommonCode(objEvents, e, token).ConfigureAwait(false);
             }
-            Task RESVariant(object sender, MultiplePropertiesChangedEventArgs e, CancellationToken token = default)
+            async Task RESVariant(object _, MultiplePropertiesChangedEventArgs e, CancellationToken token = default)
             {
-                if (token.IsCancellationRequested)
-                    return Task.FromCanceled(token);
-                return _dicUIPropertyChangers.TryGetValue("RES", out UiPropertyChangerTracker objEvents)
-                    ? CommonCode(objEvents, e, token)
-                    : Task.CompletedTask;
+                token.ThrowIfCancellationRequested();
+                (bool blnSuccess, UiPropertyChangerTracker objEvents) = await _dicUIPropertyChangers.TryGetValueAsync("RES", token).ConfigureAwait(false);
+                if (blnSuccess)
+                    await CommonCode(objEvents, e, token).ConfigureAwait(false);
             }
-            Task DEPVariant(object sender, MultiplePropertiesChangedEventArgs e, CancellationToken token = default)
+            async Task DEPVariant(object _, MultiplePropertiesChangedEventArgs e, CancellationToken token = default)
             {
-                if (token.IsCancellationRequested)
-                    return Task.FromCanceled(token);
-                return _dicUIPropertyChangers.TryGetValue("DEP", out UiPropertyChangerTracker objEvents)
-                    ? CommonCode(objEvents, e, token)
-                    : Task.CompletedTask;
+                token.ThrowIfCancellationRequested();
+                (bool blnSuccess, UiPropertyChangerTracker objEvents) = await _dicUIPropertyChangers.TryGetValueAsync("DEP", token).ConfigureAwait(false);
+                if (blnSuccess)
+                    await CommonCode(objEvents, e, token).ConfigureAwait(false);
             }
         }
 
@@ -2631,7 +2687,95 @@ namespace Chummer.Backend.Attributes
         {
             foreach (CharacterAttrib att in AttributeList)
             {
-                att.OnMultiplePropertiesChanged(Array.AsReadOnly(lstNames));
+                att.OnMultiplePropertiesChanged(lstNames);
+            }
+        }
+
+        internal void ForceAttributePropertyChangedNotificationAll(string strName)
+        {
+            using (TemporaryStringArray astrNames = new TemporaryStringArray(strName))
+            {
+                foreach (CharacterAttrib att in AttributeList)
+                {
+                    att.OnMultiplePropertiesChanged(astrNames);
+                }
+            }
+        }
+
+        internal void ForceAttributePropertyChangedNotificationAll(string strName1, string strName2)
+        {
+            using (TemporaryStringArray astrNames = new TemporaryStringArray(strName1, strName2))
+            {
+                foreach (CharacterAttrib att in AttributeList)
+                {
+                    att.OnMultiplePropertiesChanged(astrNames);
+                }
+            }
+        }
+
+        internal void ForceAttributePropertyChangedNotificationAll(string strName1, string strName2, string strName3)
+        {
+            using (TemporaryStringArray astrNames = new TemporaryStringArray(strName1, strName2, strName3))
+            {
+                foreach (CharacterAttrib att in AttributeList)
+                {
+                    att.OnMultiplePropertiesChanged(astrNames);
+                }
+            }
+        }
+
+        internal void ForceAttributePropertyChangedNotificationAll(string strName1, string strName2, string strName3, string strName4)
+        {
+            using (TemporaryStringArray astrNames = new TemporaryStringArray(strName1, strName2, strName3, strName4))
+            {
+                foreach (CharacterAttrib att in AttributeList)
+                {
+                    att.OnMultiplePropertiesChanged(astrNames);
+                }
+            }
+        }
+
+        internal void ForceAttributePropertyChangedNotificationAll(string strName1, string strName2, string strName3, string strName4, string strName5)
+        {
+            using (TemporaryStringArray astrNames = new TemporaryStringArray(strName1, strName2, strName3, strName4, strName5))
+            {
+                foreach (CharacterAttrib att in AttributeList)
+                {
+                    att.OnMultiplePropertiesChanged(astrNames);
+                }
+            }
+        }
+
+        internal void ForceAttributePropertyChangedNotificationAll(string strName1, string strName2, string strName3, string strName4, string strName5, string strName6)
+        {
+            using (TemporaryStringArray astrNames = new TemporaryStringArray(strName1, strName2, strName3, strName4, strName5, strName6))
+            {
+                foreach (CharacterAttrib att in AttributeList)
+                {
+                    att.OnMultiplePropertiesChanged(astrNames);
+                }
+            }
+        }
+
+        internal void ForceAttributePropertyChangedNotificationAll(string strName1, string strName2, string strName3, string strName4, string strName5, string strName6, string strName7)
+        {
+            using (TemporaryStringArray astrNames = new TemporaryStringArray(strName1, strName2, strName3, strName4, strName5, strName6, strName7))
+            {
+                foreach (CharacterAttrib att in AttributeList)
+                {
+                    att.OnMultiplePropertiesChanged(astrNames);
+                }
+            }
+        }
+
+        internal void ForceAttributePropertyChangedNotificationAll(string strName1, string strName2, string strName3, string strName4, string strName5, string strName6, string strName7, string strName8)
+        {
+            using (TemporaryStringArray astrNames = new TemporaryStringArray(strName1, strName2, strName3, strName4, strName5, strName6, strName7, strName8))
+            {
+                foreach (CharacterAttrib att in AttributeList)
+                {
+                    att.OnMultiplePropertiesChanged(astrNames);
+                }
             }
         }
 
@@ -2642,9 +2786,89 @@ namespace Chummer.Backend.Attributes
 
         internal Task ForceAttributePropertyChangedNotificationAllAsync(CancellationToken token, params string[] lstNames)
         {
-            ReadOnlyCollection<string> lstNamesToUse = Array.AsReadOnly(lstNames);
+            ReadOnlyCollection<string> lstNamesToUse = lstNames.AsReadOnly();
             return AttributeList.ForEachWithSideEffectsAsync(
-                att => att.OnMultiplePropertiesChangedAsync(lstNamesToUse, token), token);
+                (att, t) => att.OnMultiplePropertiesChangedAsync(lstNamesToUse, t), token);
+        }
+
+        internal async Task ForceAttributePropertyChangedNotificationAllAsync(CancellationToken token, string strName)
+        {
+            token.ThrowIfCancellationRequested();
+            using (TemporaryStringArray astrNames = new TemporaryStringArray(strName))
+            {
+                await AttributeList.ForEachWithSideEffectsAsync(
+                    (att, t) => att.OnMultiplePropertiesChangedAsync(astrNames, t), token).ConfigureAwait(false);
+            }
+        }
+
+        internal async Task ForceAttributePropertyChangedNotificationAllAsync(CancellationToken token, string strName1, string strName2)
+        {
+            token.ThrowIfCancellationRequested();
+            using (TemporaryStringArray astrNames = new TemporaryStringArray(strName1, strName2))
+            {
+                await AttributeList.ForEachWithSideEffectsAsync(
+                    (att, t) => att.OnMultiplePropertiesChangedAsync(astrNames, t), token).ConfigureAwait(false);
+            }
+        }
+
+        internal async Task ForceAttributePropertyChangedNotificationAllAsync(CancellationToken token, string strName1, string strName2, string strName3)
+        {
+            token.ThrowIfCancellationRequested();
+            using (TemporaryStringArray astrNames = new TemporaryStringArray(strName1, strName2, strName3))
+            {
+                await AttributeList.ForEachWithSideEffectsAsync(
+                    (att, t) => att.OnMultiplePropertiesChangedAsync(astrNames, t), token).ConfigureAwait(false);
+            }
+        }
+
+        internal async Task ForceAttributePropertyChangedNotificationAllAsync(CancellationToken token, string strName1, string strName2, string strName3, string strName4)
+        {
+            token.ThrowIfCancellationRequested();
+            using (TemporaryStringArray astrNames = new TemporaryStringArray(strName1, strName2, strName3, strName4))
+            {
+                await AttributeList.ForEachWithSideEffectsAsync(
+                    (att, t) => att.OnMultiplePropertiesChangedAsync(astrNames, t), token).ConfigureAwait(false);
+            }
+        }
+
+        internal async Task ForceAttributePropertyChangedNotificationAllAsync(CancellationToken token, string strName1, string strName2, string strName3, string strName4, string strName5)
+        {
+            token.ThrowIfCancellationRequested();
+            using (TemporaryStringArray astrNames = new TemporaryStringArray(strName1, strName2, strName3, strName4, strName5))
+            {
+                await AttributeList.ForEachWithSideEffectsAsync(
+                    (att, t) => att.OnMultiplePropertiesChangedAsync(astrNames, t), token).ConfigureAwait(false);
+            }
+        }
+
+        internal async Task ForceAttributePropertyChangedNotificationAllAsync(CancellationToken token, string strName1, string strName2, string strName3, string strName4, string strName5, string strName6)
+        {
+            token.ThrowIfCancellationRequested();
+            using (TemporaryStringArray astrNames = new TemporaryStringArray(strName1, strName2, strName3, strName4, strName5, strName6))
+            {
+                await AttributeList.ForEachWithSideEffectsAsync(
+                    (att, t) => att.OnMultiplePropertiesChangedAsync(astrNames, t), token).ConfigureAwait(false);
+            }
+        }
+
+        internal async Task ForceAttributePropertyChangedNotificationAllAsync(CancellationToken token, string strName1, string strName2, string strName3, string strName4, string strName5, string strName6, string strName7)
+        {
+            token.ThrowIfCancellationRequested();
+            using (TemporaryStringArray astrNames = new TemporaryStringArray(strName1, strName2, strName3, strName4, strName5, strName6, strName7))
+            {
+                await AttributeList.ForEachWithSideEffectsAsync(
+                    (att, t) => att.OnMultiplePropertiesChangedAsync(astrNames, t), token).ConfigureAwait(false);
+            }
+        }
+
+        internal async Task ForceAttributePropertyChangedNotificationAllAsync(CancellationToken token, string strName1, string strName2, string strName3, string strName4, string strName5, string strName6, string strName7, string strName8)
+        {
+            token.ThrowIfCancellationRequested();
+            using (TemporaryStringArray astrNames = new TemporaryStringArray(strName1, strName2, strName3, strName4, strName5, strName6, strName7, strName8))
+            {
+                await AttributeList.ForEachWithSideEffectsAsync(
+                    (att, t) => att.OnMultiplePropertiesChangedAsync(astrNames, t), token).ConfigureAwait(false);
+            }
         }
 
         public static void CopyAttribute(CharacterAttrib objSource, CharacterAttrib objTarget, string strMetavariantXPath, XPathNavigator xmlDoc)
@@ -2863,32 +3087,32 @@ namespace Chummer.Backend.Attributes
                         new Microsoft.VisualStudio.Threading.AsyncLazy<CharacterAttrib>(
                             () => _objCharacter.GetAttributeAsync(strCharAttributeName, token: token), Utils.JoinableTaskFactory);
                     strReturn = await (await (await (await (await strReturn
-                                        .CheapReplaceAsync(strNeedleCommon + "}", async () =>
+                                        .CheapReplaceAsync(strNeedleCommon + "}", async t =>
                                             (dicValueOverrides != null && dicValueOverrides.TryGetValue(strCharAttributeName, out int intOverride)
                                                 ? intOverride
-                                                : await (await objAttribute.GetValueAsync(token).ConfigureAwait(false)).GetTotalValueAsync(token).ConfigureAwait(false))
+                                                : await (await objAttribute.GetValueAsync(t).ConfigureAwait(false)).GetTotalValueAsync(t).ConfigureAwait(false))
                                             .ToString(GlobalSettings.InvariantCultureInfo), token: token)
                                         .ConfigureAwait(false))
-                                    .CheapReplaceAsync(strNeedleCommon + "Unaug}", async () =>
+                                    .CheapReplaceAsync(strNeedleCommon + "Unaug}", async t =>
                                         (dicValueOverrides != null && dicValueOverrides.TryGetValue(strCharAttributeName + "Unaug", out int intOverride)
                                             ? intOverride
-                                            : await (await objAttribute.GetValueAsync(token).ConfigureAwait(false)).GetValueAsync(token).ConfigureAwait(false))
+                                            : await (await objAttribute.GetValueAsync(t).ConfigureAwait(false)).GetValueAsync(t).ConfigureAwait(false))
                                         .ToString(GlobalSettings.InvariantCultureInfo), token: token)
                                     .ConfigureAwait(false))
-                                .CheapReplaceAsync(strNeedleCommon + "Base}", async () =>
+                                .CheapReplaceAsync(strNeedleCommon + "Base}", async t =>
                                     (dicValueOverrides != null && dicValueOverrides.TryGetValue(strCharAttributeName + "Base", out int intOverride)
                                         ? intOverride
-                                        : await (await objAttribute.GetValueAsync(token).ConfigureAwait(false)).GetTotalBaseAsync(token).ConfigureAwait(false))
+                                        : await (await objAttribute.GetValueAsync(t).ConfigureAwait(false)).GetTotalBaseAsync(t).ConfigureAwait(false))
                                     .ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false))
-                            .CheapReplaceAsync(strNeedleCommon + "Minimum}", async () =>
+                            .CheapReplaceAsync(strNeedleCommon + "Minimum}", async t =>
                                 (dicValueOverrides != null && dicValueOverrides.TryGetValue(strCharAttributeName + "Minimum", out int intOverride)
                                     ? intOverride
-                                    : await (await objAttribute.GetValueAsync(token).ConfigureAwait(false)).GetTotalMinimumAsync(token).ConfigureAwait(false))
+                                    : await (await objAttribute.GetValueAsync(t).ConfigureAwait(false)).GetTotalMinimumAsync(t).ConfigureAwait(false))
                                 .ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false))
-                        .CheapReplaceAsync(strNeedleCommon + "Maximum}", async () =>
+                        .CheapReplaceAsync(strNeedleCommon + "Maximum}", async t =>
                             (dicValueOverrides != null && dicValueOverrides.TryGetValue(strCharAttributeName + "Maximum", out int intOverride)
                                 ? intOverride
-                                : await (await objAttribute.GetValueAsync(token).ConfigureAwait(false)).GetTotalMaximumAsync(token).ConfigureAwait(false))
+                                : await (await objAttribute.GetValueAsync(t).ConfigureAwait(false)).GetTotalMaximumAsync(t).ConfigureAwait(false))
                             .ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
                 }
 
@@ -2921,30 +3145,30 @@ namespace Chummer.Backend.Attributes
                     Microsoft.VisualStudio.Threading.AsyncLazy<CharacterAttrib> objAttribute =
                         new Microsoft.VisualStudio.Threading.AsyncLazy<CharacterAttrib>(
                             () => _objCharacter.GetAttributeAsync(strCharAttributeName, token: token), Utils.JoinableTaskFactory);
-                    await sbdInput.CheapReplaceAsync(strOriginal, strNeedleCommon + "}", async () =>
+                    await sbdInput.CheapReplaceAsync(strOriginal, strNeedleCommon + "}", async t =>
                         (dicValueOverrides != null && dicValueOverrides.TryGetValue(strCharAttributeName, out int intOverride)
                             ? intOverride
-                            : await (await objAttribute.GetValueAsync(token).ConfigureAwait(false)).GetTotalValueAsync(token).ConfigureAwait(false))
+                            : await (await objAttribute.GetValueAsync(t).ConfigureAwait(false)).GetTotalValueAsync(t).ConfigureAwait(false))
                         .ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
-                    await sbdInput.CheapReplaceAsync(strOriginal, strNeedleCommon + "Unaug}", async () =>
+                    await sbdInput.CheapReplaceAsync(strOriginal, strNeedleCommon + "Unaug}", async t =>
                         (dicValueOverrides != null && dicValueOverrides.TryGetValue(strCharAttributeName + "Unaug", out int intOverride)
                             ? intOverride
-                            : await (await objAttribute.GetValueAsync(token).ConfigureAwait(false)).GetValueAsync(token).ConfigureAwait(false))
+                            : await (await objAttribute.GetValueAsync(t).ConfigureAwait(false)).GetValueAsync(t).ConfigureAwait(false))
                         .ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
-                    await sbdInput.CheapReplaceAsync(strOriginal, strNeedleCommon + "Base}", async () =>
+                    await sbdInput.CheapReplaceAsync(strOriginal, strNeedleCommon + "Base}", async t =>
                         (dicValueOverrides != null && dicValueOverrides.TryGetValue(strCharAttributeName + "Base", out int intOverride)
                             ? intOverride
-                            : await (await objAttribute.GetValueAsync(token).ConfigureAwait(false)).GetTotalBaseAsync(token).ConfigureAwait(false))
+                            : await (await objAttribute.GetValueAsync(t).ConfigureAwait(false)).GetTotalBaseAsync(t).ConfigureAwait(false))
                         .ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
-                    await sbdInput.CheapReplaceAsync(strOriginal, strNeedleCommon + "Minimum}", async () =>
+                    await sbdInput.CheapReplaceAsync(strOriginal, strNeedleCommon + "Minimum}", async t =>
                         (dicValueOverrides != null && dicValueOverrides.TryGetValue(strCharAttributeName + "Minimum", out int intOverride)
                             ? intOverride
-                            : await (await objAttribute.GetValueAsync(token).ConfigureAwait(false)).GetTotalMinimumAsync(token).ConfigureAwait(false))
+                            : await (await objAttribute.GetValueAsync(t).ConfigureAwait(false)).GetTotalMinimumAsync(t).ConfigureAwait(false))
                         .ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
-                    await sbdInput.CheapReplaceAsync(strOriginal, strNeedleCommon + "Maximum}", async () =>
+                    await sbdInput.CheapReplaceAsync(strOriginal, strNeedleCommon + "Maximum}", async t =>
                         (dicValueOverrides != null && dicValueOverrides.TryGetValue(strCharAttributeName + "Maximum", out int intOverride)
                             ? intOverride
-                            : await (await objAttribute.GetValueAsync(token).ConfigureAwait(false)).GetTotalMaximumAsync(token).ConfigureAwait(false))
+                            : await (await objAttribute.GetValueAsync(t).ConfigureAwait(false)).GetTotalMaximumAsync(t).ConfigureAwait(false))
                         .ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
                 }
             }
@@ -2966,6 +3190,8 @@ namespace Chummer.Backend.Attributes
             if (string.IsNullOrEmpty(strLanguage))
                 strLanguage = GlobalSettings.Language;
             string strSpace = LanguageManager.GetString("String_Space", strLanguage, token: token);
+            string strLeftPar = LanguageManager.GetString("String_LeftPar", strLanguage, token: token);
+            string strRightPar = LanguageManager.GetString("String_RightPar", strLanguage, token: token);
             string strReturn = strInput;
             using (LockObject.EnterReadLock(token))
             {
@@ -2985,13 +3211,13 @@ namespace Chummer.Backend.Attributes
                                             || !dicValueOverrides.TryGetValue(
                                                 strCharAttributeName, out int intAttributeValue))
                                             intAttributeValue = objAttribute.TotalValue;
-                                        strInnerReturn += strSpace + "(" + intAttributeValue.ToString(objCultureInfo)
-                                                          + ")";
+                                        strInnerReturn += strSpace + strLeftPar + intAttributeValue.ToString(objCultureInfo)
+                                                          + strRightPar;
                                     }
 
                                     return strInnerReturn;
                                 })
-                                .CheapReplace(strNeedleCommon + "Unaug}", () =>
+                                .CheapReplace(strNeedleCommon + "Unaug}", t =>
                                 {
                                     string strInnerReturn = objAttribute.DisplayNameShort(strLanguage);
                                     if (blnShowValues)
@@ -3000,15 +3226,15 @@ namespace Chummer.Backend.Attributes
                                             || !dicValueOverrides.TryGetValue(
                                                 strCharAttributeName + "Unaug", out int intAttributeValue))
                                             intAttributeValue = objAttribute.Value;
-                                        strInnerReturn += strSpace + "(" + intAttributeValue.ToString(objCultureInfo)
-                                                          + ")";
+                                        strInnerReturn += strSpace + strLeftPar + intAttributeValue.ToString(objCultureInfo)
+                                                          + strRightPar;
                                     }
 
-                                    return string.Format(objCultureInfo,
+                                    return StringExtensions.FastFormat(
                                                          LanguageManager.GetString(
-                                                             "String_NaturalAttribute", strLanguage, token: token), strInnerReturn);
-                                })
-                                .CheapReplace(strNeedleCommon + "Base}", () =>
+                                                             "String_NaturalAttribute", strLanguage, token: t), strInnerReturn);
+                                }, token: token)
+                                .CheapReplace(strNeedleCommon + "Base}", t =>
                                 {
                                     string strInnerReturn = objAttribute.DisplayNameShort(strLanguage);
                                     if (blnShowValues)
@@ -3017,15 +3243,15 @@ namespace Chummer.Backend.Attributes
                                             || !dicValueOverrides.TryGetValue(
                                                 strCharAttributeName + "Base", out int intAttributeValue))
                                             intAttributeValue = objAttribute.TotalBase;
-                                        strInnerReturn += strSpace + "(" + intAttributeValue.ToString(objCultureInfo)
-                                                          + ")";
+                                        strInnerReturn += strSpace + strLeftPar + intAttributeValue.ToString(objCultureInfo)
+                                                          + strRightPar;
                                     }
 
-                                    return string.Format(objCultureInfo,
-                                                         LanguageManager.GetString("String_BaseAttribute", strLanguage, token: token),
+                                    return StringExtensions.FastFormat(
+                                                         LanguageManager.GetString("String_BaseAttribute", strLanguage, token: t),
                                                          strInnerReturn);
-                                })
-                                .CheapReplace(strNeedleCommon + "Minimum}", () =>
+                                }, token: token)
+                                .CheapReplace(strNeedleCommon + "Minimum}", t =>
                                 {
                                     string strInnerReturn = objAttribute.DisplayNameShort(strLanguage);
                                     if (blnShowValues)
@@ -3034,15 +3260,15 @@ namespace Chummer.Backend.Attributes
                                             || !dicValueOverrides.TryGetValue(
                                                 strCharAttributeName + "Minimum", out int intAttributeValue))
                                             intAttributeValue = objAttribute.TotalMinimum;
-                                        strInnerReturn += strSpace + "(" + intAttributeValue.ToString(objCultureInfo)
-                                                          + ")";
+                                        strInnerReturn += strSpace + strLeftPar + intAttributeValue.ToString(objCultureInfo)
+                                                          + strRightPar;
                                     }
 
-                                    return string.Format(objCultureInfo,
-                                        LanguageManager.GetString("String_MinimumAttribute", strLanguage, token: token),
+                                    return StringExtensions.FastFormat(
+                                        LanguageManager.GetString("String_MinimumAttribute", strLanguage, token: t),
                                         strInnerReturn);
-                                })
-                                .CheapReplace(strNeedleCommon + "Maximum}", () =>
+                                }, token: token)
+                                .CheapReplace(strNeedleCommon + "Maximum}", t =>
                                 {
                                     string strInnerReturn = objAttribute.DisplayNameShort(strLanguage);
                                     if (blnShowValues)
@@ -3051,14 +3277,14 @@ namespace Chummer.Backend.Attributes
                                             || !dicValueOverrides.TryGetValue(
                                                 strCharAttributeName + "Maximum", out int intAttributeValue))
                                             intAttributeValue = objAttribute.TotalMaximum;
-                                        strInnerReturn += strSpace + "(" + intAttributeValue.ToString(objCultureInfo)
-                                                          + ")";
+                                        strInnerReturn += strSpace + strLeftPar + intAttributeValue.ToString(objCultureInfo)
+                                                          + strRightPar;
                                     }
 
-                                    return string.Format(objCultureInfo,
-                                        LanguageManager.GetString("String_MaximumAttribute", strLanguage, token: token),
+                                    return StringExtensions.FastFormat(
+                                        LanguageManager.GetString("String_MaximumAttribute", strLanguage, token: t),
                                         strInnerReturn);
-                                });
+                                }, token: token);
                 }
             }
 
@@ -3079,6 +3305,8 @@ namespace Chummer.Backend.Attributes
             if (string.IsNullOrEmpty(strLanguage))
                 strLanguage = GlobalSettings.Language;
             string strSpace = LanguageManager.GetString("String_Space", strLanguage, token: token);
+            string strLeftPar = LanguageManager.GetString("String_LeftPar", strLanguage, token: token);
+            string strRightPar = LanguageManager.GetString("String_RightPar", strLanguage, token: token);
             using (LockObject.EnterReadLock(token))
             {
                 foreach (string strCharAttributeName in AttributeStrings)
@@ -3095,12 +3323,12 @@ namespace Chummer.Backend.Attributes
                             if (dicValueOverrides == null
                                 || !dicValueOverrides.TryGetValue(strCharAttributeName, out int intAttributeValue))
                                 intAttributeValue = objAttribute.TotalValue;
-                            strInnerReturn += strSpace + "(" + intAttributeValue.ToString(objCultureInfo) + ")";
+                            strInnerReturn += strSpace + strLeftPar + intAttributeValue.ToString(objCultureInfo) + strRightPar;
                         }
 
                         return strInnerReturn;
                     });
-                    sbdInput.CheapReplace(strOriginal, strNeedleCommon + "Unaug}", () =>
+                    sbdInput.CheapReplace(strOriginal, strNeedleCommon + "Unaug}", t =>
                     {
                         string strInnerReturn = objAttribute.DisplayNameShort(strLanguage);
                         if (blnShowValues)
@@ -3109,14 +3337,14 @@ namespace Chummer.Backend.Attributes
                                 || !dicValueOverrides.TryGetValue(strCharAttributeName + "Unaug",
                                                                   out int intAttributeValue))
                                 intAttributeValue = objAttribute.Value;
-                            strInnerReturn += strSpace + "(" + intAttributeValue.ToString(objCultureInfo) + ")";
+                            strInnerReturn += strSpace + strLeftPar + intAttributeValue.ToString(objCultureInfo) + strRightPar;
                         }
 
-                        return string.Format(objCultureInfo,
-                                             LanguageManager.GetString("String_NaturalAttribute", strLanguage, token: token),
+                        return StringExtensions.FastFormat(
+                                             LanguageManager.GetString("String_NaturalAttribute", strLanguage, token: t),
                                              strInnerReturn);
-                    });
-                    sbdInput.CheapReplace(strOriginal, strNeedleCommon + "Base}", () =>
+                    }, token: token);
+                    sbdInput.CheapReplace(strOriginal, strNeedleCommon + "Base}", t =>
                     {
                         string strInnerReturn = objAttribute.DisplayNameShort(strLanguage);
                         if (blnShowValues)
@@ -3125,14 +3353,14 @@ namespace Chummer.Backend.Attributes
                                 || !dicValueOverrides.TryGetValue(strCharAttributeName + "Base",
                                                                   out int intAttributeValue))
                                 intAttributeValue = objAttribute.TotalBase;
-                            strInnerReturn += strSpace + "(" + intAttributeValue.ToString(objCultureInfo) + ")";
+                            strInnerReturn += strSpace + strLeftPar + intAttributeValue.ToString(objCultureInfo) + strRightPar;
                         }
 
-                        return string.Format(objCultureInfo,
-                                             LanguageManager.GetString("String_BaseAttribute", strLanguage, token: token),
+                        return StringExtensions.FastFormat(
+                                             LanguageManager.GetString("String_BaseAttribute", strLanguage, token: t),
                                              strInnerReturn);
-                    });
-                    sbdInput.CheapReplace(strOriginal, strNeedleCommon + "Minimum}", () =>
+                    }, token: token);
+                    sbdInput.CheapReplace(strOriginal, strNeedleCommon + "Minimum}", t =>
                     {
                         string strInnerReturn = objAttribute.DisplayNameShort(strLanguage);
                         if (blnShowValues)
@@ -3141,14 +3369,14 @@ namespace Chummer.Backend.Attributes
                                 || !dicValueOverrides.TryGetValue(strCharAttributeName + "Minimum",
                                     out int intAttributeValue))
                                 intAttributeValue = objAttribute.TotalMinimum;
-                            strInnerReturn += strSpace + "(" + intAttributeValue.ToString(objCultureInfo) + ")";
+                            strInnerReturn += strSpace + strLeftPar + intAttributeValue.ToString(objCultureInfo) + strRightPar;
                         }
 
-                        return string.Format(objCultureInfo,
-                            LanguageManager.GetString("String_MinimumAttribute", strLanguage, token: token),
+                        return StringExtensions.FastFormat(
+                            LanguageManager.GetString("String_MinimumAttribute", strLanguage, token: t),
                             strInnerReturn);
-                    });
-                    sbdInput.CheapReplace(strOriginal, strNeedleCommon + "Maximum}", () =>
+                    }, token: token);
+                    sbdInput.CheapReplace(strOriginal, strNeedleCommon + "Maximum}", t =>
                     {
                         string strInnerReturn = objAttribute.DisplayNameShort(strLanguage);
                         if (blnShowValues)
@@ -3157,13 +3385,13 @@ namespace Chummer.Backend.Attributes
                                 || !dicValueOverrides.TryGetValue(strCharAttributeName + "Maximum",
                                     out int intAttributeValue))
                                 intAttributeValue = objAttribute.TotalMaximum;
-                            strInnerReturn += strSpace + "(" + intAttributeValue.ToString(objCultureInfo) + ")";
+                            strInnerReturn += strSpace + strLeftPar + intAttributeValue.ToString(objCultureInfo) + strRightPar;
                         }
 
-                        return string.Format(objCultureInfo,
-                            LanguageManager.GetString("String_MaximumAttribute", strLanguage, token: token),
+                        return StringExtensions.FastFormat(
+                            LanguageManager.GetString("String_MaximumAttribute", strLanguage, token: t),
                             strInnerReturn);
-                    });
+                    }, token: token);
                 }
             }
         }
@@ -3180,6 +3408,8 @@ namespace Chummer.Backend.Attributes
             if (string.IsNullOrEmpty(strLanguage))
                 strLanguage = GlobalSettings.Language;
             string strSpace = await LanguageManager.GetStringAsync("String_Space", strLanguage, token: token).ConfigureAwait(false);
+            string strLeftPar = await LanguageManager.GetStringAsync("String_LeftPar", strLanguage, token: token).ConfigureAwait(false);
+            string strRightPar = await LanguageManager.GetStringAsync("String_RightPar", strLanguage, token: token).ConfigureAwait(false);
             string strReturn = strInput;
             IAsyncDisposable objLocker = await LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
             try
@@ -3192,106 +3422,106 @@ namespace Chummer.Backend.Attributes
                         continue;
                     CharacterAttrib objAttribute = await _objCharacter.GetAttributeAsync(strCharAttributeName, token: token).ConfigureAwait(false);
                     strReturn = await strReturn
-                        .CheapReplaceAsync(strNeedleCommon + "}", async () =>
+                        .CheapReplaceAsync(strNeedleCommon + "}", async t =>
                         {
                             string strInnerReturn = await objAttribute
-                                .DisplayNameShortAsync(strLanguage, token).ConfigureAwait(false);
+                                .DisplayNameShortAsync(strLanguage, t).ConfigureAwait(false);
                             if (blnShowValues)
                             {
                                 if (dicValueOverrides == null
                                     || !dicValueOverrides.TryGetValue(
                                         strCharAttributeName, out int intAttributeValue))
                                     intAttributeValue = await objAttribute
-                                        .GetTotalValueAsync(token).ConfigureAwait(false);
+                                        .GetTotalValueAsync(t).ConfigureAwait(false);
                                 strInnerReturn
-                                    += strSpace + "(" + intAttributeValue.ToString(objCultureInfo)
-                                       + ")";
+                                    += strSpace + strLeftPar + intAttributeValue.ToString(objCultureInfo)
+                                       + strRightPar;
                             }
 
                             return strInnerReturn;
                         }, token: token)
-                        .CheapReplaceAsync(strNeedleCommon + "Unaug}", async () =>
+                        .CheapReplaceAsync(strNeedleCommon + "Unaug}", async t =>
                         {
                             string strInnerReturn = await objAttribute
-                                .DisplayNameShortAsync(strLanguage, token).ConfigureAwait(false);
+                                .DisplayNameShortAsync(strLanguage, t).ConfigureAwait(false);
                             if (blnShowValues)
                             {
                                 if (dicValueOverrides == null
                                     || !dicValueOverrides.TryGetValue(
                                         strCharAttributeName + "Unaug", out int intAttributeValue))
                                     intAttributeValue = await objAttribute
-                                        .GetValueAsync(token).ConfigureAwait(false);
+                                        .GetValueAsync(t).ConfigureAwait(false);
                                 strInnerReturn
-                                    += strSpace + "(" + intAttributeValue.ToString(objCultureInfo)
-                                       + ")";
+                                    += strSpace + strLeftPar + intAttributeValue.ToString(objCultureInfo)
+                                       + strRightPar;
                             }
 
-                            return string.Format(objCultureInfo,
+                            return StringExtensions.FastFormat(
                                 await LanguageManager.GetStringAsync(
-                                    "String_NaturalAttribute", strLanguage, token: token).ConfigureAwait(false),
+                                    "String_NaturalAttribute", strLanguage, token: t).ConfigureAwait(false),
                                 strInnerReturn);
                         }, token: token)
-                        .CheapReplaceAsync(strNeedleCommon + "Base}", async () =>
+                        .CheapReplaceAsync(strNeedleCommon + "Base}", async t =>
                         {
                             string strInnerReturn = await objAttribute
-                                .DisplayNameShortAsync(strLanguage, token).ConfigureAwait(false);
+                                .DisplayNameShortAsync(strLanguage, t).ConfigureAwait(false);
                             if (blnShowValues)
                             {
                                 if (dicValueOverrides == null
                                     || !dicValueOverrides.TryGetValue(
                                         strCharAttributeName + "Base", out int intAttributeValue))
                                     intAttributeValue = await objAttribute
-                                        .GetTotalBaseAsync(token).ConfigureAwait(false);
+                                        .GetTotalBaseAsync(t).ConfigureAwait(false);
                                 strInnerReturn
-                                    += strSpace + "(" + intAttributeValue.ToString(objCultureInfo)
-                                       + ")";
+                                    += strSpace + strLeftPar + intAttributeValue.ToString(objCultureInfo)
+                                       + strRightPar;
                             }
 
-                            return string.Format(objCultureInfo,
+                            return StringExtensions.FastFormat(
                                 await LanguageManager.GetStringAsync(
-                                    "String_BaseAttribute", strLanguage, token: token).ConfigureAwait(false),
+                                    "String_BaseAttribute", strLanguage, token: t).ConfigureAwait(false),
                                 strInnerReturn);
                         }, token: token)
-                        .CheapReplaceAsync(strNeedleCommon + "Minimum}", async () =>
+                        .CheapReplaceAsync(strNeedleCommon + "Minimum}", async t =>
                         {
                             string strInnerReturn = await objAttribute
-                                .DisplayNameShortAsync(strLanguage, token).ConfigureAwait(false);
+                                .DisplayNameShortAsync(strLanguage, t).ConfigureAwait(false);
                             if (blnShowValues)
                             {
                                 if (dicValueOverrides == null
                                     || !dicValueOverrides.TryGetValue(
                                         strCharAttributeName + "Minimum", out int intAttributeValue))
                                     intAttributeValue = await objAttribute
-                                        .GetTotalMinimumAsync(token).ConfigureAwait(false);
+                                        .GetTotalMinimumAsync(t).ConfigureAwait(false);
                                 strInnerReturn
-                                    += strSpace + "(" + intAttributeValue.ToString(objCultureInfo)
-                                       + ")";
+                                    += strSpace + strLeftPar + intAttributeValue.ToString(objCultureInfo)
+                                       + strRightPar;
                             }
 
-                            return string.Format(objCultureInfo,
+                            return StringExtensions.FastFormat(
                                 await LanguageManager.GetStringAsync(
-                                    "String_MinimumAttribute", strLanguage, token: token).ConfigureAwait(false),
+                                    "String_MinimumAttribute", strLanguage, token: t).ConfigureAwait(false),
                                 strInnerReturn);
                         }, token: token)
-                        .CheapReplaceAsync(strNeedleCommon + "Maximum}", async () =>
+                        .CheapReplaceAsync(strNeedleCommon + "Maximum}", async t =>
                         {
                             string strInnerReturn = await objAttribute
-                                .DisplayNameShortAsync(strLanguage, token).ConfigureAwait(false);
+                                .DisplayNameShortAsync(strLanguage, t).ConfigureAwait(false);
                             if (blnShowValues)
                             {
                                 if (dicValueOverrides == null
                                     || !dicValueOverrides.TryGetValue(
                                         strCharAttributeName + "Maximum", out int intAttributeValue))
                                     intAttributeValue = await objAttribute
-                                        .GetTotalMaximumAsync(token).ConfigureAwait(false);
+                                        .GetTotalMaximumAsync(t).ConfigureAwait(false);
                                 strInnerReturn
-                                    += strSpace + "(" + intAttributeValue.ToString(objCultureInfo)
-                                       + ")";
+                                    += strSpace + strLeftPar + intAttributeValue.ToString(objCultureInfo)
+                                       + strRightPar;
                             }
 
-                            return string.Format(objCultureInfo,
+                            return StringExtensions.FastFormat(
                                 await LanguageManager.GetStringAsync(
-                                    "String_MaximumAttribute", strLanguage, token: token).ConfigureAwait(false),
+                                    "String_MaximumAttribute", strLanguage, token: t).ConfigureAwait(false),
                                 strInnerReturn);
                         }, token: token).ConfigureAwait(false);
                 }
@@ -3321,6 +3551,8 @@ namespace Chummer.Backend.Attributes
                 strLanguage = GlobalSettings.Language;
             string strSpace = await LanguageManager.GetStringAsync("String_Space", strLanguage, token: token)
                 .ConfigureAwait(false);
+            string strLeftPar = await LanguageManager.GetStringAsync("String_LeftPar", strLanguage, token: token).ConfigureAwait(false);
+            string strRightPar = await LanguageManager.GetStringAsync("String_RightPar", strLanguage, token: token).ConfigureAwait(false);
             IAsyncDisposable objLocker = await LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
             try
             {
@@ -3331,94 +3563,94 @@ namespace Chummer.Backend.Attributes
                     if (!strOriginal.Contains(strNeedleCommon))
                         continue;
                     CharacterAttrib objAttribute = await _objCharacter.GetAttributeAsync(strCharAttributeName, token: token).ConfigureAwait(false);
-                    await sbdInput.CheapReplaceAsync(strOriginal, strNeedleCommon + "}", async () =>
+                    await sbdInput.CheapReplaceAsync(strOriginal, strNeedleCommon + "}", async t =>
                     {
                         string strInnerReturn = await objAttribute
-                            .DisplayNameShortAsync(strLanguage, token).ConfigureAwait(false);
+                            .DisplayNameShortAsync(strLanguage, t).ConfigureAwait(false);
                         if (blnShowValues)
                         {
                             if (dicValueOverrides == null
                                 || !dicValueOverrides.TryGetValue(strCharAttributeName, out int intAttributeValue))
                                 intAttributeValue =
-                                    await objAttribute.GetTotalValueAsync(token).ConfigureAwait(false);
-                            strInnerReturn += strSpace + "(" + intAttributeValue.ToString(objCultureInfo) + ")";
+                                    await objAttribute.GetTotalValueAsync(t).ConfigureAwait(false);
+                            strInnerReturn += strSpace + strLeftPar + intAttributeValue.ToString(objCultureInfo) + strRightPar;
                         }
 
                         return strInnerReturn;
                     }, token: token).ConfigureAwait(false);
-                    await sbdInput.CheapReplaceAsync(strOriginal, strNeedleCommon + "Unaug}", async () =>
+                    await sbdInput.CheapReplaceAsync(strOriginal, strNeedleCommon + "Unaug}", async t =>
                     {
                         string strInnerReturn = await objAttribute
-                            .DisplayNameShortAsync(strLanguage, token).ConfigureAwait(false);
+                            .DisplayNameShortAsync(strLanguage, t).ConfigureAwait(false);
                         if (blnShowValues)
                         {
                             if (dicValueOverrides == null
                                 || !dicValueOverrides.TryGetValue(strCharAttributeName + "Unaug",
                                     out int intAttributeValue))
                                 intAttributeValue =
-                                    await objAttribute.GetValueAsync(token).ConfigureAwait(false);
-                            strInnerReturn += strSpace + "(" + intAttributeValue.ToString(objCultureInfo) + ")";
+                                    await objAttribute.GetValueAsync(t).ConfigureAwait(false);
+                            strInnerReturn += strSpace + strLeftPar + intAttributeValue.ToString(objCultureInfo) + strRightPar;
                         }
 
-                        return string.Format(objCultureInfo,
-                            await LanguageManager.GetStringAsync("String_NaturalAttribute", strLanguage, token: token)
+                        return StringExtensions.FastFormat(
+                            await LanguageManager.GetStringAsync("String_NaturalAttribute", strLanguage, token: t)
                                 .ConfigureAwait(false),
                             strInnerReturn);
                     }, token: token).ConfigureAwait(false);
-                    await sbdInput.CheapReplaceAsync(strOriginal, strNeedleCommon + "Base}", async () =>
+                    await sbdInput.CheapReplaceAsync(strOriginal, strNeedleCommon + "Base}", async t =>
                     {
                         string strInnerReturn = await objAttribute
-                            .DisplayNameShortAsync(strLanguage, token).ConfigureAwait(false);
+                            .DisplayNameShortAsync(strLanguage, t).ConfigureAwait(false);
                         if (blnShowValues)
                         {
                             if (dicValueOverrides == null
                                 || !dicValueOverrides.TryGetValue(strCharAttributeName + "Base",
                                     out int intAttributeValue))
                                 intAttributeValue =
-                                    await objAttribute.GetTotalBaseAsync(token).ConfigureAwait(false);
-                            strInnerReturn += strSpace + "(" + intAttributeValue.ToString(objCultureInfo) + ")";
+                                    await objAttribute.GetTotalBaseAsync(t).ConfigureAwait(false);
+                            strInnerReturn += strSpace + strLeftPar + intAttributeValue.ToString(objCultureInfo) + strRightPar;
                         }
 
-                        return string.Format(objCultureInfo,
-                            await LanguageManager.GetStringAsync("String_BaseAttribute", strLanguage, token: token)
+                        return StringExtensions.FastFormat(
+                            await LanguageManager.GetStringAsync("String_BaseAttribute", strLanguage, token: t)
                                 .ConfigureAwait(false),
                             strInnerReturn);
                     }, token: token).ConfigureAwait(false);
-                    await sbdInput.CheapReplaceAsync(strOriginal, strNeedleCommon + "Minimum}", async () =>
+                    await sbdInput.CheapReplaceAsync(strOriginal, strNeedleCommon + "Minimum}", async t =>
                     {
                         string strInnerReturn = await objAttribute
-                            .DisplayNameShortAsync(strLanguage, token).ConfigureAwait(false);
+                            .DisplayNameShortAsync(strLanguage, t).ConfigureAwait(false);
                         if (blnShowValues)
                         {
                             if (dicValueOverrides == null
                                 || !dicValueOverrides.TryGetValue(strCharAttributeName + "Minimum",
                                     out int intAttributeValue))
                                 intAttributeValue =
-                                    await objAttribute.GetTotalMinimumAsync(token).ConfigureAwait(false);
-                            strInnerReturn += strSpace + "(" + intAttributeValue.ToString(objCultureInfo) + ")";
+                                    await objAttribute.GetTotalMinimumAsync(t).ConfigureAwait(false);
+                            strInnerReturn += strSpace + strLeftPar + intAttributeValue.ToString(objCultureInfo) + strRightPar;
                         }
 
-                        return string.Format(objCultureInfo,
-                            await LanguageManager.GetStringAsync("String_MinimumAttribute", strLanguage, token: token)
+                        return StringExtensions.FastFormat(
+                            await LanguageManager.GetStringAsync("String_MinimumAttribute", strLanguage, token: t)
                                 .ConfigureAwait(false),
                             strInnerReturn);
                     }, token: token).ConfigureAwait(false);
-                    await sbdInput.CheapReplaceAsync(strOriginal, strNeedleCommon + "Maximum}", async () =>
+                    await sbdInput.CheapReplaceAsync(strOriginal, strNeedleCommon + "Maximum}", async t =>
                     {
                         string strInnerReturn = await objAttribute
-                            .DisplayNameShortAsync(strLanguage, token).ConfigureAwait(false);
+                            .DisplayNameShortAsync(strLanguage, t).ConfigureAwait(false);
                         if (blnShowValues)
                         {
                             if (dicValueOverrides == null
                                 || !dicValueOverrides.TryGetValue(strCharAttributeName + "Maximum",
                                     out int intAttributeValue))
                                 intAttributeValue =
-                                    await objAttribute.GetTotalMaximumAsync(token).ConfigureAwait(false);
-                            strInnerReturn += strSpace + "(" + intAttributeValue.ToString(objCultureInfo) + ")";
+                                    await objAttribute.GetTotalMaximumAsync(t).ConfigureAwait(false);
+                            strInnerReturn += strSpace + strLeftPar + intAttributeValue.ToString(objCultureInfo) + strRightPar;
                         }
 
-                        return string.Format(objCultureInfo,
-                            await LanguageManager.GetStringAsync("String_MaximumAttribute", strLanguage, token: token)
+                        return StringExtensions.FastFormat(
+                            await LanguageManager.GetStringAsync("String_MaximumAttribute", strLanguage, token: t)
                                 .ConfigureAwait(false),
                             strInnerReturn);
                     }, token: token).ConfigureAwait(false);
@@ -3610,17 +3842,17 @@ namespace Chummer.Backend.Attributes
                 foreach (string strAbbrev in AttributeStrings)
                 {
                     token.ThrowIfCancellationRequested();
-                    if (_dicUIPropertyChangers.TryGetValue(strAbbrev, out UiPropertyChangerTracker objEvents))
+                    if (_dicUIPropertyChangers.TryGetValue(strAbbrev, out UiPropertyChangerTracker objEvents, token))
                     {
                         token.ThrowIfCancellationRequested();
                         if (objEvents.AsyncPropertyChangedList.Count != 0)
                         {
                             MultiplePropertiesChangedEventArgs e = new MultiplePropertiesChangedEventArgs(lstProperties);
-                            Func<Task>[] aFuncs = new Func<Task>[objEvents.AsyncPropertyChangedList.Count];
+                            Func<CancellationToken, Task>[] aFuncs = new Func<CancellationToken, Task>[objEvents.AsyncPropertyChangedList.Count];
                             for (int i = 0; i < objEvents.AsyncPropertyChangedList.Count; ++i)
                             {
                                 int i1 = i;
-                                aFuncs[i] = () => objEvents.AsyncPropertyChangedList[i1].Invoke(this, e, token);
+                                aFuncs[i] = t => objEvents.AsyncPropertyChangedList[i1].Invoke(this, e, t);
                             }
 
                             Utils.RunWithoutThreadLock(aFuncs, token);
@@ -3663,19 +3895,19 @@ namespace Chummer.Backend.Attributes
             {
                 token.ThrowIfCancellationRequested();
                 await _objCharacter.RefreshAttributeBindingsAsync(token).ConfigureAwait(false);
-                await (await GetAttributeListAsync(token).ConfigureAwait(false)).ForEachWithSideEffectsAsync(async objAttribute =>
+                await (await GetAttributeListAsync(token).ConfigureAwait(false)).ForEachWithSideEffectsAsync(async (objAttribute, t) =>
                 {
                     objAttribute.MultiplePropertiesChangedAsync -= RunExtraAsyncPropertyChanged(objAttribute.Abbrev);
-                    if (objAttribute == await GetAttributeByNameAsync(objAttribute.Abbrev, token).ConfigureAwait(false))
+                    if (objAttribute == await GetAttributeByNameAsync(objAttribute.Abbrev, t).ConfigureAwait(false))
                     {
                         objAttribute.MultiplePropertiesChangedAsync +=
                             RunExtraAsyncPropertyChanged(objAttribute.Abbrev);
                     }
                 }, token).ConfigureAwait(false);
-                await (await GetSpecialAttributeListAsync(token).ConfigureAwait(false)).ForEachWithSideEffectsAsync(async objAttribute =>
+                await (await GetSpecialAttributeListAsync(token).ConfigureAwait(false)).ForEachWithSideEffectsAsync(async (objAttribute, t) =>
                 {
                     objAttribute.MultiplePropertiesChangedAsync -= RunExtraAsyncPropertyChanged(objAttribute.Abbrev);
-                    if (objAttribute == await GetAttributeByNameAsync(objAttribute.Abbrev, token).ConfigureAwait(false))
+                    if (objAttribute == await GetAttributeByNameAsync(objAttribute.Abbrev, t).ConfigureAwait(false))
                     {
                         objAttribute.MultiplePropertiesChangedAsync +=
                             RunExtraAsyncPropertyChanged(objAttribute.Abbrev);
@@ -3685,14 +3917,15 @@ namespace Chummer.Backend.Attributes
                 foreach (string strAbbrev in AttributeStrings)
                 {
                     token.ThrowIfCancellationRequested();
-                    if (_dicUIPropertyChangers.TryGetValue(strAbbrev, out UiPropertyChangerTracker objEvents))
+                    (bool blnSuccess, UiPropertyChangerTracker objEvents) = await _dicUIPropertyChangers.TryGetValueAsync(strAbbrev, token).ConfigureAwait(false);
+                    if (blnSuccess)
                     {
                         token.ThrowIfCancellationRequested();
                         if (objEvents.AsyncPropertyChangedList.Count != 0)
                         {
                             MultiplePropertiesChangedEventArgs
                                 e = new MultiplePropertiesChangedEventArgs(lstProperties);
-                            await ParallelExtensions.ForEachAsync(objEvents.AsyncPropertyChangedList, objEvent => objEvent.Invoke(this, e, token), token).ConfigureAwait(false);
+                            await ParallelExtensions.ForEachAsync(objEvents.AsyncPropertyChangedList, (objEvent, t) => objEvent.Invoke(this, e, t), token).ConfigureAwait(false);
                             if (objEvents.PropertyChangedList.Count != 0)
                             {
                                 await Utils.RunOnMainThreadAsync(() =>
@@ -3749,9 +3982,9 @@ namespace Chummer.Backend.Attributes
                     || await (await _objCharacter.GetSettingsAsync(token).ConfigureAwait(false)).GetMaxNumberMaxAttributesCreateAsync(token).ConfigureAwait(false)
                     >= await AttributeList.GetCountAsync(token).ConfigureAwait(false))
                     return true;
-                return await AttributeList.CountAsync(async x => x.MetatypeCategory == eCategory
+                return await AttributeList.CountAsync(async (x, t) => x.MetatypeCategory == eCategory
                                                                  && x != objAttribute
-                                                                 && await x.GetAtMetatypeMaximumAsync(token)
+                                                                 && await x.GetAtMetatypeMaximumAsync(t)
                                                                            .ConfigureAwait(false), token)
                                           .ConfigureAwait(false)
                        < await (await _objCharacter.GetSettingsAsync(token).ConfigureAwait(false)).GetMaxNumberMaxAttributesCreateAsync(token).ConfigureAwait(false);

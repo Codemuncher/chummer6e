@@ -49,24 +49,24 @@ namespace Chummer
             InitializeComponent();
         }
 
-        private void cmdOK_Click(object sender, EventArgs e)
+        private void cmdOK_Click(object _, EventArgs e)
         {
             DialogResult = DialogResult.OK;
             Close();
         }
 
-        private void cmdCancel_Click(object sender, EventArgs e)
+        private void cmdCancel_Click(object _, EventArgs e)
         {
             DialogResult = DialogResult.Cancel;
             Close();
         }
 
-        private async void SelectLifestyleStartingNuyen_Load(object sender, EventArgs e)
+        private async void SelectLifestyleStartingNuyen_Load(object _, EventArgs e)
         {
             await RefreshSelectLifestyle().ConfigureAwait(false);
         }
 
-        private async void nudDiceResult_ValueChanged(object sender, EventArgs e)
+        private async void nudDiceResult_ValueChanged(object _, EventArgs e)
         {
             await RefreshResultLabel().ConfigureAwait(false);
         }
@@ -80,7 +80,7 @@ namespace Chummer
                 string strFormat = await (await _objCharacter.GetSettingsAsync(token).ConfigureAwait(false)).GetNuyenFormatAsync(token).ConfigureAwait(false)
                     + await LanguageManager.GetStringAsync("String_NuyenSymbol", token: token).ConfigureAwait(false);
                 decimal decMultiplier = SelectedLifestyle != null ? await SelectedLifestyle.GetMultiplierAsync(token).ConfigureAwait(false) : 0;
-                string strText = ")" + strSpace + "×" + strSpace +
+                string strText = await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false) + strSpace + "×" + strSpace +
                                  decMultiplier.ToString(strFormat, GlobalSettings.CultureInfo) +
                                  strSpace + "=" + strSpace +
                                  (await GetStartingNuyenAsync(token).ConfigureAwait(false)).ToString(strFormat, GlobalSettings.CultureInfo);
@@ -96,7 +96,7 @@ namespace Chummer
             }
         }
 
-        private async void cboSelectLifestyle_SelectionChanged(object sender, EventArgs e)
+        private async void cboSelectLifestyle_SelectionChanged(object _, EventArgs e)
         {
             await RefreshBaseLifestyle().ConfigureAwait(false);
         }
@@ -115,7 +115,7 @@ namespace Chummer
                     = ((ListItem) await cboSelectLifestyle.DoThreadSafeFuncAsync(x => x.SelectedItem, token).ConfigureAwait(false))
                     .Value as Lifestyle;
                 int intDice = SelectedLifestyle != null ? await SelectedLifestyle.GetDiceAsync(token).ConfigureAwait(false) : 0;
-                string strDice = string.Format(GlobalSettings.CultureInfo,
+                string strDice = StringExtensions.FastFormat(GlobalSettings.CultureInfo,
                                                await LanguageManager.GetStringAsync("Label_LifestyleNuyen_ResultOf", token: token).ConfigureAwait(false),
                                                intDice);
                 await lblDice.DoThreadSafeAsync(x => x.Text = strDice, token).ConfigureAwait(false);
@@ -148,11 +148,11 @@ namespace Chummer
                     using (new FetchSafelyFromSafeObjectPool<List<ListItem>>(Utils.ListItemListPool,
                                                                    out List<ListItem> lstLifestyleItems))
                     {
-                        await _objCharacter.Lifestyles.ForEachAsync(async objLifestyle =>
+                        await _objCharacter.Lifestyles.ForEachAsync(async (objLifestyle, t) =>
                         {
                             ListItem objLifestyleItem = new ListItem(objLifestyle,
                                                                      await objLifestyle
-                                                                           .GetCurrentDisplayNameAsync(token)
+                                                                           .GetCurrentDisplayNameAsync(t)
                                                                            .ConfigureAwait(false));
                             lstLifestyleItems.Add(objLifestyleItem);
                             // We already selected a lifestyle, so keep the selection if possible despite the refresh
@@ -163,7 +163,7 @@ namespace Chummer
                             }
                             else
                             {
-                                decimal decLoopExpectedValue = await objLifestyle.GetExpectedValueAsync(token).ConfigureAwait(false);
+                                decimal decLoopExpectedValue = await objLifestyle.GetExpectedValueAsync(t).ConfigureAwait(false);
                                 if (objPreferredLifestyle == null ||
                                      decLoopExpectedValue > decPreferredExpectedValue)
                                 {
@@ -228,7 +228,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdRoll_Click(object sender, EventArgs e)
+        private async void cmdRoll_Click(object _, EventArgs e)
         {
             if (SelectedLifestyle == null)
                 return;

@@ -57,9 +57,9 @@ namespace Chummer.UI.Charts
             {
                 LabelFormatter = val => new DateTime((long)val, DateTimeKind.Local).ToString(GlobalSettings.CustomDateTimeFormats
                     ? GlobalSettings.CustomDateFormat
-                      + " " + GlobalSettings.CustomTimeFormat
+                      + LanguageManager.GetString("String_Space") + GlobalSettings.CustomTimeFormat
                     : GlobalSettings.CultureInfo.DateTimeFormat.ShortDatePattern
-                      + " " + GlobalSettings.CultureInfo.DateTimeFormat.ShortTimePattern, GlobalSettings.CultureInfo)
+                      + LanguageManager.GetString("String_Space") + GlobalSettings.CultureInfo.DateTimeFormat.ShortTimePattern, GlobalSettings.CultureInfo)
             });
             _objYAxis = new Axis
             {
@@ -69,7 +69,7 @@ namespace Chummer.UI.Charts
             chtCartesian.AxisY.Add(_objYAxis);
         }
 
-        private async void ExpenseChart_Load(object sender, EventArgs e)
+        private async void ExpenseChart_Load(object _, EventArgs e)
         {
             if (ParentForm is CharacterShared frmParent && frmParent.CharacterObject != null)
             {

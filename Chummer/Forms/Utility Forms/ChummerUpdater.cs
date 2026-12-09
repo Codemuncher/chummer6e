@@ -74,7 +74,7 @@ namespace Chummer
             _clientDownloader.DownloadProgressChanged += wc_DownloadProgressChanged;
         }
 
-        private async void ChummerUpdater_Load(object sender, EventArgs e)
+        private async void ChummerUpdater_Load(object _, EventArgs e)
         {
             Log.Info("ChummerUpdater_Load enter");
             Log.Info("Check Global Mutex for duplicate");
@@ -338,13 +338,11 @@ namespace Chummer
                 token.ThrowIfCancellationRequested();
                 if (File.Exists(_strTempLatestVersionChangelogPath))
                 {
-                    string strDocumentText = "<font size=\"-1\" face=\"Courier New,Serif\">"
-                                             + (await FileExtensions
+                    string strDocumentText = await FileExtensions
                                                       .ReadAllTextAsync(_strTempLatestVersionChangelogPath, token)
-                                                      .ConfigureAwait(false)).CleanForHtml()
-                                             + "</font>";
+                                                      .ConfigureAwait(false);
                     token.ThrowIfCancellationRequested();
-                    await webNotes.DoThreadSafeAsync(x => x.DocumentText = strDocumentText, token)
+                    await rtfNotes.DoThreadSafeAsync(x => x.Text = strDocumentText, token)
                                   .ConfigureAwait(false);
                 }
                 token.ThrowIfCancellationRequested();
@@ -486,7 +484,7 @@ namespace Chummer
                                 .GetStringAsync(
                                     "Warning_Update_CouldNotConnect", token: token)
                                 .ConfigureAwait(false)
-                            : string.Format(GlobalSettings.CultureInfo,
+                            : StringExtensions.FastFormat(
                                 await LanguageManager
                                     .GetStringAsync(
                                         "Warning_Update_CouldNotConnectException",
@@ -534,7 +532,7 @@ namespace Chummer
                 if (!SilentMode)
                 {
                     await Program.ShowScrollableMessageBoxAsync(this,
-                        string.Format(GlobalSettings.CultureInfo,
+                        StringExtensions.FastFormat(
                             await LanguageManager
                                 .GetStringAsync(
                                     "Warning_Update_CouldNotConnectException",
@@ -560,7 +558,7 @@ namespace Chummer
                 if (!SilentMode)
                 {
                     await Program.ShowScrollableMessageBoxAsync(this,
-                        string.Format(GlobalSettings.CultureInfo,
+                        StringExtensions.FastFormat(
                             await LanguageManager
                                 .GetStringAsync(
                                     "Warning_Update_CouldNotConnectException",
@@ -679,8 +677,7 @@ namespace Chummer
                 string strText = string.IsNullOrEmpty(_strExceptionString)
                     ? await LanguageManager.GetStringAsync(
                         "Warning_Update_CouldNotConnect", token: token).ConfigureAwait(false)
-                    : string.Format(
-                        GlobalSettings.CultureInfo,
+                    : StringExtensions.FastFormat(
                         (await LanguageManager.GetStringAsync(
                             "Warning_Update_CouldNotConnectException", token: token).ConfigureAwait(false))
                         .NormalizeWhiteSpace(),
@@ -701,15 +698,15 @@ namespace Chummer
             string strStatusText;
             if (intResult > 0)
             {
-                strStatusText = string.Format(GlobalSettings.CultureInfo, await LanguageManager.GetStringAsync("String_Update_Available", token: token).ConfigureAwait(false), strLatestVersion) + strSpace +
-                                string.Format(GlobalSettings.CultureInfo, await LanguageManager.GetStringAsync("String_Currently_Installed_Version", token: token).ConfigureAwait(false), CurrentVersion);
+                strStatusText = StringExtensions.FastFormat(await LanguageManager.GetStringAsync("String_Update_Available", token: token).ConfigureAwait(false), strLatestVersion) + strSpace +
+                                StringExtensions.FastFormat(await LanguageManager.GetStringAsync("String_Currently_Installed_Version", token: token).ConfigureAwait(false), CurrentVersion);
             }
             else
             {
                 strStatusText = await LanguageManager.GetStringAsync("String_Up_To_Date", token: token).ConfigureAwait(false) + strSpace +
-                                string.Format(GlobalSettings.CultureInfo,
+                                StringExtensions.FastFormat(
                                               await LanguageManager.GetStringAsync("String_Currently_Installed_Version", token: token).ConfigureAwait(false),
-                                              CurrentVersion) + strSpace + string.Format(GlobalSettings.CultureInfo,
+                                              CurrentVersion) + strSpace + StringExtensions.FastFormat(
                                     await LanguageManager.GetStringAsync("String_Latest_Version", token: token).ConfigureAwait(false),
                                     await LanguageManager.GetStringAsync(_blnPreferNightly
                                                                              ? "String_Nightly"
@@ -735,7 +732,7 @@ namespace Chummer
             token.ThrowIfCancellationRequested();
         }
 
-        private async void cmdUpdate_Click(object sender, EventArgs e)
+        private async void cmdUpdate_Click(object _, EventArgs e)
         {
             Log.Info("cmdUpdate_Click");
             CancellationTokenSource objNewChangelogSource = new CancellationTokenSource();
@@ -818,7 +815,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdRestart_Click(object sender, EventArgs e)
+        private async void cmdRestart_Click(object _, EventArgs e)
         {
             Log.Info("cmdRestart_Click");
             try
@@ -831,7 +828,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdCleanReinstall_Click(object sender, EventArgs e)
+        private async void cmdCleanReinstall_Click(object _, EventArgs e)
         {
             Log.Info("cmdCleanReinstall_Click");
             try
@@ -899,14 +896,14 @@ namespace Chummer
             {
                 token.ThrowIfCancellationRequested();
                 if (!SilentMode)
-                    await Program.ShowScrollableMessageBoxAsync(this, string.Format(GlobalSettings.CultureInfo, await LanguageManager.GetStringAsync("Message_File_Cannot_Be_Accessed", token: token).ConfigureAwait(false), Path.GetFileName(strBackupZipPath)), token: token).ConfigureAwait(false);
+                    await Program.ShowScrollableMessageBoxAsync(this, StringExtensions.FastFormat(await LanguageManager.GetStringAsync("Message_File_Cannot_Be_Accessed", token: token).ConfigureAwait(false), Path.GetFileName(strBackupZipPath)), token: token).ConfigureAwait(false);
                 return false;
             }
             catch (NotSupportedException)
             {
                 token.ThrowIfCancellationRequested();
                 if (!SilentMode)
-                    await Program.ShowScrollableMessageBoxAsync(this, string.Format(GlobalSettings.CultureInfo, await LanguageManager.GetStringAsync("Message_File_Cannot_Be_Accessed", token: token).ConfigureAwait(false), Path.GetFileName(strBackupZipPath)), token: token).ConfigureAwait(false);
+                    await Program.ShowScrollableMessageBoxAsync(this, StringExtensions.FastFormat(await LanguageManager.GetStringAsync("Message_File_Cannot_Be_Accessed", token: token).ConfigureAwait(false), Path.GetFileName(strBackupZipPath)), token: token).ConfigureAwait(false);
                 return false;
             }
             return true;
@@ -933,46 +930,46 @@ namespace Chummer
                         token.ThrowIfCancellationRequested();
                         string strFileName = Path.GetFileName(strFileToDelete);
                         if (string.IsNullOrEmpty(strFileName)
-                            || strFileName.EndsWith(".old", StringComparison.OrdinalIgnoreCase)
-                            || strFileName.EndsWith(".chum5", StringComparison.OrdinalIgnoreCase)
-                            || strFileName.EndsWith(".chum5lz", StringComparison.OrdinalIgnoreCase)
-                            || strFileName.StartsWith("custom_", StringComparison.OrdinalIgnoreCase)
-                            || strFileName.StartsWith("override_", StringComparison.OrdinalIgnoreCase)
-                            || strFileName.StartsWith("amend_", StringComparison.OrdinalIgnoreCase))
+                            || strFileName.EndsWith(".old", Utils.PathStringComparison)
+                            || strFileName.EndsWith(".chum5", Utils.PathStringComparison)
+                            || strFileName.EndsWith(".chum5lz", Utils.PathStringComparison)
+                            || strFileName.StartsWith("custom_", Utils.PathStringComparison)
+                            || strFileName.StartsWith("override_", Utils.PathStringComparison)
+                            || strFileName.StartsWith("amend_", Utils.PathStringComparison))
                             continue;
                         string strFilePath = Path.GetDirectoryName(strFileToDelete).TrimStartOnce(_strAppPath);
-                        if (!strFilePath.StartsWith("data", StringComparison.OrdinalIgnoreCase)
-                            && !strFilePath.StartsWith("export", StringComparison.OrdinalIgnoreCase)
-                            && !strFilePath.StartsWith("lang", StringComparison.OrdinalIgnoreCase)
-                            && !strFilePath.StartsWith("saves", StringComparison.OrdinalIgnoreCase)
-                            && !strFilePath.StartsWith("sheets", StringComparison.OrdinalIgnoreCase)
-                            && !strFilePath.StartsWith("Utils", StringComparison.OrdinalIgnoreCase)
+                        if (!strFilePath.StartsWith("data", Utils.PathStringComparison)
+                            && !strFilePath.StartsWith("export", Utils.PathStringComparison)
+                            && !strFilePath.StartsWith("lang", Utils.PathStringComparison)
+                            && !strFilePath.StartsWith("saves", Utils.PathStringComparison)
+                            && !strFilePath.StartsWith("sheets", Utils.PathStringComparison)
+                            && !strFilePath.StartsWith("Utils", Utils.PathStringComparison)
                             && !string.IsNullOrEmpty(strFilePath.TrimEndOnce(strFileName)))
                             continue;
                         int intSeparatorIndex = strFilePath.LastIndexOf(Path.DirectorySeparatorChar);
                         string strTopLevelFolder = intSeparatorIndex != -1
                             ? strFilePath.Substring(intSeparatorIndex + 1)
                             : string.Empty;
-                        if (strFilePath.Contains("sheets", StringComparison.OrdinalIgnoreCase)
-                            && !string.Equals(strTopLevelFolder, "sheets", StringComparison.OrdinalIgnoreCase)
-                            && !string.Equals(strTopLevelFolder, "de-de", StringComparison.OrdinalIgnoreCase)
-                            && !string.Equals(strTopLevelFolder, "fr-fr", StringComparison.OrdinalIgnoreCase)
-                            && !string.Equals(strTopLevelFolder, "ja-jp", StringComparison.OrdinalIgnoreCase)
-                            && !string.Equals(strTopLevelFolder, "pt-br", StringComparison.OrdinalIgnoreCase)
-                            && !string.Equals(strTopLevelFolder, "zh-cn", StringComparison.OrdinalIgnoreCase))
+                        if (strFilePath.Contains("sheets", Utils.PathStringComparison)
+                            && !string.Equals(strTopLevelFolder, "sheets", Utils.PathStringComparison)
+                            && !string.Equals(strTopLevelFolder, "de-de", Utils.PathStringComparison)
+                            && !string.Equals(strTopLevelFolder, "fr-fr", Utils.PathStringComparison)
+                            && !string.Equals(strTopLevelFolder, "ja-jp", Utils.PathStringComparison)
+                            && !string.Equals(strTopLevelFolder, "pt-br", Utils.PathStringComparison)
+                            && !string.Equals(strTopLevelFolder, "zh-cn", Utils.PathStringComparison))
                             continue;
-                        if (string.Equals(strTopLevelFolder, "lang", StringComparison.OrdinalIgnoreCase)
-                            && !string.Equals(strFileName, "en-us.xml", StringComparison.OrdinalIgnoreCase)
-                            && !string.Equals(strFileName, "de-de.xml", StringComparison.OrdinalIgnoreCase)
-                            && !string.Equals(strFileName, "fr-fr.xml", StringComparison.OrdinalIgnoreCase)
-                            && !string.Equals(strFileName, "ja-jp.xml", StringComparison.OrdinalIgnoreCase)
-                            && !string.Equals(strFileName, "pt-br.xml", StringComparison.OrdinalIgnoreCase)
-                            && !string.Equals(strFileName, "zh-cn.xml", StringComparison.OrdinalIgnoreCase)
-                            && !string.Equals(strFileName, "de-de_data.xml", StringComparison.OrdinalIgnoreCase)
-                            && !string.Equals(strFileName, "fr-fr_data.xml", StringComparison.OrdinalIgnoreCase)
-                            && !string.Equals(strFileName, "ja-jp_data.xml", StringComparison.OrdinalIgnoreCase)
-                            && !string.Equals(strFileName, "pt-br_data.xml", StringComparison.OrdinalIgnoreCase)
-                            && !string.Equals(strFileName, "zh-cn_data.xml", StringComparison.OrdinalIgnoreCase))
+                        if (string.Equals(strTopLevelFolder, "lang", Utils.PathStringComparison)
+                            && !string.Equals(strFileName, "en-us.xml", Utils.PathStringComparison)
+                            && !string.Equals(strFileName, "de-de.xml", Utils.PathStringComparison)
+                            && !string.Equals(strFileName, "fr-fr.xml", Utils.PathStringComparison)
+                            && !string.Equals(strFileName, "ja-jp.xml", Utils.PathStringComparison)
+                            && !string.Equals(strFileName, "pt-br.xml", Utils.PathStringComparison)
+                            && !string.Equals(strFileName, "zh-cn.xml", Utils.PathStringComparison)
+                            && !string.Equals(strFileName, "de-de_data.xml", Utils.PathStringComparison)
+                            && !string.Equals(strFileName, "fr-fr_data.xml", Utils.PathStringComparison)
+                            && !string.Equals(strFileName, "ja-jp_data.xml", Utils.PathStringComparison)
+                            && !string.Equals(strFileName, "pt-br_data.xml", Utils.PathStringComparison)
+                            && !string.Equals(strFileName, "zh-cn_data.xml", Utils.PathStringComparison))
                             continue;
                         lstFilesToDelete.Add(strFileToDelete);
                     }
@@ -1010,19 +1007,19 @@ namespace Chummer
                         token.ThrowIfCancellationRequested();
                         string strFileName = Path.GetFileName(strFileToDelete);
                         if (string.IsNullOrEmpty(strFileName)
-                            || strFileName.EndsWith(".old", StringComparison.OrdinalIgnoreCase)
-                            || strFileName.EndsWith(".chum5", StringComparison.OrdinalIgnoreCase)
-                            || strFileName.EndsWith(".chum5lz", StringComparison.OrdinalIgnoreCase))
+                            || strFileName.EndsWith(".old", Utils.PathStringComparison)
+                            || strFileName.EndsWith(".chum5", Utils.PathStringComparison)
+                            || strFileName.EndsWith(".chum5lz", Utils.PathStringComparison))
                             continue;
                         string strFilePath = Path.GetDirectoryName(strFileToDelete).TrimStartOnce(_strAppPath);
-                        if (!strFilePath.StartsWith("customdata", StringComparison.OrdinalIgnoreCase)
-                            && !strFilePath.StartsWith("data", StringComparison.OrdinalIgnoreCase)
-                            && !strFilePath.StartsWith("export", StringComparison.OrdinalIgnoreCase)
-                            && !strFilePath.StartsWith("lang", StringComparison.OrdinalIgnoreCase)
-                            && !strFilePath.StartsWith("saves", StringComparison.OrdinalIgnoreCase)
-                            && !strFilePath.StartsWith("settings", StringComparison.OrdinalIgnoreCase)
-                            && !strFilePath.StartsWith("sheets", StringComparison.OrdinalIgnoreCase)
-                            && !strFilePath.StartsWith("Utils", StringComparison.OrdinalIgnoreCase)
+                        if (!strFilePath.StartsWith("customdata", Utils.PathStringComparison)
+                            && !strFilePath.StartsWith("data", Utils.PathStringComparison)
+                            && !strFilePath.StartsWith("export", Utils.PathStringComparison)
+                            && !strFilePath.StartsWith("lang", Utils.PathStringComparison)
+                            && !strFilePath.StartsWith("saves", Utils.PathStringComparison)
+                            && !strFilePath.StartsWith("settings", Utils.PathStringComparison)
+                            && !strFilePath.StartsWith("sheets", Utils.PathStringComparison)
+                            && !strFilePath.StartsWith("Utils", Utils.PathStringComparison)
                             && !string.IsNullOrEmpty(strFilePath.TrimEndOnce(strFileName)))
                             continue;
                         lstFilesToDelete.Add(strFileToDelete);
@@ -1068,7 +1065,7 @@ namespace Chummer
                                 continue;
                             // Test to make sure we have no sneaky writes to outside our intended directory
                             strLoopPath = Path.GetFullPath(strLoopPath);
-                            if (!strLoopPath.StartsWith(Path.GetFullPath(_strAppPath + Path.DirectorySeparatorChar), StringComparison.OrdinalIgnoreCase))
+                            if (!strLoopPath.StartsWith(Path.GetFullPath(_strAppPath + Path.DirectorySeparatorChar), Utils.PathStringComparison))
                                 continue;
                             try
                             {
@@ -1098,7 +1095,7 @@ namespace Chummer
                                 {
                                     await Program.ShowScrollableMessageBoxAsync(
                                         this,
-                                        string.Format(GlobalSettings.CultureInfo,
+                                        StringExtensions.FastFormat(
                                             await LanguageManager.GetStringAsync(
                                                     "Message_File_Cannot_Be_Accessed",
                                                     token: token)
@@ -1115,7 +1112,7 @@ namespace Chummer
                                 {
                                     await Program.ShowScrollableMessageBoxAsync(
                                         this,
-                                        string.Format(GlobalSettings.CultureInfo,
+                                        StringExtensions.FastFormat(
                                             await LanguageManager.GetStringAsync(
                                                     "Message_File_Cannot_Be_Accessed",
                                                     token: token)
@@ -1152,7 +1149,7 @@ namespace Chummer
                     {
                         await Program.ShowScrollableMessageBoxAsync(
                             this,
-                            string.Format(GlobalSettings.CultureInfo,
+                            StringExtensions.FastFormat(
                                 await LanguageManager
                                     .GetStringAsync("Message_File_Cannot_Be_Accessed", token: token)
                                     .ConfigureAwait(false),
@@ -1167,7 +1164,7 @@ namespace Chummer
                     {
                         await Program.ShowScrollableMessageBoxAsync(
                             this,
-                            string.Format(GlobalSettings.CultureInfo,
+                            StringExtensions.FastFormat(
                                 await LanguageManager
                                     .GetStringAsync("Message_File_Cannot_Be_Accessed", token: token)
                                     .ConfigureAwait(false),
@@ -1197,11 +1194,11 @@ namespace Chummer
                         DebuggableSemaphoreSlim objBlockedFilesPopulateSemaphore = Utils.SemaphorePool.Get();
                         try
                         {
-                            await ParallelExtensions.ForEachAsync(lstFilesToDelete, async strFileToDelete =>
+                            await ParallelExtensions.ForEachAsync(lstFilesToDelete, async (strFileToDelete, t) =>
                             {
-                                if (!await FileExtensions.SafeDeleteAsync(strFileToDelete, token: token).ConfigureAwait(false))
+                                if (!await FileExtensions.SafeDeleteAsync(strFileToDelete, token: t).ConfigureAwait(false))
                                 {
-                                    await objBlockedFilesPopulateSemaphore.WaitAsync(token).ConfigureAwait(false);
+                                    await objBlockedFilesPopulateSemaphore.WaitAsync(t).ConfigureAwait(false);
                                     try
                                     {
                                         setBlocked.Add(strFileToDelete);
@@ -1360,7 +1357,7 @@ namespace Chummer
                     {
                         await Program.ShowScrollableMessageBoxAsync(
                             this,
-                            string.Format(GlobalSettings.CultureInfo,
+                            StringExtensions.FastFormat(
                                 await LanguageManager.GetStringAsync(
                                         "Warning_Update_CouldNotConnectException",
                                         token: token)

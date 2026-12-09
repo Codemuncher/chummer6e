@@ -91,7 +91,7 @@ namespace Chummer.UI.Powers
 
         public Character CachedCharacter { get; set; }
 
-        private async void PowersTabUserControl_Load(object sender, EventArgs e)
+        private async void PowersTabUserControl_Load(object _, EventArgs e)
         {
             if (_objCharacter != null)
                 return;
@@ -137,88 +137,96 @@ namespace Chummer.UI.Powers
             if (Utils.IsDesignerMode || Utils.IsRunningInVisualStudio)
                 return;
 
-            IAsyncDisposable objLocker = await _objCharacter.LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
+            CursorWait objCursorWait = await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
             try
             {
-                token.ThrowIfCancellationRequested();
-                ThreadSafeBindingList<Power>
-                    lstPowers = await _objCharacter.GetPowersAsync(token).ConfigureAwait(false);
-#if DEBUG
-                Stopwatch sw = Utils.StopwatchPool.Get();
+                IAsyncDisposable objLocker = await _objCharacter.LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
                 try
                 {
-                    sw.Start();
-#endif
-                    //Keep everything visible until ready to display everything. This
-                    //seems to prevent redrawing everything each time anything is added
-                    //Not benched, but should be faster
-
-                    //Might also be useless horseshit, 2 lines
-
-                    //Visible = false;
-                    await this.DoThreadSafeAsync(x => x.SuspendLayout(), token: token).ConfigureAwait(false);
+                    token.ThrowIfCancellationRequested();
+                    ThreadSafeBindingList<Power>
+                        lstPowers = await _objCharacter.GetPowersAsync(token).ConfigureAwait(false);
+#if DEBUG
+                    Stopwatch sw = Utils.StopwatchPool.Get();
                     try
                     {
-                        using (new FetchSafelyFromSafeObjectPool<Stopwatch>(Utils.StopwatchPool, out Stopwatch parts))
+                        sw.Start();
+#endif
+                        //Keep everything visible until ready to display everything. This
+                        //seems to prevent redrawing everything each time anything is added
+                        //Not benched, but should be faster
+
+                        //Might also be useless horseshit, 2 lines
+
+                        //Visible = false;
+                        await this.DoThreadSafeAsync(x => x.SuspendLayout(), token: token).ConfigureAwait(false);
+                        try
                         {
-                            parts.Start();
-                            parts.TaskEnd("MakePowerDisplay()");
-
-                            await cboDisplayFilter.DoThreadSafeAsync(x =>
+                            using (new FetchSafelyFromSafeObjectPool<Stopwatch>(Utils.StopwatchPool, out Stopwatch parts))
                             {
-                                x.BeginUpdate();
-                                try
+                                parts.Start();
+                                parts.TaskEnd("MakePowerDisplay()");
+
+                                await cboDisplayFilter.DoThreadSafeAsync(x =>
                                 {
-                                    x.DataSource = null;
-                                    x.ValueMember = "Item2";
-                                    x.DisplayMember = "Item1";
-                                    x.DataSource = _dropDownList;
-                                    x.SelectedIndex = 1;
-                                    x.MaxDropDownItems = _dropDownList.Count;
-                                }
-                                finally
-                                {
-                                    x.EndUpdate();
-                                }
-                            }, token: token).ConfigureAwait(false);
+                                    x.BeginUpdate();
+                                    try
+                                    {
+                                        x.DataSource = null;
+                                        x.ValueMember = "Item2";
+                                        x.DisplayMember = "Item1";
+                                        x.DataSource = _dropDownList;
+                                        x.SelectedIndex = 1;
+                                        x.MaxDropDownItems = _dropDownList.Count;
+                                    }
+                                    finally
+                                    {
+                                        x.EndUpdate();
+                                    }
+                                }, token: token).ConfigureAwait(false);
 
-                            parts.TaskEnd("_ddl databind");
+                                parts.TaskEnd("_ddl databind");
 
-                            //Visible = true;
-                            //this.ResumeLayout(false);
-                            //this.PerformLayout();
-                            parts.TaskEnd("visible");
+                                //Visible = true;
+                                //this.ResumeLayout(false);
+                                //this.PerformLayout();
+                                parts.TaskEnd("visible");
 
-                            await _table.SetItemsAsync(lstPowers, token).ConfigureAwait(false);
+                                await _table.SetItemsAsync(lstPowers, token).ConfigureAwait(false);
 
-                            parts.TaskEnd("resize");
+                                parts.TaskEnd("resize");
+                            }
                         }
+                        finally
+                        {
+                            await this.DoThreadSafeAsync(x => x.ResumeLayout(true), token: token).ConfigureAwait(false);
+                        }
+
+                        await lblPowerPoints.RegisterOneWayAsyncDataBindingAsync((x, y) => x.Text = y, _objCharacter,
+                            nameof(Character.DisplayPowerPointsRemaining),
+                            x => x.GetDisplayPowerPointsRemainingAsync(MyToken),
+                            token).ConfigureAwait(false);
+#if DEBUG
                     }
                     finally
                     {
-                        await this.DoThreadSafeAsync(x => x.ResumeLayout(true), token: token).ConfigureAwait(false);
+                        sw.Stop();
+                        Debug.WriteLine("RealLoad() in " + sw.Elapsed.TotalMilliseconds.ToString(GlobalSettings.InvariantCultureInfo) + " ms");
+                        Utils.StopwatchPool.Return(ref sw);
                     }
+#endif
 
-                    await lblPowerPoints.RegisterOneWayAsyncDataBindingAsync((x, y) => x.Text = y, _objCharacter,
-                        nameof(Character.DisplayPowerPointsRemaining),
-                        x => x.GetDisplayPowerPointsRemainingAsync(MyToken),
-                        token).ConfigureAwait(false);
-#if DEBUG
+                    lstPowers.ListChangedAsync += OnPowersListChanged;
+                    _objCharacter.MultiplePropertiesChangedAsync += OnCharacterPropertyChanged;
                 }
                 finally
                 {
-                    sw.Stop();
-                    Debug.WriteLine("RealLoad() in {0} ms", sw.Elapsed.TotalMilliseconds);
-                    Utils.StopwatchPool.Return(ref sw);
+                    await objLocker.DisposeAsync().ConfigureAwait(false);
                 }
-#endif
-
-                lstPowers.ListChangedAsync += OnPowersListChanged;
-                _objCharacter.MultiplePropertiesChangedAsync += OnCharacterPropertyChanged;
             }
             finally
             {
-                await objLocker.DisposeAsync().ConfigureAwait(false);
+                await objCursorWait.DisposeAsync().ConfigureAwait(false);
             }
         }
 
@@ -300,7 +308,7 @@ namespace Chummer.UI.Powers
                     null),
                 new Tuple<string, Func<Power, CancellationToken, Task<bool>>>(
                     LanguageManager.GetString("String_PowerFilterAll", token: objMyToken),
-                    (x, t) => Task.FromResult(true)),
+                    (_, t) => t.IsCancellationRequested ? Task.FromCanceled<bool>(t) : Task.FromResult(true)),
                 new Tuple<string, Func<Power, CancellationToken, Task<bool>>>(
                     LanguageManager.GetString("String_PowerFilterRatingAboveZero", token: objMyToken),
                     async (power, t) => await power.GetRatingAsync(t).ConfigureAwait(false) > 0),
@@ -324,7 +332,7 @@ namespace Chummer.UI.Powers
             return ret;
         }
 
-        private async void cboDisplayFilter_SelectedIndexChanged(object sender, EventArgs e)
+        private async void cboDisplayFilter_SelectedIndexChanged(object _, EventArgs e)
         {
             CancellationTokenSource objNewSource = new CancellationTokenSource();
             CancellationTokenSource objOldSource = Interlocked.Exchange(ref _objFilterCancellationTokenSource, objNewSource);
@@ -341,17 +349,21 @@ namespace Chummer.UI.Powers
                     CursorWait objCursorWait = await CursorWait.NewAsync(this, token: objJoinedToken).ConfigureAwait(false);
                     try
                     {
-                        if (!(cboDisplayFilter.SelectedItem is Tuple<string, Func<Power, CancellationToken, Task<bool>>> selectedItem))
+                        if (!(await cboDisplayFilter.DoThreadSafeFuncAsync(x => x.SelectedItem, objJoinedToken).ConfigureAwait(false)
+                            is Tuple<string, Func<Power, CancellationToken, Task<bool>>> selectedItem))
                             return;
                         if (selectedItem.Item2 == null)
                         {
-                            cboDisplayFilter.DropDownStyle = ComboBoxStyle.DropDown;
-                            _blnSearchMode = true;
-                            cboDisplayFilter.Text = string.Empty;
+                            await cboDisplayFilter.DoThreadSafeAsync(x =>
+                            {
+                                x.DropDownStyle = ComboBoxStyle.DropDown;
+                                _blnSearchMode = true;
+                                x.Text = string.Empty;
+                            }, objJoinedToken).ConfigureAwait(false);
                         }
                         else
                         {
-                            cboDisplayFilter.DropDownStyle = ComboBoxStyle.DropDownList;
+                            await cboDisplayFilter.DoThreadSafeAsync(x => x.DropDownStyle = ComboBoxStyle.DropDownList, objJoinedToken).ConfigureAwait(false);
                             _blnSearchMode = false;
                             await _table.SetFilterAsync(selectedItem.Item2, objJoinedToken).ConfigureAwait(false);
                         }
@@ -368,7 +380,7 @@ namespace Chummer.UI.Powers
             }
         }
 
-        private async void cboDisplayFilter_TextUpdate(object sender, EventArgs e)
+        private async void cboDisplayFilter_TextUpdate(object _, EventArgs e)
         {
             if (_blnSearchMode)
             {
@@ -417,7 +429,7 @@ namespace Chummer.UI.Powers
             }
         }
 
-        private async void cmdAddPower_Click(object sender, EventArgs e)
+        private async void cmdAddPower_Click(object _, EventArgs e)
         {
             try
             {
@@ -486,11 +498,10 @@ namespace Chummer.UI.Powers
                 decimal decPowerPointsRemaining = decPowerPointsTotal -
                                                   await _objCharacter.GetPowerPointsUsedAsync(token)
                                                       .ConfigureAwait(false);
-                string strText = string.Format(GlobalSettings.CultureInfo, "{1}{0}({2}{0}{3})",
-                    await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false),
-                    decPowerPointsTotal,
-                    decPowerPointsRemaining,
-                    await LanguageManager.GetStringAsync("String_Remaining", token: token).ConfigureAwait(false));
+                string strSpace = await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false);
+                string strText = decPowerPointsTotal.ToString(GlobalSettings.CultureInfo).ConcatFast(strSpace, await LanguageManager.GetStringAsync("String_LeftPar", token: token).ConfigureAwait(false),
+                    decPowerPointsRemaining.ToString(GlobalSettings.CultureInfo),
+                    strSpace, await LanguageManager.GetStringAsync("String_Remaining", token: token).ConfigureAwait(false), await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false));
                 await lblPowerPoints.DoThreadSafeAsync(x => x.Text = strText, token: token).ConfigureAwait(false);
             }
             finally
@@ -529,7 +540,7 @@ namespace Chummer.UI.Powers
                                 {
                                     return string.Compare((await name1.ConfigureAwait(false)).ToString(),
                                         (await name2.ConfigureAwait(false)).ToString(), GlobalSettings.CultureInfo,
-                                        CompareOptions.Ordinal);
+                                        CompareOptions.StringSort);
                                 }
                                 finally
                                 {
@@ -586,7 +597,7 @@ namespace Chummer.UI.Powers
                                 {
                                     return string.Compare((await action1.ConfigureAwait(false)).ToString(),
                                         (await action2.ConfigureAwait(false)).ToString(), GlobalSettings.CultureInfo,
-                                        CompareOptions.Ordinal);
+                                        CompareOptions.StringSort);
                                 }
                                 finally
                                 {
@@ -652,7 +663,7 @@ namespace Chummer.UI.Powers
                                 }
                             }
 
-                            Task<decimal> MinExtractor(Power p, CancellationToken t) =>
+                            Task<decimal> MinExtractor(Power _, CancellationToken t) =>
                                 t.IsCancellationRequested
                                     ? Task.FromCanceled<decimal>(t)
                                     : Task.FromResult<decimal>(0);
@@ -694,9 +705,9 @@ namespace Chummer.UI.Powers
                             return 0;
                         }
 
-                        string strMessage = "Can't sort an Object of Type " + o1.GetType() +
-                                            " against another one of Type " + o2.GetType() + " in the ratingColumn." +
-                                            Environment.NewLine + "Both objects SHOULD be of the type \"Power\".";
+                        string strMessage = "Can't sort an Object of Type ".ConcatFast(o1.GetType().ToString(),
+                                            " against another one of Type ", o2.GetType().ToString(), " in the ratingColumn.",
+                                            Environment.NewLine, "Both objects SHOULD be of the type \"Power\".");
                         throw new ArgumentException(strMessage, nameof(o1));
                     }
                 }, MyToken);
@@ -782,10 +793,10 @@ namespace Chummer.UI.Powers
                                 return 0;
                             }
 
-                            string strMessage = "Can't sort an Object of Type " + o1.GetType() +
-                                                " against another one of Type " + o2.GetType() +
-                                                " in the totalRatingColumn." + Environment.NewLine +
-                                                "Both objects SHOULD be of the type \"Power\".";
+                            string strMessage = "Can't sort an Object of Type ".ConcatFast(o1.GetType().ToString(),
+                                                " against another one of Type ", o2.GetType().ToString(),
+                                                " in the totalRatingColumn.", Environment.NewLine,
+                                                "Both objects SHOULD be of the type \"Power\".");
                             throw new ArgumentException(strMessage, nameof(o1));
                         }
                     }, MyToken);
@@ -984,7 +995,7 @@ namespace Chummer.UI.Powers
                                         string strNotes = await p.GetNotesAsync(t).ConfigureAwait(false);
                                         Color objColor = await p.GetNotesColorAsync(t).ConfigureAwait(false);
                                         using (ThreadSafeForm<EditNotes> frmPowerNotes = await ThreadSafeForm<EditNotes>
-                                                   .GetAsync(() => new EditNotes(strNotes, objColor, t), t)
+                                                   .GetAsync(t2 => new EditNotes(strNotes, objColor, t2), t)
                                                    .ConfigureAwait(false))
                                         {
                                             if (await frmPowerNotes.ShowDialogSafeAsync(_objCharacter, t)
@@ -1024,7 +1035,7 @@ namespace Chummer.UI.Powers
                                     .GetStringAsync("Tip_Power_EditNotes", token: t).ConfigureAwait(false);
                                 string strNotes = await p.GetNotesAsync(t).ConfigureAwait(false);
                                 if (!string.IsNullOrEmpty(strNotes))
-                                    strTooltip += Environment.NewLine + Environment.NewLine +
+                                    strTooltip += Utils.DoubleNewLine +
                                                   await strNotes.RtfToPlainTextAsync(token: t).ConfigureAwait(false);
                                 return strTooltip.WordWrap();
                             }
@@ -1119,7 +1130,7 @@ namespace Chummer.UI.Powers
                         ToolTipExtractor = ToolTipExtractor
                     };
 
-                    async Task<string> ToolTipExtractor(Power p, CancellationToken t)
+                    async Task<string> ToolTipExtractor(Power _, CancellationToken t)
                     {
                         try
                         {
@@ -1198,7 +1209,7 @@ namespace Chummer.UI.Powers
                         ToolTipExtractor = ToolTipExtractor
                     };
 
-                    async Task<string> ToolTipExtractor(Power p, CancellationToken t)
+                    async Task<string> ToolTipExtractor(Power _, CancellationToken t)
                     {
                         try
                         {

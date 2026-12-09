@@ -37,8 +37,6 @@ namespace Chummer
                     tabAdvancedPrograms.Dispose();
                 if (tabCritter?.IsDisposed == false)
                     tabCritter.Dispose();
-                if (tabEnemies?.IsDisposed == false)
-                    tabEnemies.Dispose();
                 if (components != null)
                     components.Dispose();
             }
@@ -65,23 +63,26 @@ namespace Chummer
             System.Windows.Forms.TreeNode treeNode9 = new System.Windows.Forms.TreeNode("Selected Manipulation Spells");
             System.Windows.Forms.TreeNode treeNode10 = new System.Windows.Forms.TreeNode("Selected Rituals");
             System.Windows.Forms.TreeNode treeNode11 = new System.Windows.Forms.TreeNode("Selected Enchantments");
-            System.Windows.Forms.TreeNode treeNode12 = new System.Windows.Forms.TreeNode("Selected Complex Forms");
-            System.Windows.Forms.TreeNode treeNode13 = new System.Windows.Forms.TreeNode("Selected AI Programs and Advanced Programs");
-            System.Windows.Forms.TreeNode treeNode14 = new System.Windows.Forms.TreeNode("Critter Powers");
-            System.Windows.Forms.TreeNode treeNode15 = new System.Windows.Forms.TreeNode("Weaknesses");
-            System.Windows.Forms.TreeNode treeNode16 = new System.Windows.Forms.TreeNode("Selected Cyberware");
-            System.Windows.Forms.TreeNode treeNode17 = new System.Windows.Forms.TreeNode("Selected Bioware");
-            System.Windows.Forms.TreeNode treeNode18 = new System.Windows.Forms.TreeNode("Unequipped Modular Cyberware");
-            System.Windows.Forms.TreeNode treeNode19 = new System.Windows.Forms.TreeNode("Selected Gear");
-            System.Windows.Forms.TreeNode treeNode20 = new System.Windows.Forms.TreeNode("Selected Armor");
-            System.Windows.Forms.TreeNode treeNode21 = new System.Windows.Forms.TreeNode("Selected Weapons");
-            System.Windows.Forms.TreeNode treeNode22 = new System.Windows.Forms.TreeNode("Selected Drugs");
-            System.Windows.Forms.TreeNode treeNode23 = new System.Windows.Forms.TreeNode("Selected Lifestyles");
-            System.Windows.Forms.TreeNode treeNode24 = new System.Windows.Forms.TreeNode("Selected Vehicles");
-            System.Windows.Forms.TreeNode treeNode25 = new System.Windows.Forms.TreeNode("Selected Improvements");
+            System.Windows.Forms.TreeNode treeNode12 = new System.Windows.Forms.TreeNode("Selected Spirits");
+            System.Windows.Forms.TreeNode treeNode13 = new System.Windows.Forms.TreeNode("Selected Complex Forms");
+            System.Windows.Forms.TreeNode treeNode14 = new System.Windows.Forms.TreeNode("Selected Sprites");
+            System.Windows.Forms.TreeNode treeNode15 = new System.Windows.Forms.TreeNode("Selected AI Programs and Advanced Programs");
+            System.Windows.Forms.TreeNode treeNode16 = new System.Windows.Forms.TreeNode("Critter Powers");
+            System.Windows.Forms.TreeNode treeNode17 = new System.Windows.Forms.TreeNode("Weaknesses");
+            System.Windows.Forms.TreeNode treeNode18 = new System.Windows.Forms.TreeNode("Selected Cyberware");
+            System.Windows.Forms.TreeNode treeNode19 = new System.Windows.Forms.TreeNode("Selected Bioware");
+            System.Windows.Forms.TreeNode treeNode20 = new System.Windows.Forms.TreeNode("Unequipped Modular Cyberware");
+            System.Windows.Forms.TreeNode treeNode21 = new System.Windows.Forms.TreeNode("Selected Gear");
+            System.Windows.Forms.TreeNode treeNode22 = new System.Windows.Forms.TreeNode("Selected Armor");
+            System.Windows.Forms.TreeNode treeNode23 = new System.Windows.Forms.TreeNode("Selected Weapons");
+            System.Windows.Forms.TreeNode treeNode24 = new System.Windows.Forms.TreeNode("Selected Drugs");
+            System.Windows.Forms.TreeNode treeNode25 = new System.Windows.Forms.TreeNode("Selected Lifestyles");
+            System.Windows.Forms.TreeNode treeNode26 = new System.Windows.Forms.TreeNode("Selected Vehicles");
+            System.Windows.Forms.TreeNode treeNode27 = new System.Windows.Forms.TreeNode("Selected Improvements");
+            System.Windows.Forms.TreeNode treeNode28 = new System.Windows.Forms.TreeNode("Selected Contacts");
+            System.Windows.Forms.TreeNode treeNode29 = new System.Windows.Forms.TreeNode("Selected Enemies");
+            System.Windows.Forms.TreeNode treeNode30 = new System.Windows.Forms.TreeNode("Selected Pets");
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(CharacterCareer));
-            this.lblTraditionSource = new Chummer.LabelWithToolTip();
-            this.lblTraditionSourceLabel = new System.Windows.Forms.Label();
             this.tabPowerUc = new Chummer.UI.Powers.PowersTabUserControl();
             this.StatusStrip = new System.Windows.Forms.StatusStrip();
             this.tslKarmaLabel = new System.Windows.Forms.ToolStripStatusLabel();
@@ -155,11 +156,13 @@ namespace Chummer
             this.cmsCyberware = new System.Windows.Forms.ContextMenuStrip(this.components);
             this.tsCyberwareAddAsPlugin = new Chummer.DpiFriendlyToolStripMenuItem();
             this.tsCyberwareAddGear = new Chummer.DpiFriendlyToolStripMenuItem();
+            this.tsCyberwareAddDrug = new Chummer.DpiFriendlyToolStripMenuItem();
             this.tsCyberwareNotes = new Chummer.DpiFriendlyToolStripMenuItem();
             this.tsCyberwareReapplyImprovements = new Chummer.DpiFriendlyToolStripMenuItem();
             this.cmsVehicleCyberware = new System.Windows.Forms.ContextMenuStrip(this.components);
             this.tsVehicleCyberwareAddAsPlugin = new Chummer.DpiFriendlyToolStripMenuItem();
             this.tsVehicleCyberwareAddGear = new Chummer.DpiFriendlyToolStripMenuItem();
+            this.tsVehicleCyberwareAddDrug = new Chummer.DpiFriendlyToolStripMenuItem();
             this.tsVehicleCyberwareNotes = new Chummer.DpiFriendlyToolStripMenuItem();
             this.cmsDeleteCyberware = new System.Windows.Forms.ContextMenuStrip(this.components);
             this.tsCyberwareSell = new Chummer.DpiFriendlyToolStripMenuItem();
@@ -436,6 +439,37 @@ namespace Chummer
             this.txtAlias = new System.Windows.Forms.TextBox();
             this.lblAlias = new System.Windows.Forms.Label();
             this.tlpCommonRightSide = new System.Windows.Forms.TableLayoutPanel();
+            this.gpbMentorSpirit = new System.Windows.Forms.GroupBox();
+            this.tlpMentorSpirit = new System.Windows.Forms.TableLayoutPanel();
+            this.txtMentorSpiritInformation = new System.Windows.Forms.TextBox();
+            this.tlpMagicianMentorSpiritHeader = new System.Windows.Forms.TableLayoutPanel();
+            this.lblMentorSpiritLabel = new System.Windows.Forms.Label();
+            this.lblMentorSpiritSource = new Chummer.LabelWithToolTip();
+            this.lblMentorSpirit = new System.Windows.Forms.Label();
+            this.lblMentorSpiritSourceLabel = new System.Windows.Forms.Label();
+            this.gpbTradition = new System.Windows.Forms.GroupBox();
+            this.tlpTradition = new System.Windows.Forms.TableLayoutPanel();
+            this.lblTraditionLabel = new System.Windows.Forms.Label();
+            this.cboTradition = new Chummer.ElasticComboBox();
+            this.lblDrainAttributesLabel = new System.Windows.Forms.Label();
+            this.cboSpiritManipulation = new Chummer.ElasticComboBox();
+            this.cboSpiritIllusion = new Chummer.ElasticComboBox();
+            this.cboSpiritCombat = new Chummer.ElasticComboBox();
+            this.cboSpiritHealth = new Chummer.ElasticComboBox();
+            this.cboSpiritDetection = new Chummer.ElasticComboBox();
+            this.tlpDrainAttributesValue = new System.Windows.Forms.TableLayoutPanel();
+            this.dpcDrainAttributes = new Chummer.UI.Shared.Components.DicePoolControl();
+            this.lblDrainAttributes = new System.Windows.Forms.Label();
+            this.cboDrain = new Chummer.ElasticComboBox();
+            this.lblTraditionName = new System.Windows.Forms.Label();
+            this.txtTraditionName = new System.Windows.Forms.TextBox();
+            this.lblSpiritCombat = new System.Windows.Forms.Label();
+            this.lblSpiritDetection = new System.Windows.Forms.Label();
+            this.lblSpiritHealth = new System.Windows.Forms.Label();
+            this.lblSpiritIllusion = new System.Windows.Forms.Label();
+            this.lblSpiritManipulation = new System.Windows.Forms.Label();
+            this.lblTraditionSourceLabel = new System.Windows.Forms.Label();
+            this.lblTraditionSource = new Chummer.LabelWithToolTip();
             this.cboAttributeCategory = new Chummer.ElasticComboBox();
             this.lblMetatypeLabel = new System.Windows.Forms.Label();
             this.lblMetatypeSourceLabel = new System.Windows.Forms.Label();
@@ -449,7 +483,7 @@ namespace Chummer
             this.tabSkills = new System.Windows.Forms.TabPage();
             this.tabSkillsUc = new Chummer.UI.Skills.SkillsTabUserControl();
             this.tabLimits = new System.Windows.Forms.TabPage();
-            this.lmtControl = new Chummer.UI.Shared.LimitTabUserControl(GenericToken);
+            this.lmtControl = new Chummer.UI.Shared.LimitTabUserControl();
             this.tabMartialArts = new System.Windows.Forms.TabPage();
             this.tlpMartialArts = new System.Windows.Forms.TableLayoutPanel();
             this.treMartialArts = new System.Windows.Forms.TreeView();
@@ -462,8 +496,13 @@ namespace Chummer
             this.tabMagician = new System.Windows.Forms.TabPage();
             this.splitMagician = new System.Windows.Forms.SplitContainer();
             this.tlpMagicianTop = new System.Windows.Forms.TableLayoutPanel();
-            this.flpMagician = new System.Windows.Forms.FlowLayoutPanel();
-            this.gpbMagicianSpell = new System.Windows.Forms.GroupBox();
+            this.tlpMagicianButtons = new System.Windows.Forms.TableLayoutPanel();
+            this.cmdAddSpell = new Chummer.SplitButton();
+            this.cmdDeleteSpell = new System.Windows.Forms.Button();
+            this.tlpSpells = new System.Windows.Forms.TableLayoutPanel();
+            this.treSpells = new System.Windows.Forms.TreeView();
+            this.flpSustainedSpells = new System.Windows.Forms.FlowLayoutPanel();
+            this.chkPsycheActiveMagician = new Chummer.ColorableCheckBox();
             this.tlpMagicianSpell = new System.Windows.Forms.TableLayoutPanel();
             this.lblSpellDescriptors = new System.Windows.Forms.Label();
             this.lblSpellDescriptorsLabel = new System.Windows.Forms.Label();
@@ -480,57 +519,49 @@ namespace Chummer
             this.lblSpellRange = new System.Windows.Forms.Label();
             this.lblSpellSource = new Chummer.LabelWithToolTip();
             this.lblSpellSourceLabel = new System.Windows.Forms.Label();
+            this.lblSpellElementsLabel = new System.Windows.Forms.Label();
+            this.lblSpellElements = new System.Windows.Forms.Label();
             this.lblSpellDVLabel = new System.Windows.Forms.Label();
             this.lblSpellDuration = new System.Windows.Forms.Label();
             this.lblSpellDurationLabel = new System.Windows.Forms.Label();
             this.lblSpellDicePoolLabel = new System.Windows.Forms.Label();
             this.lblSpellDV = new Chummer.LabelWithToolTip();
             this.dpcSpellDicePool = new Chummer.UI.Shared.Components.DicePoolControl();
-            this.gpbMagicianTradition = new System.Windows.Forms.GroupBox();
-            this.tlpMagicianTradition = new System.Windows.Forms.TableLayoutPanel();
-            this.lblTraditionLabel = new System.Windows.Forms.Label();
-            this.cboTradition = new Chummer.ElasticComboBox();
-            this.lblDrainAttributesLabel = new System.Windows.Forms.Label();
-            this.lblTraditionName = new System.Windows.Forms.Label();
-            this.txtTraditionName = new System.Windows.Forms.TextBox();
-            this.cboSpiritManipulation = new Chummer.ElasticComboBox();
-            this.lblSpiritManipulation = new System.Windows.Forms.Label();
-            this.lblSpiritCombat = new System.Windows.Forms.Label();
-            this.cboSpiritIllusion = new Chummer.ElasticComboBox();
-            this.cboSpiritCombat = new Chummer.ElasticComboBox();
-            this.lblSpiritIllusion = new System.Windows.Forms.Label();
-            this.cboSpiritHealth = new Chummer.ElasticComboBox();
-            this.lblSpiritDetection = new System.Windows.Forms.Label();
-            this.cboSpiritDetection = new Chummer.ElasticComboBox();
-            this.lblSpiritHealth = new System.Windows.Forms.Label();
-            this.tlpDrainAttributesValue = new System.Windows.Forms.TableLayoutPanel();
-            this.dpcDrainAttributes = new Chummer.UI.Shared.Components.DicePoolControl();
-            this.lblDrainAttributes = new System.Windows.Forms.Label();
-            this.cboDrain = new Chummer.ElasticComboBox();
-            this.gpbMagicianMentorSpirit = new System.Windows.Forms.GroupBox();
-            this.tlpMagicianMentorSpirit = new System.Windows.Forms.TableLayoutPanel();
-            this.lblMentorSpiritInformation = new System.Windows.Forms.Label();
-            this.tlpMagicianMentorSpiritHeader = new System.Windows.Forms.TableLayoutPanel();
-            this.lblMentorSpiritLabel = new System.Windows.Forms.Label();
-            this.lblMentorSpiritSource = new Chummer.LabelWithToolTip();
-            this.lblMentorSpirit = new System.Windows.Forms.Label();
-            this.lblMentorSpiritSourceLabel = new System.Windows.Forms.Label();
-            this.tlpMagicianButtons = new System.Windows.Forms.TableLayoutPanel();
-            this.cmdAddSpell = new Chummer.SplitButton();
-            this.cmdDeleteSpell = new System.Windows.Forms.Button();
-            this.tlpSpells = new System.Windows.Forms.TableLayoutPanel();
-            this.treSpells = new System.Windows.Forms.TreeView();
-            this.flpSustainedSpells = new System.Windows.Forms.FlowLayoutPanel();
-            this.chkPsycheActiveMagician = new Chummer.ColorableCheckBox();
             this.tlpMagicianBottom = new System.Windows.Forms.TableLayoutPanel();
+            this.tlpSpirit = new System.Windows.Forms.TableLayoutPanel();
+            this.lblSpiritServicesOwedLabel = new System.Windows.Forms.Label();
+            this.lblSpiritTypeLabel = new System.Windows.Forms.Label();
+            this.lblSpiritForceLabel = new System.Windows.Forms.Label();
+            this.cboSpiritType = new Chummer.ElasticComboBox();
+            this.nudSpiritForce = new Chummer.NumericUpDownEx();
+            this.nudSpiritServicesOwed = new Chummer.NumericUpDownEx();
+            this.chkSpiritBound = new Chummer.ColorableCheckBox();
+            this.chkSpiritFettered = new Chummer.ColorableCheckBox();
+            this.lblSpiritNameLabel = new System.Windows.Forms.Label();
+            this.txtSpiritName = new System.Windows.Forms.TextBox();
+            this.lblSpiritSourceLabel = new System.Windows.Forms.Label();
+            this.lblSpiritSource = new Chummer.LabelWithToolTip();
+            this.tlpSpiritFile = new System.Windows.Forms.TableLayoutPanel();
+            this.cmdSpiritRemoveLinkedFile = new System.Windows.Forms.Button();
+            this.cmdSpiritOpenLinkedFile = new System.Windows.Forms.Button();
+            this.cmdSpiritLinkToFile = new System.Windows.Forms.Button();
+            this.lblSpiritLinkedFileLabel = new System.Windows.Forms.Label();
+            this.txtSpiritLinkedFile = new System.Windows.Forms.TextBox();
+            this.treSpirits = new System.Windows.Forms.TreeView();
+            this.tlpMagicianSpiritButtons = new System.Windows.Forms.TableLayoutPanel();
+            this.cmdDeleteSpirit = new System.Windows.Forms.Button();
             this.cmdAddSpirit = new System.Windows.Forms.Button();
-            this.panSpirits = new System.Windows.Forms.Panel();
             this.tabAdept = new System.Windows.Forms.TabPage();
             this.tabTechnomancer = new System.Windows.Forms.TabPage();
             this.splitTechnomancer = new System.Windows.Forms.SplitContainer();
             this.tlpTechnomancerTop = new System.Windows.Forms.TableLayoutPanel();
-            this.flpTechnomancer = new System.Windows.Forms.FlowLayoutPanel();
-            this.gpbTechnomancerComplexForm = new System.Windows.Forms.GroupBox();
+            this.tlpTechnomancerButtons = new System.Windows.Forms.TableLayoutPanel();
+            this.cmdAddComplexForm = new System.Windows.Forms.Button();
+            this.cmdDeleteComplexForm = new System.Windows.Forms.Button();
+            this.tlpComplexForms = new System.Windows.Forms.TableLayoutPanel();
+            this.treComplexForms = new System.Windows.Forms.TreeView();
+            this.flpSustainedComplexForms = new System.Windows.Forms.FlowLayoutPanel();
+            this.chkPsycheActiveTechnomancer = new Chummer.ColorableCheckBox();
             this.tlpTechnomancerComplexForm = new System.Windows.Forms.TableLayoutPanel();
             this.lblTargetLabel = new System.Windows.Forms.Label();
             this.lblTarget = new System.Windows.Forms.Label();
@@ -543,31 +574,29 @@ namespace Chummer
             this.lblDuration = new System.Windows.Forms.Label();
             this.lblFVLabel = new System.Windows.Forms.Label();
             this.lblFV = new Chummer.LabelWithToolTip();
-            this.gpbTechnomancerStream = new System.Windows.Forms.GroupBox();
-            this.tlpTechnomancerStream = new System.Windows.Forms.TableLayoutPanel();
-            this.lblStreamLabel = new System.Windows.Forms.Label();
-            this.cboStream = new Chummer.ElasticComboBox();
-            this.lblFadingAttributesLabel = new System.Windows.Forms.Label();
-            this.flpFadingAttributesValue = new System.Windows.Forms.FlowLayoutPanel();
-            this.lblFadingAttributes = new System.Windows.Forms.Label();
-            this.dpcFadingAttributes = new Chummer.UI.Shared.Components.DicePoolControl();
-            this.gpbTechnomancerParagon = new System.Windows.Forms.GroupBox();
-            this.tlpTechnomancerParagon = new System.Windows.Forms.TableLayoutPanel();
-            this.lblParagonInformation = new System.Windows.Forms.Label();
-            this.tlpTechnomancerParagonHeader = new System.Windows.Forms.TableLayoutPanel();
-            this.lblParagonLabel = new System.Windows.Forms.Label();
-            this.lblParagonSource = new Chummer.LabelWithToolTip();
-            this.lblParagon = new System.Windows.Forms.Label();
-            this.lblParagonSourceLabel = new System.Windows.Forms.Label();
-            this.tlpTechnomancerButtons = new System.Windows.Forms.TableLayoutPanel();
-            this.cmdAddComplexForm = new System.Windows.Forms.Button();
-            this.cmdDeleteComplexForm = new System.Windows.Forms.Button();
-            this.tlpComplexForms = new System.Windows.Forms.TableLayoutPanel();
-            this.treComplexForms = new System.Windows.Forms.TreeView();
-            this.flpSustainedComplexForms = new System.Windows.Forms.FlowLayoutPanel();
-            this.chkPsycheActiveTechnomancer = new Chummer.ColorableCheckBox();
             this.tlpTechnomancerBottom = new System.Windows.Forms.TableLayoutPanel();
-            this.panSprites = new System.Windows.Forms.Panel();
+            this.tlpSprite = new System.Windows.Forms.TableLayoutPanel();
+            this.tlpSpriteFile = new System.Windows.Forms.TableLayoutPanel();
+            this.cmdSpriteRemoveLinkedFile = new System.Windows.Forms.Button();
+            this.cmdSpriteOpenLinkedFile = new System.Windows.Forms.Button();
+            this.cmdSpriteLinkToFile = new System.Windows.Forms.Button();
+            this.lblSpriteFileLabel = new System.Windows.Forms.Label();
+            this.txtSpriteLinkedFile = new System.Windows.Forms.TextBox();
+            this.lblSpriteTasksOwedLabel = new System.Windows.Forms.Label();
+            this.lblSpriteTypeLabel = new System.Windows.Forms.Label();
+            this.lblSpriteLevelLabel = new System.Windows.Forms.Label();
+            this.cboSpriteType = new Chummer.ElasticComboBox();
+            this.nudSpriteLevel = new Chummer.NumericUpDownEx();
+            this.nudSpriteTasksOwed = new Chummer.NumericUpDownEx();
+            this.chkSpriteRegistered = new Chummer.ColorableCheckBox();
+            this.chkSpritePet = new Chummer.ColorableCheckBox();
+            this.lblSpriteNameLabel = new System.Windows.Forms.Label();
+            this.txtSpriteName = new System.Windows.Forms.TextBox();
+            this.lblSpriteSourceLabel = new System.Windows.Forms.Label();
+            this.lblSpriteSource = new Chummer.LabelWithToolTip();
+            this.treSprites = new System.Windows.Forms.TreeView();
+            this.tlpTechnomancerSpriteButtons = new System.Windows.Forms.TableLayoutPanel();
+            this.cmdDeleteSprite = new System.Windows.Forms.Button();
             this.cmdAddSprite = new System.Windows.Forms.Button();
             this.tabAdvancedPrograms = new System.Windows.Forms.TabPage();
             this.tlpAdvancedPrograms = new System.Windows.Forms.TableLayoutPanel();
@@ -1014,11 +1043,21 @@ namespace Chummer
             this.lblDrugEffect = new System.Windows.Forms.Label();
             this.lblDrugNameLabel = new System.Windows.Forms.Label();
             this.lblDrugName = new System.Windows.Forms.Label();
+            this.lblDrugSourceLabel = new System.Windows.Forms.Label();
+            this.lblDrugSource = new Chummer.LabelWithToolTip();
             this.lblDrugCategoryLabel = new System.Windows.Forms.Label();
             this.lblDrugComponents = new System.Windows.Forms.Label();
             this.lblDrugComponentsLabel = new System.Windows.Forms.Label();
             this.lblDrugAddictionRating = new System.Windows.Forms.Label();
             this.lblDrugAddictionThreshold = new System.Windows.Forms.Label();
+            this.lblDrugDurationLabel = new System.Windows.Forms.Label();
+            this.lblDrugDuration = new System.Windows.Forms.Label();
+            this.lblDrugSpeedLabel = new System.Windows.Forms.Label();
+            this.lblDrugSpeed = new System.Windows.Forms.Label();
+            this.lblDrugAddictionTypeLabel = new System.Windows.Forms.Label();
+            this.lblDrugAddictionType = new System.Windows.Forms.Label();
+            this.lblDrugVectorsLabel = new System.Windows.Forms.Label();
+            this.lblDrugVectors = new System.Windows.Forms.Label();
             this.lblDrugCost = new System.Windows.Forms.Label();
             this.lblDrugAvail = new System.Windows.Forms.Label();
             this.lblDrugAddictionRatingLabel = new System.Windows.Forms.Label();
@@ -1034,6 +1073,7 @@ namespace Chummer
             this.btnDecreaseDrugQty = new Chummer.ButtonWithToolTip();
             this.lblDrugCostLabel = new System.Windows.Forms.Label();
             this.tlpDrugDescriptionButtons = new System.Windows.Forms.TableLayoutPanel();
+            this.btnAddDrug = new System.Windows.Forms.Button();
             this.btnCreateCustomDrug = new System.Windows.Forms.Button();
             this.btnDeleteCustomDrug = new System.Windows.Forms.Button();
             this.tabLifestyle = new System.Windows.Forms.TabPage();
@@ -1087,11 +1127,11 @@ namespace Chummer
             this.lblVehicleCostLabel = new System.Windows.Forms.Label();
             this.lblVehicleCost = new System.Windows.Forms.Label();
             this.lblVehicleSlotsLabel = new System.Windows.Forms.Label();
-            this.lblVehicleCapacity = new System.Windows.Forms.Label();
-            this.lblVehicleCapacityLabel = new System.Windows.Forms.Label();
             this.lblVehicleSlots = new System.Windows.Forms.Label();
             this.flpVehiclesCommonMoveButtons = new System.Windows.Forms.FlowLayoutPanel();
             this.cmdVehicleCyberwareChangeMount = new System.Windows.Forms.Button();
+            this.lblVehicleCapacityLabel = new System.Windows.Forms.Label();
+            this.lblVehicleCapacity = new System.Windows.Forms.Label();
             this.gpbVehiclesVehicle = new System.Windows.Forms.GroupBox();
             this.tlpVehiclesVehicle = new System.Windows.Forms.TableLayoutPanel();
             this.lblVehicleHandlingLabel = new System.Windows.Forms.Label();
@@ -1349,24 +1389,52 @@ namespace Chummer
             this.cmdImprovementsEnableAll = new System.Windows.Forms.Button();
             this.lblImprovementType = new System.Windows.Forms.Label();
             this.tabRelationships = new System.Windows.Forms.TabPage();
-            this.tabPeople = new System.Windows.Forms.TabControl();
-            this.tabContacts = new System.Windows.Forms.TabPage();
             this.tlpContacts = new System.Windows.Forms.TableLayoutPanel();
-            this.panContacts = new System.Windows.Forms.FlowLayoutPanel();
-            this.tlpContactsButtons = new System.Windows.Forms.TableLayoutPanel();
-            this.cmdAddContact = new Chummer.SplitButton();
+            this.treContacts = new System.Windows.Forms.TreeView();
+            this.tlpContactsTop = new System.Windows.Forms.TableLayoutPanel();
+            this.cmdAddPet = new Chummer.SplitButton();
             this.cmsAddContact = new System.Windows.Forms.ContextMenuStrip(this.components);
             this.tsAddFromFile = new Chummer.DpiFriendlyToolStripMenuItem();
-            this.cmdSwapContactOrder = new System.Windows.Forms.Button();
-            this.cmdContactsExpansionToggle = new System.Windows.Forms.Button();
-            this.tabEnemies = new System.Windows.Forms.TabPage();
-            this.tlpEnemies = new System.Windows.Forms.TableLayoutPanel();
-            this.panEnemies = new System.Windows.Forms.FlowLayoutPanel();
             this.cmdAddEnemy = new Chummer.SplitButton();
-            this.tabPets = new System.Windows.Forms.TabPage();
-            this.tlpPets = new System.Windows.Forms.TableLayoutPanel();
-            this.panPets = new System.Windows.Forms.FlowLayoutPanel();
-            this.cmdAddPet = new Chummer.SplitButton();
+            this.cmdDeleteRelationship = new System.Windows.Forms.Button();
+            this.cmdAddContact = new Chummer.SplitButton();
+            this.tlpContactsRight = new System.Windows.Forms.TableLayoutPanel();
+            this.tlpContactFile = new System.Windows.Forms.TableLayoutPanel();
+            this.cmdContactRemoveLinkedFile = new System.Windows.Forms.Button();
+            this.cmdContactOpenLinkedFile = new System.Windows.Forms.Button();
+            this.cmdContactLinkToFile = new System.Windows.Forms.Button();
+            this.lblContactFileLabel = new System.Windows.Forms.Label();
+            this.txtContactLinkedFile = new System.Windows.Forms.TextBox();
+            this.txtContactName = new System.Windows.Forms.TextBox();
+            this.lblContactNameLabel = new System.Windows.Forms.Label();
+            this.lblContactLocationLabel = new System.Windows.Forms.Label();
+            this.txtContactLocation = new System.Windows.Forms.TextBox();
+            this.lblContactPreferredPaymentLabel = new System.Windows.Forms.Label();
+            this.cboContactPreferredPayment = new Chummer.ElasticComboBox();
+            this.lblContactHobbiesViceLabel = new System.Windows.Forms.Label();
+            this.cboContactHobbiesVice = new Chummer.ElasticComboBox();
+            this.tlpContactStats = new System.Windows.Forms.TableLayoutPanel();
+            this.chkContactFamily = new Chummer.ColorableCheckBox();
+            this.chkContactBlackmail = new Chummer.ColorableCheckBox();
+            this.chkContactGroup = new Chummer.ColorableCheckBox();
+            this.chkContactFree = new Chummer.ColorableCheckBox();
+            this.nudContactLoyalty = new Chummer.NumericUpDownEx();
+            this.nudContactConnection = new Chummer.NumericUpDownEx();
+            this.lblContactConnectionLabel = new System.Windows.Forms.Label();
+            this.lblContactLoyaltyLabel = new System.Windows.Forms.Label();
+            this.lblContactGenderLabel = new System.Windows.Forms.Label();
+            this.cboContactGender = new Chummer.ElasticComboBox();
+            this.lblContactTypeLabel = new System.Windows.Forms.Label();
+            this.cboContactType = new Chummer.ElasticComboBox();
+            this.cboContactAge = new Chummer.ElasticComboBox();
+            this.lblContactAgeLabel = new System.Windows.Forms.Label();
+            this.cboContactPersonalLife = new Chummer.ElasticComboBox();
+            this.lblContactPersonalLifeLabel = new System.Windows.Forms.Label();
+            this.lblContactMetatypeLabel = new System.Windows.Forms.Label();
+            this.cboContactMetatype = new Chummer.ElasticComboBox();
+            this.lblContactArchtypeLabel = new System.Windows.Forms.Label();
+            this.cboContactRole = new Chummer.ElasticComboBox();
+            this.cboPetMetatype = new Chummer.ElasticComboBox();
             this.cmsInitiationNotes = new System.Windows.Forms.ContextMenuStrip(this.components);
             this.tsInitiationNotes = new Chummer.DpiFriendlyToolStripMenuItem();
             this.panAttributes = new System.Windows.Forms.Panel();
@@ -1393,6 +1461,7 @@ namespace Chummer
             this.tsVehicleCyberwareGearMenuAddAsPlugin = new Chummer.DpiFriendlyToolStripMenuItem();
             this.cmsWeaponAccessoryGear = new System.Windows.Forms.ContextMenuStrip(this.components);
             this.tsWeaponAccessoryGearMenuAddAsPlugin = new Chummer.DpiFriendlyToolStripMenuItem();
+            this.tsWeaponAccessoryGearNotes = new Chummer.DpiFriendlyToolStripMenuItem();
             this.tsWeaponAccessoryGearReapplyImprovements = new Chummer.DpiFriendlyToolStripMenuItem();
             this.cmsVehicleLocation = new System.Windows.Forms.ContextMenuStrip(this.components);
             this.tsVehicleRenameLocation = new Chummer.DpiFriendlyToolStripMenuItem();
@@ -1403,6 +1472,7 @@ namespace Chummer
             this.tsVehicleWeaponAccessoryNotes = new Chummer.DpiFriendlyToolStripMenuItem();
             this.cmsVehicleWeaponAccessoryGear = new System.Windows.Forms.ContextMenuStrip(this.components);
             this.tsVehicleWeaponAccessoryGearMenuAddAsPlugin = new Chummer.DpiFriendlyToolStripMenuItem();
+            this.tsVehicleWeaponAccessoryGearNotes = new Chummer.DpiFriendlyToolStripMenuItem();
             this.cmsWeaponLocation = new System.Windows.Forms.ContextMenuStrip(this.components);
             this.tsWeaponLocationAddWeapon = new Chummer.DpiFriendlyToolStripMenuItem();
             this.tsWeaponRenameLocation = new Chummer.DpiFriendlyToolStripMenuItem();
@@ -1414,15 +1484,35 @@ namespace Chummer
             this.tsAIProgramNotes = new Chummer.DpiFriendlyToolStripMenuItem();
             this.tsAIProgramReapplyImprovements = new Chummer.DpiFriendlyToolStripMenuItem();
             this.cmsWeaponMount = new System.Windows.Forms.ContextMenuStrip(this.components);
+            this.tsWeaponMountLocation = new Chummer.DpiFriendlyToolStripMenuItem();
             this.tsWeaponMountWeapons = new Chummer.DpiFriendlyToolStripMenuItem();
             this.tsVehicleWeaponMountAddWeapon = new Chummer.DpiFriendlyToolStripMenuItem();
             this.tsVehicleWeaponMountAddAccessory = new Chummer.DpiFriendlyToolStripMenuItem();
             this.tsVehicleWeaponMountAddUnderbarrel = new Chummer.DpiFriendlyToolStripMenuItem();
-            this.tsWeaponMountLocation = new Chummer.DpiFriendlyToolStripMenuItem();
             this.tsEditWeaponMount = new Chummer.DpiFriendlyToolStripMenuItem();
             this.tsVehicleWeaponMountNotes = new Chummer.DpiFriendlyToolStripMenuItem();
-            this.tsVehicleWeaponAccessoryGearNotes = new Chummer.DpiFriendlyToolStripMenuItem();
-            this.tsWeaponAccessoryGearNotes = new Chummer.DpiFriendlyToolStripMenuItem();
+            this.cmsSpirit = new System.Windows.Forms.ContextMenuStrip(this.components);
+            this.tsSpiritNotes = new Chummer.DpiFriendlyToolStripMenuItem();
+            this.cmsSprite = new System.Windows.Forms.ContextMenuStrip(this.components);
+            this.tsSpriteNotes = new Chummer.DpiFriendlyToolStripMenuItem();
+            this.cmsAddPet = new System.Windows.Forms.ContextMenuStrip(this.components);
+            this.tsAddPetFromFile = new Chummer.DpiFriendlyToolStripMenuItem();
+            this.cmsAddEnemy = new System.Windows.Forms.ContextMenuStrip(this.components);
+            this.tsAddEnemyFromFile = new Chummer.DpiFriendlyToolStripMenuItem();
+            this.cmsContact = new System.Windows.Forms.ContextMenuStrip(this.components);
+            this.tsContactNotes = new Chummer.DpiFriendlyToolStripMenuItem();
+            this.tabContactTexts = new System.Windows.Forms.TabControl();
+            this.tabContactDescription = new System.Windows.Forms.TabPage();
+            this.txtContactDescription = new System.Windows.Forms.TextBox();
+            this.tabContactConcept = new System.Windows.Forms.TabPage();
+            this.txtContactConcept = new System.Windows.Forms.TextBox();
+            this.tabContactBackground = new System.Windows.Forms.TabPage();
+            this.txtContactBackground = new System.Windows.Forms.TextBox();
+            this.tabContactNotes = new System.Windows.Forms.TabPage();
+            this.txtContactNotes = new System.Windows.Forms.TextBox();
+            this.tabContactGameNotes = new System.Windows.Forms.TabPage();
+            this.txtContactGameNotes = new System.Windows.Forms.TextBox();
+            this.picContactMugshot = new System.Windows.Forms.PictureBox();
             this.StatusStrip.SuspendLayout();
             this.cmsMartialArts.SuspendLayout();
             this.cmsSpellButton.SuspendLayout();
@@ -1486,6 +1576,12 @@ namespace Chummer
             ((System.ComponentModel.ISupportInitialize)(this.nudQualityLevel)).BeginInit();
             this.tlpAlias.SuspendLayout();
             this.tlpCommonRightSide.SuspendLayout();
+            this.gpbMentorSpirit.SuspendLayout();
+            this.tlpMentorSpirit.SuspendLayout();
+            this.tlpMagicianMentorSpiritHeader.SuspendLayout();
+            this.gpbTradition.SuspendLayout();
+            this.tlpTradition.SuspendLayout();
+            this.tlpDrainAttributesValue.SuspendLayout();
             this.flpMysticAdeptMAGAdept.SuspendLayout();
             this.tabSkills.SuspendLayout();
             this.tabLimits.SuspendLayout();
@@ -1499,19 +1595,16 @@ namespace Chummer
             this.splitMagician.Panel2.SuspendLayout();
             this.splitMagician.SuspendLayout();
             this.tlpMagicianTop.SuspendLayout();
-            this.flpMagician.SuspendLayout();
-            this.gpbMagicianSpell.SuspendLayout();
-            this.tlpMagicianSpell.SuspendLayout();
-            this.flpMagicianSpellButtons.SuspendLayout();
-            this.gpbMagicianTradition.SuspendLayout();
-            this.tlpMagicianTradition.SuspendLayout();
-            this.tlpDrainAttributesValue.SuspendLayout();
-            this.gpbMagicianMentorSpirit.SuspendLayout();
-            this.tlpMagicianMentorSpirit.SuspendLayout();
-            this.tlpMagicianMentorSpiritHeader.SuspendLayout();
             this.tlpMagicianButtons.SuspendLayout();
             this.tlpSpells.SuspendLayout();
+            this.tlpMagicianSpell.SuspendLayout();
+            this.flpMagicianSpellButtons.SuspendLayout();
             this.tlpMagicianBottom.SuspendLayout();
+            this.tlpSpirit.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.nudSpiritForce)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.nudSpiritServicesOwed)).BeginInit();
+            this.tlpSpiritFile.SuspendLayout();
+            this.tlpMagicianSpiritButtons.SuspendLayout();
             this.tabAdept.SuspendLayout();
             this.tabTechnomancer.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.splitTechnomancer)).BeginInit();
@@ -1519,18 +1612,15 @@ namespace Chummer
             this.splitTechnomancer.Panel2.SuspendLayout();
             this.splitTechnomancer.SuspendLayout();
             this.tlpTechnomancerTop.SuspendLayout();
-            this.flpTechnomancer.SuspendLayout();
-            this.gpbTechnomancerComplexForm.SuspendLayout();
-            this.tlpTechnomancerComplexForm.SuspendLayout();
-            this.gpbTechnomancerStream.SuspendLayout();
-            this.tlpTechnomancerStream.SuspendLayout();
-            this.flpFadingAttributesValue.SuspendLayout();
-            this.gpbTechnomancerParagon.SuspendLayout();
-            this.tlpTechnomancerParagon.SuspendLayout();
-            this.tlpTechnomancerParagonHeader.SuspendLayout();
             this.tlpTechnomancerButtons.SuspendLayout();
             this.tlpComplexForms.SuspendLayout();
+            this.tlpTechnomancerComplexForm.SuspendLayout();
             this.tlpTechnomancerBottom.SuspendLayout();
+            this.tlpSprite.SuspendLayout();
+            this.tlpSpriteFile.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.nudSpriteLevel)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.nudSpriteTasksOwed)).BeginInit();
+            this.tlpTechnomancerSpriteButtons.SuspendLayout();
             this.tabAdvancedPrograms.SuspendLayout();
             this.tlpAdvancedPrograms.SuspendLayout();
             this.tlpAdvancedProgramsButtons.SuspendLayout();
@@ -1687,15 +1777,14 @@ namespace Chummer
             this.tlpImprovementsRight.SuspendLayout();
             this.tlpImprovementsActive.SuspendLayout();
             this.tabRelationships.SuspendLayout();
-            this.tabPeople.SuspendLayout();
-            this.tabContacts.SuspendLayout();
             this.tlpContacts.SuspendLayout();
-            this.tlpContactsButtons.SuspendLayout();
+            this.tlpContactsTop.SuspendLayout();
             this.cmsAddContact.SuspendLayout();
-            this.tabEnemies.SuspendLayout();
-            this.tlpEnemies.SuspendLayout();
-            this.tabPets.SuspendLayout();
-            this.tlpPets.SuspendLayout();
+            this.tlpContactsRight.SuspendLayout();
+            this.tlpContactFile.SuspendLayout();
+            this.tlpContactStats.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.nudContactLoyalty)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.nudContactConnection)).BeginInit();
             this.cmsInitiationNotes.SuspendLayout();
             this.cmsBioware.SuspendLayout();
             this.cmsAdvancedLifestyle.SuspendLayout();
@@ -1713,32 +1802,19 @@ namespace Chummer
             this.cmsTechnique.SuspendLayout();
             this.cmsAdvancedProgram.SuspendLayout();
             this.cmsWeaponMount.SuspendLayout();
+            this.cmsSpirit.SuspendLayout();
+            this.cmsSprite.SuspendLayout();
+            this.cmsAddPet.SuspendLayout();
+            this.cmsAddEnemy.SuspendLayout();
+            this.cmsContact.SuspendLayout();
+            this.tabContactTexts.SuspendLayout();
+            this.tabContactDescription.SuspendLayout();
+            this.tabContactConcept.SuspendLayout();
+            this.tabContactBackground.SuspendLayout();
+            this.tabContactNotes.SuspendLayout();
+            this.tabContactGameNotes.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.picContactMugshot)).BeginInit();
             this.SuspendLayout();
-            // 
-            // lblTraditionSource
-            // 
-            this.lblTraditionSource.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.lblTraditionSource.AutoSize = true;
-            this.lblTraditionSource.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.lblTraditionSource.Location = new System.Drawing.Point(98, 142);
-            this.lblTraditionSource.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblTraditionSource.Name = "lblTraditionSource";
-            this.lblTraditionSource.Size = new System.Drawing.Size(47, 13);
-            this.lblTraditionSource.TabIndex = 168;
-            this.lblTraditionSource.Text = "[Source]";
-            this.lblTraditionSource.Click += new System.EventHandler(this.OpenSourceFromLabel);
-            // 
-            // lblTraditionSourceLabel
-            // 
-            this.lblTraditionSourceLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
-            this.lblTraditionSourceLabel.AutoSize = true;
-            this.lblTraditionSourceLabel.Location = new System.Drawing.Point(48, 142);
-            this.lblTraditionSourceLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblTraditionSourceLabel.Name = "lblTraditionSourceLabel";
-            this.lblTraditionSourceLabel.Size = new System.Drawing.Size(44, 13);
-            this.lblTraditionSourceLabel.TabIndex = 167;
-            this.lblTraditionSourceLabel.Tag = "Label_Source";
-            this.lblTraditionSourceLabel.Text = "Source:";
             // 
             // tabPowerUc
             // 
@@ -1846,6 +1922,7 @@ namespace Chummer
             this.lblCMStunLabel.TabIndex = 19;
             this.lblCMStunLabel.Tag = "Label_OtherStunCM";
             this.lblCMStunLabel.Text = "Stun Condition Track:";
+            this.lblCMStunLabel.ToolTipText = "";
             // 
             // lblCMPhysicalLabel
             // 
@@ -1858,6 +1935,7 @@ namespace Chummer
             this.lblCMPhysicalLabel.TabIndex = 18;
             this.lblCMPhysicalLabel.Tag = "Label_OtherPhysicalCM";
             this.lblCMPhysicalLabel.Text = "Physical Condition Track:";
+            this.lblCMPhysicalLabel.ToolTipText = "";
             // 
             // lblRemainingNuyenLabel
             // 
@@ -1870,6 +1948,7 @@ namespace Chummer
             this.lblRemainingNuyenLabel.TabIndex = 36;
             this.lblRemainingNuyenLabel.Tag = "Label_OtherNuyenRemain";
             this.lblRemainingNuyenLabel.Text = "Nuyen Remaining:";
+            this.lblRemainingNuyenLabel.ToolTipText = "";
             // 
             // lblESS
             // 
@@ -1882,6 +1961,7 @@ namespace Chummer
             this.lblESS.TabIndex = 34;
             this.lblESS.Tag = "Label_OtherEssence";
             this.lblESS.Text = "Essence:";
+            this.lblESS.ToolTipText = "";
             // 
             // lblCareerKarmaLabel
             // 
@@ -1894,6 +1974,7 @@ namespace Chummer
             this.lblCareerKarmaLabel.TabIndex = 42;
             this.lblCareerKarmaLabel.Tag = "Label_OtherCareerKarma";
             this.lblCareerKarmaLabel.Text = "Career Karma:";
+            this.lblCareerKarmaLabel.ToolTipText = "";
             // 
             // lblMemoryLabel
             // 
@@ -1906,6 +1987,7 @@ namespace Chummer
             this.lblMemoryLabel.TabIndex = 58;
             this.lblMemoryLabel.Tag = "Label_OtherMemory";
             this.lblMemoryLabel.Text = "Memory:";
+            this.lblMemoryLabel.ToolTipText = "";
             // 
             // lblLiftCarryLabel
             // 
@@ -1918,6 +2000,7 @@ namespace Chummer
             this.lblLiftCarryLabel.TabIndex = 56;
             this.lblLiftCarryLabel.Tag = "Label_OtherLiftAndCarry";
             this.lblLiftCarryLabel.Text = "Lift and Carry:";
+            this.lblLiftCarryLabel.ToolTipText = "";
             // 
             // lblJudgeIntentionsLabel
             // 
@@ -1930,6 +2013,7 @@ namespace Chummer
             this.lblJudgeIntentionsLabel.TabIndex = 54;
             this.lblJudgeIntentionsLabel.Tag = "Label_OtherJudgeIntention";
             this.lblJudgeIntentionsLabel.Text = "Judge Intentions:";
+            this.lblJudgeIntentionsLabel.ToolTipText = "";
             // 
             // lblComposureLabel
             // 
@@ -1942,6 +2026,7 @@ namespace Chummer
             this.lblComposureLabel.TabIndex = 52;
             this.lblComposureLabel.Tag = "Label_OtherComposure";
             this.lblComposureLabel.Text = "Composure:";
+            this.lblComposureLabel.ToolTipText = "";
             // 
             // lblCMPenaltyLabel
             // 
@@ -1954,6 +2039,7 @@ namespace Chummer
             this.lblCMPenaltyLabel.TabIndex = 37;
             this.lblCMPenaltyLabel.Tag = "Label_CMCMPenalty";
             this.lblCMPenaltyLabel.Text = "CM Penalty:";
+            this.lblCMPenaltyLabel.ToolTipText = "";
             // 
             // lblCMArmorLabel
             // 
@@ -1966,6 +2052,7 @@ namespace Chummer
             this.lblCMArmorLabel.TabIndex = 66;
             this.lblCMArmorLabel.Tag = "Label_CMArmor";
             this.lblCMArmorLabel.Text = "Armor:";
+            this.lblCMArmorLabel.ToolTipText = "";
             // 
             // lblCMDamageResistancePoolLabel
             // 
@@ -1978,6 +2065,7 @@ namespace Chummer
             this.lblCMDamageResistancePoolLabel.TabIndex = 70;
             this.lblCMDamageResistancePoolLabel.Tag = "Label_CMResistancePool";
             this.lblCMDamageResistancePoolLabel.Text = "Dmg Resistance Pool:";
+            this.lblCMDamageResistancePoolLabel.ToolTipText = "";
             // 
             // lblCareerNuyenLabel
             // 
@@ -2002,6 +2090,7 @@ namespace Chummer
             this.lblArmorLabel.TabIndex = 71;
             this.lblArmorLabel.Tag = "Label_ArmorValueShort";
             this.lblArmorLabel.Text = "Armor:";
+            this.lblArmorLabel.ToolTipText = "";
             // 
             // lblAstralINILabel
             // 
@@ -2014,6 +2103,7 @@ namespace Chummer
             this.lblAstralINILabel.TabIndex = 79;
             this.lblAstralINILabel.Tag = "Label_OtherAstralInit";
             this.lblAstralINILabel.Text = "Astral Initiative:";
+            this.lblAstralINILabel.ToolTipText = "";
             // 
             // lblINILabel
             // 
@@ -2026,6 +2116,7 @@ namespace Chummer
             this.lblINILabel.TabIndex = 77;
             this.lblINILabel.Tag = "Label_OtherInit";
             this.lblINILabel.Text = "Initiative:";
+            this.lblINILabel.ToolTipText = "";
             // 
             // cmdEdgeGained
             // 
@@ -2317,6 +2408,7 @@ namespace Chummer
             this.lblStreetCred.TabIndex = 71;
             this.lblStreetCred.Tag = "Label_StreetCred";
             this.lblStreetCred.Text = "Street Cred:";
+            this.lblStreetCred.ToolTipText = "";
             // 
             // lblNotoriety
             // 
@@ -2329,6 +2421,7 @@ namespace Chummer
             this.lblNotoriety.TabIndex = 73;
             this.lblNotoriety.Tag = "Label_Notoriety";
             this.lblNotoriety.Text = "Notoriety:";
+            this.lblNotoriety.ToolTipText = "";
             // 
             // cmdBurnStreetCred
             // 
@@ -2406,6 +2499,7 @@ namespace Chummer
             this.chkVehicleWeaponAccessoryInstalled.TabIndex = 89;
             this.chkVehicleWeaponAccessoryInstalled.Tag = "Checkbox_Installed";
             this.chkVehicleWeaponAccessoryInstalled.Text = "Installed";
+            this.chkVehicleWeaponAccessoryInstalled.ToolTipText = "";
             this.chkVehicleWeaponAccessoryInstalled.UseVisualStyleBackColor = true;
             this.chkVehicleWeaponAccessoryInstalled.CheckedChanged += new System.EventHandler(this.chkVehicleWeaponAccessoryInstalled_CheckedChanged);
             // 
@@ -2493,6 +2587,7 @@ namespace Chummer
             this.lblMatrixINILabel.TabIndex = 78;
             this.lblMatrixINILabel.Tag = "Label_OtherMatrixInit";
             this.lblMatrixINILabel.Text = "Matrix Initiative (AR):";
+            this.lblMatrixINILabel.ToolTipText = "";
             // 
             // lblMovementLabel
             // 
@@ -2505,6 +2600,7 @@ namespace Chummer
             this.lblMovementLabel.TabIndex = 44;
             this.lblMovementLabel.Tag = "Label_OtherMovement";
             this.lblMovementLabel.Text = "Movement:";
+            this.lblMovementLabel.ToolTipText = "";
             // 
             // cmsMartialArts
             // 
@@ -2626,10 +2722,11 @@ namespace Chummer
             this.cmsCyberware.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
             this.tsCyberwareAddAsPlugin,
             this.tsCyberwareAddGear,
+            this.tsCyberwareAddDrug,
             this.tsCyberwareNotes,
             this.tsCyberwareReapplyImprovements});
             this.cmsCyberware.Name = "cmsCyberware";
-            this.cmsCyberware.Size = new System.Drawing.Size(204, 92);
+            this.cmsCyberware.Size = new System.Drawing.Size(204, 114);
             // 
             // tsCyberwareAddAsPlugin
             // 
@@ -2660,6 +2757,21 @@ namespace Chummer
             this.tsCyberwareAddGear.Tag = "Menu_AddGear";
             this.tsCyberwareAddGear.Text = "Add &Gear";
             this.tsCyberwareAddGear.Click += new System.EventHandler(this.tsCyberwareAddGear_Click);
+            // 
+            // tsCyberwareAddDrug
+            // 
+            this.tsCyberwareAddDrug.Image = global::Chummer.Properties.Resources.camera_add_16;
+            this.tsCyberwareAddDrug.ImageDpi120 = global::Chummer.Properties.Resources.camera_add_20;
+            this.tsCyberwareAddDrug.ImageDpi144 = global::Chummer.Properties.Resources.camera_add_24;
+            this.tsCyberwareAddDrug.ImageDpi192 = global::Chummer.Properties.Resources.camera_add_32;
+            this.tsCyberwareAddDrug.ImageDpi288 = global::Chummer.Properties.Resources.camera_add_48;
+            this.tsCyberwareAddDrug.ImageDpi384 = global::Chummer.Properties.Resources.camera_add_64;
+            this.tsCyberwareAddDrug.ImageDpi96 = global::Chummer.Properties.Resources.camera_add_16;
+            this.tsCyberwareAddDrug.Name = "tsCyberwareAddDrug";
+            this.tsCyberwareAddDrug.Size = new System.Drawing.Size(203, 22);
+            this.tsCyberwareAddDrug.Tag = "Menu_AddDrug";
+            this.tsCyberwareAddDrug.Text = "Add &Drug";
+            this.tsCyberwareAddDrug.Click += new System.EventHandler(this.tsCyberwareAddDrug_Click);
             // 
             // tsCyberwareNotes
             // 
@@ -2696,9 +2808,10 @@ namespace Chummer
             this.cmsVehicleCyberware.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
             this.tsVehicleCyberwareAddAsPlugin,
             this.tsVehicleCyberwareAddGear,
+            this.tsVehicleCyberwareAddDrug,
             this.tsVehicleCyberwareNotes});
             this.cmsVehicleCyberware.Name = "cmsVehicleCyberware";
-            this.cmsVehicleCyberware.Size = new System.Drawing.Size(148, 70);
+            this.cmsVehicleCyberware.Size = new System.Drawing.Size(148, 92);
             // 
             // tsVehicleCyberwareAddAsPlugin
             // 
@@ -2729,6 +2842,21 @@ namespace Chummer
             this.tsVehicleCyberwareAddGear.Tag = "Menu_AddGear";
             this.tsVehicleCyberwareAddGear.Text = "Add &Gear";
             this.tsVehicleCyberwareAddGear.Click += new System.EventHandler(this.tsVehicleCyberwareAddGear_Click);
+            // 
+            // tsVehicleCyberwareAddDrug
+            // 
+            this.tsVehicleCyberwareAddDrug.Image = global::Chummer.Properties.Resources.camera_add_16;
+            this.tsVehicleCyberwareAddDrug.ImageDpi120 = global::Chummer.Properties.Resources.camera_add_20;
+            this.tsVehicleCyberwareAddDrug.ImageDpi144 = global::Chummer.Properties.Resources.camera_add_24;
+            this.tsVehicleCyberwareAddDrug.ImageDpi192 = global::Chummer.Properties.Resources.camera_add_32;
+            this.tsVehicleCyberwareAddDrug.ImageDpi288 = global::Chummer.Properties.Resources.camera_add_48;
+            this.tsVehicleCyberwareAddDrug.ImageDpi384 = global::Chummer.Properties.Resources.camera_add_64;
+            this.tsVehicleCyberwareAddDrug.ImageDpi96 = global::Chummer.Properties.Resources.camera_add_16;
+            this.tsVehicleCyberwareAddDrug.Name = "tsVehicleCyberwareAddDrug";
+            this.tsVehicleCyberwareAddDrug.Size = new System.Drawing.Size(147, 22);
+            this.tsVehicleCyberwareAddDrug.Tag = "Menu_AddDrug";
+            this.tsVehicleCyberwareAddDrug.Text = "Add &Drug";
+            this.tsVehicleCyberwareAddDrug.Click += new System.EventHandler(this.tsVehicleCyberwareAddDrug_Click);
             // 
             // tsVehicleCyberwareNotes
             // 
@@ -3446,7 +3574,6 @@ namespace Chummer
             this.cmsVehicleAmmoSuppressiveFire.ImageDpi96 = null;
             this.cmsVehicleAmmoSuppressiveFire.Name = "cmsVehicleAmmoSuppressiveFire";
             this.cmsVehicleAmmoSuppressiveFire.Size = new System.Drawing.Size(219, 22);
-            this.cmsVehicleAmmoSuppressiveFire.Text = "String_SuppressiveFire";
             this.cmsVehicleAmmoSuppressiveFire.Text = "Suppressive Fire (20 bullets)";
             this.cmsVehicleAmmoSuppressiveFire.Click += new System.EventHandler(this.cmsVehicleAmmoSuppressiveFire_Click);
             // 
@@ -5070,6 +5197,7 @@ namespace Chummer
             this.lblFlyLabel.TabIndex = 62;
             this.lblFlyLabel.Tag = "Label_OtherFly";
             this.lblFlyLabel.Text = "Fly:";
+            this.lblFlyLabel.ToolTipText = "";
             // 
             // lblFly
             // 
@@ -5093,6 +5221,7 @@ namespace Chummer
             this.lblSwimLabel.TabIndex = 60;
             this.lblSwimLabel.Tag = "Label_OtherSwim";
             this.lblSwimLabel.Text = "Swim:";
+            this.lblSwimLabel.ToolTipText = "";
             // 
             // lblCareerNuyen
             // 
@@ -5364,6 +5493,7 @@ namespace Chummer
             this.lblLiftCarryLimitsLabel.TabIndex = 93;
             this.lblLiftCarryLimitsLabel.Tag = "Label_OtherLiftAndCarryLimits";
             this.lblLiftCarryLimitsLabel.Text = "Lift/Carry Limits:";
+            this.lblLiftCarryLimitsLabel.ToolTipText = "";
             // 
             // lblLiftCarryLimits
             // 
@@ -5407,6 +5537,11 @@ namespace Chummer
             this.nudLiftCarryHits.Name = "nudLiftCarryHits";
             this.nudLiftCarryHits.Size = new System.Drawing.Size(41, 20);
             this.nudLiftCarryHits.TabIndex = 96;
+            this.nudLiftCarryHits.Value = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
             // 
             // tabDefenses
             // 
@@ -5506,6 +5641,11 @@ namespace Chummer
             this.nudCounterspellingDice.Name = "nudCounterspellingDice";
             this.nudCounterspellingDice.Size = new System.Drawing.Size(41, 20);
             this.nudCounterspellingDice.TabIndex = 61;
+            this.nudCounterspellingDice.Value = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
             // 
             // lblSpellDefenseIndirectDodge
             // 
@@ -6283,7 +6423,7 @@ namespace Chummer
             this.tsUndoKarmaExpense,
             this.tsEditKarmaExpense});
             this.cmsUndoKarmaExpense.Name = "contextMenuStrip1";
-            this.cmsUndoKarmaExpense.Size = new System.Drawing.Size(150, 48);
+            this.cmsUndoKarmaExpense.Size = new System.Drawing.Size(149, 48);
             // 
             // tsUndoKarmaExpense
             // 
@@ -6295,7 +6435,7 @@ namespace Chummer
             this.tsUndoKarmaExpense.ImageDpi384 = global::Chummer.Properties.Resources.arrow_undo_64;
             this.tsUndoKarmaExpense.ImageDpi96 = global::Chummer.Properties.Resources.arrow_undo_16;
             this.tsUndoKarmaExpense.Name = "tsUndoKarmaExpense";
-            this.tsUndoKarmaExpense.Size = new System.Drawing.Size(149, 22);
+            this.tsUndoKarmaExpense.Size = new System.Drawing.Size(148, 22);
             this.tsUndoKarmaExpense.Tag = "Menu_UndoExpense";
             this.tsUndoKarmaExpense.Text = "Undo Expense";
             this.tsUndoKarmaExpense.Click += new System.EventHandler(this.tsUndoKarmaExpense_Click);
@@ -6310,7 +6450,7 @@ namespace Chummer
             this.tsEditKarmaExpense.ImageDpi384 = global::Chummer.Properties.Resources.pencil_64;
             this.tsEditKarmaExpense.ImageDpi96 = global::Chummer.Properties.Resources.pencil_16;
             this.tsEditKarmaExpense.Name = "tsEditKarmaExpense";
-            this.tsEditKarmaExpense.Size = new System.Drawing.Size(149, 22);
+            this.tsEditKarmaExpense.Size = new System.Drawing.Size(148, 22);
             this.tsEditKarmaExpense.Tag = "Button_EditExpense";
             this.tsEditKarmaExpense.Text = "Edit Expense";
             this.tsEditKarmaExpense.Click += new System.EventHandler(this.lstKarma_DoubleClick);
@@ -6321,7 +6461,7 @@ namespace Chummer
             this.tsUndoNuyenExpense,
             this.tsEditNuyenExpense});
             this.cmsUndoNuyenExpense.Name = "cmsUndoNuyenExpense";
-            this.cmsUndoNuyenExpense.Size = new System.Drawing.Size(150, 48);
+            this.cmsUndoNuyenExpense.Size = new System.Drawing.Size(149, 48);
             // 
             // tsUndoNuyenExpense
             // 
@@ -6333,7 +6473,7 @@ namespace Chummer
             this.tsUndoNuyenExpense.ImageDpi384 = global::Chummer.Properties.Resources.arrow_undo_64;
             this.tsUndoNuyenExpense.ImageDpi96 = global::Chummer.Properties.Resources.arrow_undo_16;
             this.tsUndoNuyenExpense.Name = "tsUndoNuyenExpense";
-            this.tsUndoNuyenExpense.Size = new System.Drawing.Size(149, 22);
+            this.tsUndoNuyenExpense.Size = new System.Drawing.Size(148, 22);
             this.tsUndoNuyenExpense.Tag = "Menu_UndoExpense";
             this.tsUndoNuyenExpense.Text = "Undo Expense";
             this.tsUndoNuyenExpense.Click += new System.EventHandler(this.tsUndoNuyenExpense_Click);
@@ -6348,7 +6488,7 @@ namespace Chummer
             this.tsEditNuyenExpense.ImageDpi384 = global::Chummer.Properties.Resources.pencil_64;
             this.tsEditNuyenExpense.ImageDpi96 = global::Chummer.Properties.Resources.pencil_16;
             this.tsEditNuyenExpense.Name = "tsEditNuyenExpense";
-            this.tsEditNuyenExpense.Size = new System.Drawing.Size(149, 22);
+            this.tsEditNuyenExpense.Size = new System.Drawing.Size(148, 22);
             this.tsEditNuyenExpense.Tag = "Button_EditExpense";
             this.tsEditNuyenExpense.Text = "Edit Expense";
             this.tsEditNuyenExpense.Click += new System.EventHandler(this.lstNuyen_DoubleClick);
@@ -6947,6 +7087,7 @@ namespace Chummer
             this.lblQualitySource.Size = new System.Drawing.Size(47, 13);
             this.lblQualitySource.TabIndex = 68;
             this.lblQualitySource.Text = "[Source]";
+            this.lblQualitySource.ToolTipText = "";
             this.lblQualitySource.Visible = false;
             this.lblQualitySource.Click += new System.EventHandler(this.OpenSourceFromLabel);
             // 
@@ -7187,12 +7328,14 @@ namespace Chummer
             // 
             // tlpCommonRightSide
             // 
+            this.tlpCommonRightSide.AutoScroll = true;
             this.tlpCommonRightSide.AutoSize = true;
             this.tlpCommonRightSide.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             this.tlpCommonRightSide.ColumnCount = 2;
             this.tlpCommonRightSide.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 45F));
             this.tlpCommonRightSide.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 55F));
-            this.tlpCommonRightSide.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 20F));
+            this.tlpCommonRightSide.Controls.Add(this.gpbMentorSpirit, 0, 6);
+            this.tlpCommonRightSide.Controls.Add(this.gpbTradition, 0, 4);
             this.tlpCommonRightSide.Controls.Add(this.cboAttributeCategory, 0, 3);
             this.tlpCommonRightSide.Controls.Add(this.lblMetatypeLabel, 0, 0);
             this.tlpCommonRightSide.Controls.Add(this.lblMetatypeSourceLabel, 0, 1);
@@ -7211,11 +7354,458 @@ namespace Chummer
             this.tlpCommonRightSide.RowStyles.Add(new System.Windows.Forms.RowStyle());
             this.tlpCommonRightSide.RowStyles.Add(new System.Windows.Forms.RowStyle());
             this.tlpCommonRightSide.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tlpCommonRightSide.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 100F));
+            this.tlpCommonRightSide.RowStyles.Add(new System.Windows.Forms.RowStyle());
             this.tlpCommonRightSide.RowStyles.Add(new System.Windows.Forms.RowStyle());
             this.tlpCommonRightSide.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tlpCommonRightSide.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 20F));
             this.tlpCommonRightSide.Size = new System.Drawing.Size(331, 625);
             this.tlpCommonRightSide.TabIndex = 114;
+            // 
+            // gpbMentorSpirit
+            // 
+            this.gpbMentorSpirit.AutoSize = true;
+            this.gpbMentorSpirit.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.tlpCommonRightSide.SetColumnSpan(this.gpbMentorSpirit, 2);
+            this.gpbMentorSpirit.Controls.Add(this.tlpMentorSpirit);
+            this.gpbMentorSpirit.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.gpbMentorSpirit.Location = new System.Drawing.Point(0, 366);
+            this.gpbMentorSpirit.Margin = new System.Windows.Forms.Padding(0);
+            this.gpbMentorSpirit.Name = "gpbMentorSpirit";
+            this.gpbMentorSpirit.Size = new System.Drawing.Size(331, 259);
+            this.gpbMentorSpirit.TabIndex = 110;
+            this.gpbMentorSpirit.TabStop = false;
+            this.gpbMentorSpirit.Tag = "String_MentorSpirit";
+            this.gpbMentorSpirit.Text = "Mentor Spirit";
+            // 
+            // tlpMentorSpirit
+            // 
+            this.tlpMentorSpirit.AutoSize = true;
+            this.tlpMentorSpirit.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.tlpMentorSpirit.ColumnCount = 1;
+            this.tlpMentorSpirit.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tlpMentorSpirit.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 20F));
+            this.tlpMentorSpirit.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 20F));
+            this.tlpMentorSpirit.Controls.Add(this.txtMentorSpiritInformation, 0, 1);
+            this.tlpMentorSpirit.Controls.Add(this.tlpMagicianMentorSpiritHeader, 0, 0);
+            this.tlpMentorSpirit.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.tlpMentorSpirit.Location = new System.Drawing.Point(3, 16);
+            this.tlpMentorSpirit.Name = "tlpMentorSpirit";
+            this.tlpMentorSpirit.RowCount = 2;
+            this.tlpMentorSpirit.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tlpMentorSpirit.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tlpMentorSpirit.Size = new System.Drawing.Size(325, 240);
+            this.tlpMentorSpirit.TabIndex = 0;
+            // 
+            // txtMentorSpiritInformation
+            // 
+            this.txtMentorSpiritInformation.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.txtMentorSpiritInformation.Location = new System.Drawing.Point(3, 28);
+            this.txtMentorSpiritInformation.Multiline = true;
+            this.txtMentorSpiritInformation.Name = "txtMentorSpiritInformation";
+            this.txtMentorSpiritInformation.ReadOnly = true;
+            this.txtMentorSpiritInformation.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
+            this.txtMentorSpiritInformation.Size = new System.Drawing.Size(319, 209);
+            this.txtMentorSpiritInformation.TabIndex = 106;
+            // 
+            // tlpMagicianMentorSpiritHeader
+            // 
+            this.tlpMagicianMentorSpiritHeader.AutoSize = true;
+            this.tlpMagicianMentorSpiritHeader.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.tlpMagicianMentorSpiritHeader.ColumnCount = 4;
+            this.tlpMagicianMentorSpiritHeader.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tlpMagicianMentorSpiritHeader.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tlpMagicianMentorSpiritHeader.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tlpMagicianMentorSpiritHeader.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tlpMagicianMentorSpiritHeader.Controls.Add(this.lblMentorSpiritLabel, 0, 0);
+            this.tlpMagicianMentorSpiritHeader.Controls.Add(this.lblMentorSpiritSource, 3, 0);
+            this.tlpMagicianMentorSpiritHeader.Controls.Add(this.lblMentorSpirit, 1, 0);
+            this.tlpMagicianMentorSpiritHeader.Controls.Add(this.lblMentorSpiritSourceLabel, 2, 0);
+            this.tlpMagicianMentorSpiritHeader.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.tlpMagicianMentorSpiritHeader.Location = new System.Drawing.Point(0, 0);
+            this.tlpMagicianMentorSpiritHeader.Margin = new System.Windows.Forms.Padding(0);
+            this.tlpMagicianMentorSpiritHeader.Name = "tlpMagicianMentorSpiritHeader";
+            this.tlpMagicianMentorSpiritHeader.RowCount = 1;
+            this.tlpMagicianMentorSpiritHeader.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tlpMagicianMentorSpiritHeader.Size = new System.Drawing.Size(325, 25);
+            this.tlpMagicianMentorSpiritHeader.TabIndex = 105;
+            // 
+            // lblMentorSpiritLabel
+            // 
+            this.lblMentorSpiritLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblMentorSpiritLabel.AutoSize = true;
+            this.lblMentorSpiritLabel.Location = new System.Drawing.Point(3, 6);
+            this.lblMentorSpiritLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblMentorSpiritLabel.Name = "lblMentorSpiritLabel";
+            this.lblMentorSpiritLabel.Size = new System.Drawing.Size(69, 13);
+            this.lblMentorSpiritLabel.TabIndex = 101;
+            this.lblMentorSpiritLabel.Tag = "Label_MentorSpirit";
+            this.lblMentorSpiritLabel.Text = "Mentor Spirit:";
+            // 
+            // lblMentorSpiritSource
+            // 
+            this.lblMentorSpiritSource.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.lblMentorSpiritSource.AutoSize = true;
+            this.lblMentorSpiritSource.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.lblMentorSpiritSource.Location = new System.Drawing.Point(228, 6);
+            this.lblMentorSpiritSource.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblMentorSpiritSource.Name = "lblMentorSpiritSource";
+            this.lblMentorSpiritSource.Size = new System.Drawing.Size(47, 13);
+            this.lblMentorSpiritSource.TabIndex = 104;
+            this.lblMentorSpiritSource.Text = "[Source]";
+            this.lblMentorSpiritSource.ToolTipText = "";
+            // 
+            // lblMentorSpirit
+            // 
+            this.lblMentorSpirit.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.lblMentorSpirit.AutoSize = true;
+            this.lblMentorSpirit.Location = new System.Drawing.Point(78, 6);
+            this.lblMentorSpirit.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblMentorSpirit.Name = "lblMentorSpirit";
+            this.lblMentorSpirit.Size = new System.Drawing.Size(72, 13);
+            this.lblMentorSpirit.TabIndex = 102;
+            this.lblMentorSpirit.Text = "[Mentor Spirit]";
+            // 
+            // lblMentorSpiritSourceLabel
+            // 
+            this.lblMentorSpiritSourceLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblMentorSpiritSourceLabel.AutoSize = true;
+            this.lblMentorSpiritSourceLabel.Location = new System.Drawing.Point(178, 6);
+            this.lblMentorSpiritSourceLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblMentorSpiritSourceLabel.Name = "lblMentorSpiritSourceLabel";
+            this.lblMentorSpiritSourceLabel.Size = new System.Drawing.Size(44, 13);
+            this.lblMentorSpiritSourceLabel.TabIndex = 103;
+            this.lblMentorSpiritSourceLabel.Tag = "Label_Source";
+            this.lblMentorSpiritSourceLabel.Text = "Source:";
+            // 
+            // gpbTradition
+            // 
+            this.gpbTradition.AutoSize = true;
+            this.gpbTradition.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.tlpCommonRightSide.SetColumnSpan(this.gpbTradition, 2);
+            this.gpbTradition.Controls.Add(this.tlpTradition);
+            this.gpbTradition.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.gpbTradition.Location = new System.Drawing.Point(0, 102);
+            this.gpbTradition.Margin = new System.Windows.Forms.Padding(0);
+            this.gpbTradition.Name = "gpbTradition";
+            this.gpbTradition.Size = new System.Drawing.Size(331, 234);
+            this.gpbTradition.TabIndex = 109;
+            this.gpbTradition.TabStop = false;
+            this.gpbTradition.Tag = "String_Tradition";
+            this.gpbTradition.Text = "Tradition";
+            // 
+            // tlpTradition
+            // 
+            this.tlpTradition.AutoSize = true;
+            this.tlpTradition.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.tlpTradition.ColumnCount = 4;
+            this.tlpTradition.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tlpTradition.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tlpTradition.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tlpTradition.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tlpTradition.Controls.Add(this.lblTraditionLabel, 0, 0);
+            this.tlpTradition.Controls.Add(this.cboTradition, 1, 0);
+            this.tlpTradition.Controls.Add(this.lblDrainAttributesLabel, 0, 2);
+            this.tlpTradition.Controls.Add(this.cboSpiritManipulation, 1, 7);
+            this.tlpTradition.Controls.Add(this.cboSpiritIllusion, 1, 6);
+            this.tlpTradition.Controls.Add(this.cboSpiritCombat, 1, 3);
+            this.tlpTradition.Controls.Add(this.cboSpiritHealth, 1, 5);
+            this.tlpTradition.Controls.Add(this.cboSpiritDetection, 1, 4);
+            this.tlpTradition.Controls.Add(this.tlpDrainAttributesValue, 1, 2);
+            this.tlpTradition.Controls.Add(this.lblTraditionName, 0, 1);
+            this.tlpTradition.Controls.Add(this.txtTraditionName, 1, 1);
+            this.tlpTradition.Controls.Add(this.lblSpiritCombat, 0, 3);
+            this.tlpTradition.Controls.Add(this.lblSpiritDetection, 0, 4);
+            this.tlpTradition.Controls.Add(this.lblSpiritHealth, 0, 5);
+            this.tlpTradition.Controls.Add(this.lblSpiritIllusion, 0, 6);
+            this.tlpTradition.Controls.Add(this.lblSpiritManipulation, 0, 7);
+            this.tlpTradition.Controls.Add(this.lblTraditionSourceLabel, 2, 0);
+            this.tlpTradition.Controls.Add(this.lblTraditionSource, 3, 0);
+            this.tlpTradition.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.tlpTradition.Location = new System.Drawing.Point(3, 16);
+            this.tlpTradition.Name = "tlpTradition";
+            this.tlpTradition.RowCount = 8;
+            this.tlpTradition.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tlpTradition.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tlpTradition.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tlpTradition.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tlpTradition.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tlpTradition.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tlpTradition.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tlpTradition.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tlpTradition.Size = new System.Drawing.Size(325, 215);
+            this.tlpTradition.TabIndex = 0;
+            // 
+            // lblTraditionLabel
+            // 
+            this.lblTraditionLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblTraditionLabel.AutoSize = true;
+            this.lblTraditionLabel.Location = new System.Drawing.Point(41, 7);
+            this.lblTraditionLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblTraditionLabel.Name = "lblTraditionLabel";
+            this.lblTraditionLabel.Size = new System.Drawing.Size(51, 13);
+            this.lblTraditionLabel.TabIndex = 93;
+            this.lblTraditionLabel.Tag = "Label_Tradition";
+            this.lblTraditionLabel.Text = "Tradition:";
+            // 
+            // cboTradition
+            // 
+            this.cboTradition.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
+            this.cboTradition.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cboTradition.FormattingEnabled = true;
+            this.cboTradition.Location = new System.Drawing.Point(98, 3);
+            this.cboTradition.Name = "cboTradition";
+            this.cboTradition.Size = new System.Drawing.Size(121, 21);
+            this.cboTradition.TabIndex = 99;
+            this.cboTradition.SelectedIndexChanged += new System.EventHandler(this.cboTradition_SelectedIndexChanged);
+            // 
+            // lblDrainAttributesLabel
+            // 
+            this.lblDrainAttributesLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblDrainAttributesLabel.AutoSize = true;
+            this.lblDrainAttributesLabel.Location = new System.Drawing.Point(3, 60);
+            this.lblDrainAttributesLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblDrainAttributesLabel.Name = "lblDrainAttributesLabel";
+            this.lblDrainAttributesLabel.Size = new System.Drawing.Size(89, 13);
+            this.lblDrainAttributesLabel.TabIndex = 95;
+            this.lblDrainAttributesLabel.Tag = "Label_ResistDrain";
+            this.lblDrainAttributesLabel.Text = "Resist Drain with:";
+            // 
+            // cboSpiritManipulation
+            // 
+            this.cboSpiritManipulation.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
+            this.tlpTradition.SetColumnSpan(this.cboSpiritManipulation, 3);
+            this.cboSpiritManipulation.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cboSpiritManipulation.FormattingEnabled = true;
+            this.cboSpiritManipulation.Location = new System.Drawing.Point(98, 191);
+            this.cboSpiritManipulation.Name = "cboSpiritManipulation";
+            this.cboSpiritManipulation.Size = new System.Drawing.Size(224, 21);
+            this.cboSpiritManipulation.TabIndex = 166;
+            this.cboSpiritManipulation.Visible = false;
+            // 
+            // cboSpiritIllusion
+            // 
+            this.cboSpiritIllusion.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
+            this.tlpTradition.SetColumnSpan(this.cboSpiritIllusion, 3);
+            this.cboSpiritIllusion.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cboSpiritIllusion.FormattingEnabled = true;
+            this.cboSpiritIllusion.Location = new System.Drawing.Point(98, 164);
+            this.cboSpiritIllusion.Name = "cboSpiritIllusion";
+            this.cboSpiritIllusion.Size = new System.Drawing.Size(224, 21);
+            this.cboSpiritIllusion.TabIndex = 164;
+            this.cboSpiritIllusion.Visible = false;
+            // 
+            // cboSpiritCombat
+            // 
+            this.cboSpiritCombat.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
+            this.tlpTradition.SetColumnSpan(this.cboSpiritCombat, 3);
+            this.cboSpiritCombat.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cboSpiritCombat.FormattingEnabled = true;
+            this.cboSpiritCombat.Location = new System.Drawing.Point(98, 83);
+            this.cboSpiritCombat.Name = "cboSpiritCombat";
+            this.cboSpiritCombat.Size = new System.Drawing.Size(224, 21);
+            this.cboSpiritCombat.TabIndex = 158;
+            this.cboSpiritCombat.Visible = false;
+            // 
+            // cboSpiritHealth
+            // 
+            this.cboSpiritHealth.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
+            this.tlpTradition.SetColumnSpan(this.cboSpiritHealth, 3);
+            this.cboSpiritHealth.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cboSpiritHealth.FormattingEnabled = true;
+            this.cboSpiritHealth.Location = new System.Drawing.Point(98, 137);
+            this.cboSpiritHealth.Name = "cboSpiritHealth";
+            this.cboSpiritHealth.Size = new System.Drawing.Size(224, 21);
+            this.cboSpiritHealth.TabIndex = 162;
+            this.cboSpiritHealth.Visible = false;
+            // 
+            // cboSpiritDetection
+            // 
+            this.cboSpiritDetection.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
+            this.tlpTradition.SetColumnSpan(this.cboSpiritDetection, 3);
+            this.cboSpiritDetection.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cboSpiritDetection.FormattingEnabled = true;
+            this.cboSpiritDetection.Location = new System.Drawing.Point(98, 110);
+            this.cboSpiritDetection.Name = "cboSpiritDetection";
+            this.cboSpiritDetection.Size = new System.Drawing.Size(224, 21);
+            this.cboSpiritDetection.TabIndex = 160;
+            this.cboSpiritDetection.Visible = false;
+            // 
+            // tlpDrainAttributesValue
+            // 
+            this.tlpDrainAttributesValue.AutoSize = true;
+            this.tlpDrainAttributesValue.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.tlpDrainAttributesValue.ColumnCount = 3;
+            this.tlpTradition.SetColumnSpan(this.tlpDrainAttributesValue, 3);
+            this.tlpDrainAttributesValue.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tlpDrainAttributesValue.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tlpDrainAttributesValue.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tlpDrainAttributesValue.Controls.Add(this.dpcDrainAttributes, 2, 0);
+            this.tlpDrainAttributesValue.Controls.Add(this.lblDrainAttributes, 1, 0);
+            this.tlpDrainAttributesValue.Controls.Add(this.cboDrain, 0, 0);
+            this.tlpDrainAttributesValue.Dock = System.Windows.Forms.DockStyle.Left;
+            this.tlpDrainAttributesValue.Location = new System.Drawing.Point(95, 53);
+            this.tlpDrainAttributesValue.Margin = new System.Windows.Forms.Padding(0);
+            this.tlpDrainAttributesValue.Name = "tlpDrainAttributesValue";
+            this.tlpDrainAttributesValue.RowCount = 1;
+            this.tlpDrainAttributesValue.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tlpDrainAttributesValue.Size = new System.Drawing.Size(230, 27);
+            this.tlpDrainAttributesValue.TabIndex = 169;
+            // 
+            // dpcDrainAttributes
+            // 
+            this.dpcDrainAttributes.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.dpcDrainAttributes.AutoSize = true;
+            this.dpcDrainAttributes.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.dpcDrainAttributes.BackColor = System.Drawing.SystemColors.Control;
+            this.dpcDrainAttributes.CanBeRolled = true;
+            this.dpcDrainAttributes.CanEverBeRolled = true;
+            this.dpcDrainAttributes.DicePool = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
+            this.dpcDrainAttributes.ForeColor = System.Drawing.SystemColors.ControlText;
+            this.dpcDrainAttributes.Location = new System.Drawing.Point(163, 1);
+            this.dpcDrainAttributes.Margin = new System.Windows.Forms.Padding(3, 0, 3, 0);
+            this.dpcDrainAttributes.Name = "dpcDrainAttributes";
+            this.dpcDrainAttributes.Size = new System.Drawing.Size(64, 24);
+            this.dpcDrainAttributes.TabIndex = 157;
+            this.dpcDrainAttributes.ToolTipText = "";
+            // 
+            // lblDrainAttributes
+            // 
+            this.lblDrainAttributes.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.lblDrainAttributes.AutoSize = true;
+            this.lblDrainAttributes.Location = new System.Drawing.Point(100, 7);
+            this.lblDrainAttributes.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblDrainAttributes.Name = "lblDrainAttributes";
+            this.lblDrainAttributes.Size = new System.Drawing.Size(57, 13);
+            this.lblDrainAttributes.TabIndex = 96;
+            this.lblDrainAttributes.Text = "[Attributes]";
+            // 
+            // cboDrain
+            // 
+            this.cboDrain.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
+            this.cboDrain.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cboDrain.FormattingEnabled = true;
+            this.cboDrain.Location = new System.Drawing.Point(3, 3);
+            this.cboDrain.Name = "cboDrain";
+            this.cboDrain.Size = new System.Drawing.Size(91, 21);
+            this.cboDrain.TabIndex = 156;
+            this.cboDrain.Visible = false;
+            // 
+            // lblTraditionName
+            // 
+            this.lblTraditionName.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblTraditionName.AutoSize = true;
+            this.lblTraditionName.Location = new System.Drawing.Point(54, 33);
+            this.lblTraditionName.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblTraditionName.Name = "lblTraditionName";
+            this.lblTraditionName.Size = new System.Drawing.Size(38, 13);
+            this.lblTraditionName.TabIndex = 154;
+            this.lblTraditionName.Tag = "Label_TraditionName";
+            this.lblTraditionName.Text = "Name:";
+            this.lblTraditionName.Visible = false;
+            // 
+            // txtTraditionName
+            // 
+            this.txtTraditionName.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
+            this.tlpTradition.SetColumnSpan(this.txtTraditionName, 3);
+            this.txtTraditionName.Location = new System.Drawing.Point(98, 30);
+            this.txtTraditionName.Name = "txtTraditionName";
+            this.txtTraditionName.Size = new System.Drawing.Size(224, 20);
+            this.txtTraditionName.TabIndex = 155;
+            this.txtTraditionName.Visible = false;
+            // 
+            // lblSpiritCombat
+            // 
+            this.lblSpiritCombat.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblSpiritCombat.AutoSize = true;
+            this.lblSpiritCombat.Location = new System.Drawing.Point(46, 87);
+            this.lblSpiritCombat.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblSpiritCombat.Name = "lblSpiritCombat";
+            this.lblSpiritCombat.Size = new System.Drawing.Size(46, 13);
+            this.lblSpiritCombat.TabIndex = 157;
+            this.lblSpiritCombat.Tag = "Label_SpiritCombat";
+            this.lblSpiritCombat.Text = "Combat:";
+            this.lblSpiritCombat.Visible = false;
+            // 
+            // lblSpiritDetection
+            // 
+            this.lblSpiritDetection.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblSpiritDetection.AutoSize = true;
+            this.lblSpiritDetection.Location = new System.Drawing.Point(36, 114);
+            this.lblSpiritDetection.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblSpiritDetection.Name = "lblSpiritDetection";
+            this.lblSpiritDetection.Size = new System.Drawing.Size(56, 13);
+            this.lblSpiritDetection.TabIndex = 159;
+            this.lblSpiritDetection.Tag = "Label_SpiritDetection";
+            this.lblSpiritDetection.Text = "Detection:";
+            this.lblSpiritDetection.Visible = false;
+            // 
+            // lblSpiritHealth
+            // 
+            this.lblSpiritHealth.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblSpiritHealth.AutoSize = true;
+            this.lblSpiritHealth.Location = new System.Drawing.Point(51, 141);
+            this.lblSpiritHealth.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblSpiritHealth.Name = "lblSpiritHealth";
+            this.lblSpiritHealth.Size = new System.Drawing.Size(41, 13);
+            this.lblSpiritHealth.TabIndex = 161;
+            this.lblSpiritHealth.Tag = "Label_SpiritHealth";
+            this.lblSpiritHealth.Text = "Health:";
+            this.lblSpiritHealth.Visible = false;
+            // 
+            // lblSpiritIllusion
+            // 
+            this.lblSpiritIllusion.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblSpiritIllusion.AutoSize = true;
+            this.lblSpiritIllusion.Location = new System.Drawing.Point(50, 168);
+            this.lblSpiritIllusion.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblSpiritIllusion.Name = "lblSpiritIllusion";
+            this.lblSpiritIllusion.Size = new System.Drawing.Size(42, 13);
+            this.lblSpiritIllusion.TabIndex = 163;
+            this.lblSpiritIllusion.Tag = "Label_SpiritIllusion";
+            this.lblSpiritIllusion.Text = "Illusion:";
+            this.lblSpiritIllusion.Visible = false;
+            // 
+            // lblSpiritManipulation
+            // 
+            this.lblSpiritManipulation.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblSpiritManipulation.AutoSize = true;
+            this.lblSpiritManipulation.Location = new System.Drawing.Point(22, 195);
+            this.lblSpiritManipulation.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblSpiritManipulation.Name = "lblSpiritManipulation";
+            this.lblSpiritManipulation.Size = new System.Drawing.Size(70, 13);
+            this.lblSpiritManipulation.TabIndex = 165;
+            this.lblSpiritManipulation.Tag = "Label_SpiritManipulation";
+            this.lblSpiritManipulation.Text = "Manipulation:";
+            this.lblSpiritManipulation.Visible = false;
+            // 
+            // lblTraditionSourceLabel
+            // 
+            this.lblTraditionSourceLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblTraditionSourceLabel.AutoSize = true;
+            this.lblTraditionSourceLabel.Location = new System.Drawing.Point(225, 7);
+            this.lblTraditionSourceLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblTraditionSourceLabel.Name = "lblTraditionSourceLabel";
+            this.lblTraditionSourceLabel.Size = new System.Drawing.Size(44, 13);
+            this.lblTraditionSourceLabel.TabIndex = 167;
+            this.lblTraditionSourceLabel.Tag = "Label_Source";
+            this.lblTraditionSourceLabel.Text = "Source:";
+            // 
+            // lblTraditionSource
+            // 
+            this.lblTraditionSource.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.lblTraditionSource.AutoSize = true;
+            this.lblTraditionSource.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.lblTraditionSource.Location = new System.Drawing.Point(275, 7);
+            this.lblTraditionSource.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblTraditionSource.Name = "lblTraditionSource";
+            this.lblTraditionSource.Size = new System.Drawing.Size(47, 13);
+            this.lblTraditionSource.TabIndex = 168;
+            this.lblTraditionSource.Text = "[Source]";
+            this.lblTraditionSource.ToolTipText = "";
             // 
             // cboAttributeCategory
             // 
@@ -7273,7 +7863,7 @@ namespace Chummer
             // 
             this.lblMysticAdeptAssignment.Anchor = System.Windows.Forms.AnchorStyles.Right;
             this.lblMysticAdeptAssignment.AutoSize = true;
-            this.lblMysticAdeptAssignment.Location = new System.Drawing.Point(12, 210);
+            this.lblMysticAdeptAssignment.Location = new System.Drawing.Point(12, 344);
             this.lblMysticAdeptAssignment.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
             this.lblMysticAdeptAssignment.Name = "lblMysticAdeptAssignment";
             this.lblMysticAdeptAssignment.Size = new System.Drawing.Size(133, 13);
@@ -7294,6 +7884,7 @@ namespace Chummer
             this.lblMetatypeSource.TabIndex = 87;
             this.lblMetatypeSource.Text = "[Source]";
             this.lblMetatypeSource.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.lblMetatypeSource.ToolTipText = "";
             this.lblMetatypeSource.Click += new System.EventHandler(this.OpenSourceFromLabel);
             // 
             // lblMetatype
@@ -7315,7 +7906,7 @@ namespace Chummer
             this.flpMysticAdeptMAGAdept.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             this.flpMysticAdeptMAGAdept.Controls.Add(this.lblMysticAdeptMAGAdept);
             this.flpMysticAdeptMAGAdept.Controls.Add(this.cmdIncreasePowerPoints);
-            this.flpMysticAdeptMAGAdept.Location = new System.Drawing.Point(148, 202);
+            this.flpMysticAdeptMAGAdept.Location = new System.Drawing.Point(148, 336);
             this.flpMysticAdeptMAGAdept.Margin = new System.Windows.Forms.Padding(0);
             this.flpMysticAdeptMAGAdept.Name = "flpMysticAdeptMAGAdept";
             this.flpMysticAdeptMAGAdept.Size = new System.Drawing.Size(55, 30);
@@ -7484,6 +8075,13 @@ namespace Chummer
             this.cmdAddMartialArt.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             this.cmdAddMartialArt.ContextMenuStrip = this.cmsMartialArts;
             this.cmdAddMartialArt.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.cmdAddMartialArt.Image = null;
+            this.cmdAddMartialArt.ImageDpi120 = null;
+            this.cmdAddMartialArt.ImageDpi144 = null;
+            this.cmdAddMartialArt.ImageDpi192 = null;
+            this.cmdAddMartialArt.ImageDpi288 = null;
+            this.cmdAddMartialArt.ImageDpi384 = null;
+            this.cmdAddMartialArt.ImageDpi96 = null;
             this.cmdAddMartialArt.Location = new System.Drawing.Point(3, 3);
             this.cmdAddMartialArt.MinimumSize = new System.Drawing.Size(80, 0);
             this.cmdAddMartialArt.Name = "cmdAddMartialArt";
@@ -7493,6 +8091,7 @@ namespace Chummer
             this.cmdAddMartialArt.TabIndex = 65;
             this.cmdAddMartialArt.Tag = "Button_AddMartialArt";
             this.cmdAddMartialArt.Text = "&Add Martial Art";
+            this.cmdAddMartialArt.ToolTipText = "";
             this.cmdAddMartialArt.UseVisualStyleBackColor = true;
             this.cmdAddMartialArt.Click += new System.EventHandler(this.cmdAddMartialArt_Click);
             // 
@@ -7552,6 +8151,7 @@ namespace Chummer
             this.lblMartialArtSource.Size = new System.Drawing.Size(47, 13);
             this.lblMartialArtSource.TabIndex = 25;
             this.lblMartialArtSource.Text = "[Source]";
+            this.lblMartialArtSource.ToolTipText = "";
             this.lblMartialArtSource.Click += new System.EventHandler(this.OpenSourceFromLabel);
             // 
             // tabMagician
@@ -7597,9 +8197,9 @@ namespace Chummer
             this.tlpMagicianTop.ColumnCount = 2;
             this.tlpMagicianTop.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 32F));
             this.tlpMagicianTop.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 68F));
-            this.tlpMagicianTop.Controls.Add(this.flpMagician, 1, 1);
             this.tlpMagicianTop.Controls.Add(this.tlpMagicianButtons, 0, 0);
             this.tlpMagicianTop.Controls.Add(this.tlpSpells, 0, 1);
+            this.tlpMagicianTop.Controls.Add(this.tlpMagicianSpell, 1, 1);
             this.tlpMagicianTop.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tlpMagicianTop.Location = new System.Drawing.Point(0, 0);
             this.tlpMagicianTop.Name = "tlpMagicianTop";
@@ -7610,746 +8210,12 @@ namespace Chummer
             this.tlpMagicianTop.Size = new System.Drawing.Size(971, 420);
             this.tlpMagicianTop.TabIndex = 170;
             // 
-            // flpMagician
-            // 
-            this.flpMagician.AutoScroll = true;
-            this.flpMagician.Controls.Add(this.gpbMagicianSpell);
-            this.flpMagician.Controls.Add(this.gpbMagicianTradition);
-            this.flpMagician.Controls.Add(this.gpbMagicianMentorSpirit);
-            this.flpMagician.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.flpMagician.FlowDirection = System.Windows.Forms.FlowDirection.TopDown;
-            this.flpMagician.Location = new System.Drawing.Point(310, 29);
-            this.flpMagician.Margin = new System.Windows.Forms.Padding(0);
-            this.flpMagician.Name = "flpMagician";
-            this.flpMagician.Size = new System.Drawing.Size(661, 391);
-            this.flpMagician.TabIndex = 172;
-            this.flpMagician.WrapContents = false;
-            // 
-            // gpbMagicianSpell
-            // 
-            this.gpbMagicianSpell.AutoSize = true;
-            this.gpbMagicianSpell.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.gpbMagicianSpell.Controls.Add(this.tlpMagicianSpell);
-            this.gpbMagicianSpell.Dock = System.Windows.Forms.DockStyle.Top;
-            this.gpbMagicianSpell.Location = new System.Drawing.Point(3, 3);
-            this.gpbMagicianSpell.Name = "gpbMagicianSpell";
-            this.gpbMagicianSpell.Size = new System.Drawing.Size(615, 148);
-            this.gpbMagicianSpell.TabIndex = 0;
-            this.gpbMagicianSpell.TabStop = false;
-            this.gpbMagicianSpell.Tag = "String_DescSpell";
-            this.gpbMagicianSpell.Text = "Spell";
-            this.gpbMagicianSpell.Visible = false;
-            // 
-            // tlpMagicianSpell
-            // 
-            this.tlpMagicianSpell.AutoSize = true;
-            this.tlpMagicianSpell.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.tlpMagicianSpell.ColumnCount = 4;
-            this.tlpMagicianSpell.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
-            this.tlpMagicianSpell.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            this.tlpMagicianSpell.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
-            this.tlpMagicianSpell.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            this.tlpMagicianSpell.Controls.Add(this.lblSpellDescriptors, 1, 0);
-            this.tlpMagicianSpell.Controls.Add(this.lblSpellDescriptorsLabel, 0, 0);
-            this.tlpMagicianSpell.Controls.Add(this.lblSpellCategoryLabel, 0, 1);
-            this.tlpMagicianSpell.Controls.Add(this.lblSpellCategory, 1, 1);
-            this.tlpMagicianSpell.Controls.Add(this.flpMagicianSpellButtons, 2, 4);
-            this.tlpMagicianSpell.Controls.Add(this.lblSpellRangeLabel, 0, 2);
-            this.tlpMagicianSpell.Controls.Add(this.lblSpellTypeLabel, 2, 0);
-            this.tlpMagicianSpell.Controls.Add(this.lblSpellType, 3, 0);
-            this.tlpMagicianSpell.Controls.Add(this.lblSpellDamageLabel, 2, 1);
-            this.tlpMagicianSpell.Controls.Add(this.lblSpellDamage, 3, 1);
-            this.tlpMagicianSpell.Controls.Add(this.lblSpellRange, 1, 2);
-            this.tlpMagicianSpell.Controls.Add(this.lblSpellSource, 1, 4);
-            this.tlpMagicianSpell.Controls.Add(this.lblSpellSourceLabel, 0, 4);
-            this.tlpMagicianSpell.Controls.Add(this.lblSpellDVLabel, 2, 2);
-            this.tlpMagicianSpell.Controls.Add(this.lblSpellDuration, 3, 3);
-            this.tlpMagicianSpell.Controls.Add(this.lblSpellDurationLabel, 2, 3);
-            this.tlpMagicianSpell.Controls.Add(this.lblSpellDicePoolLabel, 0, 3);
-            this.tlpMagicianSpell.Controls.Add(this.lblSpellDV, 3, 2);
-            this.tlpMagicianSpell.Controls.Add(this.dpcSpellDicePool, 1, 3);
-            this.tlpMagicianSpell.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.tlpMagicianSpell.Location = new System.Drawing.Point(3, 16);
-            this.tlpMagicianSpell.Name = "tlpMagicianSpell";
-            this.tlpMagicianSpell.RowCount = 5;
-            this.tlpMagicianSpell.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tlpMagicianSpell.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tlpMagicianSpell.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tlpMagicianSpell.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tlpMagicianSpell.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tlpMagicianSpell.Size = new System.Drawing.Size(609, 129);
-            this.tlpMagicianSpell.TabIndex = 0;
-            // 
-            // lblSpellDescriptors
-            // 
-            this.lblSpellDescriptors.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.lblSpellDescriptors.AutoSize = true;
-            this.lblSpellDescriptors.Location = new System.Drawing.Point(72, 6);
-            this.lblSpellDescriptors.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblSpellDescriptors.Name = "lblSpellDescriptors";
-            this.lblSpellDescriptors.Size = new System.Drawing.Size(66, 13);
-            this.lblSpellDescriptors.TabIndex = 72;
-            this.lblSpellDescriptors.Text = "[Descriptors]";
-            // 
-            // lblSpellDescriptorsLabel
-            // 
-            this.lblSpellDescriptorsLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
-            this.lblSpellDescriptorsLabel.AutoSize = true;
-            this.lblSpellDescriptorsLabel.Location = new System.Drawing.Point(3, 6);
-            this.lblSpellDescriptorsLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblSpellDescriptorsLabel.Name = "lblSpellDescriptorsLabel";
-            this.lblSpellDescriptorsLabel.Size = new System.Drawing.Size(63, 13);
-            this.lblSpellDescriptorsLabel.TabIndex = 71;
-            this.lblSpellDescriptorsLabel.Tag = "Label_Descriptors";
-            this.lblSpellDescriptorsLabel.Text = "Descriptors:";
-            // 
-            // lblSpellCategoryLabel
-            // 
-            this.lblSpellCategoryLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
-            this.lblSpellCategoryLabel.AutoSize = true;
-            this.lblSpellCategoryLabel.Location = new System.Drawing.Point(14, 31);
-            this.lblSpellCategoryLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblSpellCategoryLabel.Name = "lblSpellCategoryLabel";
-            this.lblSpellCategoryLabel.Size = new System.Drawing.Size(52, 13);
-            this.lblSpellCategoryLabel.TabIndex = 73;
-            this.lblSpellCategoryLabel.Tag = "Label_Category";
-            this.lblSpellCategoryLabel.Text = "Category:";
-            // 
-            // lblSpellCategory
-            // 
-            this.lblSpellCategory.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.lblSpellCategory.AutoSize = true;
-            this.lblSpellCategory.Location = new System.Drawing.Point(72, 31);
-            this.lblSpellCategory.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblSpellCategory.Name = "lblSpellCategory";
-            this.lblSpellCategory.Size = new System.Drawing.Size(55, 13);
-            this.lblSpellCategory.TabIndex = 74;
-            this.lblSpellCategory.Text = "[Category]";
-            // 
-            // flpMagicianSpellButtons
-            // 
-            this.flpMagicianSpellButtons.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.flpMagicianSpellButtons.AutoSize = true;
-            this.flpMagicianSpellButtons.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.tlpMagicianSpell.SetColumnSpan(this.flpMagicianSpellButtons, 2);
-            this.flpMagicianSpellButtons.Controls.Add(this.cmdQuickenSpell);
-            this.flpMagicianSpellButtons.Controls.Add(this.cmdAddSustainedSpell);
-            this.flpMagicianSpellButtons.Location = new System.Drawing.Point(311, 100);
-            this.flpMagicianSpellButtons.Margin = new System.Windows.Forms.Padding(0);
-            this.flpMagicianSpellButtons.Name = "flpMagicianSpellButtons";
-            this.flpMagicianSpellButtons.Size = new System.Drawing.Size(175, 29);
-            this.flpMagicianSpellButtons.TabIndex = 174;
-            this.flpMagicianSpellButtons.WrapContents = false;
-            // 
-            // cmdQuickenSpell
-            // 
-            this.cmdQuickenSpell.AutoSize = true;
-            this.cmdQuickenSpell.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.cmdQuickenSpell.Dock = System.Windows.Forms.DockStyle.Left;
-            this.cmdQuickenSpell.Location = new System.Drawing.Point(3, 3);
-            this.cmdQuickenSpell.MinimumSize = new System.Drawing.Size(80, 0);
-            this.cmdQuickenSpell.Name = "cmdQuickenSpell";
-            this.cmdQuickenSpell.Size = new System.Drawing.Size(83, 23);
-            this.cmdQuickenSpell.TabIndex = 108;
-            this.cmdQuickenSpell.Tag = "Button_QuickenSpell";
-            this.cmdQuickenSpell.Text = "Quicken Spell";
-            this.cmdQuickenSpell.UseVisualStyleBackColor = true;
-            this.cmdQuickenSpell.Visible = false;
-            this.cmdQuickenSpell.Click += new System.EventHandler(this.cmdQuickenSpell_Click);
-            // 
-            // cmdAddSustainedSpell
-            // 
-            this.cmdAddSustainedSpell.AutoSize = true;
-            this.cmdAddSustainedSpell.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.cmdAddSustainedSpell.Dock = System.Windows.Forms.DockStyle.Left;
-            this.cmdAddSustainedSpell.Location = new System.Drawing.Point(92, 3);
-            this.cmdAddSustainedSpell.MinimumSize = new System.Drawing.Size(80, 0);
-            this.cmdAddSustainedSpell.Name = "cmdAddSustainedSpell";
-            this.cmdAddSustainedSpell.Size = new System.Drawing.Size(80, 23);
-            this.cmdAddSustainedSpell.TabIndex = 110;
-            this.cmdAddSustainedSpell.Tag = "Button_Sustain";
-            this.cmdAddSustainedSpell.Text = "Sustain";
-            this.cmdAddSustainedSpell.UseVisualStyleBackColor = true;
-            this.cmdAddSustainedSpell.Click += new System.EventHandler(this.cmdAddSustainedSpell_Click);
-            // 
-            // lblSpellRangeLabel
-            // 
-            this.lblSpellRangeLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
-            this.lblSpellRangeLabel.AutoSize = true;
-            this.lblSpellRangeLabel.Location = new System.Drawing.Point(24, 56);
-            this.lblSpellRangeLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblSpellRangeLabel.Name = "lblSpellRangeLabel";
-            this.lblSpellRangeLabel.Size = new System.Drawing.Size(42, 13);
-            this.lblSpellRangeLabel.TabIndex = 75;
-            this.lblSpellRangeLabel.Tag = "Label_Range";
-            this.lblSpellRangeLabel.Text = "Range:";
-            // 
-            // lblSpellTypeLabel
-            // 
-            this.lblSpellTypeLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
-            this.lblSpellTypeLabel.AutoSize = true;
-            this.lblSpellTypeLabel.Location = new System.Drawing.Point(330, 6);
-            this.lblSpellTypeLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblSpellTypeLabel.Name = "lblSpellTypeLabel";
-            this.lblSpellTypeLabel.Size = new System.Drawing.Size(34, 13);
-            this.lblSpellTypeLabel.TabIndex = 83;
-            this.lblSpellTypeLabel.Tag = "Label_Type";
-            this.lblSpellTypeLabel.Text = "Type:";
-            // 
-            // lblSpellType
-            // 
-            this.lblSpellType.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.lblSpellType.AutoSize = true;
-            this.lblSpellType.Location = new System.Drawing.Point(370, 6);
-            this.lblSpellType.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblSpellType.Name = "lblSpellType";
-            this.lblSpellType.Size = new System.Drawing.Size(37, 13);
-            this.lblSpellType.TabIndex = 84;
-            this.lblSpellType.Text = "[Type]";
-            // 
-            // lblSpellDamageLabel
-            // 
-            this.lblSpellDamageLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
-            this.lblSpellDamageLabel.AutoSize = true;
-            this.lblSpellDamageLabel.Location = new System.Drawing.Point(314, 31);
-            this.lblSpellDamageLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblSpellDamageLabel.Name = "lblSpellDamageLabel";
-            this.lblSpellDamageLabel.Size = new System.Drawing.Size(50, 13);
-            this.lblSpellDamageLabel.TabIndex = 77;
-            this.lblSpellDamageLabel.Tag = "Label_Damage";
-            this.lblSpellDamageLabel.Text = "Damage:";
-            // 
-            // lblSpellDamage
-            // 
-            this.lblSpellDamage.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.lblSpellDamage.AutoSize = true;
-            this.lblSpellDamage.Location = new System.Drawing.Point(370, 31);
-            this.lblSpellDamage.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblSpellDamage.Name = "lblSpellDamage";
-            this.lblSpellDamage.Size = new System.Drawing.Size(53, 13);
-            this.lblSpellDamage.TabIndex = 78;
-            this.lblSpellDamage.Text = "[Damage]";
-            // 
-            // lblSpellRange
-            // 
-            this.lblSpellRange.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.lblSpellRange.AutoSize = true;
-            this.lblSpellRange.Location = new System.Drawing.Point(72, 56);
-            this.lblSpellRange.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblSpellRange.Name = "lblSpellRange";
-            this.lblSpellRange.Size = new System.Drawing.Size(45, 13);
-            this.lblSpellRange.TabIndex = 76;
-            this.lblSpellRange.Text = "[Range]";
-            // 
-            // lblSpellSource
-            // 
-            this.lblSpellSource.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.lblSpellSource.AutoSize = true;
-            this.lblSpellSource.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.lblSpellSource.Location = new System.Drawing.Point(72, 108);
-            this.lblSpellSource.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblSpellSource.Name = "lblSpellSource";
-            this.lblSpellSource.Size = new System.Drawing.Size(47, 13);
-            this.lblSpellSource.TabIndex = 88;
-            this.lblSpellSource.Text = "[Source]";
-            this.lblSpellSource.Click += new System.EventHandler(this.OpenSourceFromLabel);
-            // 
-            // lblSpellSourceLabel
-            // 
-            this.lblSpellSourceLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
-            this.lblSpellSourceLabel.AutoSize = true;
-            this.lblSpellSourceLabel.Location = new System.Drawing.Point(22, 108);
-            this.lblSpellSourceLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblSpellSourceLabel.Name = "lblSpellSourceLabel";
-            this.lblSpellSourceLabel.Size = new System.Drawing.Size(44, 13);
-            this.lblSpellSourceLabel.TabIndex = 87;
-            this.lblSpellSourceLabel.Tag = "Label_Source";
-            this.lblSpellSourceLabel.Text = "Source:";
-            // 
-            // lblSpellDVLabel
-            // 
-            this.lblSpellDVLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
-            this.lblSpellDVLabel.AutoSize = true;
-            this.lblSpellDVLabel.Location = new System.Drawing.Point(339, 56);
-            this.lblSpellDVLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblSpellDVLabel.Name = "lblSpellDVLabel";
-            this.lblSpellDVLabel.Size = new System.Drawing.Size(25, 13);
-            this.lblSpellDVLabel.TabIndex = 81;
-            this.lblSpellDVLabel.Tag = "Label_DV";
-            this.lblSpellDVLabel.Text = "DV:";
-            // 
-            // lblSpellDuration
-            // 
-            this.lblSpellDuration.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.lblSpellDuration.AutoSize = true;
-            this.lblSpellDuration.Location = new System.Drawing.Point(370, 81);
-            this.lblSpellDuration.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblSpellDuration.Name = "lblSpellDuration";
-            this.lblSpellDuration.Size = new System.Drawing.Size(53, 13);
-            this.lblSpellDuration.TabIndex = 80;
-            this.lblSpellDuration.Text = "[Duration]";
-            // 
-            // lblSpellDurationLabel
-            // 
-            this.lblSpellDurationLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
-            this.lblSpellDurationLabel.AutoSize = true;
-            this.lblSpellDurationLabel.Location = new System.Drawing.Point(314, 81);
-            this.lblSpellDurationLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblSpellDurationLabel.Name = "lblSpellDurationLabel";
-            this.lblSpellDurationLabel.Size = new System.Drawing.Size(50, 13);
-            this.lblSpellDurationLabel.TabIndex = 79;
-            this.lblSpellDurationLabel.Tag = "Label_Duration";
-            this.lblSpellDurationLabel.Text = "Duration:";
-            // 
-            // lblSpellDicePoolLabel
-            // 
-            this.lblSpellDicePoolLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
-            this.lblSpellDicePoolLabel.AutoSize = true;
-            this.lblSpellDicePoolLabel.Location = new System.Drawing.Point(10, 81);
-            this.lblSpellDicePoolLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblSpellDicePoolLabel.Name = "lblSpellDicePoolLabel";
-            this.lblSpellDicePoolLabel.Size = new System.Drawing.Size(56, 13);
-            this.lblSpellDicePoolLabel.TabIndex = 104;
-            this.lblSpellDicePoolLabel.Tag = "Label_DicePool";
-            this.lblSpellDicePoolLabel.Text = "Dice Pool:";
-            // 
-            // lblSpellDV
-            // 
-            this.lblSpellDV.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.lblSpellDV.AutoSize = true;
-            this.lblSpellDV.Location = new System.Drawing.Point(370, 56);
-            this.lblSpellDV.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblSpellDV.Name = "lblSpellDV";
-            this.lblSpellDV.Size = new System.Drawing.Size(28, 13);
-            this.lblSpellDV.TabIndex = 82;
-            this.lblSpellDV.Text = "[DV]";
-            // 
-            // dpcSpellDicePool
-            // 
-            this.dpcSpellDicePool.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.dpcSpellDicePool.AutoSize = true;
-            this.dpcSpellDicePool.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.dpcSpellDicePool.BackColor = System.Drawing.SystemColors.Control;
-            this.dpcSpellDicePool.CanBeRolled = true;
-            this.dpcSpellDicePool.CanEverBeRolled = true;
-            this.dpcSpellDicePool.DicePool = 0;
-            this.dpcSpellDicePool.ForeColor = System.Drawing.SystemColors.ControlText;
-            this.dpcSpellDicePool.Location = new System.Drawing.Point(72, 75);
-            this.dpcSpellDicePool.Margin = new System.Windows.Forms.Padding(3, 0, 3, 0);
-            this.dpcSpellDicePool.Name = "dpcSpellDicePool";
-            this.dpcSpellDicePool.Size = new System.Drawing.Size(64, 24);
-            this.dpcSpellDicePool.TabIndex = 109;
-            this.dpcSpellDicePool.ToolTipText = "";
-            // 
-            // gpbMagicianTradition
-            // 
-            this.gpbMagicianTradition.AutoSize = true;
-            this.gpbMagicianTradition.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.gpbMagicianTradition.Controls.Add(this.tlpMagicianTradition);
-            this.gpbMagicianTradition.Dock = System.Windows.Forms.DockStyle.Top;
-            this.gpbMagicianTradition.Location = new System.Drawing.Point(3, 157);
-            this.gpbMagicianTradition.Name = "gpbMagicianTradition";
-            this.gpbMagicianTradition.Size = new System.Drawing.Size(615, 181);
-            this.gpbMagicianTradition.TabIndex = 1;
-            this.gpbMagicianTradition.TabStop = false;
-            this.gpbMagicianTradition.Tag = "String_Tradition";
-            this.gpbMagicianTradition.Text = "Tradition";
-            // 
-            // tlpMagicianTradition
-            // 
-            this.tlpMagicianTradition.AutoSize = true;
-            this.tlpMagicianTradition.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.tlpMagicianTradition.ColumnCount = 4;
-            this.tlpMagicianTradition.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
-            this.tlpMagicianTradition.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            this.tlpMagicianTradition.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
-            this.tlpMagicianTradition.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            this.tlpMagicianTradition.Controls.Add(this.lblTraditionLabel, 0, 0);
-            this.tlpMagicianTradition.Controls.Add(this.cboTradition, 1, 0);
-            this.tlpMagicianTradition.Controls.Add(this.lblDrainAttributesLabel, 0, 1);
-            this.tlpMagicianTradition.Controls.Add(this.lblTraditionName, 2, 0);
-            this.tlpMagicianTradition.Controls.Add(this.txtTraditionName, 3, 0);
-            this.tlpMagicianTradition.Controls.Add(this.cboSpiritManipulation, 3, 5);
-            this.tlpMagicianTradition.Controls.Add(this.lblSpiritManipulation, 2, 5);
-            this.tlpMagicianTradition.Controls.Add(this.lblSpiritCombat, 2, 1);
-            this.tlpMagicianTradition.Controls.Add(this.cboSpiritIllusion, 3, 4);
-            this.tlpMagicianTradition.Controls.Add(this.cboSpiritCombat, 3, 1);
-            this.tlpMagicianTradition.Controls.Add(this.lblSpiritIllusion, 2, 4);
-            this.tlpMagicianTradition.Controls.Add(this.cboSpiritHealth, 3, 3);
-            this.tlpMagicianTradition.Controls.Add(this.lblSpiritDetection, 2, 2);
-            this.tlpMagicianTradition.Controls.Add(this.cboSpiritDetection, 3, 2);
-            this.tlpMagicianTradition.Controls.Add(this.lblSpiritHealth, 2, 3);
-            this.tlpMagicianTradition.Controls.Add(this.lblTraditionSourceLabel, 0, 5);
-            this.tlpMagicianTradition.Controls.Add(this.lblTraditionSource, 1, 5);
-            this.tlpMagicianTradition.Controls.Add(this.tlpDrainAttributesValue, 1, 1);
-            this.tlpMagicianTradition.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.tlpMagicianTradition.Location = new System.Drawing.Point(3, 16);
-            this.tlpMagicianTradition.Name = "tlpMagicianTradition";
-            this.tlpMagicianTradition.RowCount = 6;
-            this.tlpMagicianTradition.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tlpMagicianTradition.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tlpMagicianTradition.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tlpMagicianTradition.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tlpMagicianTradition.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tlpMagicianTradition.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tlpMagicianTradition.Size = new System.Drawing.Size(609, 162);
-            this.tlpMagicianTradition.TabIndex = 0;
-            // 
-            // lblTraditionLabel
-            // 
-            this.lblTraditionLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
-            this.lblTraditionLabel.AutoSize = true;
-            this.lblTraditionLabel.Location = new System.Drawing.Point(41, 7);
-            this.lblTraditionLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblTraditionLabel.Name = "lblTraditionLabel";
-            this.lblTraditionLabel.Size = new System.Drawing.Size(51, 13);
-            this.lblTraditionLabel.TabIndex = 93;
-            this.lblTraditionLabel.Tag = "Label_Tradition";
-            this.lblTraditionLabel.Text = "Tradition:";
-            // 
-            // cboTradition
-            // 
-            this.cboTradition.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
-            this.cboTradition.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.cboTradition.FormattingEnabled = true;
-            this.cboTradition.Location = new System.Drawing.Point(98, 3);
-            this.cboTradition.Name = "cboTradition";
-            this.cboTradition.Size = new System.Drawing.Size(213, 21);
-            this.cboTradition.TabIndex = 99;
-            this.cboTradition.SelectedIndexChanged += new System.EventHandler(this.cboTradition_SelectedIndexChanged);
-            // 
-            // lblDrainAttributesLabel
-            // 
-            this.lblDrainAttributesLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
-            this.lblDrainAttributesLabel.AutoSize = true;
-            this.lblDrainAttributesLabel.Location = new System.Drawing.Point(3, 34);
-            this.lblDrainAttributesLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblDrainAttributesLabel.Name = "lblDrainAttributesLabel";
-            this.lblDrainAttributesLabel.Size = new System.Drawing.Size(89, 13);
-            this.lblDrainAttributesLabel.TabIndex = 95;
-            this.lblDrainAttributesLabel.Tag = "Label_ResistDrain";
-            this.lblDrainAttributesLabel.Text = "Resist Drain with:";
-            // 
-            // lblTraditionName
-            // 
-            this.lblTraditionName.Anchor = System.Windows.Forms.AnchorStyles.Right;
-            this.lblTraditionName.AutoSize = true;
-            this.lblTraditionName.Location = new System.Drawing.Point(349, 7);
-            this.lblTraditionName.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblTraditionName.Name = "lblTraditionName";
-            this.lblTraditionName.Size = new System.Drawing.Size(38, 13);
-            this.lblTraditionName.TabIndex = 154;
-            this.lblTraditionName.Tag = "Label_TraditionName";
-            this.lblTraditionName.Text = "Name:";
-            this.lblTraditionName.Visible = false;
-            // 
-            // txtTraditionName
-            // 
-            this.txtTraditionName.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
-            this.txtTraditionName.Location = new System.Drawing.Point(393, 3);
-            this.txtTraditionName.Name = "txtTraditionName";
-            this.txtTraditionName.Size = new System.Drawing.Size(213, 20);
-            this.txtTraditionName.TabIndex = 155;
-            this.txtTraditionName.Visible = false;
-            // 
-            // cboSpiritManipulation
-            // 
-            this.cboSpiritManipulation.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
-            this.cboSpiritManipulation.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.cboSpiritManipulation.FormattingEnabled = true;
-            this.cboSpiritManipulation.Location = new System.Drawing.Point(393, 138);
-            this.cboSpiritManipulation.Name = "cboSpiritManipulation";
-            this.cboSpiritManipulation.Size = new System.Drawing.Size(213, 21);
-            this.cboSpiritManipulation.TabIndex = 166;
-            this.cboSpiritManipulation.Visible = false;
-            // 
-            // lblSpiritManipulation
-            // 
-            this.lblSpiritManipulation.Anchor = System.Windows.Forms.AnchorStyles.Right;
-            this.lblSpiritManipulation.AutoSize = true;
-            this.lblSpiritManipulation.Location = new System.Drawing.Point(317, 142);
-            this.lblSpiritManipulation.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblSpiritManipulation.Name = "lblSpiritManipulation";
-            this.lblSpiritManipulation.Size = new System.Drawing.Size(70, 13);
-            this.lblSpiritManipulation.TabIndex = 165;
-            this.lblSpiritManipulation.Tag = "Label_SpiritManipulation";
-            this.lblSpiritManipulation.Text = "Manipulation:";
-            this.lblSpiritManipulation.Visible = false;
-            // 
-            // lblSpiritCombat
-            // 
-            this.lblSpiritCombat.Anchor = System.Windows.Forms.AnchorStyles.Right;
-            this.lblSpiritCombat.AutoSize = true;
-            this.lblSpiritCombat.Location = new System.Drawing.Point(341, 34);
-            this.lblSpiritCombat.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblSpiritCombat.Name = "lblSpiritCombat";
-            this.lblSpiritCombat.Size = new System.Drawing.Size(46, 13);
-            this.lblSpiritCombat.TabIndex = 157;
-            this.lblSpiritCombat.Tag = "Label_SpiritCombat";
-            this.lblSpiritCombat.Text = "Combat:";
-            this.lblSpiritCombat.Visible = false;
-            // 
-            // cboSpiritIllusion
-            // 
-            this.cboSpiritIllusion.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
-            this.cboSpiritIllusion.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.cboSpiritIllusion.FormattingEnabled = true;
-            this.cboSpiritIllusion.Location = new System.Drawing.Point(393, 111);
-            this.cboSpiritIllusion.Name = "cboSpiritIllusion";
-            this.cboSpiritIllusion.Size = new System.Drawing.Size(213, 21);
-            this.cboSpiritIllusion.TabIndex = 164;
-            this.cboSpiritIllusion.Visible = false;
-            // 
-            // cboSpiritCombat
-            // 
-            this.cboSpiritCombat.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
-            this.cboSpiritCombat.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.cboSpiritCombat.FormattingEnabled = true;
-            this.cboSpiritCombat.Location = new System.Drawing.Point(393, 30);
-            this.cboSpiritCombat.Name = "cboSpiritCombat";
-            this.cboSpiritCombat.Size = new System.Drawing.Size(213, 21);
-            this.cboSpiritCombat.TabIndex = 158;
-            this.cboSpiritCombat.Visible = false;
-            // 
-            // lblSpiritIllusion
-            // 
-            this.lblSpiritIllusion.Anchor = System.Windows.Forms.AnchorStyles.Right;
-            this.lblSpiritIllusion.AutoSize = true;
-            this.lblSpiritIllusion.Location = new System.Drawing.Point(345, 115);
-            this.lblSpiritIllusion.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblSpiritIllusion.Name = "lblSpiritIllusion";
-            this.lblSpiritIllusion.Size = new System.Drawing.Size(42, 13);
-            this.lblSpiritIllusion.TabIndex = 163;
-            this.lblSpiritIllusion.Tag = "Label_SpiritIllusion";
-            this.lblSpiritIllusion.Text = "Illusion:";
-            this.lblSpiritIllusion.Visible = false;
-            // 
-            // cboSpiritHealth
-            // 
-            this.cboSpiritHealth.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
-            this.cboSpiritHealth.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.cboSpiritHealth.FormattingEnabled = true;
-            this.cboSpiritHealth.Location = new System.Drawing.Point(393, 84);
-            this.cboSpiritHealth.Name = "cboSpiritHealth";
-            this.cboSpiritHealth.Size = new System.Drawing.Size(213, 21);
-            this.cboSpiritHealth.TabIndex = 162;
-            this.cboSpiritHealth.Visible = false;
-            // 
-            // lblSpiritDetection
-            // 
-            this.lblSpiritDetection.Anchor = System.Windows.Forms.AnchorStyles.Right;
-            this.lblSpiritDetection.AutoSize = true;
-            this.lblSpiritDetection.Location = new System.Drawing.Point(331, 61);
-            this.lblSpiritDetection.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblSpiritDetection.Name = "lblSpiritDetection";
-            this.lblSpiritDetection.Size = new System.Drawing.Size(56, 13);
-            this.lblSpiritDetection.TabIndex = 159;
-            this.lblSpiritDetection.Tag = "Label_SpiritDetection";
-            this.lblSpiritDetection.Text = "Detection:";
-            this.lblSpiritDetection.Visible = false;
-            // 
-            // cboSpiritDetection
-            // 
-            this.cboSpiritDetection.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
-            this.cboSpiritDetection.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.cboSpiritDetection.FormattingEnabled = true;
-            this.cboSpiritDetection.Location = new System.Drawing.Point(393, 57);
-            this.cboSpiritDetection.Name = "cboSpiritDetection";
-            this.cboSpiritDetection.Size = new System.Drawing.Size(213, 21);
-            this.cboSpiritDetection.TabIndex = 160;
-            this.cboSpiritDetection.Visible = false;
-            // 
-            // lblSpiritHealth
-            // 
-            this.lblSpiritHealth.Anchor = System.Windows.Forms.AnchorStyles.Right;
-            this.lblSpiritHealth.AutoSize = true;
-            this.lblSpiritHealth.Location = new System.Drawing.Point(346, 88);
-            this.lblSpiritHealth.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblSpiritHealth.Name = "lblSpiritHealth";
-            this.lblSpiritHealth.Size = new System.Drawing.Size(41, 13);
-            this.lblSpiritHealth.TabIndex = 161;
-            this.lblSpiritHealth.Tag = "Label_SpiritHealth";
-            this.lblSpiritHealth.Text = "Health:";
-            this.lblSpiritHealth.Visible = false;
-            // 
-            // tlpDrainAttributesValue
-            // 
-            this.tlpDrainAttributesValue.AutoSize = true;
-            this.tlpDrainAttributesValue.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.tlpDrainAttributesValue.ColumnCount = 3;
-            this.tlpDrainAttributesValue.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tlpDrainAttributesValue.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
-            this.tlpDrainAttributesValue.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
-            this.tlpDrainAttributesValue.Controls.Add(this.dpcDrainAttributes, 2, 0);
-            this.tlpDrainAttributesValue.Controls.Add(this.lblDrainAttributes, 1, 0);
-            this.tlpDrainAttributesValue.Controls.Add(this.cboDrain, 0, 0);
-            this.tlpDrainAttributesValue.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.tlpDrainAttributesValue.Location = new System.Drawing.Point(95, 27);
-            this.tlpDrainAttributesValue.Margin = new System.Windows.Forms.Padding(0);
-            this.tlpDrainAttributesValue.Name = "tlpDrainAttributesValue";
-            this.tlpDrainAttributesValue.RowCount = 1;
-            this.tlpDrainAttributesValue.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tlpDrainAttributesValue.Size = new System.Drawing.Size(219, 27);
-            this.tlpDrainAttributesValue.TabIndex = 169;
-            // 
-            // dpcDrainAttributes
-            // 
-            this.dpcDrainAttributes.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.dpcDrainAttributes.AutoSize = true;
-            this.dpcDrainAttributes.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.dpcDrainAttributes.BackColor = System.Drawing.SystemColors.Control;
-            this.dpcDrainAttributes.CanBeRolled = true;
-            this.dpcDrainAttributes.CanEverBeRolled = true;
-            this.dpcDrainAttributes.DicePool = 0;
-            this.dpcDrainAttributes.ForeColor = System.Drawing.SystemColors.ControlText;
-            this.dpcDrainAttributes.Location = new System.Drawing.Point(152, 1);
-            this.dpcDrainAttributes.Margin = new System.Windows.Forms.Padding(3, 0, 3, 0);
-            this.dpcDrainAttributes.Name = "dpcDrainAttributes";
-            this.dpcDrainAttributes.Size = new System.Drawing.Size(64, 24);
-            this.dpcDrainAttributes.TabIndex = 157;
-            this.dpcDrainAttributes.ToolTipText = "";
-            // 
-            // lblDrainAttributes
-            // 
-            this.lblDrainAttributes.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.lblDrainAttributes.AutoSize = true;
-            this.lblDrainAttributes.Location = new System.Drawing.Point(89, 7);
-            this.lblDrainAttributes.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblDrainAttributes.Name = "lblDrainAttributes";
-            this.lblDrainAttributes.Size = new System.Drawing.Size(57, 13);
-            this.lblDrainAttributes.TabIndex = 96;
-            this.lblDrainAttributes.Text = "[Attributes]";
-            // 
-            // cboDrain
-            // 
-            this.cboDrain.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
-            this.cboDrain.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.cboDrain.FormattingEnabled = true;
-            this.cboDrain.Location = new System.Drawing.Point(3, 3);
-            this.cboDrain.Name = "cboDrain";
-            this.cboDrain.Size = new System.Drawing.Size(80, 21);
-            this.cboDrain.TabIndex = 156;
-            this.cboDrain.Visible = false;
-            // 
-            // gpbMagicianMentorSpirit
-            // 
-            this.gpbMagicianMentorSpirit.AutoSize = true;
-            this.gpbMagicianMentorSpirit.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.gpbMagicianMentorSpirit.Controls.Add(this.tlpMagicianMentorSpirit);
-            this.gpbMagicianMentorSpirit.Dock = System.Windows.Forms.DockStyle.Top;
-            this.gpbMagicianMentorSpirit.Location = new System.Drawing.Point(3, 344);
-            this.gpbMagicianMentorSpirit.Name = "gpbMagicianMentorSpirit";
-            this.gpbMagicianMentorSpirit.Size = new System.Drawing.Size(615, 69);
-            this.gpbMagicianMentorSpirit.TabIndex = 2;
-            this.gpbMagicianMentorSpirit.TabStop = false;
-            this.gpbMagicianMentorSpirit.Tag = "String_MentorSpirit";
-            this.gpbMagicianMentorSpirit.Text = "Mentor Spirit";
-            // 
-            // tlpMagicianMentorSpirit
-            // 
-            this.tlpMagicianMentorSpirit.AutoSize = true;
-            this.tlpMagicianMentorSpirit.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.tlpMagicianMentorSpirit.ColumnCount = 1;
-            this.tlpMagicianMentorSpirit.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tlpMagicianMentorSpirit.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 20F));
-            this.tlpMagicianMentorSpirit.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 20F));
-            this.tlpMagicianMentorSpirit.Controls.Add(this.lblMentorSpiritInformation, 0, 1);
-            this.tlpMagicianMentorSpirit.Controls.Add(this.tlpMagicianMentorSpiritHeader, 0, 0);
-            this.tlpMagicianMentorSpirit.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.tlpMagicianMentorSpirit.Location = new System.Drawing.Point(3, 16);
-            this.tlpMagicianMentorSpirit.Name = "tlpMagicianMentorSpirit";
-            this.tlpMagicianMentorSpirit.RowCount = 2;
-            this.tlpMagicianMentorSpirit.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tlpMagicianMentorSpirit.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tlpMagicianMentorSpirit.Size = new System.Drawing.Size(609, 50);
-            this.tlpMagicianMentorSpirit.TabIndex = 0;
-            // 
-            // lblMentorSpiritInformation
-            // 
-            this.lblMentorSpiritInformation.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.lblMentorSpiritInformation.AutoSize = true;
-            this.lblMentorSpiritInformation.Location = new System.Drawing.Point(3, 31);
-            this.lblMentorSpiritInformation.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblMentorSpiritInformation.Name = "lblMentorSpiritInformation";
-            this.lblMentorSpiritInformation.Size = new System.Drawing.Size(127, 13);
-            this.lblMentorSpiritInformation.TabIndex = 100;
-            this.lblMentorSpiritInformation.Text = "[Mentor Spirit Information]";
-            // 
-            // tlpMagicianMentorSpiritHeader
-            // 
-            this.tlpMagicianMentorSpiritHeader.AutoSize = true;
-            this.tlpMagicianMentorSpiritHeader.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.tlpMagicianMentorSpiritHeader.ColumnCount = 4;
-            this.tlpMagicianMentorSpiritHeader.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
-            this.tlpMagicianMentorSpiritHeader.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            this.tlpMagicianMentorSpiritHeader.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
-            this.tlpMagicianMentorSpiritHeader.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            this.tlpMagicianMentorSpiritHeader.Controls.Add(this.lblMentorSpiritLabel, 0, 0);
-            this.tlpMagicianMentorSpiritHeader.Controls.Add(this.lblMentorSpiritSource, 3, 0);
-            this.tlpMagicianMentorSpiritHeader.Controls.Add(this.lblMentorSpirit, 1, 0);
-            this.tlpMagicianMentorSpiritHeader.Controls.Add(this.lblMentorSpiritSourceLabel, 2, 0);
-            this.tlpMagicianMentorSpiritHeader.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.tlpMagicianMentorSpiritHeader.Location = new System.Drawing.Point(0, 0);
-            this.tlpMagicianMentorSpiritHeader.Margin = new System.Windows.Forms.Padding(0);
-            this.tlpMagicianMentorSpiritHeader.Name = "tlpMagicianMentorSpiritHeader";
-            this.tlpMagicianMentorSpiritHeader.RowCount = 1;
-            this.tlpMagicianMentorSpiritHeader.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tlpMagicianMentorSpiritHeader.Size = new System.Drawing.Size(609, 25);
-            this.tlpMagicianMentorSpiritHeader.TabIndex = 105;
-            // 
-            // lblMentorSpiritLabel
-            // 
-            this.lblMentorSpiritLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
-            this.lblMentorSpiritLabel.AutoSize = true;
-            this.lblMentorSpiritLabel.Location = new System.Drawing.Point(3, 6);
-            this.lblMentorSpiritLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblMentorSpiritLabel.Name = "lblMentorSpiritLabel";
-            this.lblMentorSpiritLabel.Size = new System.Drawing.Size(69, 13);
-            this.lblMentorSpiritLabel.TabIndex = 101;
-            this.lblMentorSpiritLabel.Tag = "Label_MentorSpirit";
-            this.lblMentorSpiritLabel.Text = "Mentor Spirit:";
-            // 
-            // lblMentorSpiritSource
-            // 
-            this.lblMentorSpiritSource.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.lblMentorSpiritSource.AutoSize = true;
-            this.lblMentorSpiritSource.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.lblMentorSpiritSource.Location = new System.Drawing.Point(370, 6);
-            this.lblMentorSpiritSource.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblMentorSpiritSource.Name = "lblMentorSpiritSource";
-            this.lblMentorSpiritSource.Size = new System.Drawing.Size(47, 13);
-            this.lblMentorSpiritSource.TabIndex = 104;
-            this.lblMentorSpiritSource.Text = "[Source]";
-            this.lblMentorSpiritSource.Click += new System.EventHandler(this.OpenSourceFromLabel);
-            // 
-            // lblMentorSpirit
-            // 
-            this.lblMentorSpirit.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.lblMentorSpirit.AutoSize = true;
-            this.lblMentorSpirit.Location = new System.Drawing.Point(78, 6);
-            this.lblMentorSpirit.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblMentorSpirit.Name = "lblMentorSpirit";
-            this.lblMentorSpirit.Size = new System.Drawing.Size(72, 13);
-            this.lblMentorSpirit.TabIndex = 102;
-            this.lblMentorSpirit.Text = "[Mentor Spirit]";
-            // 
-            // lblMentorSpiritSourceLabel
-            // 
-            this.lblMentorSpiritSourceLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
-            this.lblMentorSpiritSourceLabel.AutoSize = true;
-            this.lblMentorSpiritSourceLabel.Location = new System.Drawing.Point(320, 6);
-            this.lblMentorSpiritSourceLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblMentorSpiritSourceLabel.Name = "lblMentorSpiritSourceLabel";
-            this.lblMentorSpiritSourceLabel.Size = new System.Drawing.Size(44, 13);
-            this.lblMentorSpiritSourceLabel.TabIndex = 103;
-            this.lblMentorSpiritSourceLabel.Tag = "Label_Source";
-            this.lblMentorSpiritSourceLabel.Text = "Source:";
-            // 
             // tlpMagicianButtons
             // 
             this.tlpMagicianButtons.AutoSize = true;
             this.tlpMagicianButtons.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             this.tlpMagicianButtons.ColumnCount = 2;
+            this.tlpMagicianTop.SetColumnSpan(this.tlpMagicianButtons, 2);
             this.tlpMagicianButtons.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
             this.tlpMagicianButtons.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
             this.tlpMagicianButtons.Controls.Add(this.cmdAddSpell, 0, 0);
@@ -8367,6 +8233,13 @@ namespace Chummer
             this.cmdAddSpell.AutoSize = true;
             this.cmdAddSpell.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             this.cmdAddSpell.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.cmdAddSpell.Image = null;
+            this.cmdAddSpell.ImageDpi120 = null;
+            this.cmdAddSpell.ImageDpi144 = null;
+            this.cmdAddSpell.ImageDpi192 = null;
+            this.cmdAddSpell.ImageDpi288 = null;
+            this.cmdAddSpell.ImageDpi384 = null;
+            this.cmdAddSpell.ImageDpi96 = null;
             this.cmdAddSpell.Location = new System.Drawing.Point(3, 3);
             this.cmdAddSpell.MinimumSize = new System.Drawing.Size(80, 0);
             this.cmdAddSpell.Name = "cmdAddSpell";
@@ -8374,6 +8247,7 @@ namespace Chummer
             this.cmdAddSpell.TabIndex = 103;
             this.cmdAddSpell.Tag = "Button_AddSpell";
             this.cmdAddSpell.Text = "&Add Spell";
+            this.cmdAddSpell.ToolTipText = "";
             this.cmdAddSpell.UseVisualStyleBackColor = true;
             this.cmdAddSpell.Click += new System.EventHandler(this.cmdAddSpell_Click);
             // 
@@ -8481,16 +8355,351 @@ namespace Chummer
             this.chkPsycheActiveMagician.TabIndex = 72;
             this.chkPsycheActiveMagician.Tag = "Label_PsycheActive";
             this.chkPsycheActiveMagician.Text = "Psyche Active";
+            this.chkPsycheActiveMagician.ToolTipText = "";
             this.chkPsycheActiveMagician.UseVisualStyleBackColor = true;
+            // 
+            // tlpMagicianSpell
+            // 
+            this.tlpMagicianSpell.AutoSize = true;
+            this.tlpMagicianSpell.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.tlpMagicianSpell.ColumnCount = 4;
+            this.tlpMagicianSpell.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tlpMagicianSpell.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tlpMagicianSpell.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tlpMagicianSpell.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tlpMagicianSpell.Controls.Add(this.lblSpellDescriptors, 1, 0);
+            this.tlpMagicianSpell.Controls.Add(this.lblSpellDescriptorsLabel, 0, 0);
+            this.tlpMagicianSpell.Controls.Add(this.lblSpellCategoryLabel, 0, 1);
+            this.tlpMagicianSpell.Controls.Add(this.lblSpellCategory, 1, 1);
+            this.tlpMagicianSpell.Controls.Add(this.flpMagicianSpellButtons, 2, 4);
+            this.tlpMagicianSpell.Controls.Add(this.lblSpellRangeLabel, 0, 2);
+            this.tlpMagicianSpell.Controls.Add(this.lblSpellTypeLabel, 2, 0);
+            this.tlpMagicianSpell.Controls.Add(this.lblSpellType, 3, 0);
+            this.tlpMagicianSpell.Controls.Add(this.lblSpellDamageLabel, 2, 1);
+            this.tlpMagicianSpell.Controls.Add(this.lblSpellDamage, 3, 1);
+            this.tlpMagicianSpell.Controls.Add(this.lblSpellRange, 1, 2);
+            this.tlpMagicianSpell.Controls.Add(this.lblSpellSource, 1, 4);
+            this.tlpMagicianSpell.Controls.Add(this.lblSpellSourceLabel, 0, 4);
+            this.tlpMagicianSpell.Controls.Add(this.lblSpellElementsLabel, 2, 4);
+            this.tlpMagicianSpell.Controls.Add(this.lblSpellElements, 3, 4);
+            this.tlpMagicianSpell.Controls.Add(this.lblSpellDVLabel, 2, 2);
+            this.tlpMagicianSpell.Controls.Add(this.lblSpellDuration, 3, 3);
+            this.tlpMagicianSpell.Controls.Add(this.lblSpellDurationLabel, 2, 3);
+            this.tlpMagicianSpell.Controls.Add(this.lblSpellDicePoolLabel, 0, 3);
+            this.tlpMagicianSpell.Controls.Add(this.lblSpellDV, 3, 2);
+            this.tlpMagicianSpell.Controls.Add(this.dpcSpellDicePool, 1, 3);
+            this.tlpMagicianSpell.Location = new System.Drawing.Point(310, 29);
+            this.tlpMagicianSpell.Margin = new System.Windows.Forms.Padding(0);
+            this.tlpMagicianSpell.Name = "tlpMagicianSpell";
+            this.tlpMagicianSpell.RowCount = 5;
+            this.tlpMagicianSpell.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tlpMagicianSpell.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tlpMagicianSpell.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tlpMagicianSpell.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tlpMagicianSpell.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tlpMagicianSpell.Size = new System.Drawing.Size(343, 154);
+            this.tlpMagicianSpell.TabIndex = 0;
+            // 
+            // lblSpellDescriptors
+            // 
+            this.lblSpellDescriptors.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.lblSpellDescriptors.AutoSize = true;
+            this.lblSpellDescriptors.Location = new System.Drawing.Point(72, 6);
+            this.lblSpellDescriptors.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblSpellDescriptors.Name = "lblSpellDescriptors";
+            this.lblSpellDescriptors.Size = new System.Drawing.Size(66, 13);
+            this.lblSpellDescriptors.TabIndex = 72;
+            this.lblSpellDescriptors.Text = "[Descriptors]";
+            // 
+            // lblSpellDescriptorsLabel
+            // 
+            this.lblSpellDescriptorsLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblSpellDescriptorsLabel.AutoSize = true;
+            this.lblSpellDescriptorsLabel.Location = new System.Drawing.Point(3, 6);
+            this.lblSpellDescriptorsLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblSpellDescriptorsLabel.Name = "lblSpellDescriptorsLabel";
+            this.lblSpellDescriptorsLabel.Size = new System.Drawing.Size(63, 13);
+            this.lblSpellDescriptorsLabel.TabIndex = 71;
+            this.lblSpellDescriptorsLabel.Tag = "Label_Descriptors";
+            this.lblSpellDescriptorsLabel.Text = "Descriptors:";
+            // 
+            // lblSpellCategoryLabel
+            // 
+            this.lblSpellCategoryLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblSpellCategoryLabel.AutoSize = true;
+            this.lblSpellCategoryLabel.Location = new System.Drawing.Point(14, 31);
+            this.lblSpellCategoryLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblSpellCategoryLabel.Name = "lblSpellCategoryLabel";
+            this.lblSpellCategoryLabel.Size = new System.Drawing.Size(52, 13);
+            this.lblSpellCategoryLabel.TabIndex = 73;
+            this.lblSpellCategoryLabel.Tag = "Label_Category";
+            this.lblSpellCategoryLabel.Text = "Category:";
+            // 
+            // lblSpellCategory
+            // 
+            this.lblSpellCategory.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.lblSpellCategory.AutoSize = true;
+            this.lblSpellCategory.Location = new System.Drawing.Point(72, 31);
+            this.lblSpellCategory.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblSpellCategory.Name = "lblSpellCategory";
+            this.lblSpellCategory.Size = new System.Drawing.Size(55, 13);
+            this.lblSpellCategory.TabIndex = 74;
+            this.lblSpellCategory.Text = "[Category]";
+            // 
+            // flpMagicianSpellButtons
+            // 
+            this.flpMagicianSpellButtons.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.flpMagicianSpellButtons.AutoSize = true;
+            this.flpMagicianSpellButtons.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.tlpMagicianSpell.SetColumnSpan(this.flpMagicianSpellButtons, 2);
+            this.flpMagicianSpellButtons.Controls.Add(this.cmdQuickenSpell);
+            this.flpMagicianSpellButtons.Controls.Add(this.cmdAddSustainedSpell);
+            this.flpMagicianSpellButtons.Location = new System.Drawing.Point(0, 125);
+            this.flpMagicianSpellButtons.Margin = new System.Windows.Forms.Padding(0);
+            this.flpMagicianSpellButtons.Name = "flpMagicianSpellButtons";
+            this.flpMagicianSpellButtons.Size = new System.Drawing.Size(175, 29);
+            this.flpMagicianSpellButtons.TabIndex = 174;
+            this.flpMagicianSpellButtons.WrapContents = false;
+            // 
+            // cmdQuickenSpell
+            // 
+            this.cmdQuickenSpell.AutoSize = true;
+            this.cmdQuickenSpell.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.cmdQuickenSpell.Dock = System.Windows.Forms.DockStyle.Left;
+            this.cmdQuickenSpell.Location = new System.Drawing.Point(3, 3);
+            this.cmdQuickenSpell.MinimumSize = new System.Drawing.Size(80, 0);
+            this.cmdQuickenSpell.Name = "cmdQuickenSpell";
+            this.cmdQuickenSpell.Size = new System.Drawing.Size(83, 23);
+            this.cmdQuickenSpell.TabIndex = 108;
+            this.cmdQuickenSpell.Tag = "Button_QuickenSpell";
+            this.cmdQuickenSpell.Text = "Quicken Spell";
+            this.cmdQuickenSpell.UseVisualStyleBackColor = true;
+            this.cmdQuickenSpell.Visible = false;
+            this.cmdQuickenSpell.Click += new System.EventHandler(this.cmdQuickenSpell_Click);
+            // 
+            // cmdAddSustainedSpell
+            // 
+            this.cmdAddSustainedSpell.AutoSize = true;
+            this.cmdAddSustainedSpell.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.cmdAddSustainedSpell.Dock = System.Windows.Forms.DockStyle.Left;
+            this.cmdAddSustainedSpell.Location = new System.Drawing.Point(92, 3);
+            this.cmdAddSustainedSpell.MinimumSize = new System.Drawing.Size(80, 0);
+            this.cmdAddSustainedSpell.Name = "cmdAddSustainedSpell";
+            this.cmdAddSustainedSpell.Size = new System.Drawing.Size(80, 23);
+            this.cmdAddSustainedSpell.TabIndex = 110;
+            this.cmdAddSustainedSpell.Tag = "Button_Sustain";
+            this.cmdAddSustainedSpell.Text = "Sustain";
+            this.cmdAddSustainedSpell.UseVisualStyleBackColor = true;
+            this.cmdAddSustainedSpell.Click += new System.EventHandler(this.cmdAddSustainedSpell_Click);
+            // 
+            // lblSpellRangeLabel
+            // 
+            this.lblSpellRangeLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblSpellRangeLabel.AutoSize = true;
+            this.lblSpellRangeLabel.Location = new System.Drawing.Point(24, 56);
+            this.lblSpellRangeLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblSpellRangeLabel.Name = "lblSpellRangeLabel";
+            this.lblSpellRangeLabel.Size = new System.Drawing.Size(42, 13);
+            this.lblSpellRangeLabel.TabIndex = 75;
+            this.lblSpellRangeLabel.Tag = "Label_Range";
+            this.lblSpellRangeLabel.Text = "Range:";
+            // 
+            // lblSpellTypeLabel
+            // 
+            this.lblSpellTypeLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblSpellTypeLabel.AutoSize = true;
+            this.lblSpellTypeLabel.Location = new System.Drawing.Point(200, 6);
+            this.lblSpellTypeLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblSpellTypeLabel.Name = "lblSpellTypeLabel";
+            this.lblSpellTypeLabel.Size = new System.Drawing.Size(34, 13);
+            this.lblSpellTypeLabel.TabIndex = 83;
+            this.lblSpellTypeLabel.Tag = "Label_Type";
+            this.lblSpellTypeLabel.Text = "Type:";
+            // 
+            // lblSpellType
+            // 
+            this.lblSpellType.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.lblSpellType.AutoSize = true;
+            this.lblSpellType.Location = new System.Drawing.Point(240, 6);
+            this.lblSpellType.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblSpellType.Name = "lblSpellType";
+            this.lblSpellType.Size = new System.Drawing.Size(37, 13);
+            this.lblSpellType.TabIndex = 84;
+            this.lblSpellType.Text = "[Type]";
+            // 
+            // lblSpellDamageLabel
+            // 
+            this.lblSpellDamageLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblSpellDamageLabel.AutoSize = true;
+            this.lblSpellDamageLabel.Location = new System.Drawing.Point(184, 31);
+            this.lblSpellDamageLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblSpellDamageLabel.Name = "lblSpellDamageLabel";
+            this.lblSpellDamageLabel.Size = new System.Drawing.Size(50, 13);
+            this.lblSpellDamageLabel.TabIndex = 77;
+            this.lblSpellDamageLabel.Tag = "Label_Damage";
+            this.lblSpellDamageLabel.Text = "Damage:";
+            // 
+            // lblSpellDamage
+            // 
+            this.lblSpellDamage.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.lblSpellDamage.AutoSize = true;
+            this.lblSpellDamage.Location = new System.Drawing.Point(240, 31);
+            this.lblSpellDamage.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblSpellDamage.Name = "lblSpellDamage";
+            this.lblSpellDamage.Size = new System.Drawing.Size(53, 13);
+            this.lblSpellDamage.TabIndex = 78;
+            this.lblSpellDamage.Text = "[Damage]";
+            // 
+            // lblSpellRange
+            // 
+            this.lblSpellRange.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.lblSpellRange.AutoSize = true;
+            this.lblSpellRange.Location = new System.Drawing.Point(72, 56);
+            this.lblSpellRange.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblSpellRange.Name = "lblSpellRange";
+            this.lblSpellRange.Size = new System.Drawing.Size(45, 13);
+            this.lblSpellRange.TabIndex = 76;
+            this.lblSpellRange.Text = "[Range]";
+            // 
+            // lblSpellSource
+            // 
+            this.lblSpellSource.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.lblSpellSource.AutoSize = true;
+            this.lblSpellSource.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.lblSpellSource.Location = new System.Drawing.Point(72, 106);
+            this.lblSpellSource.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblSpellSource.Name = "lblSpellSource";
+            this.lblSpellSource.Size = new System.Drawing.Size(47, 13);
+            this.lblSpellSource.TabIndex = 88;
+            this.lblSpellSource.Text = "[Source]";
+            this.lblSpellSource.ToolTipText = "";
+            this.lblSpellSource.Click += new System.EventHandler(this.OpenSourceFromLabel);
+            // 
+            // lblSpellSourceLabel
+            // 
+            this.lblSpellSourceLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblSpellSourceLabel.AutoSize = true;
+            this.lblSpellSourceLabel.Location = new System.Drawing.Point(22, 106);
+            this.lblSpellSourceLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblSpellSourceLabel.Name = "lblSpellSourceLabel";
+            this.lblSpellSourceLabel.Size = new System.Drawing.Size(44, 13);
+            this.lblSpellSourceLabel.TabIndex = 87;
+            this.lblSpellSourceLabel.Tag = "Label_Source";
+            this.lblSpellSourceLabel.Text = "Source:";
+            // 
+            // lblSpellElementsLabel
+            // 
+            this.lblSpellElementsLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblSpellElementsLabel.AutoSize = true;
+            this.lblSpellElementsLabel.Location = new System.Drawing.Point(181, 106);
+            this.lblSpellElementsLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblSpellElementsLabel.Name = "lblSpellElementsLabel";
+            this.lblSpellElementsLabel.Size = new System.Drawing.Size(53, 13);
+            this.lblSpellElementsLabel.TabIndex = 89;
+            this.lblSpellElementsLabel.Tag = "Label_Elements";
+            this.lblSpellElementsLabel.Text = "Elements:";
+            // 
+            // lblSpellElements
+            // 
+            this.lblSpellElements.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.lblSpellElements.AutoSize = true;
+            this.lblSpellElements.Location = new System.Drawing.Point(178, 133);
+            this.lblSpellElements.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblSpellElements.Name = "lblSpellElements";
+            this.lblSpellElements.Size = new System.Drawing.Size(56, 13);
+            this.lblSpellElements.TabIndex = 90;
+            this.lblSpellElements.Text = "[Elements]";
+            // 
+            // lblSpellDVLabel
+            // 
+            this.lblSpellDVLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblSpellDVLabel.AutoSize = true;
+            this.lblSpellDVLabel.Location = new System.Drawing.Point(209, 56);
+            this.lblSpellDVLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblSpellDVLabel.Name = "lblSpellDVLabel";
+            this.lblSpellDVLabel.Size = new System.Drawing.Size(25, 13);
+            this.lblSpellDVLabel.TabIndex = 81;
+            this.lblSpellDVLabel.Tag = "Label_DV";
+            this.lblSpellDVLabel.Text = "DV:";
+            // 
+            // lblSpellDuration
+            // 
+            this.lblSpellDuration.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.lblSpellDuration.AutoSize = true;
+            this.lblSpellDuration.Location = new System.Drawing.Point(240, 81);
+            this.lblSpellDuration.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblSpellDuration.Name = "lblSpellDuration";
+            this.lblSpellDuration.Size = new System.Drawing.Size(53, 13);
+            this.lblSpellDuration.TabIndex = 80;
+            this.lblSpellDuration.Text = "[Duration]";
+            // 
+            // lblSpellDurationLabel
+            // 
+            this.lblSpellDurationLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblSpellDurationLabel.AutoSize = true;
+            this.lblSpellDurationLabel.Location = new System.Drawing.Point(184, 81);
+            this.lblSpellDurationLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblSpellDurationLabel.Name = "lblSpellDurationLabel";
+            this.lblSpellDurationLabel.Size = new System.Drawing.Size(50, 13);
+            this.lblSpellDurationLabel.TabIndex = 79;
+            this.lblSpellDurationLabel.Tag = "Label_Duration";
+            this.lblSpellDurationLabel.Text = "Duration:";
+            // 
+            // lblSpellDicePoolLabel
+            // 
+            this.lblSpellDicePoolLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblSpellDicePoolLabel.AutoSize = true;
+            this.lblSpellDicePoolLabel.Location = new System.Drawing.Point(10, 81);
+            this.lblSpellDicePoolLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblSpellDicePoolLabel.Name = "lblSpellDicePoolLabel";
+            this.lblSpellDicePoolLabel.Size = new System.Drawing.Size(56, 13);
+            this.lblSpellDicePoolLabel.TabIndex = 104;
+            this.lblSpellDicePoolLabel.Tag = "Label_DicePool";
+            this.lblSpellDicePoolLabel.Text = "Dice Pool:";
+            // 
+            // lblSpellDV
+            // 
+            this.lblSpellDV.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.lblSpellDV.AutoSize = true;
+            this.lblSpellDV.Location = new System.Drawing.Point(240, 56);
+            this.lblSpellDV.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblSpellDV.Name = "lblSpellDV";
+            this.lblSpellDV.Size = new System.Drawing.Size(28, 13);
+            this.lblSpellDV.TabIndex = 82;
+            this.lblSpellDV.Text = "[DV]";
+            this.lblSpellDV.ToolTipText = "";
+            // 
+            // dpcSpellDicePool
+            // 
+            this.dpcSpellDicePool.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.dpcSpellDicePool.AutoSize = true;
+            this.dpcSpellDicePool.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.dpcSpellDicePool.BackColor = System.Drawing.SystemColors.Control;
+            this.dpcSpellDicePool.CanBeRolled = true;
+            this.dpcSpellDicePool.CanEverBeRolled = true;
+            this.dpcSpellDicePool.DicePool = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
+            this.dpcSpellDicePool.ForeColor = System.Drawing.SystemColors.ControlText;
+            this.dpcSpellDicePool.Location = new System.Drawing.Point(72, 75);
+            this.dpcSpellDicePool.Margin = new System.Windows.Forms.Padding(3, 0, 3, 0);
+            this.dpcSpellDicePool.Name = "dpcSpellDicePool";
+            this.dpcSpellDicePool.Size = new System.Drawing.Size(64, 24);
+            this.dpcSpellDicePool.TabIndex = 109;
+            this.dpcSpellDicePool.ToolTipText = "";
             // 
             // tlpMagicianBottom
             // 
             this.tlpMagicianBottom.AutoSize = true;
             this.tlpMagicianBottom.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.tlpMagicianBottom.ColumnCount = 1;
+            this.tlpMagicianBottom.ColumnCount = 2;
+            this.tlpMagicianBottom.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
             this.tlpMagicianBottom.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tlpMagicianBottom.Controls.Add(this.cmdAddSpirit, 0, 0);
-            this.tlpMagicianBottom.Controls.Add(this.panSpirits, 0, 1);
+            this.tlpMagicianBottom.Controls.Add(this.tlpSpirit, 1, 1);
+            this.tlpMagicianBottom.Controls.Add(this.treSpirits, 0, 1);
+            this.tlpMagicianBottom.Controls.Add(this.tlpMagicianSpiritButtons, 0, 0);
             this.tlpMagicianBottom.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tlpMagicianBottom.Location = new System.Drawing.Point(0, 0);
             this.tlpMagicianBottom.Name = "tlpMagicianBottom";
@@ -8500,11 +8709,363 @@ namespace Chummer
             this.tlpMagicianBottom.Size = new System.Drawing.Size(971, 201);
             this.tlpMagicianBottom.TabIndex = 0;
             // 
+            // tlpSpirit
+            // 
+            this.tlpSpirit.AutoSize = true;
+            this.tlpSpirit.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.tlpSpirit.ColumnCount = 6;
+            this.tlpSpirit.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tlpSpirit.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tlpSpirit.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tlpSpirit.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tlpSpirit.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tlpSpirit.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tlpSpirit.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 20F));
+            this.tlpSpirit.Controls.Add(this.lblSpiritServicesOwedLabel, 0, 2);
+            this.tlpSpirit.Controls.Add(this.lblSpiritTypeLabel, 0, 0);
+            this.tlpSpirit.Controls.Add(this.lblSpiritForceLabel, 0, 1);
+            this.tlpSpirit.Controls.Add(this.cboSpiritType, 1, 0);
+            this.tlpSpirit.Controls.Add(this.nudSpiritForce, 1, 1);
+            this.tlpSpirit.Controls.Add(this.nudSpiritServicesOwed, 1, 2);
+            this.tlpSpirit.Controls.Add(this.chkSpiritBound, 2, 1);
+            this.tlpSpirit.Controls.Add(this.chkSpiritFettered, 3, 1);
+            this.tlpSpirit.Controls.Add(this.lblSpiritNameLabel, 4, 1);
+            this.tlpSpirit.Controls.Add(this.txtSpiritName, 5, 1);
+            this.tlpSpirit.Controls.Add(this.lblSpiritSourceLabel, 4, 0);
+            this.tlpSpirit.Controls.Add(this.lblSpiritSource, 5, 0);
+            this.tlpSpirit.Controls.Add(this.tlpSpiritFile, 0, 3);
+            this.tlpSpirit.Dock = System.Windows.Forms.DockStyle.Top;
+            this.tlpSpirit.Location = new System.Drawing.Point(310, 29);
+            this.tlpSpirit.Margin = new System.Windows.Forms.Padding(0);
+            this.tlpSpirit.Name = "tlpSpirit";
+            this.tlpSpirit.RowCount = 4;
+            this.tlpSpirit.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tlpSpirit.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tlpSpirit.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tlpSpirit.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tlpSpirit.Size = new System.Drawing.Size(661, 107);
+            this.tlpSpirit.TabIndex = 73;
+            // 
+            // lblSpiritServicesOwedLabel
+            // 
+            this.lblSpiritServicesOwedLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblSpiritServicesOwedLabel.AutoSize = true;
+            this.lblSpiritServicesOwedLabel.Location = new System.Drawing.Point(3, 59);
+            this.lblSpiritServicesOwedLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblSpiritServicesOwedLabel.Name = "lblSpiritServicesOwedLabel";
+            this.lblSpiritServicesOwedLabel.Size = new System.Drawing.Size(82, 13);
+            this.lblSpiritServicesOwedLabel.TabIndex = 182;
+            this.lblSpiritServicesOwedLabel.Tag = "Label_Spirit_ServicesOwed";
+            this.lblSpiritServicesOwedLabel.Text = "Services Owed:";
+            // 
+            // lblSpiritTypeLabel
+            // 
+            this.lblSpiritTypeLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblSpiritTypeLabel.AutoSize = true;
+            this.lblSpiritTypeLabel.Location = new System.Drawing.Point(51, 7);
+            this.lblSpiritTypeLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblSpiritTypeLabel.Name = "lblSpiritTypeLabel";
+            this.lblSpiritTypeLabel.Size = new System.Drawing.Size(34, 13);
+            this.lblSpiritTypeLabel.TabIndex = 148;
+            this.lblSpiritTypeLabel.Tag = "Label_Type";
+            this.lblSpiritTypeLabel.Text = "Type:";
+            // 
+            // lblSpiritForceLabel
+            // 
+            this.lblSpiritForceLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblSpiritForceLabel.AutoSize = true;
+            this.lblSpiritForceLabel.Location = new System.Drawing.Point(48, 33);
+            this.lblSpiritForceLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblSpiritForceLabel.Name = "lblSpiritForceLabel";
+            this.lblSpiritForceLabel.Size = new System.Drawing.Size(37, 13);
+            this.lblSpiritForceLabel.TabIndex = 152;
+            this.lblSpiritForceLabel.Tag = "Label_Spirit_Force";
+            this.lblSpiritForceLabel.Text = "Force:";
+            // 
+            // cboSpiritType
+            // 
+            this.cboSpiritType.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
+            this.tlpSpirit.SetColumnSpan(this.cboSpiritType, 3);
+            this.cboSpiritType.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cboSpiritType.FormattingEnabled = true;
+            this.cboSpiritType.Location = new System.Drawing.Point(91, 3);
+            this.cboSpiritType.Name = "cboSpiritType";
+            this.cboSpiritType.Size = new System.Drawing.Size(307, 21);
+            this.cboSpiritType.TabIndex = 184;
+            this.cboSpiritType.SelectedIndexChanged += new System.EventHandler(this.cboSpiritType_SelectedIndexChanged);
+            // 
+            // nudSpiritForce
+            // 
+            this.nudSpiritForce.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.nudSpiritForce.AutoSize = true;
+            this.nudSpiritForce.Location = new System.Drawing.Point(91, 30);
+            this.nudSpiritForce.Margin = new System.Windows.Forms.Padding(3, 0, 3, 0);
+            this.nudSpiritForce.Maximum = new decimal(new int[] {
+            12,
+            0,
+            0,
+            0});
+            this.nudSpiritForce.Minimum = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
+            this.nudSpiritForce.Name = "nudSpiritForce";
+            this.nudSpiritForce.Size = new System.Drawing.Size(35, 20);
+            this.nudSpiritForce.TabIndex = 186;
+            this.nudSpiritForce.Value = new decimal(new int[] {
+            1,
+            0,
+            0,
+            0});
+            this.nudSpiritForce.ValueChanged += new System.EventHandler(this.nudSpiritForce_ValueChanged);
+            // 
+            // nudSpiritServicesOwed
+            // 
+            this.nudSpiritServicesOwed.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.nudSpiritServicesOwed.AutoSize = true;
+            this.tlpSpirit.SetColumnSpan(this.nudSpiritServicesOwed, 3);
+            this.nudSpiritServicesOwed.Location = new System.Drawing.Point(91, 55);
+            this.nudSpiritServicesOwed.Margin = new System.Windows.Forms.Padding(3, 0, 3, 0);
+            this.nudSpiritServicesOwed.Maximum = new decimal(new int[] {
+            -1,
+            -1,
+            -1,
+            0});
+            this.nudSpiritServicesOwed.Minimum = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
+            this.nudSpiritServicesOwed.Name = "nudSpiritServicesOwed";
+            this.nudSpiritServicesOwed.Size = new System.Drawing.Size(197, 20);
+            this.nudSpiritServicesOwed.TabIndex = 187;
+            this.nudSpiritServicesOwed.Value = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
+            this.nudSpiritServicesOwed.ValueChanged += new System.EventHandler(this.nudSpiritServicesOwed_ValueChanged);
+            // 
+            // chkSpiritBound
+            // 
+            this.chkSpiritBound.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.chkSpiritBound.AutoSize = true;
+            this.chkSpiritBound.DefaultColorScheme = true;
+            this.chkSpiritBound.Location = new System.Drawing.Point(132, 31);
+            this.chkSpiritBound.Name = "chkSpiritBound";
+            this.chkSpiritBound.Size = new System.Drawing.Size(57, 17);
+            this.chkSpiritBound.TabIndex = 188;
+            this.chkSpiritBound.Tag = "Checkbox_Spirit_Bound";
+            this.chkSpiritBound.Text = "Bound";
+            this.chkSpiritBound.ToolTipText = "";
+            this.chkSpiritBound.UseVisualStyleBackColor = true;
+            this.chkSpiritBound.CheckedChanged += new System.EventHandler(this.chkSpiritBound_CheckedChanged);
+            // 
+            // chkSpiritFettered
+            // 
+            this.chkSpiritFettered.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.chkSpiritFettered.AutoSize = true;
+            this.chkSpiritFettered.DefaultColorScheme = true;
+            this.chkSpiritFettered.Location = new System.Drawing.Point(195, 31);
+            this.chkSpiritFettered.Name = "chkSpiritFettered";
+            this.chkSpiritFettered.Size = new System.Drawing.Size(65, 17);
+            this.chkSpiritFettered.TabIndex = 189;
+            this.chkSpiritFettered.Tag = "Checkbox_Spirit_Fettered";
+            this.chkSpiritFettered.Text = "Fettered";
+            this.chkSpiritFettered.ToolTipText = "";
+            this.chkSpiritFettered.UseVisualStyleBackColor = true;
+            this.chkSpiritFettered.CheckedChanged += new System.EventHandler(this.chkSpiritFettered_CheckedChanged);
+            // 
+            // lblSpiritNameLabel
+            // 
+            this.lblSpiritNameLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblSpiritNameLabel.AutoSize = true;
+            this.lblSpiritNameLabel.Location = new System.Drawing.Point(410, 33);
+            this.lblSpiritNameLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblSpiritNameLabel.Name = "lblSpiritNameLabel";
+            this.lblSpiritNameLabel.Size = new System.Drawing.Size(38, 13);
+            this.lblSpiritNameLabel.TabIndex = 150;
+            this.lblSpiritNameLabel.Tag = "Label_Name";
+            this.lblSpiritNameLabel.Text = "Name:";
+            // 
+            // txtSpiritName
+            // 
+            this.txtSpiritName.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
+            this.txtSpiritName.Location = new System.Drawing.Point(454, 30);
+            this.txtSpiritName.Name = "txtSpiritName";
+            this.txtSpiritName.Size = new System.Drawing.Size(204, 20);
+            this.txtSpiritName.TabIndex = 185;
+            this.txtSpiritName.TextChanged += new System.EventHandler(this.txtSpiritName_TextChanged);
+            // 
+            // lblSpiritSourceLabel
+            // 
+            this.lblSpiritSourceLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblSpiritSourceLabel.AutoSize = true;
+            this.lblSpiritSourceLabel.Location = new System.Drawing.Point(404, 7);
+            this.lblSpiritSourceLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblSpiritSourceLabel.Name = "lblSpiritSourceLabel";
+            this.lblSpiritSourceLabel.Size = new System.Drawing.Size(44, 13);
+            this.lblSpiritSourceLabel.TabIndex = 89;
+            this.lblSpiritSourceLabel.Tag = "Label_Source";
+            this.lblSpiritSourceLabel.Text = "Source:";
+            // 
+            // lblSpiritSource
+            // 
+            this.lblSpiritSource.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.lblSpiritSource.AutoSize = true;
+            this.lblSpiritSource.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.lblSpiritSource.Location = new System.Drawing.Point(454, 7);
+            this.lblSpiritSource.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblSpiritSource.Name = "lblSpiritSource";
+            this.lblSpiritSource.Size = new System.Drawing.Size(47, 13);
+            this.lblSpiritSource.TabIndex = 90;
+            this.lblSpiritSource.Text = "[Source]";
+            this.lblSpiritSource.ToolTipText = "";
+            // 
+            // tlpSpiritFile
+            // 
+            this.tlpSpiritFile.AutoSize = true;
+            this.tlpSpiritFile.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.tlpSpiritFile.ColumnCount = 5;
+            this.tlpSpirit.SetColumnSpan(this.tlpSpiritFile, 6);
+            this.tlpSpiritFile.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tlpSpiritFile.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tlpSpiritFile.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tlpSpiritFile.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tlpSpiritFile.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tlpSpiritFile.Controls.Add(this.cmdSpiritRemoveLinkedFile, 4, 0);
+            this.tlpSpiritFile.Controls.Add(this.cmdSpiritOpenLinkedFile, 3, 0);
+            this.tlpSpiritFile.Controls.Add(this.cmdSpiritLinkToFile, 2, 0);
+            this.tlpSpiritFile.Controls.Add(this.lblSpiritLinkedFileLabel, 0, 0);
+            this.tlpSpiritFile.Controls.Add(this.txtSpiritLinkedFile, 1, 0);
+            this.tlpSpiritFile.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.tlpSpiritFile.Location = new System.Drawing.Point(0, 78);
+            this.tlpSpiritFile.Margin = new System.Windows.Forms.Padding(0);
+            this.tlpSpiritFile.Name = "tlpSpiritFile";
+            this.tlpSpiritFile.RowCount = 1;
+            this.tlpSpiritFile.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tlpSpiritFile.Size = new System.Drawing.Size(661, 29);
+            this.tlpSpiritFile.TabIndex = 193;
+            // 
+            // cmdSpiritRemoveLinkedFile
+            // 
+            this.cmdSpiritRemoveLinkedFile.AutoSize = true;
+            this.cmdSpiritRemoveLinkedFile.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.cmdSpiritRemoveLinkedFile.Location = new System.Drawing.Point(547, 3);
+            this.cmdSpiritRemoveLinkedFile.MinimumSize = new System.Drawing.Size(80, 0);
+            this.cmdSpiritRemoveLinkedFile.Name = "cmdSpiritRemoveLinkedFile";
+            this.cmdSpiritRemoveLinkedFile.Size = new System.Drawing.Size(111, 23);
+            this.cmdSpiritRemoveLinkedFile.TabIndex = 194;
+            this.cmdSpiritRemoveLinkedFile.Tag = "Button_RemoveLinkedFile";
+            this.cmdSpiritRemoveLinkedFile.Text = "Remove Linked File";
+            this.cmdSpiritRemoveLinkedFile.UseVisualStyleBackColor = true;
+            this.cmdSpiritRemoveLinkedFile.Click += new System.EventHandler(this.cmdSpiritRemoveLinkedFile_Click);
+            // 
+            // cmdSpiritOpenLinkedFile
+            // 
+            this.cmdSpiritOpenLinkedFile.AutoSize = true;
+            this.cmdSpiritOpenLinkedFile.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.cmdSpiritOpenLinkedFile.Location = new System.Drawing.Point(444, 3);
+            this.cmdSpiritOpenLinkedFile.MinimumSize = new System.Drawing.Size(80, 0);
+            this.cmdSpiritOpenLinkedFile.Name = "cmdSpiritOpenLinkedFile";
+            this.cmdSpiritOpenLinkedFile.Size = new System.Drawing.Size(97, 23);
+            this.cmdSpiritOpenLinkedFile.TabIndex = 193;
+            this.cmdSpiritOpenLinkedFile.Tag = "Button_OpenLinkedFile";
+            this.cmdSpiritOpenLinkedFile.Text = "Open Linked File";
+            this.cmdSpiritOpenLinkedFile.UseVisualStyleBackColor = true;
+            this.cmdSpiritOpenLinkedFile.Click += new System.EventHandler(this.cmdSpiritOpenLinkedFile_Click);
+            // 
+            // cmdSpiritLinkToFile
+            // 
+            this.cmdSpiritLinkToFile.AutoSize = true;
+            this.cmdSpiritLinkToFile.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.cmdSpiritLinkToFile.Location = new System.Drawing.Point(358, 3);
+            this.cmdSpiritLinkToFile.MinimumSize = new System.Drawing.Size(80, 0);
+            this.cmdSpiritLinkToFile.Name = "cmdSpiritLinkToFile";
+            this.cmdSpiritLinkToFile.Size = new System.Drawing.Size(80, 23);
+            this.cmdSpiritLinkToFile.TabIndex = 190;
+            this.cmdSpiritLinkToFile.Tag = "Button_LinkFile";
+            this.cmdSpiritLinkToFile.Text = "Link to File";
+            this.cmdSpiritLinkToFile.UseVisualStyleBackColor = true;
+            this.cmdSpiritLinkToFile.Click += new System.EventHandler(this.cmdSpiritLinkToFile_Click);
+            // 
+            // lblSpiritLinkedFileLabel
+            // 
+            this.lblSpiritLinkedFileLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblSpiritLinkedFileLabel.AutoSize = true;
+            this.lblSpiritLinkedFileLabel.Location = new System.Drawing.Point(3, 8);
+            this.lblSpiritLinkedFileLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblSpiritLinkedFileLabel.Name = "lblSpiritLinkedFileLabel";
+            this.lblSpiritLinkedFileLabel.Size = new System.Drawing.Size(61, 13);
+            this.lblSpiritLinkedFileLabel.TabIndex = 191;
+            this.lblSpiritLinkedFileLabel.Tag = "Label_LinkedFile";
+            this.lblSpiritLinkedFileLabel.Text = "Linked File:";
+            // 
+            // txtSpiritLinkedFile
+            // 
+            this.txtSpiritLinkedFile.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
+            this.txtSpiritLinkedFile.Location = new System.Drawing.Point(70, 4);
+            this.txtSpiritLinkedFile.Name = "txtSpiritLinkedFile";
+            this.txtSpiritLinkedFile.ReadOnly = true;
+            this.txtSpiritLinkedFile.Size = new System.Drawing.Size(282, 20);
+            this.txtSpiritLinkedFile.TabIndex = 192;
+            // 
+            // treSpirits
+            // 
+            this.treSpirits.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.treSpirits.HideSelection = false;
+            this.treSpirits.Location = new System.Drawing.Point(3, 32);
+            this.treSpirits.Name = "treSpirits";
+            treeNode12.Name = "nodSpiritsRoot";
+            treeNode12.Tag = "Node_SelectedSpirits";
+            treeNode12.Text = "Selected Spirits";
+            this.treSpirits.Nodes.AddRange(new System.Windows.Forms.TreeNode[] {
+            treeNode12});
+            this.treSpirits.ShowNodeToolTips = true;
+            this.treSpirits.ShowRootLines = false;
+            this.treSpirits.Size = new System.Drawing.Size(304, 166);
+            this.treSpirits.TabIndex = 72;
+            this.treSpirits.AfterSelect += new System.Windows.Forms.TreeViewEventHandler(this.treSpirits_AfterSelect);
+            // 
+            // tlpMagicianSpiritButtons
+            // 
+            this.tlpMagicianSpiritButtons.AutoSize = true;
+            this.tlpMagicianSpiritButtons.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.tlpMagicianSpiritButtons.ColumnCount = 2;
+            this.tlpMagicianBottom.SetColumnSpan(this.tlpMagicianSpiritButtons, 2);
+            this.tlpMagicianSpiritButtons.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tlpMagicianSpiritButtons.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tlpMagicianSpiritButtons.Controls.Add(this.cmdDeleteSpirit, 1, 0);
+            this.tlpMagicianSpiritButtons.Controls.Add(this.cmdAddSpirit, 0, 0);
+            this.tlpMagicianSpiritButtons.Location = new System.Drawing.Point(0, 0);
+            this.tlpMagicianSpiritButtons.Margin = new System.Windows.Forms.Padding(0);
+            this.tlpMagicianSpiritButtons.Name = "tlpMagicianSpiritButtons";
+            this.tlpMagicianSpiritButtons.RowCount = 1;
+            this.tlpMagicianSpiritButtons.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tlpMagicianSpiritButtons.Size = new System.Drawing.Size(172, 29);
+            this.tlpMagicianSpiritButtons.TabIndex = 70;
+            // 
+            // cmdDeleteSpirit
+            // 
+            this.cmdDeleteSpirit.AutoSize = true;
+            this.cmdDeleteSpirit.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.cmdDeleteSpirit.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.cmdDeleteSpirit.Location = new System.Drawing.Point(89, 3);
+            this.cmdDeleteSpirit.MinimumSize = new System.Drawing.Size(80, 0);
+            this.cmdDeleteSpirit.Name = "cmdDeleteSpirit";
+            this.cmdDeleteSpirit.Size = new System.Drawing.Size(80, 23);
+            this.cmdDeleteSpirit.TabIndex = 70;
+            this.cmdDeleteSpirit.Tag = "String_Delete";
+            this.cmdDeleteSpirit.Text = "Delete";
+            this.cmdDeleteSpirit.UseVisualStyleBackColor = true;
+            this.cmdDeleteSpirit.Click += new System.EventHandler(this.cmdDeleteSpirit_Click);
+            // 
             // cmdAddSpirit
             // 
             this.cmdAddSpirit.AutoSize = true;
             this.cmdAddSpirit.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.cmdAddSpirit.Dock = System.Windows.Forms.DockStyle.Left;
+            this.cmdAddSpirit.Dock = System.Windows.Forms.DockStyle.Fill;
             this.cmdAddSpirit.Location = new System.Drawing.Point(3, 3);
             this.cmdAddSpirit.MinimumSize = new System.Drawing.Size(80, 0);
             this.cmdAddSpirit.Name = "cmdAddSpirit";
@@ -8514,15 +9075,6 @@ namespace Chummer
             this.cmdAddSpirit.Text = "A&dd Spirit";
             this.cmdAddSpirit.UseVisualStyleBackColor = true;
             this.cmdAddSpirit.Click += new System.EventHandler(this.cmdAddSpirit_Click);
-            // 
-            // panSpirits
-            // 
-            this.panSpirits.AutoScroll = true;
-            this.panSpirits.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.panSpirits.Location = new System.Drawing.Point(3, 32);
-            this.panSpirits.Name = "panSpirits";
-            this.panSpirits.Size = new System.Drawing.Size(965, 166);
-            this.panSpirits.TabIndex = 4;
             // 
             // tabAdept
             // 
@@ -8578,9 +9130,9 @@ namespace Chummer
             this.tlpTechnomancerTop.ColumnCount = 2;
             this.tlpTechnomancerTop.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 32F));
             this.tlpTechnomancerTop.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 68F));
-            this.tlpTechnomancerTop.Controls.Add(this.flpTechnomancer, 1, 1);
             this.tlpTechnomancerTop.Controls.Add(this.tlpTechnomancerButtons, 0, 0);
             this.tlpTechnomancerTop.Controls.Add(this.tlpComplexForms, 0, 1);
+            this.tlpTechnomancerTop.Controls.Add(this.tlpTechnomancerComplexForm, 1, 1);
             this.tlpTechnomancerTop.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tlpTechnomancerTop.Location = new System.Drawing.Point(0, 0);
             this.tlpTechnomancerTop.Name = "tlpTechnomancerTop";
@@ -8589,430 +9141,6 @@ namespace Chummer
             this.tlpTechnomancerTop.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
             this.tlpTechnomancerTop.Size = new System.Drawing.Size(971, 420);
             this.tlpTechnomancerTop.TabIndex = 182;
-            // 
-            // flpTechnomancer
-            // 
-            this.flpTechnomancer.AutoScroll = true;
-            this.flpTechnomancer.Controls.Add(this.gpbTechnomancerComplexForm);
-            this.flpTechnomancer.Controls.Add(this.gpbTechnomancerStream);
-            this.flpTechnomancer.Controls.Add(this.gpbTechnomancerParagon);
-            this.flpTechnomancer.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.flpTechnomancer.FlowDirection = System.Windows.Forms.FlowDirection.TopDown;
-            this.flpTechnomancer.Location = new System.Drawing.Point(310, 29);
-            this.flpTechnomancer.Margin = new System.Windows.Forms.Padding(0);
-            this.flpTechnomancer.Name = "flpTechnomancer";
-            this.flpTechnomancer.Padding = new System.Windows.Forms.Padding(0, 0, 10, 0);
-            this.flpTechnomancer.Size = new System.Drawing.Size(661, 391);
-            this.flpTechnomancer.TabIndex = 185;
-            this.flpTechnomancer.WrapContents = false;
-            // 
-            // gpbTechnomancerComplexForm
-            // 
-            this.gpbTechnomancerComplexForm.AutoSize = true;
-            this.gpbTechnomancerComplexForm.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.gpbTechnomancerComplexForm.Controls.Add(this.tlpTechnomancerComplexForm);
-            this.gpbTechnomancerComplexForm.Dock = System.Windows.Forms.DockStyle.Top;
-            this.gpbTechnomancerComplexForm.Location = new System.Drawing.Point(3, 3);
-            this.gpbTechnomancerComplexForm.Name = "gpbTechnomancerComplexForm";
-            this.gpbTechnomancerComplexForm.Size = new System.Drawing.Size(264, 98);
-            this.gpbTechnomancerComplexForm.TabIndex = 0;
-            this.gpbTechnomancerComplexForm.TabStop = false;
-            this.gpbTechnomancerComplexForm.Tag = "String_ExpenseComplexForm";
-            this.gpbTechnomancerComplexForm.Text = "Complex Form";
-            this.gpbTechnomancerComplexForm.Visible = false;
-            // 
-            // tlpTechnomancerComplexForm
-            // 
-            this.tlpTechnomancerComplexForm.AutoSize = true;
-            this.tlpTechnomancerComplexForm.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.tlpTechnomancerComplexForm.ColumnCount = 4;
-            this.tlpTechnomancerComplexForm.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
-            this.tlpTechnomancerComplexForm.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            this.tlpTechnomancerComplexForm.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
-            this.tlpTechnomancerComplexForm.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            this.tlpTechnomancerComplexForm.Controls.Add(this.lblTargetLabel, 0, 0);
-            this.tlpTechnomancerComplexForm.Controls.Add(this.lblTarget, 1, 0);
-            this.tlpTechnomancerComplexForm.Controls.Add(this.lblComplexFormSourceLabel, 0, 2);
-            this.tlpTechnomancerComplexForm.Controls.Add(this.lblComplexFormSource, 1, 2);
-            this.tlpTechnomancerComplexForm.Controls.Add(this.lblComplexFormDicePoolLabel, 0, 1);
-            this.tlpTechnomancerComplexForm.Controls.Add(this.dpcComplexFormDicePool, 1, 1);
-            this.tlpTechnomancerComplexForm.Controls.Add(this.lblDurationLabel, 2, 1);
-            this.tlpTechnomancerComplexForm.Controls.Add(this.cmdAddSustainedForm, 2, 2);
-            this.tlpTechnomancerComplexForm.Controls.Add(this.lblDuration, 3, 1);
-            this.tlpTechnomancerComplexForm.Controls.Add(this.lblFVLabel, 2, 0);
-            this.tlpTechnomancerComplexForm.Controls.Add(this.lblFV, 3, 0);
-            this.tlpTechnomancerComplexForm.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.tlpTechnomancerComplexForm.Location = new System.Drawing.Point(3, 16);
-            this.tlpTechnomancerComplexForm.Name = "tlpTechnomancerComplexForm";
-            this.tlpTechnomancerComplexForm.RowCount = 3;
-            this.tlpTechnomancerComplexForm.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tlpTechnomancerComplexForm.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tlpTechnomancerComplexForm.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tlpTechnomancerComplexForm.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 20F));
-            this.tlpTechnomancerComplexForm.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 20F));
-            this.tlpTechnomancerComplexForm.Size = new System.Drawing.Size(258, 79);
-            this.tlpTechnomancerComplexForm.TabIndex = 0;
-            // 
-            // lblTargetLabel
-            // 
-            this.lblTargetLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
-            this.lblTargetLabel.AutoSize = true;
-            this.lblTargetLabel.Location = new System.Drawing.Point(18, 6);
-            this.lblTargetLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblTargetLabel.Name = "lblTargetLabel";
-            this.lblTargetLabel.Size = new System.Drawing.Size(41, 13);
-            this.lblTargetLabel.TabIndex = 175;
-            this.lblTargetLabel.Tag = "Label_SelectComplexForm_Target";
-            this.lblTargetLabel.Text = "Target:";
-            // 
-            // lblTarget
-            // 
-            this.lblTarget.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.lblTarget.AutoSize = true;
-            this.lblTarget.Location = new System.Drawing.Point(65, 6);
-            this.lblTarget.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblTarget.Name = "lblTarget";
-            this.lblTarget.Size = new System.Drawing.Size(39, 13);
-            this.lblTarget.TabIndex = 176;
-            this.lblTarget.Text = "[None]";
-            // 
-            // lblComplexFormSourceLabel
-            // 
-            this.lblComplexFormSourceLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
-            this.lblComplexFormSourceLabel.AutoSize = true;
-            this.lblComplexFormSourceLabel.Location = new System.Drawing.Point(15, 58);
-            this.lblComplexFormSourceLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblComplexFormSourceLabel.Name = "lblComplexFormSourceLabel";
-            this.lblComplexFormSourceLabel.Size = new System.Drawing.Size(44, 13);
-            this.lblComplexFormSourceLabel.TabIndex = 173;
-            this.lblComplexFormSourceLabel.Tag = "Label_Source";
-            this.lblComplexFormSourceLabel.Text = "Source:";
-            // 
-            // lblComplexFormSource
-            // 
-            this.lblComplexFormSource.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.lblComplexFormSource.AutoSize = true;
-            this.lblComplexFormSource.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.lblComplexFormSource.Location = new System.Drawing.Point(65, 58);
-            this.lblComplexFormSource.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblComplexFormSource.Name = "lblComplexFormSource";
-            this.lblComplexFormSource.Size = new System.Drawing.Size(47, 13);
-            this.lblComplexFormSource.TabIndex = 174;
-            this.lblComplexFormSource.Text = "[Source]";
-            this.lblComplexFormSource.Click += new System.EventHandler(this.OpenSourceFromLabel);
-            // 
-            // lblComplexFormDicePoolLabel
-            // 
-            this.lblComplexFormDicePoolLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
-            this.lblComplexFormDicePoolLabel.AutoSize = true;
-            this.lblComplexFormDicePoolLabel.Location = new System.Drawing.Point(3, 31);
-            this.lblComplexFormDicePoolLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblComplexFormDicePoolLabel.Name = "lblComplexFormDicePoolLabel";
-            this.lblComplexFormDicePoolLabel.Size = new System.Drawing.Size(56, 13);
-            this.lblComplexFormDicePoolLabel.TabIndex = 181;
-            this.lblComplexFormDicePoolLabel.Tag = "Label_DicePool";
-            this.lblComplexFormDicePoolLabel.Text = "Dice Pool:";
-            // 
-            // dpcComplexFormDicePool
-            // 
-            this.dpcComplexFormDicePool.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.dpcComplexFormDicePool.AutoSize = true;
-            this.dpcComplexFormDicePool.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.dpcComplexFormDicePool.BackColor = System.Drawing.SystemColors.Control;
-            this.dpcComplexFormDicePool.CanBeRolled = true;
-            this.dpcComplexFormDicePool.CanEverBeRolled = true;
-            this.dpcComplexFormDicePool.DicePool = 0;
-            this.dpcComplexFormDicePool.ForeColor = System.Drawing.SystemColors.ControlText;
-            this.dpcComplexFormDicePool.Location = new System.Drawing.Point(65, 25);
-            this.dpcComplexFormDicePool.Margin = new System.Windows.Forms.Padding(3, 0, 3, 0);
-            this.dpcComplexFormDicePool.Name = "dpcComplexFormDicePool";
-            this.dpcComplexFormDicePool.Size = new System.Drawing.Size(64, 24);
-            this.dpcComplexFormDicePool.TabIndex = 182;
-            this.dpcComplexFormDicePool.ToolTipText = "";
-            // 
-            // lblDurationLabel
-            // 
-            this.lblDurationLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
-            this.lblDurationLabel.AutoSize = true;
-            this.lblDurationLabel.Location = new System.Drawing.Point(135, 31);
-            this.lblDurationLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblDurationLabel.Name = "lblDurationLabel";
-            this.lblDurationLabel.Size = new System.Drawing.Size(50, 13);
-            this.lblDurationLabel.TabIndex = 177;
-            this.lblDurationLabel.Tag = "Label_SelectComplexForm_Duration";
-            this.lblDurationLabel.Text = "Duration:";
-            // 
-            // cmdAddSustainedForm
-            // 
-            this.cmdAddSustainedForm.AutoSize = true;
-            this.cmdAddSustainedForm.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.tlpTechnomancerComplexForm.SetColumnSpan(this.cmdAddSustainedForm, 2);
-            this.cmdAddSustainedForm.Location = new System.Drawing.Point(135, 53);
-            this.cmdAddSustainedForm.MinimumSize = new System.Drawing.Size(80, 0);
-            this.cmdAddSustainedForm.Name = "cmdAddSustainedForm";
-            this.cmdAddSustainedForm.Size = new System.Drawing.Size(80, 23);
-            this.cmdAddSustainedForm.TabIndex = 183;
-            this.cmdAddSustainedForm.Tag = "Button_Sustain";
-            this.cmdAddSustainedForm.Text = "Sustain";
-            this.cmdAddSustainedForm.UseVisualStyleBackColor = true;
-            this.cmdAddSustainedForm.Click += new System.EventHandler(this.cmdAddSustainedForm_Click);
-            // 
-            // lblDuration
-            // 
-            this.lblDuration.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.lblDuration.AutoSize = true;
-            this.lblDuration.Location = new System.Drawing.Point(191, 31);
-            this.lblDuration.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblDuration.Name = "lblDuration";
-            this.lblDuration.Size = new System.Drawing.Size(39, 13);
-            this.lblDuration.TabIndex = 178;
-            this.lblDuration.Text = "[None]";
-            // 
-            // lblFVLabel
-            // 
-            this.lblFVLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
-            this.lblFVLabel.AutoSize = true;
-            this.lblFVLabel.Location = new System.Drawing.Point(162, 6);
-            this.lblFVLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblFVLabel.Name = "lblFVLabel";
-            this.lblFVLabel.Size = new System.Drawing.Size(23, 13);
-            this.lblFVLabel.TabIndex = 179;
-            this.lblFVLabel.Tag = "Label_SelectComplexForm_FV";
-            this.lblFVLabel.Text = "FV:";
-            // 
-            // lblFV
-            // 
-            this.lblFV.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.lblFV.AutoSize = true;
-            this.lblFV.Location = new System.Drawing.Point(191, 6);
-            this.lblFV.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblFV.Name = "lblFV";
-            this.lblFV.Size = new System.Drawing.Size(39, 13);
-            this.lblFV.TabIndex = 180;
-            this.lblFV.Text = "[None]";
-            // 
-            // gpbTechnomancerStream
-            // 
-            this.gpbTechnomancerStream.AutoSize = true;
-            this.gpbTechnomancerStream.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.gpbTechnomancerStream.Controls.Add(this.tlpTechnomancerStream);
-            this.gpbTechnomancerStream.Dock = System.Windows.Forms.DockStyle.Top;
-            this.gpbTechnomancerStream.Location = new System.Drawing.Point(3, 107);
-            this.gpbTechnomancerStream.Name = "gpbTechnomancerStream";
-            this.gpbTechnomancerStream.Size = new System.Drawing.Size(264, 71);
-            this.gpbTechnomancerStream.TabIndex = 1;
-            this.gpbTechnomancerStream.TabStop = false;
-            this.gpbTechnomancerStream.Tag = "String_Stream";
-            this.gpbTechnomancerStream.Text = "Stream";
-            // 
-            // tlpTechnomancerStream
-            // 
-            this.tlpTechnomancerStream.AutoSize = true;
-            this.tlpTechnomancerStream.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.tlpTechnomancerStream.ColumnCount = 2;
-            this.tlpTechnomancerStream.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
-            this.tlpTechnomancerStream.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tlpTechnomancerStream.Controls.Add(this.lblStreamLabel, 0, 0);
-            this.tlpTechnomancerStream.Controls.Add(this.cboStream, 1, 0);
-            this.tlpTechnomancerStream.Controls.Add(this.lblFadingAttributesLabel, 0, 1);
-            this.tlpTechnomancerStream.Controls.Add(this.flpFadingAttributesValue, 1, 1);
-            this.tlpTechnomancerStream.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.tlpTechnomancerStream.Location = new System.Drawing.Point(3, 16);
-            this.tlpTechnomancerStream.Name = "tlpTechnomancerStream";
-            this.tlpTechnomancerStream.RowCount = 2;
-            this.tlpTechnomancerStream.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tlpTechnomancerStream.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tlpTechnomancerStream.Size = new System.Drawing.Size(258, 52);
-            this.tlpTechnomancerStream.TabIndex = 0;
-            // 
-            // lblStreamLabel
-            // 
-            this.lblStreamLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
-            this.lblStreamLabel.AutoSize = true;
-            this.lblStreamLabel.Location = new System.Drawing.Point(56, 7);
-            this.lblStreamLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblStreamLabel.Name = "lblStreamLabel";
-            this.lblStreamLabel.Size = new System.Drawing.Size(43, 13);
-            this.lblStreamLabel.TabIndex = 100;
-            this.lblStreamLabel.Tag = "Label_Stream";
-            this.lblStreamLabel.Text = "Stream:";
-            // 
-            // cboStream
-            // 
-            this.cboStream.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
-            this.cboStream.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.cboStream.FormattingEnabled = true;
-            this.cboStream.Location = new System.Drawing.Point(105, 3);
-            this.cboStream.Name = "cboStream";
-            this.cboStream.Size = new System.Drawing.Size(150, 21);
-            this.cboStream.TabIndex = 106;
-            this.cboStream.SelectedIndexChanged += new System.EventHandler(this.cboStream_SelectedIndexChanged);
-            // 
-            // lblFadingAttributesLabel
-            // 
-            this.lblFadingAttributesLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
-            this.lblFadingAttributesLabel.AutoSize = true;
-            this.lblFadingAttributesLabel.Location = new System.Drawing.Point(3, 33);
-            this.lblFadingAttributesLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblFadingAttributesLabel.Name = "lblFadingAttributesLabel";
-            this.lblFadingAttributesLabel.Size = new System.Drawing.Size(96, 13);
-            this.lblFadingAttributesLabel.TabIndex = 101;
-            this.lblFadingAttributesLabel.Tag = "Label_ResistFading";
-            this.lblFadingAttributesLabel.Text = "Resist Fading with:";
-            // 
-            // flpFadingAttributesValue
-            // 
-            this.flpFadingAttributesValue.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.flpFadingAttributesValue.AutoSize = true;
-            this.flpFadingAttributesValue.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.flpFadingAttributesValue.Controls.Add(this.lblFadingAttributes);
-            this.flpFadingAttributesValue.Controls.Add(this.dpcFadingAttributes);
-            this.flpFadingAttributesValue.Location = new System.Drawing.Point(102, 27);
-            this.flpFadingAttributesValue.Margin = new System.Windows.Forms.Padding(0);
-            this.flpFadingAttributesValue.Name = "flpFadingAttributesValue";
-            this.flpFadingAttributesValue.Size = new System.Drawing.Size(133, 25);
-            this.flpFadingAttributesValue.TabIndex = 184;
-            this.flpFadingAttributesValue.WrapContents = false;
-            // 
-            // lblFadingAttributes
-            // 
-            this.lblFadingAttributes.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.lblFadingAttributes.AutoSize = true;
-            this.lblFadingAttributes.Location = new System.Drawing.Point(3, 6);
-            this.lblFadingAttributes.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblFadingAttributes.Name = "lblFadingAttributes";
-            this.lblFadingAttributes.Size = new System.Drawing.Size(57, 13);
-            this.lblFadingAttributes.TabIndex = 102;
-            this.lblFadingAttributes.Text = "[Attributes]";
-            // 
-            // dpcFadingAttributes
-            // 
-            this.dpcFadingAttributes.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.dpcFadingAttributes.AutoSize = true;
-            this.dpcFadingAttributes.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.dpcFadingAttributes.BackColor = System.Drawing.SystemColors.Control;
-            this.dpcFadingAttributes.CanBeRolled = true;
-            this.dpcFadingAttributes.CanEverBeRolled = true;
-            this.dpcFadingAttributes.DicePool = 0;
-            this.dpcFadingAttributes.ForeColor = System.Drawing.SystemColors.ControlText;
-            this.dpcFadingAttributes.Location = new System.Drawing.Point(66, 0);
-            this.dpcFadingAttributes.Margin = new System.Windows.Forms.Padding(3, 0, 3, 0);
-            this.dpcFadingAttributes.Name = "dpcFadingAttributes";
-            this.dpcFadingAttributes.Size = new System.Drawing.Size(64, 24);
-            this.dpcFadingAttributes.TabIndex = 103;
-            this.dpcFadingAttributes.ToolTipText = "";
-            // 
-            // gpbTechnomancerParagon
-            // 
-            this.gpbTechnomancerParagon.AutoSize = true;
-            this.gpbTechnomancerParagon.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.gpbTechnomancerParagon.Controls.Add(this.tlpTechnomancerParagon);
-            this.gpbTechnomancerParagon.Dock = System.Windows.Forms.DockStyle.Top;
-            this.gpbTechnomancerParagon.Location = new System.Drawing.Point(3, 184);
-            this.gpbTechnomancerParagon.Name = "gpbTechnomancerParagon";
-            this.gpbTechnomancerParagon.Size = new System.Drawing.Size(264, 69);
-            this.gpbTechnomancerParagon.TabIndex = 2;
-            this.gpbTechnomancerParagon.TabStop = false;
-            this.gpbTechnomancerParagon.Tag = "String_Paragon";
-            this.gpbTechnomancerParagon.Text = "Paragon";
-            // 
-            // tlpTechnomancerParagon
-            // 
-            this.tlpTechnomancerParagon.AutoSize = true;
-            this.tlpTechnomancerParagon.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.tlpTechnomancerParagon.ColumnCount = 1;
-            this.tlpTechnomancerParagon.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tlpTechnomancerParagon.Controls.Add(this.lblParagonInformation, 0, 1);
-            this.tlpTechnomancerParagon.Controls.Add(this.tlpTechnomancerParagonHeader, 0, 0);
-            this.tlpTechnomancerParagon.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.tlpTechnomancerParagon.Location = new System.Drawing.Point(3, 16);
-            this.tlpTechnomancerParagon.Name = "tlpTechnomancerParagon";
-            this.tlpTechnomancerParagon.RowCount = 2;
-            this.tlpTechnomancerParagon.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tlpTechnomancerParagon.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tlpTechnomancerParagon.Size = new System.Drawing.Size(258, 50);
-            this.tlpTechnomancerParagon.TabIndex = 0;
-            // 
-            // lblParagonInformation
-            // 
-            this.lblParagonInformation.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.lblParagonInformation.AutoSize = true;
-            this.lblParagonInformation.Location = new System.Drawing.Point(3, 31);
-            this.lblParagonInformation.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblParagonInformation.Name = "lblParagonInformation";
-            this.lblParagonInformation.Size = new System.Drawing.Size(108, 13);
-            this.lblParagonInformation.TabIndex = 183;
-            this.lblParagonInformation.Text = "[Paragon Information]";
-            // 
-            // tlpTechnomancerParagonHeader
-            // 
-            this.tlpTechnomancerParagonHeader.AutoSize = true;
-            this.tlpTechnomancerParagonHeader.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.tlpTechnomancerParagonHeader.ColumnCount = 4;
-            this.tlpTechnomancerParagonHeader.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
-            this.tlpTechnomancerParagonHeader.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            this.tlpTechnomancerParagonHeader.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
-            this.tlpTechnomancerParagonHeader.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            this.tlpTechnomancerParagonHeader.Controls.Add(this.lblParagonLabel, 0, 0);
-            this.tlpTechnomancerParagonHeader.Controls.Add(this.lblParagonSource, 3, 0);
-            this.tlpTechnomancerParagonHeader.Controls.Add(this.lblParagon, 1, 0);
-            this.tlpTechnomancerParagonHeader.Controls.Add(this.lblParagonSourceLabel, 2, 0);
-            this.tlpTechnomancerParagonHeader.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.tlpTechnomancerParagonHeader.Location = new System.Drawing.Point(0, 0);
-            this.tlpTechnomancerParagonHeader.Margin = new System.Windows.Forms.Padding(0);
-            this.tlpTechnomancerParagonHeader.Name = "tlpTechnomancerParagonHeader";
-            this.tlpTechnomancerParagonHeader.RowCount = 1;
-            this.tlpTechnomancerParagonHeader.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tlpTechnomancerParagonHeader.Size = new System.Drawing.Size(258, 25);
-            this.tlpTechnomancerParagonHeader.TabIndex = 186;
-            // 
-            // lblParagonLabel
-            // 
-            this.lblParagonLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
-            this.lblParagonLabel.AutoSize = true;
-            this.lblParagonLabel.Location = new System.Drawing.Point(3, 6);
-            this.lblParagonLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblParagonLabel.Name = "lblParagonLabel";
-            this.lblParagonLabel.Size = new System.Drawing.Size(50, 13);
-            this.lblParagonLabel.TabIndex = 181;
-            this.lblParagonLabel.Tag = "Label_Paragon";
-            this.lblParagonLabel.Text = "Paragon:";
-            // 
-            // lblParagonSource
-            // 
-            this.lblParagonSource.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.lblParagonSource.AutoSize = true;
-            this.lblParagonSource.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.lblParagonSource.Location = new System.Drawing.Point(185, 6);
-            this.lblParagonSource.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblParagonSource.Name = "lblParagonSource";
-            this.lblParagonSource.Size = new System.Drawing.Size(47, 13);
-            this.lblParagonSource.TabIndex = 185;
-            this.lblParagonSource.Text = "[Source]";
-            this.lblParagonSource.Click += new System.EventHandler(this.OpenSourceFromLabel);
-            // 
-            // lblParagon
-            // 
-            this.lblParagon.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.lblParagon.AutoSize = true;
-            this.lblParagon.Location = new System.Drawing.Point(59, 6);
-            this.lblParagon.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblParagon.Name = "lblParagon";
-            this.lblParagon.Size = new System.Drawing.Size(53, 13);
-            this.lblParagon.TabIndex = 182;
-            this.lblParagon.Text = "[Paragon]";
-            // 
-            // lblParagonSourceLabel
-            // 
-            this.lblParagonSourceLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
-            this.lblParagonSourceLabel.AutoSize = true;
-            this.lblParagonSourceLabel.Location = new System.Drawing.Point(135, 6);
-            this.lblParagonSourceLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblParagonSourceLabel.Name = "lblParagonSourceLabel";
-            this.lblParagonSourceLabel.Size = new System.Drawing.Size(44, 13);
-            this.lblParagonSourceLabel.TabIndex = 184;
-            this.lblParagonSourceLabel.Tag = "Label_Source";
-            this.lblParagonSourceLabel.Text = "Source:";
             // 
             // tlpTechnomancerButtons
             // 
@@ -9089,11 +9217,11 @@ namespace Chummer
             this.treComplexForms.HideSelection = false;
             this.treComplexForms.Location = new System.Drawing.Point(3, 3);
             this.treComplexForms.Name = "treComplexForms";
-            treeNode12.Name = "nodProgramAdvancedRoot";
-            treeNode12.Tag = "Node_SelectedAdvancedComplexForms";
-            treeNode12.Text = "Selected Complex Forms";
+            treeNode13.Name = "nodProgramAdvancedRoot";
+            treeNode13.Tag = "Node_SelectedAdvancedComplexForms";
+            treeNode13.Text = "Selected Complex Forms";
             this.treComplexForms.Nodes.AddRange(new System.Windows.Forms.TreeNode[] {
-            treeNode12});
+            treeNode13});
             this.treComplexForms.ShowNodeToolTips = true;
             this.treComplexForms.ShowRootLines = false;
             this.treComplexForms.Size = new System.Drawing.Size(304, 238);
@@ -9128,16 +9256,195 @@ namespace Chummer
             this.chkPsycheActiveTechnomancer.TabIndex = 96;
             this.chkPsycheActiveTechnomancer.Tag = "Label_PsycheActive";
             this.chkPsycheActiveTechnomancer.Text = "Psyche Active";
+            this.chkPsycheActiveTechnomancer.ToolTipText = "";
             this.chkPsycheActiveTechnomancer.UseVisualStyleBackColor = true;
+            // 
+            // tlpTechnomancerComplexForm
+            // 
+            this.tlpTechnomancerComplexForm.AutoSize = true;
+            this.tlpTechnomancerComplexForm.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.tlpTechnomancerComplexForm.ColumnCount = 4;
+            this.tlpTechnomancerComplexForm.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tlpTechnomancerComplexForm.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tlpTechnomancerComplexForm.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tlpTechnomancerComplexForm.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tlpTechnomancerComplexForm.Controls.Add(this.lblTargetLabel, 0, 0);
+            this.tlpTechnomancerComplexForm.Controls.Add(this.lblTarget, 1, 0);
+            this.tlpTechnomancerComplexForm.Controls.Add(this.lblComplexFormSourceLabel, 0, 2);
+            this.tlpTechnomancerComplexForm.Controls.Add(this.lblComplexFormSource, 1, 2);
+            this.tlpTechnomancerComplexForm.Controls.Add(this.lblComplexFormDicePoolLabel, 0, 1);
+            this.tlpTechnomancerComplexForm.Controls.Add(this.dpcComplexFormDicePool, 1, 1);
+            this.tlpTechnomancerComplexForm.Controls.Add(this.lblDurationLabel, 2, 1);
+            this.tlpTechnomancerComplexForm.Controls.Add(this.cmdAddSustainedForm, 2, 2);
+            this.tlpTechnomancerComplexForm.Controls.Add(this.lblDuration, 3, 1);
+            this.tlpTechnomancerComplexForm.Controls.Add(this.lblFVLabel, 2, 0);
+            this.tlpTechnomancerComplexForm.Controls.Add(this.lblFV, 3, 0);
+            this.tlpTechnomancerComplexForm.Location = new System.Drawing.Point(310, 29);
+            this.tlpTechnomancerComplexForm.Margin = new System.Windows.Forms.Padding(0);
+            this.tlpTechnomancerComplexForm.Name = "tlpTechnomancerComplexForm";
+            this.tlpTechnomancerComplexForm.RowCount = 3;
+            this.tlpTechnomancerComplexForm.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tlpTechnomancerComplexForm.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tlpTechnomancerComplexForm.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tlpTechnomancerComplexForm.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 20F));
+            this.tlpTechnomancerComplexForm.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 20F));
+            this.tlpTechnomancerComplexForm.Size = new System.Drawing.Size(258, 79);
+            this.tlpTechnomancerComplexForm.TabIndex = 0;
+            // 
+            // lblTargetLabel
+            // 
+            this.lblTargetLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblTargetLabel.AutoSize = true;
+            this.lblTargetLabel.Location = new System.Drawing.Point(18, 6);
+            this.lblTargetLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblTargetLabel.Name = "lblTargetLabel";
+            this.lblTargetLabel.Size = new System.Drawing.Size(41, 13);
+            this.lblTargetLabel.TabIndex = 175;
+            this.lblTargetLabel.Tag = "Label_SelectComplexForm_Target";
+            this.lblTargetLabel.Text = "Target:";
+            // 
+            // lblTarget
+            // 
+            this.lblTarget.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.lblTarget.AutoSize = true;
+            this.lblTarget.Location = new System.Drawing.Point(65, 6);
+            this.lblTarget.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblTarget.Name = "lblTarget";
+            this.lblTarget.Size = new System.Drawing.Size(39, 13);
+            this.lblTarget.TabIndex = 176;
+            this.lblTarget.Text = "[None]";
+            // 
+            // lblComplexFormSourceLabel
+            // 
+            this.lblComplexFormSourceLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblComplexFormSourceLabel.AutoSize = true;
+            this.lblComplexFormSourceLabel.Location = new System.Drawing.Point(15, 58);
+            this.lblComplexFormSourceLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblComplexFormSourceLabel.Name = "lblComplexFormSourceLabel";
+            this.lblComplexFormSourceLabel.Size = new System.Drawing.Size(44, 13);
+            this.lblComplexFormSourceLabel.TabIndex = 173;
+            this.lblComplexFormSourceLabel.Tag = "Label_Source";
+            this.lblComplexFormSourceLabel.Text = "Source:";
+            // 
+            // lblComplexFormSource
+            // 
+            this.lblComplexFormSource.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.lblComplexFormSource.AutoSize = true;
+            this.lblComplexFormSource.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.lblComplexFormSource.Location = new System.Drawing.Point(65, 58);
+            this.lblComplexFormSource.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblComplexFormSource.Name = "lblComplexFormSource";
+            this.lblComplexFormSource.Size = new System.Drawing.Size(47, 13);
+            this.lblComplexFormSource.TabIndex = 174;
+            this.lblComplexFormSource.Text = "[Source]";
+            this.lblComplexFormSource.ToolTipText = "";
+            this.lblComplexFormSource.Click += new System.EventHandler(this.OpenSourceFromLabel);
+            // 
+            // lblComplexFormDicePoolLabel
+            // 
+            this.lblComplexFormDicePoolLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblComplexFormDicePoolLabel.AutoSize = true;
+            this.lblComplexFormDicePoolLabel.Location = new System.Drawing.Point(3, 31);
+            this.lblComplexFormDicePoolLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblComplexFormDicePoolLabel.Name = "lblComplexFormDicePoolLabel";
+            this.lblComplexFormDicePoolLabel.Size = new System.Drawing.Size(56, 13);
+            this.lblComplexFormDicePoolLabel.TabIndex = 181;
+            this.lblComplexFormDicePoolLabel.Tag = "Label_DicePool";
+            this.lblComplexFormDicePoolLabel.Text = "Dice Pool:";
+            // 
+            // dpcComplexFormDicePool
+            // 
+            this.dpcComplexFormDicePool.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.dpcComplexFormDicePool.AutoSize = true;
+            this.dpcComplexFormDicePool.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.dpcComplexFormDicePool.BackColor = System.Drawing.SystemColors.Control;
+            this.dpcComplexFormDicePool.CanBeRolled = true;
+            this.dpcComplexFormDicePool.CanEverBeRolled = true;
+            this.dpcComplexFormDicePool.DicePool = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
+            this.dpcComplexFormDicePool.ForeColor = System.Drawing.SystemColors.ControlText;
+            this.dpcComplexFormDicePool.Location = new System.Drawing.Point(65, 25);
+            this.dpcComplexFormDicePool.Margin = new System.Windows.Forms.Padding(3, 0, 3, 0);
+            this.dpcComplexFormDicePool.Name = "dpcComplexFormDicePool";
+            this.dpcComplexFormDicePool.Size = new System.Drawing.Size(64, 24);
+            this.dpcComplexFormDicePool.TabIndex = 182;
+            this.dpcComplexFormDicePool.ToolTipText = "";
+            // 
+            // lblDurationLabel
+            // 
+            this.lblDurationLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblDurationLabel.AutoSize = true;
+            this.lblDurationLabel.Location = new System.Drawing.Point(135, 31);
+            this.lblDurationLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblDurationLabel.Name = "lblDurationLabel";
+            this.lblDurationLabel.Size = new System.Drawing.Size(50, 13);
+            this.lblDurationLabel.TabIndex = 177;
+            this.lblDurationLabel.Tag = "Label_SelectComplexForm_Duration";
+            this.lblDurationLabel.Text = "Duration:";
+            // 
+            // cmdAddSustainedForm
+            // 
+            this.cmdAddSustainedForm.AutoSize = true;
+            this.cmdAddSustainedForm.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.tlpTechnomancerComplexForm.SetColumnSpan(this.cmdAddSustainedForm, 2);
+            this.cmdAddSustainedForm.Location = new System.Drawing.Point(135, 53);
+            this.cmdAddSustainedForm.MinimumSize = new System.Drawing.Size(80, 0);
+            this.cmdAddSustainedForm.Name = "cmdAddSustainedForm";
+            this.cmdAddSustainedForm.Size = new System.Drawing.Size(80, 23);
+            this.cmdAddSustainedForm.TabIndex = 183;
+            this.cmdAddSustainedForm.Tag = "Button_Sustain";
+            this.cmdAddSustainedForm.Text = "Sustain";
+            this.cmdAddSustainedForm.UseVisualStyleBackColor = true;
+            this.cmdAddSustainedForm.Click += new System.EventHandler(this.cmdAddSustainedForm_Click);
+            // 
+            // lblDuration
+            // 
+            this.lblDuration.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.lblDuration.AutoSize = true;
+            this.lblDuration.Location = new System.Drawing.Point(191, 31);
+            this.lblDuration.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblDuration.Name = "lblDuration";
+            this.lblDuration.Size = new System.Drawing.Size(39, 13);
+            this.lblDuration.TabIndex = 178;
+            this.lblDuration.Text = "[None]";
+            // 
+            // lblFVLabel
+            // 
+            this.lblFVLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblFVLabel.AutoSize = true;
+            this.lblFVLabel.Location = new System.Drawing.Point(162, 6);
+            this.lblFVLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblFVLabel.Name = "lblFVLabel";
+            this.lblFVLabel.Size = new System.Drawing.Size(23, 13);
+            this.lblFVLabel.TabIndex = 179;
+            this.lblFVLabel.Tag = "Label_SelectComplexForm_FV";
+            this.lblFVLabel.Text = "FV:";
+            // 
+            // lblFV
+            // 
+            this.lblFV.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.lblFV.AutoSize = true;
+            this.lblFV.Location = new System.Drawing.Point(191, 6);
+            this.lblFV.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblFV.Name = "lblFV";
+            this.lblFV.Size = new System.Drawing.Size(39, 13);
+            this.lblFV.TabIndex = 180;
+            this.lblFV.Text = "[None]";
+            this.lblFV.ToolTipText = "";
             // 
             // tlpTechnomancerBottom
             // 
             this.tlpTechnomancerBottom.AutoSize = true;
             this.tlpTechnomancerBottom.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.tlpTechnomancerBottom.ColumnCount = 1;
+            this.tlpTechnomancerBottom.ColumnCount = 2;
+            this.tlpTechnomancerBottom.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
             this.tlpTechnomancerBottom.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tlpTechnomancerBottom.Controls.Add(this.panSprites, 0, 1);
-            this.tlpTechnomancerBottom.Controls.Add(this.cmdAddSprite, 0, 0);
+            this.tlpTechnomancerBottom.Controls.Add(this.tlpSprite, 1, 1);
+            this.tlpTechnomancerBottom.Controls.Add(this.treSprites, 0, 1);
+            this.tlpTechnomancerBottom.Controls.Add(this.tlpTechnomancerSpriteButtons, 0, 0);
             this.tlpTechnomancerBottom.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tlpTechnomancerBottom.Location = new System.Drawing.Point(0, 0);
             this.tlpTechnomancerBottom.Name = "tlpTechnomancerBottom";
@@ -9147,21 +9454,363 @@ namespace Chummer
             this.tlpTechnomancerBottom.Size = new System.Drawing.Size(971, 201);
             this.tlpTechnomancerBottom.TabIndex = 0;
             // 
-            // panSprites
+            // tlpSprite
             // 
-            this.panSprites.AutoScroll = true;
-            this.panSprites.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.panSprites.Location = new System.Drawing.Point(3, 32);
-            this.panSprites.Name = "panSprites";
-            this.panSprites.Padding = new System.Windows.Forms.Padding(0, 0, 10, 0);
-            this.panSprites.Size = new System.Drawing.Size(965, 166);
-            this.panSprites.TabIndex = 25;
+            this.tlpSprite.AutoSize = true;
+            this.tlpSprite.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.tlpSprite.ColumnCount = 6;
+            this.tlpSprite.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tlpSprite.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tlpSprite.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tlpSprite.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tlpSprite.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tlpSprite.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tlpSprite.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 20F));
+            this.tlpSprite.Controls.Add(this.tlpSpriteFile, 0, 3);
+            this.tlpSprite.Controls.Add(this.lblSpriteTasksOwedLabel, 0, 2);
+            this.tlpSprite.Controls.Add(this.lblSpriteTypeLabel, 0, 0);
+            this.tlpSprite.Controls.Add(this.lblSpriteLevelLabel, 0, 1);
+            this.tlpSprite.Controls.Add(this.cboSpriteType, 1, 0);
+            this.tlpSprite.Controls.Add(this.nudSpriteLevel, 1, 1);
+            this.tlpSprite.Controls.Add(this.nudSpriteTasksOwed, 1, 2);
+            this.tlpSprite.Controls.Add(this.chkSpriteRegistered, 2, 1);
+            this.tlpSprite.Controls.Add(this.chkSpritePet, 3, 1);
+            this.tlpSprite.Controls.Add(this.lblSpriteNameLabel, 4, 1);
+            this.tlpSprite.Controls.Add(this.txtSpriteName, 5, 1);
+            this.tlpSprite.Controls.Add(this.lblSpriteSourceLabel, 4, 0);
+            this.tlpSprite.Controls.Add(this.lblSpriteSource, 5, 0);
+            this.tlpSprite.Dock = System.Windows.Forms.DockStyle.Top;
+            this.tlpSprite.Location = new System.Drawing.Point(310, 29);
+            this.tlpSprite.Margin = new System.Windows.Forms.Padding(0);
+            this.tlpSprite.Name = "tlpSprite";
+            this.tlpSprite.RowCount = 4;
+            this.tlpSprite.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tlpSprite.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tlpSprite.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tlpSprite.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tlpSprite.Size = new System.Drawing.Size(661, 107);
+            this.tlpSprite.TabIndex = 193;
+            // 
+            // tlpSpriteFile
+            // 
+            this.tlpSpriteFile.AutoSize = true;
+            this.tlpSpriteFile.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.tlpSpriteFile.ColumnCount = 5;
+            this.tlpSprite.SetColumnSpan(this.tlpSpriteFile, 6);
+            this.tlpSpriteFile.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tlpSpriteFile.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tlpSpriteFile.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tlpSpriteFile.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tlpSpriteFile.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tlpSpriteFile.Controls.Add(this.cmdSpriteRemoveLinkedFile, 4, 0);
+            this.tlpSpriteFile.Controls.Add(this.cmdSpriteOpenLinkedFile, 3, 0);
+            this.tlpSpriteFile.Controls.Add(this.cmdSpriteLinkToFile, 2, 0);
+            this.tlpSpriteFile.Controls.Add(this.lblSpriteFileLabel, 0, 0);
+            this.tlpSpriteFile.Controls.Add(this.txtSpriteLinkedFile, 1, 0);
+            this.tlpSpriteFile.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.tlpSpriteFile.Location = new System.Drawing.Point(0, 78);
+            this.tlpSpriteFile.Margin = new System.Windows.Forms.Padding(0);
+            this.tlpSpriteFile.Name = "tlpSpriteFile";
+            this.tlpSpriteFile.RowCount = 1;
+            this.tlpSpriteFile.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tlpSpriteFile.Size = new System.Drawing.Size(661, 29);
+            this.tlpSpriteFile.TabIndex = 194;
+            // 
+            // cmdSpriteRemoveLinkedFile
+            // 
+            this.cmdSpriteRemoveLinkedFile.AutoSize = true;
+            this.cmdSpriteRemoveLinkedFile.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.cmdSpriteRemoveLinkedFile.Location = new System.Drawing.Point(547, 3);
+            this.cmdSpriteRemoveLinkedFile.MinimumSize = new System.Drawing.Size(80, 0);
+            this.cmdSpriteRemoveLinkedFile.Name = "cmdSpriteRemoveLinkedFile";
+            this.cmdSpriteRemoveLinkedFile.Size = new System.Drawing.Size(111, 23);
+            this.cmdSpriteRemoveLinkedFile.TabIndex = 194;
+            this.cmdSpriteRemoveLinkedFile.Tag = "Button_RemoveLinkedFile";
+            this.cmdSpriteRemoveLinkedFile.Text = "Remove Linked File";
+            this.cmdSpriteRemoveLinkedFile.UseVisualStyleBackColor = true;
+            this.cmdSpriteRemoveLinkedFile.Click += new System.EventHandler(this.cmdSpriteRemoveLinkedFile_Click);
+            // 
+            // cmdSpriteOpenLinkedFile
+            // 
+            this.cmdSpriteOpenLinkedFile.AutoSize = true;
+            this.cmdSpriteOpenLinkedFile.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.cmdSpriteOpenLinkedFile.Location = new System.Drawing.Point(444, 3);
+            this.cmdSpriteOpenLinkedFile.MinimumSize = new System.Drawing.Size(80, 0);
+            this.cmdSpriteOpenLinkedFile.Name = "cmdSpriteOpenLinkedFile";
+            this.cmdSpriteOpenLinkedFile.Size = new System.Drawing.Size(97, 23);
+            this.cmdSpriteOpenLinkedFile.TabIndex = 193;
+            this.cmdSpriteOpenLinkedFile.Tag = "Button_OpenLinkedFile";
+            this.cmdSpriteOpenLinkedFile.Text = "Open Linked File";
+            this.cmdSpriteOpenLinkedFile.UseVisualStyleBackColor = true;
+            this.cmdSpriteOpenLinkedFile.Click += new System.EventHandler(this.cmdSpriteOpenLinkedFile_Click);
+            // 
+            // cmdSpriteLinkToFile
+            // 
+            this.cmdSpriteLinkToFile.AutoSize = true;
+            this.cmdSpriteLinkToFile.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.cmdSpriteLinkToFile.Location = new System.Drawing.Point(358, 3);
+            this.cmdSpriteLinkToFile.MinimumSize = new System.Drawing.Size(80, 0);
+            this.cmdSpriteLinkToFile.Name = "cmdSpriteLinkToFile";
+            this.cmdSpriteLinkToFile.Size = new System.Drawing.Size(80, 23);
+            this.cmdSpriteLinkToFile.TabIndex = 190;
+            this.cmdSpriteLinkToFile.Tag = "Button_LinkFile";
+            this.cmdSpriteLinkToFile.Text = "Link to File";
+            this.cmdSpriteLinkToFile.UseVisualStyleBackColor = true;
+            this.cmdSpriteLinkToFile.Click += new System.EventHandler(this.cmdSpriteLinkToFile_Click);
+            // 
+            // lblSpriteFileLabel
+            // 
+            this.lblSpriteFileLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblSpriteFileLabel.AutoSize = true;
+            this.lblSpriteFileLabel.Location = new System.Drawing.Point(3, 8);
+            this.lblSpriteFileLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblSpriteFileLabel.Name = "lblSpriteFileLabel";
+            this.lblSpriteFileLabel.Size = new System.Drawing.Size(61, 13);
+            this.lblSpriteFileLabel.TabIndex = 191;
+            this.lblSpriteFileLabel.Tag = "Label_LinkedFile";
+            this.lblSpriteFileLabel.Text = "Linked File:";
+            // 
+            // txtSpriteLinkedFile
+            // 
+            this.txtSpriteLinkedFile.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
+            this.txtSpriteLinkedFile.Location = new System.Drawing.Point(70, 4);
+            this.txtSpriteLinkedFile.Name = "txtSpriteLinkedFile";
+            this.txtSpriteLinkedFile.ReadOnly = true;
+            this.txtSpriteLinkedFile.Size = new System.Drawing.Size(282, 20);
+            this.txtSpriteLinkedFile.TabIndex = 192;
+            // 
+            // lblSpriteTasksOwedLabel
+            // 
+            this.lblSpriteTasksOwedLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblSpriteTasksOwedLabel.AutoSize = true;
+            this.lblSpriteTasksOwedLabel.Location = new System.Drawing.Point(3, 59);
+            this.lblSpriteTasksOwedLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblSpriteTasksOwedLabel.Name = "lblSpriteTasksOwedLabel";
+            this.lblSpriteTasksOwedLabel.Size = new System.Drawing.Size(70, 13);
+            this.lblSpriteTasksOwedLabel.TabIndex = 182;
+            this.lblSpriteTasksOwedLabel.Tag = "Label_Sprite_TasksOwed";
+            this.lblSpriteTasksOwedLabel.Text = "Tasks Owed:";
+            // 
+            // lblSpriteTypeLabel
+            // 
+            this.lblSpriteTypeLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblSpriteTypeLabel.AutoSize = true;
+            this.lblSpriteTypeLabel.Location = new System.Drawing.Point(39, 7);
+            this.lblSpriteTypeLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblSpriteTypeLabel.Name = "lblSpriteTypeLabel";
+            this.lblSpriteTypeLabel.Size = new System.Drawing.Size(34, 13);
+            this.lblSpriteTypeLabel.TabIndex = 148;
+            this.lblSpriteTypeLabel.Tag = "Label_Type";
+            this.lblSpriteTypeLabel.Text = "Type:";
+            // 
+            // lblSpriteLevelLabel
+            // 
+            this.lblSpriteLevelLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblSpriteLevelLabel.AutoSize = true;
+            this.lblSpriteLevelLabel.Location = new System.Drawing.Point(37, 33);
+            this.lblSpriteLevelLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblSpriteLevelLabel.Name = "lblSpriteLevelLabel";
+            this.lblSpriteLevelLabel.Size = new System.Drawing.Size(36, 13);
+            this.lblSpriteLevelLabel.TabIndex = 152;
+            this.lblSpriteLevelLabel.Tag = "Label_Sprite_Level";
+            this.lblSpriteLevelLabel.Text = "Level:";
+            // 
+            // cboSpriteType
+            // 
+            this.cboSpriteType.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
+            this.tlpSprite.SetColumnSpan(this.cboSpriteType, 3);
+            this.cboSpriteType.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cboSpriteType.FormattingEnabled = true;
+            this.cboSpriteType.Location = new System.Drawing.Point(79, 3);
+            this.cboSpriteType.Name = "cboSpriteType";
+            this.cboSpriteType.Size = new System.Drawing.Size(323, 21);
+            this.cboSpriteType.TabIndex = 184;
+            this.cboSpriteType.SelectedIndexChanged += new System.EventHandler(this.cboSpriteType_SelectedIndexChanged);
+            // 
+            // nudSpriteLevel
+            // 
+            this.nudSpriteLevel.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.nudSpriteLevel.AutoSize = true;
+            this.nudSpriteLevel.Location = new System.Drawing.Point(79, 30);
+            this.nudSpriteLevel.Margin = new System.Windows.Forms.Padding(3, 0, 3, 0);
+            this.nudSpriteLevel.Maximum = new decimal(new int[] {
+            12,
+            0,
+            0,
+            0});
+            this.nudSpriteLevel.Minimum = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
+            this.nudSpriteLevel.Name = "nudSpriteLevel";
+            this.nudSpriteLevel.Size = new System.Drawing.Size(35, 20);
+            this.nudSpriteLevel.TabIndex = 186;
+            this.nudSpriteLevel.Value = new decimal(new int[] {
+            1,
+            0,
+            0,
+            0});
+            this.nudSpriteLevel.ValueChanged += new System.EventHandler(this.nudSpriteLevel_ValueChanged);
+            // 
+            // nudSpriteTasksOwed
+            // 
+            this.nudSpriteTasksOwed.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.nudSpriteTasksOwed.AutoSize = true;
+            this.tlpSprite.SetColumnSpan(this.nudSpriteTasksOwed, 3);
+            this.nudSpriteTasksOwed.Location = new System.Drawing.Point(79, 55);
+            this.nudSpriteTasksOwed.Margin = new System.Windows.Forms.Padding(3, 0, 3, 0);
+            this.nudSpriteTasksOwed.Maximum = new decimal(new int[] {
+            -1,
+            -1,
+            -1,
+            0});
+            this.nudSpriteTasksOwed.Minimum = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
+            this.nudSpriteTasksOwed.Name = "nudSpriteTasksOwed";
+            this.nudSpriteTasksOwed.Size = new System.Drawing.Size(197, 20);
+            this.nudSpriteTasksOwed.TabIndex = 187;
+            this.nudSpriteTasksOwed.Value = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
+            this.nudSpriteTasksOwed.ValueChanged += new System.EventHandler(this.nudSpriteTasksOwed_ValueChanged);
+            // 
+            // chkSpriteRegistered
+            // 
+            this.chkSpriteRegistered.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.chkSpriteRegistered.AutoSize = true;
+            this.chkSpriteRegistered.DefaultColorScheme = true;
+            this.chkSpriteRegistered.Location = new System.Drawing.Point(120, 31);
+            this.chkSpriteRegistered.Name = "chkSpriteRegistered";
+            this.chkSpriteRegistered.Size = new System.Drawing.Size(77, 17);
+            this.chkSpriteRegistered.TabIndex = 188;
+            this.chkSpriteRegistered.Tag = "Label_Sprite_Registered";
+            this.chkSpriteRegistered.Text = "Registered";
+            this.chkSpriteRegistered.ToolTipText = "";
+            this.chkSpriteRegistered.UseVisualStyleBackColor = true;
+            this.chkSpriteRegistered.CheckedChanged += new System.EventHandler(this.chkSpriteRegistered_CheckedChanged);
+            // 
+            // chkSpritePet
+            // 
+            this.chkSpritePet.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.chkSpritePet.AutoSize = true;
+            this.chkSpritePet.DefaultColorScheme = true;
+            this.chkSpritePet.Location = new System.Drawing.Point(203, 31);
+            this.chkSpritePet.Name = "chkSpritePet";
+            this.chkSpritePet.Size = new System.Drawing.Size(72, 17);
+            this.chkSpritePet.TabIndex = 189;
+            this.chkSpritePet.Tag = "Checkbox_Sprite_Pet";
+            this.chkSpritePet.Text = "Sprite Pet";
+            this.chkSpritePet.ToolTipText = "";
+            this.chkSpritePet.UseVisualStyleBackColor = true;
+            this.chkSpritePet.CheckedChanged += new System.EventHandler(this.chkSpritePet_CheckedChanged);
+            // 
+            // lblSpriteNameLabel
+            // 
+            this.lblSpriteNameLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblSpriteNameLabel.AutoSize = true;
+            this.lblSpriteNameLabel.Location = new System.Drawing.Point(414, 33);
+            this.lblSpriteNameLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblSpriteNameLabel.Name = "lblSpriteNameLabel";
+            this.lblSpriteNameLabel.Size = new System.Drawing.Size(38, 13);
+            this.lblSpriteNameLabel.TabIndex = 150;
+            this.lblSpriteNameLabel.Tag = "Label_Name";
+            this.lblSpriteNameLabel.Text = "Name:";
+            // 
+            // txtSpriteName
+            // 
+            this.txtSpriteName.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
+            this.txtSpriteName.Location = new System.Drawing.Point(458, 30);
+            this.txtSpriteName.Name = "txtSpriteName";
+            this.txtSpriteName.Size = new System.Drawing.Size(200, 20);
+            this.txtSpriteName.TabIndex = 185;
+            this.txtSpriteName.TextChanged += new System.EventHandler(this.txtSpriteName_TextChanged);
+            // 
+            // lblSpriteSourceLabel
+            // 
+            this.lblSpriteSourceLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblSpriteSourceLabel.AutoSize = true;
+            this.lblSpriteSourceLabel.Location = new System.Drawing.Point(408, 7);
+            this.lblSpriteSourceLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblSpriteSourceLabel.Name = "lblSpriteSourceLabel";
+            this.lblSpriteSourceLabel.Size = new System.Drawing.Size(44, 13);
+            this.lblSpriteSourceLabel.TabIndex = 89;
+            this.lblSpriteSourceLabel.Tag = "Label_Source";
+            this.lblSpriteSourceLabel.Text = "Source:";
+            // 
+            // lblSpriteSource
+            // 
+            this.lblSpriteSource.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.lblSpriteSource.AutoSize = true;
+            this.lblSpriteSource.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.lblSpriteSource.Location = new System.Drawing.Point(458, 7);
+            this.lblSpriteSource.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblSpriteSource.Name = "lblSpriteSource";
+            this.lblSpriteSource.Size = new System.Drawing.Size(47, 13);
+            this.lblSpriteSource.TabIndex = 90;
+            this.lblSpriteSource.Text = "[Source]";
+            this.lblSpriteSource.ToolTipText = "";
+            // 
+            // treSprites
+            // 
+            this.treSprites.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.treSprites.HideSelection = false;
+            this.treSprites.Location = new System.Drawing.Point(3, 32);
+            this.treSprites.Name = "treSprites";
+            treeNode14.Name = "nodSpritesRoot";
+            treeNode14.Tag = "Node_SelectedSprites";
+            treeNode14.Text = "Selected Sprites";
+            this.treSprites.Nodes.AddRange(new System.Windows.Forms.TreeNode[] {
+            treeNode14});
+            this.treSprites.ShowNodeToolTips = true;
+            this.treSprites.ShowRootLines = false;
+            this.treSprites.Size = new System.Drawing.Size(304, 166);
+            this.treSprites.TabIndex = 192;
+            this.treSprites.AfterSelect += new System.Windows.Forms.TreeViewEventHandler(this.treSprites_AfterSelect);
+            // 
+            // tlpTechnomancerSpriteButtons
+            // 
+            this.tlpTechnomancerSpriteButtons.AutoSize = true;
+            this.tlpTechnomancerSpriteButtons.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.tlpTechnomancerSpriteButtons.ColumnCount = 2;
+            this.tlpTechnomancerBottom.SetColumnSpan(this.tlpTechnomancerSpriteButtons, 2);
+            this.tlpTechnomancerSpriteButtons.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tlpTechnomancerSpriteButtons.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tlpTechnomancerSpriteButtons.Controls.Add(this.cmdDeleteSprite, 1, 0);
+            this.tlpTechnomancerSpriteButtons.Controls.Add(this.cmdAddSprite, 0, 0);
+            this.tlpTechnomancerSpriteButtons.Location = new System.Drawing.Point(0, 0);
+            this.tlpTechnomancerSpriteButtons.Margin = new System.Windows.Forms.Padding(0);
+            this.tlpTechnomancerSpriteButtons.Name = "tlpTechnomancerSpriteButtons";
+            this.tlpTechnomancerSpriteButtons.RowCount = 1;
+            this.tlpTechnomancerSpriteButtons.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tlpTechnomancerSpriteButtons.Size = new System.Drawing.Size(172, 29);
+            this.tlpTechnomancerSpriteButtons.TabIndex = 191;
+            // 
+            // cmdDeleteSprite
+            // 
+            this.cmdDeleteSprite.AutoSize = true;
+            this.cmdDeleteSprite.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.cmdDeleteSprite.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.cmdDeleteSprite.Location = new System.Drawing.Point(89, 3);
+            this.cmdDeleteSprite.MinimumSize = new System.Drawing.Size(80, 0);
+            this.cmdDeleteSprite.Name = "cmdDeleteSprite";
+            this.cmdDeleteSprite.Size = new System.Drawing.Size(80, 23);
+            this.cmdDeleteSprite.TabIndex = 31;
+            this.cmdDeleteSprite.Tag = "String_Delete";
+            this.cmdDeleteSprite.Text = "Delete";
+            this.cmdDeleteSprite.UseVisualStyleBackColor = true;
+            this.cmdDeleteSprite.Click += new System.EventHandler(this.cmdDeleteSprite_Click);
             // 
             // cmdAddSprite
             // 
             this.cmdAddSprite.AutoSize = true;
             this.cmdAddSprite.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.cmdAddSprite.Dock = System.Windows.Forms.DockStyle.Left;
+            this.cmdAddSprite.Dock = System.Windows.Forms.DockStyle.Fill;
             this.cmdAddSprite.Location = new System.Drawing.Point(3, 3);
             this.cmdAddSprite.MinimumSize = new System.Drawing.Size(80, 0);
             this.cmdAddSprite.Name = "cmdAddSprite";
@@ -9210,11 +9859,11 @@ namespace Chummer
             this.treAIPrograms.HideSelection = false;
             this.treAIPrograms.Location = new System.Drawing.Point(3, 32);
             this.treAIPrograms.Name = "treAIPrograms";
-            treeNode13.Name = "nodAIProgramsRoot";
-            treeNode13.Tag = "Node_SelectedAIPrograms";
-            treeNode13.Text = "Selected AI Programs and Advanced Programs";
+            treeNode15.Name = "nodAIProgramsRoot";
+            treeNode15.Tag = "Node_SelectedAIPrograms";
+            treeNode15.Text = "Selected AI Programs and Advanced Programs";
             this.treAIPrograms.Nodes.AddRange(new System.Windows.Forms.TreeNode[] {
-            treeNode13});
+            treeNode15});
             this.treAIPrograms.ShowNodeToolTips = true;
             this.treAIPrograms.ShowRootLines = false;
             this.treAIPrograms.Size = new System.Drawing.Size(304, 590);
@@ -9381,15 +10030,15 @@ namespace Chummer
             this.treCritterPowers.HideSelection = false;
             this.treCritterPowers.Location = new System.Drawing.Point(3, 32);
             this.treCritterPowers.Name = "treCritterPowers";
-            treeNode14.Name = "nodCritterPowerRoot";
-            treeNode14.Tag = "Node_CritterPowers";
-            treeNode14.Text = "Critter Powers";
-            treeNode15.Name = "nodCritterWeaknessRoot";
-            treeNode15.Tag = "Node_CritterWeaknesses";
-            treeNode15.Text = "Weaknesses";
+            treeNode16.Name = "nodCritterPowerRoot";
+            treeNode16.Tag = "Node_CritterPowers";
+            treeNode16.Text = "Critter Powers";
+            treeNode17.Name = "nodCritterWeaknessRoot";
+            treeNode17.Tag = "Node_CritterWeaknesses";
+            treeNode17.Text = "Weaknesses";
             this.treCritterPowers.Nodes.AddRange(new System.Windows.Forms.TreeNode[] {
-            treeNode14,
-            treeNode15});
+            treeNode16,
+            treeNode17});
             this.tlpCritter.SetRowSpan(this.treCritterPowers, 3);
             this.treCritterPowers.ShowNodeToolTips = true;
             this.treCritterPowers.ShowPlusMinus = false;
@@ -9517,6 +10166,7 @@ namespace Chummer
             this.chkCritterPowerCount.TabIndex = 36;
             this.chkCritterPowerCount.Tag = "Checkbox_CritterPowerCount";
             this.chkCritterPowerCount.Text = "Counts towards Critter Power limit";
+            this.chkCritterPowerCount.ToolTipText = "";
             this.chkCritterPowerCount.UseVisualStyleBackColor = true;
             this.chkCritterPowerCount.CheckedChanged += new System.EventHandler(this.chkCritterPowerCount_CheckedChanged);
             // 
@@ -9592,6 +10242,7 @@ namespace Chummer
             this.lblCritterPowerSource.Size = new System.Drawing.Size(47, 13);
             this.lblCritterPowerSource.TabIndex = 29;
             this.lblCritterPowerSource.Text = "[Source]";
+            this.lblCritterPowerSource.ToolTipText = "";
             this.lblCritterPowerSource.Click += new System.EventHandler(this.OpenSourceFromLabel);
             // 
             // lblCritterPowerSourceLabel
@@ -9815,6 +10466,13 @@ namespace Chummer
             this.cmdAddMetamagic.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             this.cmdAddMetamagic.ContextMenuStrip = this.cmsMetamagic;
             this.cmdAddMetamagic.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.cmdAddMetamagic.Image = null;
+            this.cmdAddMetamagic.ImageDpi120 = null;
+            this.cmdAddMetamagic.ImageDpi144 = null;
+            this.cmdAddMetamagic.ImageDpi192 = null;
+            this.cmdAddMetamagic.ImageDpi288 = null;
+            this.cmdAddMetamagic.ImageDpi384 = null;
+            this.cmdAddMetamagic.ImageDpi96 = null;
             this.cmdAddMetamagic.Location = new System.Drawing.Point(3, 3);
             this.cmdAddMetamagic.MinimumSize = new System.Drawing.Size(80, 0);
             this.cmdAddMetamagic.Name = "cmdAddMetamagic";
@@ -9824,6 +10482,7 @@ namespace Chummer
             this.cmdAddMetamagic.TabIndex = 93;
             this.cmdAddMetamagic.Tag = "Button_AddInitiateGrade";
             this.cmdAddMetamagic.Text = "&Add Initiate Grade";
+            this.cmdAddMetamagic.ToolTipText = "";
             this.cmdAddMetamagic.UseVisualStyleBackColor = true;
             this.cmdAddMetamagic.Click += new System.EventHandler(this.cmdAddMetamagic_Click);
             // 
@@ -9929,6 +10588,7 @@ namespace Chummer
             this.chkInitiationOrdeal.TabIndex = 127;
             this.chkInitiationOrdeal.Tag = "Checkbox_InitiationOrdeal";
             this.chkInitiationOrdeal.Text = "Initiatory Ordeal (-10%)";
+            this.chkInitiationOrdeal.ToolTipText = "";
             this.chkInitiationOrdeal.UseVisualStyleBackColor = true;
             this.chkInitiationOrdeal.CheckedChanged += new System.EventHandler(this.UpdateInitiationCostEvent);
             // 
@@ -9943,6 +10603,7 @@ namespace Chummer
             this.chkInitiationSchooling.TabIndex = 128;
             this.chkInitiationSchooling.Tag = "Checkbox_InitiationSchooling";
             this.chkInitiationSchooling.Text = "Schooling (-10%)";
+            this.chkInitiationSchooling.ToolTipText = "";
             this.chkInitiationSchooling.UseVisualStyleBackColor = true;
             this.chkInitiationSchooling.CheckedChanged += new System.EventHandler(this.UpdateInitiationCostEvent);
             this.chkInitiationSchooling.EnabledChanged += new System.EventHandler(this.chkInitiationSchooling_EnabledChanged);
@@ -10019,6 +10680,7 @@ namespace Chummer
             this.chkInitiationGroup.TabIndex = 126;
             this.chkInitiationGroup.Tag = "Checkbox_InitiationGroup";
             this.chkInitiationGroup.Text = "Group Initiation (-10%)";
+            this.chkInitiationGroup.ToolTipText = "";
             this.chkInitiationGroup.UseVisualStyleBackColor = true;
             this.chkInitiationGroup.CheckedChanged += new System.EventHandler(this.UpdateInitiationCostEvent);
             this.chkInitiationGroup.EnabledChanged += new System.EventHandler(this.chkInitiationGroup_EnabledChanged);
@@ -10054,6 +10716,7 @@ namespace Chummer
             this.chkJoinGroup.TabIndex = 125;
             this.chkJoinGroup.Tag = "Checkbox_JoinedGroup";
             this.chkJoinGroup.Text = "Join Group";
+            this.chkJoinGroup.ToolTipText = "";
             this.chkJoinGroup.UseVisualStyleBackColor = true;
             this.chkJoinGroup.CheckedChanged += new System.EventHandler(this.chkJoinGroup_CheckedChanged);
             // 
@@ -10068,6 +10731,7 @@ namespace Chummer
             this.lblMetamagicSource.Size = new System.Drawing.Size(47, 13);
             this.lblMetamagicSource.TabIndex = 111;
             this.lblMetamagicSource.Text = "[Source]";
+            this.lblMetamagicSource.ToolTipText = "";
             this.lblMetamagicSource.Visible = false;
             this.lblMetamagicSource.Click += new System.EventHandler(this.OpenSourceFromLabel);
             // 
@@ -10109,19 +10773,19 @@ namespace Chummer
             this.treCyberware.HideSelection = false;
             this.treCyberware.Location = new System.Drawing.Point(3, 32);
             this.treCyberware.Name = "treCyberware";
-            treeNode16.Name = "nodCyberwareRoot";
-            treeNode16.Tag = "Node_SelectedCyberware";
-            treeNode16.Text = "Selected Cyberware";
-            treeNode17.Name = "nodBioware";
-            treeNode17.Tag = "Node_SelectedBioware";
-            treeNode17.Text = "Selected Bioware";
-            treeNode18.Name = "nodUnequippedModularCyberware";
-            treeNode18.Tag = "Node_UnequippedModularCyberware";
-            treeNode18.Text = "Unequipped Modular Cyberware";
+            treeNode18.Name = "nodCyberwareRoot";
+            treeNode18.Tag = "Node_SelectedCyberware";
+            treeNode18.Text = "Selected Cyberware";
+            treeNode19.Name = "nodBioware";
+            treeNode19.Tag = "Node_SelectedBioware";
+            treeNode19.Text = "Selected Bioware";
+            treeNode20.Name = "nodUnequippedModularCyberware";
+            treeNode20.Tag = "Node_UnequippedModularCyberware";
+            treeNode20.Text = "Unequipped Modular Cyberware";
             this.treCyberware.Nodes.AddRange(new System.Windows.Forms.TreeNode[] {
-            treeNode16,
-            treeNode17,
-            treeNode18});
+            treeNode18,
+            treeNode19,
+            treeNode20});
             this.treCyberware.ShowNodeToolTips = true;
             this.treCyberware.ShowRootLines = false;
             this.treCyberware.Size = new System.Drawing.Size(304, 590);
@@ -10524,6 +11188,7 @@ namespace Chummer
             this.lblCyberwareSource.Size = new System.Drawing.Size(47, 13);
             this.lblCyberwareSource.TabIndex = 48;
             this.lblCyberwareSource.Text = "[Source]";
+            this.lblCyberwareSource.ToolTipText = "";
             this.lblCyberwareSource.Click += new System.EventHandler(this.OpenSourceFromLabel);
             // 
             // lblCyberwareSourceLabel
@@ -10803,6 +11468,7 @@ namespace Chummer
             this.chkCyberwareHomeNode.TabIndex = 244;
             this.chkCyberwareHomeNode.Tag = "Checkbox_HomeNode";
             this.chkCyberwareHomeNode.Text = "Home Node";
+            this.chkCyberwareHomeNode.ToolTipText = "";
             this.chkCyberwareHomeNode.UseVisualStyleBackColor = true;
             this.chkCyberwareHomeNode.CheckedChanged += new System.EventHandler(this.chkCyberwareHomeNode_CheckedChanged);
             // 
@@ -10817,6 +11483,7 @@ namespace Chummer
             this.chkCyberwareActiveCommlink.TabIndex = 245;
             this.chkCyberwareActiveCommlink.Tag = "Checkbox_ActiveCommlink";
             this.chkCyberwareActiveCommlink.Text = "Active Commlink";
+            this.chkCyberwareActiveCommlink.ToolTipText = "";
             this.chkCyberwareActiveCommlink.UseVisualStyleBackColor = true;
             this.chkCyberwareActiveCommlink.CheckedChanged += new System.EventHandler(this.chkCyberwareActiveCommlink_CheckedChanged);
             // 
@@ -10831,6 +11498,7 @@ namespace Chummer
             this.chkCyberwareWireless.TabIndex = 247;
             this.chkCyberwareWireless.Tag = "Checkbox_Wireless";
             this.chkCyberwareWireless.Text = "Wireless";
+            this.chkCyberwareWireless.ToolTipText = "";
             this.chkCyberwareWireless.UseVisualStyleBackColor = true;
             this.chkCyberwareWireless.CheckedChanged += new System.EventHandler(this.chkCyberwareWireless_CheckedChanged);
             // 
@@ -11468,6 +12136,13 @@ namespace Chummer
             this.cmdAddCyberware.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             this.cmdAddCyberware.ContextMenuStrip = this.cmsCyberware;
             this.cmdAddCyberware.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.cmdAddCyberware.Image = null;
+            this.cmdAddCyberware.ImageDpi120 = null;
+            this.cmdAddCyberware.ImageDpi144 = null;
+            this.cmdAddCyberware.ImageDpi192 = null;
+            this.cmdAddCyberware.ImageDpi288 = null;
+            this.cmdAddCyberware.ImageDpi384 = null;
+            this.cmdAddCyberware.ImageDpi96 = null;
             this.cmdAddCyberware.Location = new System.Drawing.Point(3, 3);
             this.cmdAddCyberware.MinimumSize = new System.Drawing.Size(80, 0);
             this.cmdAddCyberware.Name = "cmdAddCyberware";
@@ -11477,6 +12152,7 @@ namespace Chummer
             this.cmdAddCyberware.TabIndex = 52;
             this.cmdAddCyberware.Tag = "Button_AddCyberware";
             this.cmdAddCyberware.Text = "&Add Cyberware";
+            this.cmdAddCyberware.ToolTipText = "";
             this.cmdAddCyberware.UseVisualStyleBackColor = true;
             this.cmdAddCyberware.Click += new System.EventHandler(this.cmdAddCyberware_Click);
             // 
@@ -11486,6 +12162,13 @@ namespace Chummer
             this.cmdDeleteCyberware.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             this.cmdDeleteCyberware.ContextMenuStrip = this.cmsDeleteCyberware;
             this.cmdDeleteCyberware.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.cmdDeleteCyberware.Image = null;
+            this.cmdDeleteCyberware.ImageDpi120 = null;
+            this.cmdDeleteCyberware.ImageDpi144 = null;
+            this.cmdDeleteCyberware.ImageDpi192 = null;
+            this.cmdDeleteCyberware.ImageDpi288 = null;
+            this.cmdDeleteCyberware.ImageDpi384 = null;
+            this.cmdDeleteCyberware.ImageDpi96 = null;
             this.cmdDeleteCyberware.Location = new System.Drawing.Point(229, 3);
             this.cmdDeleteCyberware.MinimumSize = new System.Drawing.Size(80, 0);
             this.cmdDeleteCyberware.Name = "cmdDeleteCyberware";
@@ -11495,6 +12178,7 @@ namespace Chummer
             this.cmdDeleteCyberware.TabIndex = 51;
             this.cmdDeleteCyberware.Tag = "String_Delete";
             this.cmdDeleteCyberware.Text = "Delete";
+            this.cmdDeleteCyberware.ToolTipText = "";
             this.cmdDeleteCyberware.UseVisualStyleBackColor = true;
             this.cmdDeleteCyberware.Click += new System.EventHandler(this.cmdDeleteCyberware_Click);
             // 
@@ -11576,19 +12260,19 @@ namespace Chummer
             this.treGear.HideSelection = false;
             this.treGear.Location = new System.Drawing.Point(3, 32);
             this.treGear.Name = "treGear";
-            treeNode19.Name = "nodGearRoot";
-            treeNode19.Tag = "Node_SelectedGear";
-            treeNode19.Text = "Selected Gear";
+            treeNode21.Name = "nodGearRoot";
+            treeNode21.Tag = "Node_SelectedGear";
+            treeNode21.Text = "Selected Gear";
             this.treGear.Nodes.AddRange(new System.Windows.Forms.TreeNode[] {
-            treeNode19});
+            treeNode21});
             this.treGear.ShowNodeToolTips = true;
             this.treGear.Size = new System.Drawing.Size(302, 564);
             this.treGear.TabIndex = 49;
+            this.treGear.ItemDrag += new System.Windows.Forms.ItemDragEventHandler(this.TreeView_ItemDrag);
             this.treGear.AfterSelect += new System.Windows.Forms.TreeViewEventHandler(this.treGear_AfterSelect);
             this.treGear.DragDrop += new System.Windows.Forms.DragEventHandler(this.TreeView_DragDrop);
             this.treGear.DragEnter += new System.Windows.Forms.DragEventHandler(this.TreeView_DragEnter);
             this.treGear.DragOver += new System.Windows.Forms.DragEventHandler(this.TreeView_DragOver);
-            this.treGear.ItemDrag += new System.Windows.Forms.ItemDragEventHandler(this.TreeView_ItemDrag);
             this.treGear.KeyDown += new System.Windows.Forms.KeyEventHandler(this.TreeView_KeyDown);
             this.treGear.MouseDown += new System.Windows.Forms.MouseEventHandler(this.TreeView_MouseDown);
             // 
@@ -11752,6 +12436,7 @@ namespace Chummer
             this.lblGearSource.Size = new System.Drawing.Size(47, 13);
             this.lblGearSource.TabIndex = 74;
             this.lblGearSource.Text = "[Source]";
+            this.lblGearSource.ToolTipText = "";
             this.lblGearSource.Click += new System.EventHandler(this.OpenSourceFromLabel);
             // 
             // lblGearSourceLabel
@@ -11778,6 +12463,7 @@ namespace Chummer
             this.chkGearEquipped.TabIndex = 97;
             this.chkGearEquipped.Tag = "Checkbox_Equipped";
             this.chkGearEquipped.Text = "Equipped";
+            this.chkGearEquipped.ToolTipText = "";
             this.chkGearEquipped.UseVisualStyleBackColor = true;
             this.chkGearEquipped.CheckedChanged += new System.EventHandler(this.chkGearEquipped_CheckedChanged);
             // 
@@ -12193,6 +12879,7 @@ namespace Chummer
             this.chkGearHomeNode.TabIndex = 114;
             this.chkGearHomeNode.Tag = "Checkbox_HomeNode";
             this.chkGearHomeNode.Text = "Home Node";
+            this.chkGearHomeNode.ToolTipText = "";
             this.chkGearHomeNode.UseVisualStyleBackColor = true;
             this.chkGearHomeNode.Visible = false;
             this.chkGearHomeNode.CheckedChanged += new System.EventHandler(this.chkGearHomeNode_CheckedChanged);
@@ -12208,6 +12895,7 @@ namespace Chummer
             this.chkGearActiveCommlink.TabIndex = 118;
             this.chkGearActiveCommlink.Tag = "Checkbox_ActiveCommlink";
             this.chkGearActiveCommlink.Text = "Active Commlink";
+            this.chkGearActiveCommlink.ToolTipText = "";
             this.chkGearActiveCommlink.UseVisualStyleBackColor = true;
             this.chkGearActiveCommlink.CheckedChanged += new System.EventHandler(this.chkGearActiveCommlink_CheckedChanged);
             // 
@@ -12222,6 +12910,7 @@ namespace Chummer
             this.chkGearWireless.TabIndex = 211;
             this.chkGearWireless.Tag = "String_Wireless";
             this.chkGearWireless.Text = "Wireless";
+            this.chkGearWireless.ToolTipText = "";
             this.chkGearWireless.UseVisualStyleBackColor = true;
             this.chkGearWireless.CheckedChanged += new System.EventHandler(this.chkGearWireless_CheckedChanged);
             // 
@@ -12940,6 +13629,13 @@ namespace Chummer
             this.cmdDeleteGear.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             this.cmdDeleteGear.ContextMenuStrip = this.cmsDeleteGear;
             this.cmdDeleteGear.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.cmdDeleteGear.Image = null;
+            this.cmdDeleteGear.ImageDpi120 = null;
+            this.cmdDeleteGear.ImageDpi144 = null;
+            this.cmdDeleteGear.ImageDpi192 = null;
+            this.cmdDeleteGear.ImageDpi288 = null;
+            this.cmdDeleteGear.ImageDpi384 = null;
+            this.cmdDeleteGear.ImageDpi96 = null;
             this.cmdDeleteGear.Location = new System.Drawing.Point(89, 3);
             this.cmdDeleteGear.MinimumSize = new System.Drawing.Size(80, 0);
             this.cmdDeleteGear.Name = "cmdDeleteGear";
@@ -12949,6 +13645,7 @@ namespace Chummer
             this.cmdDeleteGear.TabIndex = 94;
             this.cmdDeleteGear.Tag = "String_Delete";
             this.cmdDeleteGear.Text = "Delete";
+            this.cmdDeleteGear.ToolTipText = "";
             this.cmdDeleteGear.UseVisualStyleBackColor = true;
             this.cmdDeleteGear.Click += new System.EventHandler(this.cmdDeleteGear_Click);
             // 
@@ -12963,6 +13660,7 @@ namespace Chummer
             this.chkCommlinks.TabIndex = 117;
             this.chkCommlinks.Tag = "Checkbox_Commlinks";
             this.chkCommlinks.Text = "Only show Commlinks";
+            this.chkCommlinks.ToolTipText = "";
             this.chkCommlinks.UseVisualStyleBackColor = true;
             this.chkCommlinks.CheckedChanged += new System.EventHandler(this.chkCommlinks_CheckedChanged);
             // 
@@ -12972,6 +13670,13 @@ namespace Chummer
             this.cmdAddGear.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             this.cmdAddGear.ContextMenuStrip = this.cmsGearButton;
             this.cmdAddGear.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.cmdAddGear.Image = null;
+            this.cmdAddGear.ImageDpi120 = null;
+            this.cmdAddGear.ImageDpi144 = null;
+            this.cmdAddGear.ImageDpi192 = null;
+            this.cmdAddGear.ImageDpi288 = null;
+            this.cmdAddGear.ImageDpi384 = null;
+            this.cmdAddGear.ImageDpi96 = null;
             this.cmdAddGear.Location = new System.Drawing.Point(3, 3);
             this.cmdAddGear.MinimumSize = new System.Drawing.Size(80, 0);
             this.cmdAddGear.Name = "cmdAddGear";
@@ -12981,6 +13686,7 @@ namespace Chummer
             this.cmdAddGear.TabIndex = 104;
             this.cmdAddGear.Tag = "Button_AddGear";
             this.cmdAddGear.Text = "&Add Gear";
+            this.cmdAddGear.ToolTipText = "";
             this.cmdAddGear.UseVisualStyleBackColor = true;
             this.cmdAddGear.Click += new System.EventHandler(this.cmdAddGear_Click);
             // 
@@ -12997,6 +13703,7 @@ namespace Chummer
             this.chkHideLoadedAmmo.TabIndex = 118;
             this.chkHideLoadedAmmo.Tag = "Checkbox_HideAmmo";
             this.chkHideLoadedAmmo.Text = "Hide loaded ammo";
+            this.chkHideLoadedAmmo.ToolTipText = "";
             this.chkHideLoadedAmmo.UseVisualStyleBackColor = true;
             this.chkHideLoadedAmmo.CheckedChanged += new System.EventHandler(this.chkHideLoadedAmmo_CheckedChanged);
             // 
@@ -13007,7 +13714,7 @@ namespace Chummer
             this.tabArmor.Location = new System.Drawing.Point(4, 22);
             this.tabArmor.Name = "tabArmor";
             this.tabArmor.Padding = new System.Windows.Forms.Padding(3);
-            this.tabArmor.Size = new System.Drawing.Size(969, 605);
+            this.tabArmor.Size = new System.Drawing.Size(184, 48);
             this.tabArmor.TabIndex = 1;
             this.tabArmor.Tag = "Tab_Armor";
             this.tabArmor.Text = "Clothing & Armor";
@@ -13028,7 +13735,7 @@ namespace Chummer
             this.tlpArmor.RowCount = 2;
             this.tlpArmor.RowStyles.Add(new System.Windows.Forms.RowStyle());
             this.tlpArmor.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tlpArmor.Size = new System.Drawing.Size(963, 599);
+            this.tlpArmor.Size = new System.Drawing.Size(178, 42);
             this.tlpArmor.TabIndex = 186;
             // 
             // treArmor
@@ -13038,19 +13745,19 @@ namespace Chummer
             this.treArmor.HideSelection = false;
             this.treArmor.Location = new System.Drawing.Point(3, 32);
             this.treArmor.Name = "treArmor";
-            treeNode20.Name = "nodArmorRoot";
-            treeNode20.Tag = "Node_SelectedArmor";
-            treeNode20.Text = "Selected Armor";
+            treeNode22.Name = "nodArmorRoot";
+            treeNode22.Tag = "Node_SelectedArmor";
+            treeNode22.Text = "Selected Armor";
             this.treArmor.Nodes.AddRange(new System.Windows.Forms.TreeNode[] {
-            treeNode20});
+            treeNode22});
             this.treArmor.ShowNodeToolTips = true;
-            this.treArmor.Size = new System.Drawing.Size(302, 564);
+            this.treArmor.Size = new System.Drawing.Size(50, 7);
             this.treArmor.TabIndex = 69;
+            this.treArmor.ItemDrag += new System.Windows.Forms.ItemDragEventHandler(this.TreeView_ItemDrag);
             this.treArmor.AfterSelect += new System.Windows.Forms.TreeViewEventHandler(this.treArmor_AfterSelect);
             this.treArmor.DragDrop += new System.Windows.Forms.DragEventHandler(this.TreeView_DragDrop);
             this.treArmor.DragEnter += new System.Windows.Forms.DragEventHandler(this.TreeView_DragEnter);
             this.treArmor.DragOver += new System.Windows.Forms.DragEventHandler(this.TreeView_DragOver);
-            this.treArmor.ItemDrag += new System.Windows.Forms.ItemDragEventHandler(this.TreeView_ItemDrag);
             this.treArmor.KeyDown += new System.Windows.Forms.KeyEventHandler(this.TreeView_KeyDown);
             this.treArmor.MouseDown += new System.Windows.Forms.MouseEventHandler(this.TreeView_MouseDown);
             // 
@@ -13063,10 +13770,10 @@ namespace Chummer
             this.flpArmor.Controls.Add(this.gpbArmorLocation);
             this.flpArmor.Dock = System.Windows.Forms.DockStyle.Fill;
             this.flpArmor.FlowDirection = System.Windows.Forms.FlowDirection.TopDown;
-            this.flpArmor.Location = new System.Drawing.Point(308, 29);
+            this.flpArmor.Location = new System.Drawing.Point(56, 29);
             this.flpArmor.Margin = new System.Windows.Forms.Padding(0);
             this.flpArmor.Name = "flpArmor";
-            this.flpArmor.Size = new System.Drawing.Size(655, 570);
+            this.flpArmor.Size = new System.Drawing.Size(122, 13);
             this.flpArmor.TabIndex = 186;
             this.flpArmor.WrapContents = false;
             // 
@@ -13277,6 +13984,7 @@ namespace Chummer
             this.lblArmorSource.Size = new System.Drawing.Size(47, 13);
             this.lblArmorSource.TabIndex = 80;
             this.lblArmorSource.Text = "[Source]";
+            this.lblArmorSource.ToolTipText = "";
             this.lblArmorSource.Click += new System.EventHandler(this.OpenSourceFromLabel);
             // 
             // lblArmorCapacityLabel
@@ -13341,6 +14049,7 @@ namespace Chummer
             this.chkArmorEquipped.TabIndex = 78;
             this.chkArmorEquipped.Tag = "Checkbox_Equipped";
             this.chkArmorEquipped.Text = "Equipped";
+            this.chkArmorEquipped.ToolTipText = "";
             this.chkArmorEquipped.UseVisualStyleBackColor = true;
             this.chkArmorEquipped.CheckedChanged += new System.EventHandler(this.chkArmorEquipped_CheckedChanged);
             // 
@@ -13357,6 +14066,7 @@ namespace Chummer
             this.chkIncludedInArmor.TabIndex = 114;
             this.chkIncludedInArmor.Tag = "Checkbox_BaseArmor";
             this.chkIncludedInArmor.Text = "Part of base Armor";
+            this.chkIncludedInArmor.ToolTipText = "";
             this.chkIncludedInArmor.UseVisualStyleBackColor = true;
             // 
             // gpbArmorMatrix
@@ -13539,6 +14249,7 @@ namespace Chummer
             this.chkArmorHomeNode.TabIndex = 114;
             this.chkArmorHomeNode.Tag = "Checkbox_HomeNode";
             this.chkArmorHomeNode.Text = "Home Node";
+            this.chkArmorHomeNode.ToolTipText = "";
             this.chkArmorHomeNode.UseVisualStyleBackColor = true;
             this.chkArmorHomeNode.Visible = false;
             this.chkArmorHomeNode.CheckedChanged += new System.EventHandler(this.chkArmorHomeNode_CheckedChanged);
@@ -13554,6 +14265,7 @@ namespace Chummer
             this.chkArmorActiveCommlink.TabIndex = 118;
             this.chkArmorActiveCommlink.Tag = "Checkbox_ActiveCommlink";
             this.chkArmorActiveCommlink.Text = "Active Commlink";
+            this.chkArmorActiveCommlink.ToolTipText = "";
             this.chkArmorActiveCommlink.UseVisualStyleBackColor = true;
             this.chkArmorActiveCommlink.CheckedChanged += new System.EventHandler(this.chkArmorActiveCommlink_CheckedChanged);
             // 
@@ -13568,6 +14280,7 @@ namespace Chummer
             this.chkArmorWireless.TabIndex = 212;
             this.chkArmorWireless.Tag = "String_Wireless";
             this.chkArmorWireless.Text = "Wireless";
+            this.chkArmorWireless.ToolTipText = "";
             this.chkArmorWireless.UseVisualStyleBackColor = true;
             this.chkArmorWireless.CheckedChanged += new System.EventHandler(this.chkArmorWireless_CheckedChanged);
             // 
@@ -14336,7 +15049,7 @@ namespace Chummer
             this.tlpArmorButtons.Name = "tlpArmorButtons";
             this.tlpArmorButtons.RowCount = 1;
             this.tlpArmorButtons.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tlpArmorButtons.Size = new System.Drawing.Size(324, 29);
+            this.tlpArmorButtons.Size = new System.Drawing.Size(178, 29);
             this.tlpArmorButtons.TabIndex = 187;
             // 
             // cmdAddArmor
@@ -14345,15 +15058,23 @@ namespace Chummer
             this.cmdAddArmor.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             this.cmdAddArmor.ContextMenuStrip = this.cmsArmor;
             this.cmdAddArmor.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.cmdAddArmor.Image = null;
+            this.cmdAddArmor.ImageDpi120 = null;
+            this.cmdAddArmor.ImageDpi144 = null;
+            this.cmdAddArmor.ImageDpi192 = null;
+            this.cmdAddArmor.ImageDpi288 = null;
+            this.cmdAddArmor.ImageDpi384 = null;
+            this.cmdAddArmor.ImageDpi96 = null;
             this.cmdAddArmor.Location = new System.Drawing.Point(3, 3);
             this.cmdAddArmor.MinimumSize = new System.Drawing.Size(80, 0);
             this.cmdAddArmor.Name = "cmdAddArmor";
             this.cmdAddArmor.ShowSplit = true;
-            this.cmdAddArmor.Size = new System.Drawing.Size(102, 23);
+            this.cmdAddArmor.Size = new System.Drawing.Size(80, 23);
             this.cmdAddArmor.SplitMenuStrip = this.cmsArmor;
             this.cmdAddArmor.TabIndex = 86;
             this.cmdAddArmor.Tag = "Button_AddArmor";
             this.cmdAddArmor.Text = "&Add Armor";
+            this.cmdAddArmor.ToolTipText = "";
             this.cmdAddArmor.UseVisualStyleBackColor = true;
             this.cmdAddArmor.Click += new System.EventHandler(this.cmdAddArmor_Click);
             // 
@@ -14362,10 +15083,10 @@ namespace Chummer
             this.cmdAddArmorBundle.AutoSize = true;
             this.cmdAddArmorBundle.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             this.cmdAddArmorBundle.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.cmdAddArmorBundle.Location = new System.Drawing.Point(219, 3);
+            this.cmdAddArmorBundle.Location = new System.Drawing.Point(121, 3);
             this.cmdAddArmorBundle.MinimumSize = new System.Drawing.Size(80, 0);
             this.cmdAddArmorBundle.Name = "cmdAddArmorBundle";
-            this.cmdAddArmorBundle.Size = new System.Drawing.Size(102, 23);
+            this.cmdAddArmorBundle.Size = new System.Drawing.Size(80, 23);
             this.cmdAddArmorBundle.TabIndex = 105;
             this.cmdAddArmorBundle.Tag = "Button_AddBundle";
             this.cmdAddArmorBundle.Text = "Add Armor Bundle";
@@ -14378,15 +15099,23 @@ namespace Chummer
             this.cmdDeleteArmor.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             this.cmdDeleteArmor.ContextMenuStrip = this.cmsDeleteArmor;
             this.cmdDeleteArmor.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.cmdDeleteArmor.Location = new System.Drawing.Point(111, 3);
+            this.cmdDeleteArmor.Image = null;
+            this.cmdDeleteArmor.ImageDpi120 = null;
+            this.cmdDeleteArmor.ImageDpi144 = null;
+            this.cmdDeleteArmor.ImageDpi192 = null;
+            this.cmdDeleteArmor.ImageDpi288 = null;
+            this.cmdDeleteArmor.ImageDpi384 = null;
+            this.cmdDeleteArmor.ImageDpi96 = null;
+            this.cmdDeleteArmor.Location = new System.Drawing.Point(62, 3);
             this.cmdDeleteArmor.MinimumSize = new System.Drawing.Size(80, 0);
             this.cmdDeleteArmor.Name = "cmdDeleteArmor";
             this.cmdDeleteArmor.ShowSplit = true;
-            this.cmdDeleteArmor.Size = new System.Drawing.Size(102, 23);
+            this.cmdDeleteArmor.Size = new System.Drawing.Size(80, 23);
             this.cmdDeleteArmor.SplitMenuStrip = this.cmsDeleteArmor;
             this.cmdDeleteArmor.TabIndex = 83;
             this.cmdDeleteArmor.Tag = "String_Delete";
             this.cmdDeleteArmor.Text = "Delete";
+            this.cmdDeleteArmor.ToolTipText = "";
             this.cmdDeleteArmor.UseVisualStyleBackColor = true;
             this.cmdDeleteArmor.Click += new System.EventHandler(this.cmdDeleteArmor_Click);
             // 
@@ -14397,7 +15126,7 @@ namespace Chummer
             this.tabWeapons.Location = new System.Drawing.Point(4, 22);
             this.tabWeapons.Name = "tabWeapons";
             this.tabWeapons.Padding = new System.Windows.Forms.Padding(3);
-            this.tabWeapons.Size = new System.Drawing.Size(969, 605);
+            this.tabWeapons.Size = new System.Drawing.Size(184, 48);
             this.tabWeapons.TabIndex = 2;
             this.tabWeapons.Tag = "Tab_Weapons";
             this.tabWeapons.Text = "Weapons";
@@ -14417,7 +15146,7 @@ namespace Chummer
             this.tlpWeapons.RowCount = 2;
             this.tlpWeapons.RowStyles.Add(new System.Windows.Forms.RowStyle());
             this.tlpWeapons.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tlpWeapons.Size = new System.Drawing.Size(963, 599);
+            this.tlpWeapons.Size = new System.Drawing.Size(178, 42);
             this.tlpWeapons.TabIndex = 227;
             // 
             // treWeapons
@@ -14427,19 +15156,19 @@ namespace Chummer
             this.treWeapons.HideSelection = false;
             this.treWeapons.Location = new System.Drawing.Point(3, 32);
             this.treWeapons.Name = "treWeapons";
-            treeNode21.Name = "nodWeaponsRoot";
-            treeNode21.Tag = "Node_SelectedWeapons";
-            treeNode21.Text = "Selected Weapons";
+            treeNode23.Name = "nodWeaponsRoot";
+            treeNode23.Tag = "Node_SelectedWeapons";
+            treeNode23.Text = "Selected Weapons";
             this.treWeapons.Nodes.AddRange(new System.Windows.Forms.TreeNode[] {
-            treeNode21});
+            treeNode23});
             this.treWeapons.ShowNodeToolTips = true;
-            this.treWeapons.Size = new System.Drawing.Size(302, 564);
+            this.treWeapons.Size = new System.Drawing.Size(50, 7);
             this.treWeapons.TabIndex = 29;
+            this.treWeapons.ItemDrag += new System.Windows.Forms.ItemDragEventHandler(this.TreeView_ItemDrag);
             this.treWeapons.AfterSelect += new System.Windows.Forms.TreeViewEventHandler(this.treWeapons_AfterSelect);
             this.treWeapons.DragDrop += new System.Windows.Forms.DragEventHandler(this.TreeView_DragDrop);
             this.treWeapons.DragEnter += new System.Windows.Forms.DragEventHandler(this.TreeView_DragEnter);
             this.treWeapons.DragOver += new System.Windows.Forms.DragEventHandler(this.TreeView_DragOver);
-            this.treWeapons.ItemDrag += new System.Windows.Forms.ItemDragEventHandler(this.TreeView_ItemDrag);
             this.treWeapons.KeyDown += new System.Windows.Forms.KeyEventHandler(this.TreeView_KeyDown);
             this.treWeapons.MouseDown += new System.Windows.Forms.MouseEventHandler(this.TreeView_MouseDown);
             // 
@@ -14452,10 +15181,10 @@ namespace Chummer
             this.flpWeapons.Controls.Add(this.tabWeaponCM);
             this.flpWeapons.Dock = System.Windows.Forms.DockStyle.Fill;
             this.flpWeapons.FlowDirection = System.Windows.Forms.FlowDirection.TopDown;
-            this.flpWeapons.Location = new System.Drawing.Point(308, 29);
+            this.flpWeapons.Location = new System.Drawing.Point(56, 29);
             this.flpWeapons.Margin = new System.Windows.Forms.Padding(0);
             this.flpWeapons.Name = "flpWeapons";
-            this.flpWeapons.Size = new System.Drawing.Size(655, 570);
+            this.flpWeapons.Size = new System.Drawing.Size(122, 13);
             this.flpWeapons.TabIndex = 229;
             this.flpWeapons.WrapContents = false;
             // 
@@ -14746,6 +15475,7 @@ namespace Chummer
             this.chkWeaponEquipped.TabIndex = 79;
             this.chkWeaponEquipped.Tag = "Checkbox_Equipped";
             this.chkWeaponEquipped.Text = "Equipped";
+            this.chkWeaponEquipped.ToolTipText = "";
             this.chkWeaponEquipped.UseVisualStyleBackColor = true;
             this.chkWeaponEquipped.CheckedChanged += new System.EventHandler(this.chkWeaponEquipped_CheckedChanged);
             // 
@@ -14762,6 +15492,7 @@ namespace Chummer
             this.chkIncludedInWeapon.TabIndex = 80;
             this.chkIncludedInWeapon.Tag = "Checkbox_BaseWeapon";
             this.chkIncludedInWeapon.Text = "Part of base Weapon";
+            this.chkIncludedInWeapon.ToolTipText = "";
             this.chkIncludedInWeapon.UseVisualStyleBackColor = true;
             this.chkIncludedInWeapon.CheckedChanged += new System.EventHandler(this.chkIncludedInWeapon_CheckedChanged);
             // 
@@ -14776,6 +15507,7 @@ namespace Chummer
             this.lblWeaponSource.Size = new System.Drawing.Size(47, 13);
             this.lblWeaponSource.TabIndex = 69;
             this.lblWeaponSource.Text = "[Source]";
+            this.lblWeaponSource.ToolTipText = "";
             this.lblWeaponSource.Click += new System.EventHandler(this.OpenSourceFromLabel);
             // 
             // lblWeaponSourceLabel
@@ -14961,6 +15693,7 @@ namespace Chummer
             this.lblWeaponRC.Size = new System.Drawing.Size(28, 13);
             this.lblWeaponRC.TabIndex = 54;
             this.lblWeaponRC.Text = "[RC]";
+            this.lblWeaponRC.ToolTipText = "";
             // 
             // lblWeaponRCLabel
             // 
@@ -15040,7 +15773,11 @@ namespace Chummer
             this.dpcWeaponDicePool.BackColor = System.Drawing.SystemColors.Control;
             this.dpcWeaponDicePool.CanBeRolled = true;
             this.dpcWeaponDicePool.CanEverBeRolled = true;
-            this.dpcWeaponDicePool.DicePool = 0;
+            this.dpcWeaponDicePool.DicePool = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
             this.dpcWeaponDicePool.ForeColor = System.Drawing.SystemColors.ControlText;
             this.dpcWeaponDicePool.Location = new System.Drawing.Point(65, 25);
             this.dpcWeaponDicePool.Margin = new System.Windows.Forms.Padding(3, 0, 3, 0);
@@ -15354,6 +16091,13 @@ namespace Chummer
             this.cmdFireWeapon.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             this.cmdFireWeapon.ContextMenuStrip = this.cmsAmmoExpense;
             this.cmdFireWeapon.Dock = System.Windows.Forms.DockStyle.Left;
+            this.cmdFireWeapon.Image = null;
+            this.cmdFireWeapon.ImageDpi120 = null;
+            this.cmdFireWeapon.ImageDpi144 = null;
+            this.cmdFireWeapon.ImageDpi192 = null;
+            this.cmdFireWeapon.ImageDpi288 = null;
+            this.cmdFireWeapon.ImageDpi384 = null;
+            this.cmdFireWeapon.ImageDpi96 = null;
             this.cmdFireWeapon.Location = new System.Drawing.Point(3, 3);
             this.cmdFireWeapon.MinimumSize = new System.Drawing.Size(80, 0);
             this.cmdFireWeapon.Name = "cmdFireWeapon";
@@ -15363,6 +16107,7 @@ namespace Chummer
             this.cmdFireWeapon.TabIndex = 75;
             this.cmdFireWeapon.Tag = "Button_Fire";
             this.cmdFireWeapon.Text = "FIRE!";
+            this.cmdFireWeapon.ToolTipText = "";
             this.cmdFireWeapon.UseVisualStyleBackColor = true;
             this.cmdFireWeapon.Click += new System.EventHandler(this.cmdFireWeapon_Click);
             // 
@@ -15515,6 +16260,7 @@ namespace Chummer
             this.chkWeaponHomeNode.TabIndex = 114;
             this.chkWeaponHomeNode.Tag = "Checkbox_HomeNode";
             this.chkWeaponHomeNode.Text = "Home Node";
+            this.chkWeaponHomeNode.ToolTipText = "";
             this.chkWeaponHomeNode.UseVisualStyleBackColor = true;
             this.chkWeaponHomeNode.Visible = false;
             this.chkWeaponHomeNode.CheckedChanged += new System.EventHandler(this.chkWeaponHomeNode_CheckedChanged);
@@ -15530,6 +16276,7 @@ namespace Chummer
             this.chkWeaponActiveCommlink.TabIndex = 118;
             this.chkWeaponActiveCommlink.Tag = "Checkbox_ActiveCommlink";
             this.chkWeaponActiveCommlink.Text = "Active Commlink";
+            this.chkWeaponActiveCommlink.ToolTipText = "";
             this.chkWeaponActiveCommlink.UseVisualStyleBackColor = true;
             this.chkWeaponActiveCommlink.CheckedChanged += new System.EventHandler(this.chkWeaponActiveCommlink_CheckedChanged);
             // 
@@ -15544,6 +16291,7 @@ namespace Chummer
             this.chkWeaponWireless.TabIndex = 213;
             this.chkWeaponWireless.Tag = "String_Wireless";
             this.chkWeaponWireless.Text = "Wireless";
+            this.chkWeaponWireless.ToolTipText = "";
             this.chkWeaponWireless.UseVisualStyleBackColor = true;
             this.chkWeaponWireless.CheckedChanged += new System.EventHandler(this.chkWeaponWireless_CheckedChanged);
             // 
@@ -16289,7 +17037,7 @@ namespace Chummer
             this.tlpWeaponsButtons.Name = "tlpWeaponsButtons";
             this.tlpWeaponsButtons.RowCount = 1;
             this.tlpWeaponsButtons.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tlpWeaponsButtons.Size = new System.Drawing.Size(312, 29);
+            this.tlpWeaponsButtons.Size = new System.Drawing.Size(178, 29);
             this.tlpWeaponsButtons.TabIndex = 230;
             // 
             // cmdAddWeapon
@@ -16298,15 +17046,23 @@ namespace Chummer
             this.cmdAddWeapon.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             this.cmdAddWeapon.ContextMenuStrip = this.cmsWeapon;
             this.cmdAddWeapon.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.cmdAddWeapon.Image = null;
+            this.cmdAddWeapon.ImageDpi120 = null;
+            this.cmdAddWeapon.ImageDpi144 = null;
+            this.cmdAddWeapon.ImageDpi192 = null;
+            this.cmdAddWeapon.ImageDpi288 = null;
+            this.cmdAddWeapon.ImageDpi384 = null;
+            this.cmdAddWeapon.ImageDpi96 = null;
             this.cmdAddWeapon.Location = new System.Drawing.Point(3, 3);
             this.cmdAddWeapon.MinimumSize = new System.Drawing.Size(80, 0);
             this.cmdAddWeapon.Name = "cmdAddWeapon";
             this.cmdAddWeapon.ShowSplit = true;
-            this.cmdAddWeapon.Size = new System.Drawing.Size(98, 23);
+            this.cmdAddWeapon.Size = new System.Drawing.Size(80, 23);
             this.cmdAddWeapon.SplitMenuStrip = this.cmsWeapon;
             this.cmdAddWeapon.TabIndex = 103;
             this.cmdAddWeapon.Tag = "Button_AddWeapon";
             this.cmdAddWeapon.Text = "&Add Weapon";
+            this.cmdAddWeapon.ToolTipText = "";
             this.cmdAddWeapon.UseVisualStyleBackColor = true;
             this.cmdAddWeapon.Click += new System.EventHandler(this.cmdAddWeapon_Click);
             // 
@@ -16315,10 +17071,10 @@ namespace Chummer
             this.cmdAddWeaponLocation.AutoSize = true;
             this.cmdAddWeaponLocation.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             this.cmdAddWeaponLocation.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.cmdAddWeaponLocation.Location = new System.Drawing.Point(211, 3);
+            this.cmdAddWeaponLocation.Location = new System.Drawing.Point(121, 3);
             this.cmdAddWeaponLocation.MinimumSize = new System.Drawing.Size(80, 0);
             this.cmdAddWeaponLocation.Name = "cmdAddWeaponLocation";
-            this.cmdAddWeaponLocation.Size = new System.Drawing.Size(98, 23);
+            this.cmdAddWeaponLocation.Size = new System.Drawing.Size(80, 23);
             this.cmdAddWeaponLocation.TabIndex = 118;
             this.cmdAddWeaponLocation.Tag = "Button_AddLocation";
             this.cmdAddWeaponLocation.Text = "Add Location";
@@ -16331,15 +17087,23 @@ namespace Chummer
             this.cmdDeleteWeapon.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             this.cmdDeleteWeapon.ContextMenuStrip = this.cmsDeleteWeapon;
             this.cmdDeleteWeapon.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.cmdDeleteWeapon.Location = new System.Drawing.Point(107, 3);
+            this.cmdDeleteWeapon.Image = null;
+            this.cmdDeleteWeapon.ImageDpi120 = null;
+            this.cmdDeleteWeapon.ImageDpi144 = null;
+            this.cmdDeleteWeapon.ImageDpi192 = null;
+            this.cmdDeleteWeapon.ImageDpi288 = null;
+            this.cmdDeleteWeapon.ImageDpi384 = null;
+            this.cmdDeleteWeapon.ImageDpi96 = null;
+            this.cmdDeleteWeapon.Location = new System.Drawing.Point(62, 3);
             this.cmdDeleteWeapon.MinimumSize = new System.Drawing.Size(80, 0);
             this.cmdDeleteWeapon.Name = "cmdDeleteWeapon";
             this.cmdDeleteWeapon.ShowSplit = true;
-            this.cmdDeleteWeapon.Size = new System.Drawing.Size(98, 23);
+            this.cmdDeleteWeapon.Size = new System.Drawing.Size(80, 23);
             this.cmdDeleteWeapon.SplitMenuStrip = this.cmsDeleteWeapon;
             this.cmdDeleteWeapon.TabIndex = 55;
             this.cmdDeleteWeapon.Tag = "String_Delete";
             this.cmdDeleteWeapon.Text = "Delete";
+            this.cmdDeleteWeapon.ToolTipText = "";
             this.cmdDeleteWeapon.UseVisualStyleBackColor = true;
             this.cmdDeleteWeapon.Click += new System.EventHandler(this.cmdDeleteWeapon_Click);
             // 
@@ -16350,7 +17114,7 @@ namespace Chummer
             this.tabDrugs.Location = new System.Drawing.Point(4, 22);
             this.tabDrugs.Name = "tabDrugs";
             this.tabDrugs.Padding = new System.Windows.Forms.Padding(3);
-            this.tabDrugs.Size = new System.Drawing.Size(969, 605);
+            this.tabDrugs.Size = new System.Drawing.Size(184, 48);
             this.tabDrugs.TabIndex = 7;
             this.tabDrugs.Tag = "Tab_Drugs";
             this.tabDrugs.Text = "Drugs";
@@ -16371,7 +17135,7 @@ namespace Chummer
             this.tlpDrugDescription.RowCount = 2;
             this.tlpDrugDescription.RowStyles.Add(new System.Windows.Forms.RowStyle());
             this.tlpDrugDescription.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tlpDrugDescription.Size = new System.Drawing.Size(963, 599);
+            this.tlpDrugDescription.Size = new System.Drawing.Size(178, 42);
             this.tlpDrugDescription.TabIndex = 109;
             // 
             // treCustomDrugs
@@ -16379,12 +17143,12 @@ namespace Chummer
             this.treCustomDrugs.Dock = System.Windows.Forms.DockStyle.Fill;
             this.treCustomDrugs.Location = new System.Drawing.Point(3, 32);
             this.treCustomDrugs.Name = "treCustomDrugs";
-            treeNode22.Name = "nodSelectedDrug";
-            treeNode22.Tag = "Node_SelectedDrugs";
-            treeNode22.Text = "Selected Drugs";
+            treeNode24.Name = "nodSelectedDrug";
+            treeNode24.Tag = "Node_SelectedDrugs";
+            treeNode24.Text = "Selected Drugs";
             this.treCustomDrugs.Nodes.AddRange(new System.Windows.Forms.TreeNode[] {
-            treeNode22});
-            this.treCustomDrugs.Size = new System.Drawing.Size(302, 564);
+            treeNode24});
+            this.treCustomDrugs.Size = new System.Drawing.Size(50, 7);
             this.treCustomDrugs.TabIndex = 2;
             this.treCustomDrugs.AfterSelect += new System.Windows.Forms.TreeViewEventHandler(this.treCustomDrugs_AfterSelect);
             // 
@@ -16394,10 +17158,10 @@ namespace Chummer
             this.flpDrugs.Controls.Add(this.gpbDrugsCommon);
             this.flpDrugs.Dock = System.Windows.Forms.DockStyle.Fill;
             this.flpDrugs.FlowDirection = System.Windows.Forms.FlowDirection.TopDown;
-            this.flpDrugs.Location = new System.Drawing.Point(308, 29);
+            this.flpDrugs.Location = new System.Drawing.Point(56, 29);
             this.flpDrugs.Margin = new System.Windows.Forms.Padding(0);
             this.flpDrugs.Name = "flpDrugs";
-            this.flpDrugs.Size = new System.Drawing.Size(655, 570);
+            this.flpDrugs.Size = new System.Drawing.Size(122, 13);
             this.flpDrugs.TabIndex = 100;
             this.flpDrugs.WrapContents = false;
             // 
@@ -16409,7 +17173,7 @@ namespace Chummer
             this.gpbDrugsCommon.Dock = System.Windows.Forms.DockStyle.Top;
             this.gpbDrugsCommon.Location = new System.Drawing.Point(3, 3);
             this.gpbDrugsCommon.Name = "gpbDrugsCommon";
-            this.gpbDrugsCommon.Size = new System.Drawing.Size(176, 274);
+            this.gpbDrugsCommon.Size = new System.Drawing.Size(195, 399);
             this.gpbDrugsCommon.TabIndex = 0;
             this.gpbDrugsCommon.TabStop = false;
             this.gpbDrugsCommon.Tag = "String_Info";
@@ -16422,20 +17186,30 @@ namespace Chummer
             this.tlpDrugsCommon.ColumnCount = 2;
             this.tlpDrugsCommon.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
             this.tlpDrugsCommon.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tlpDrugsCommon.Controls.Add(this.lblDrugEffectsLabel, 0, 9);
-            this.tlpDrugsCommon.Controls.Add(this.lblDrugEffect, 1, 9);
+            this.tlpDrugsCommon.Controls.Add(this.lblDrugEffectsLabel, 0, 14);
+            this.tlpDrugsCommon.Controls.Add(this.lblDrugEffect, 1, 14);
             this.tlpDrugsCommon.Controls.Add(this.lblDrugNameLabel, 0, 0);
             this.tlpDrugsCommon.Controls.Add(this.lblDrugName, 1, 0);
+            this.tlpDrugsCommon.Controls.Add(this.lblDrugSourceLabel, 0, 6);
+            this.tlpDrugsCommon.Controls.Add(this.lblDrugSource, 1, 6);
             this.tlpDrugsCommon.Controls.Add(this.lblDrugCategoryLabel, 0, 1);
-            this.tlpDrugsCommon.Controls.Add(this.lblDrugComponents, 1, 8);
-            this.tlpDrugsCommon.Controls.Add(this.lblDrugComponentsLabel, 0, 8);
-            this.tlpDrugsCommon.Controls.Add(this.lblDrugAddictionRating, 1, 7);
-            this.tlpDrugsCommon.Controls.Add(this.lblDrugAddictionThreshold, 1, 6);
+            this.tlpDrugsCommon.Controls.Add(this.lblDrugComponents, 1, 13);
+            this.tlpDrugsCommon.Controls.Add(this.lblDrugComponentsLabel, 0, 13);
+            this.tlpDrugsCommon.Controls.Add(this.lblDrugAddictionRating, 1, 11);
+            this.tlpDrugsCommon.Controls.Add(this.lblDrugAddictionThreshold, 1, 12);
+            this.tlpDrugsCommon.Controls.Add(this.lblDrugDurationLabel, 0, 8);
+            this.tlpDrugsCommon.Controls.Add(this.lblDrugDuration, 1, 8);
+            this.tlpDrugsCommon.Controls.Add(this.lblDrugSpeedLabel, 0, 7);
+            this.tlpDrugsCommon.Controls.Add(this.lblDrugSpeed, 1, 7);
+            this.tlpDrugsCommon.Controls.Add(this.lblDrugAddictionTypeLabel, 0, 10);
+            this.tlpDrugsCommon.Controls.Add(this.lblDrugAddictionType, 1, 10);
+            this.tlpDrugsCommon.Controls.Add(this.lblDrugVectorsLabel, 0, 9);
+            this.tlpDrugsCommon.Controls.Add(this.lblDrugVectors, 1, 9);
             this.tlpDrugsCommon.Controls.Add(this.lblDrugCost, 1, 5);
             this.tlpDrugsCommon.Controls.Add(this.lblDrugAvail, 1, 4);
-            this.tlpDrugsCommon.Controls.Add(this.lblDrugAddictionRatingLabel, 0, 7);
+            this.tlpDrugsCommon.Controls.Add(this.lblDrugAddictionRatingLabel, 0, 11);
             this.tlpDrugsCommon.Controls.Add(this.lblDrugAvailabel, 0, 4);
-            this.tlpDrugsCommon.Controls.Add(this.lblDrugAddictionThresholdLabel, 0, 6);
+            this.tlpDrugsCommon.Controls.Add(this.lblDrugAddictionThresholdLabel, 0, 12);
             this.tlpDrugsCommon.Controls.Add(this.lblDrugGrade, 1, 3);
             this.tlpDrugsCommon.Controls.Add(this.lblDrugGradeLabel, 0, 3);
             this.tlpDrugsCommon.Controls.Add(this.lblDrugQtyLabel, 0, 2);
@@ -16445,7 +17219,7 @@ namespace Chummer
             this.tlpDrugsCommon.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tlpDrugsCommon.Location = new System.Drawing.Point(3, 16);
             this.tlpDrugsCommon.Name = "tlpDrugsCommon";
-            this.tlpDrugsCommon.RowCount = 10;
+            this.tlpDrugsCommon.RowCount = 15;
             this.tlpDrugsCommon.RowStyles.Add(new System.Windows.Forms.RowStyle());
             this.tlpDrugsCommon.RowStyles.Add(new System.Windows.Forms.RowStyle());
             this.tlpDrugsCommon.RowStyles.Add(new System.Windows.Forms.RowStyle());
@@ -16456,14 +17230,19 @@ namespace Chummer
             this.tlpDrugsCommon.RowStyles.Add(new System.Windows.Forms.RowStyle());
             this.tlpDrugsCommon.RowStyles.Add(new System.Windows.Forms.RowStyle());
             this.tlpDrugsCommon.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tlpDrugsCommon.Size = new System.Drawing.Size(170, 255);
+            this.tlpDrugsCommon.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tlpDrugsCommon.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tlpDrugsCommon.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tlpDrugsCommon.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tlpDrugsCommon.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tlpDrugsCommon.Size = new System.Drawing.Size(189, 380);
             this.tlpDrugsCommon.TabIndex = 0;
             // 
             // lblDrugEffectsLabel
             // 
             this.lblDrugEffectsLabel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.lblDrugEffectsLabel.AutoSize = true;
-            this.lblDrugEffectsLabel.Location = new System.Drawing.Point(29, 236);
+            this.lblDrugEffectsLabel.Location = new System.Drawing.Point(48, 361);
             this.lblDrugEffectsLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
             this.lblDrugEffectsLabel.Name = "lblDrugEffectsLabel";
             this.lblDrugEffectsLabel.Size = new System.Drawing.Size(43, 13);
@@ -16474,7 +17253,7 @@ namespace Chummer
             // lblDrugEffect
             // 
             this.lblDrugEffect.AutoSize = true;
-            this.lblDrugEffect.Location = new System.Drawing.Point(78, 236);
+            this.lblDrugEffect.Location = new System.Drawing.Point(97, 361);
             this.lblDrugEffect.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
             this.lblDrugEffect.Name = "lblDrugEffect";
             this.lblDrugEffect.Size = new System.Drawing.Size(46, 13);
@@ -16486,7 +17265,7 @@ namespace Chummer
             // 
             this.lblDrugNameLabel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.lblDrugNameLabel.AutoSize = true;
-            this.lblDrugNameLabel.Location = new System.Drawing.Point(34, 6);
+            this.lblDrugNameLabel.Location = new System.Drawing.Point(53, 6);
             this.lblDrugNameLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
             this.lblDrugNameLabel.Name = "lblDrugNameLabel";
             this.lblDrugNameLabel.Size = new System.Drawing.Size(38, 13);
@@ -16497,18 +17276,46 @@ namespace Chummer
             // lblDrugName
             // 
             this.lblDrugName.AutoSize = true;
-            this.lblDrugName.Location = new System.Drawing.Point(78, 6);
+            this.lblDrugName.Location = new System.Drawing.Point(97, 6);
             this.lblDrugName.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
             this.lblDrugName.Name = "lblDrugName";
             this.lblDrugName.Size = new System.Drawing.Size(41, 13);
             this.lblDrugName.TabIndex = 74;
             this.lblDrugName.Text = "[Name]";
             // 
+            // lblDrugSourceLabel
+            // 
+            this.lblDrugSourceLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblDrugSourceLabel.AutoSize = true;
+            this.lblDrugSourceLabel.Location = new System.Drawing.Point(47, 161);
+            this.lblDrugSourceLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblDrugSourceLabel.Name = "lblDrugSourceLabel";
+            this.lblDrugSourceLabel.Size = new System.Drawing.Size(44, 13);
+            this.lblDrugSourceLabel.TabIndex = 99;
+            this.lblDrugSourceLabel.Tag = "Label_Source";
+            this.lblDrugSourceLabel.Text = "Source:";
+            this.lblDrugSourceLabel.Visible = false;
+            // 
+            // lblDrugSource
+            // 
+            this.lblDrugSource.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.lblDrugSource.AutoSize = true;
+            this.lblDrugSource.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.lblDrugSource.Location = new System.Drawing.Point(97, 161);
+            this.lblDrugSource.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblDrugSource.Name = "lblDrugSource";
+            this.lblDrugSource.Size = new System.Drawing.Size(47, 13);
+            this.lblDrugSource.TabIndex = 100;
+            this.lblDrugSource.Text = "[Source]";
+            this.lblDrugSource.ToolTipText = "";
+            this.lblDrugSource.Visible = false;
+            this.lblDrugSource.Click += new System.EventHandler(this.OpenSourceFromLabel);
+            // 
             // lblDrugCategoryLabel
             // 
             this.lblDrugCategoryLabel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.lblDrugCategoryLabel.AutoSize = true;
-            this.lblDrugCategoryLabel.Location = new System.Drawing.Point(20, 31);
+            this.lblDrugCategoryLabel.Location = new System.Drawing.Point(39, 31);
             this.lblDrugCategoryLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
             this.lblDrugCategoryLabel.Name = "lblDrugCategoryLabel";
             this.lblDrugCategoryLabel.Size = new System.Drawing.Size(52, 13);
@@ -16519,7 +17326,7 @@ namespace Chummer
             // lblDrugComponents
             // 
             this.lblDrugComponents.AutoSize = true;
-            this.lblDrugComponents.Location = new System.Drawing.Point(78, 211);
+            this.lblDrugComponents.Location = new System.Drawing.Point(97, 336);
             this.lblDrugComponents.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
             this.lblDrugComponents.Name = "lblDrugComponents";
             this.lblDrugComponents.Size = new System.Drawing.Size(72, 13);
@@ -16530,7 +17337,7 @@ namespace Chummer
             // 
             this.lblDrugComponentsLabel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.lblDrugComponentsLabel.AutoSize = true;
-            this.lblDrugComponentsLabel.Location = new System.Drawing.Point(3, 211);
+            this.lblDrugComponentsLabel.Location = new System.Drawing.Point(22, 336);
             this.lblDrugComponentsLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
             this.lblDrugComponentsLabel.Name = "lblDrugComponentsLabel";
             this.lblDrugComponentsLabel.Size = new System.Drawing.Size(69, 13);
@@ -16541,7 +17348,7 @@ namespace Chummer
             // lblDrugAddictionRating
             // 
             this.lblDrugAddictionRating.AutoSize = true;
-            this.lblDrugAddictionRating.Location = new System.Drawing.Point(78, 186);
+            this.lblDrugAddictionRating.Location = new System.Drawing.Point(97, 286);
             this.lblDrugAddictionRating.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
             this.lblDrugAddictionRating.Name = "lblDrugAddictionRating";
             this.lblDrugAddictionRating.Size = new System.Drawing.Size(44, 13);
@@ -16551,17 +17358,105 @@ namespace Chummer
             // lblDrugAddictionThreshold
             // 
             this.lblDrugAddictionThreshold.AutoSize = true;
-            this.lblDrugAddictionThreshold.Location = new System.Drawing.Point(78, 161);
+            this.lblDrugAddictionThreshold.Location = new System.Drawing.Point(97, 311);
             this.lblDrugAddictionThreshold.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
             this.lblDrugAddictionThreshold.Name = "lblDrugAddictionThreshold";
             this.lblDrugAddictionThreshold.Size = new System.Drawing.Size(60, 13);
             this.lblDrugAddictionThreshold.TabIndex = 86;
             this.lblDrugAddictionThreshold.Text = "[Threshold]";
             // 
+            // lblDrugDurationLabel
+            // 
+            this.lblDrugDurationLabel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.lblDrugDurationLabel.AutoSize = true;
+            this.lblDrugDurationLabel.Location = new System.Drawing.Point(41, 211);
+            this.lblDrugDurationLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblDrugDurationLabel.Name = "lblDrugDurationLabel";
+            this.lblDrugDurationLabel.Size = new System.Drawing.Size(50, 13);
+            this.lblDrugDurationLabel.TabIndex = 96;
+            this.lblDrugDurationLabel.Tag = "Label_Duration";
+            this.lblDrugDurationLabel.Text = "Duration:";
+            // 
+            // lblDrugDuration
+            // 
+            this.lblDrugDuration.AutoSize = true;
+            this.lblDrugDuration.Location = new System.Drawing.Point(97, 211);
+            this.lblDrugDuration.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblDrugDuration.Name = "lblDrugDuration";
+            this.lblDrugDuration.Size = new System.Drawing.Size(53, 13);
+            this.lblDrugDuration.TabIndex = 82;
+            this.lblDrugDuration.Text = "[Duration]";
+            // 
+            // lblDrugSpeedLabel
+            // 
+            this.lblDrugSpeedLabel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.lblDrugSpeedLabel.AutoSize = true;
+            this.lblDrugSpeedLabel.Location = new System.Drawing.Point(50, 186);
+            this.lblDrugSpeedLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblDrugSpeedLabel.Name = "lblDrugSpeedLabel";
+            this.lblDrugSpeedLabel.Size = new System.Drawing.Size(41, 13);
+            this.lblDrugSpeedLabel.TabIndex = 95;
+            this.lblDrugSpeedLabel.Tag = "Label_Speed";
+            this.lblDrugSpeedLabel.Text = "Speed:";
+            // 
+            // lblDrugSpeed
+            // 
+            this.lblDrugSpeed.AutoSize = true;
+            this.lblDrugSpeed.Location = new System.Drawing.Point(97, 186);
+            this.lblDrugSpeed.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblDrugSpeed.Name = "lblDrugSpeed";
+            this.lblDrugSpeed.Size = new System.Drawing.Size(44, 13);
+            this.lblDrugSpeed.TabIndex = 83;
+            this.lblDrugSpeed.Text = "[Speed]";
+            // 
+            // lblDrugAddictionTypeLabel
+            // 
+            this.lblDrugAddictionTypeLabel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.lblDrugAddictionTypeLabel.AutoSize = true;
+            this.lblDrugAddictionTypeLabel.Location = new System.Drawing.Point(10, 261);
+            this.lblDrugAddictionTypeLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblDrugAddictionTypeLabel.Name = "lblDrugAddictionTypeLabel";
+            this.lblDrugAddictionTypeLabel.Size = new System.Drawing.Size(81, 13);
+            this.lblDrugAddictionTypeLabel.TabIndex = 93;
+            this.lblDrugAddictionTypeLabel.Tag = "Label_AddictionType";
+            this.lblDrugAddictionTypeLabel.Text = "Addiction Type:";
+            // 
+            // lblDrugAddictionType
+            // 
+            this.lblDrugAddictionType.AutoSize = true;
+            this.lblDrugAddictionType.Location = new System.Drawing.Point(97, 261);
+            this.lblDrugAddictionType.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblDrugAddictionType.Name = "lblDrugAddictionType";
+            this.lblDrugAddictionType.Size = new System.Drawing.Size(84, 13);
+            this.lblDrugAddictionType.TabIndex = 87;
+            this.lblDrugAddictionType.Text = "[Addiction Type]";
+            // 
+            // lblDrugVectorsLabel
+            // 
+            this.lblDrugVectorsLabel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.lblDrugVectorsLabel.AutoSize = true;
+            this.lblDrugVectorsLabel.Location = new System.Drawing.Point(45, 236);
+            this.lblDrugVectorsLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblDrugVectorsLabel.Name = "lblDrugVectorsLabel";
+            this.lblDrugVectorsLabel.Size = new System.Drawing.Size(46, 13);
+            this.lblDrugVectorsLabel.TabIndex = 94;
+            this.lblDrugVectorsLabel.Tag = "Label_Vectors";
+            this.lblDrugVectorsLabel.Text = "Vectors:";
+            // 
+            // lblDrugVectors
+            // 
+            this.lblDrugVectors.AutoSize = true;
+            this.lblDrugVectors.Location = new System.Drawing.Point(97, 236);
+            this.lblDrugVectors.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblDrugVectors.Name = "lblDrugVectors";
+            this.lblDrugVectors.Size = new System.Drawing.Size(49, 13);
+            this.lblDrugVectors.TabIndex = 89;
+            this.lblDrugVectors.Text = "[Vectors]";
+            // 
             // lblDrugCost
             // 
             this.lblDrugCost.AutoSize = true;
-            this.lblDrugCost.Location = new System.Drawing.Point(78, 136);
+            this.lblDrugCost.Location = new System.Drawing.Point(97, 136);
             this.lblDrugCost.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
             this.lblDrugCost.Name = "lblDrugCost";
             this.lblDrugCost.Size = new System.Drawing.Size(34, 13);
@@ -16571,7 +17466,7 @@ namespace Chummer
             // lblDrugAvail
             // 
             this.lblDrugAvail.AutoSize = true;
-            this.lblDrugAvail.Location = new System.Drawing.Point(78, 111);
+            this.lblDrugAvail.Location = new System.Drawing.Point(97, 111);
             this.lblDrugAvail.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
             this.lblDrugAvail.Name = "lblDrugAvail";
             this.lblDrugAvail.Size = new System.Drawing.Size(36, 13);
@@ -16582,19 +17477,19 @@ namespace Chummer
             // 
             this.lblDrugAddictionRatingLabel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.lblDrugAddictionRatingLabel.AutoSize = true;
-            this.lblDrugAddictionRatingLabel.Location = new System.Drawing.Point(31, 186);
+            this.lblDrugAddictionRatingLabel.Location = new System.Drawing.Point(3, 286);
             this.lblDrugAddictionRatingLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
             this.lblDrugAddictionRatingLabel.Name = "lblDrugAddictionRatingLabel";
-            this.lblDrugAddictionRatingLabel.Size = new System.Drawing.Size(41, 13);
+            this.lblDrugAddictionRatingLabel.Size = new System.Drawing.Size(88, 13);
             this.lblDrugAddictionRatingLabel.TabIndex = 90;
-            this.lblDrugAddictionRatingLabel.Tag = "Label_Rating";
-            this.lblDrugAddictionRatingLabel.Text = "Rating:";
+            this.lblDrugAddictionRatingLabel.Tag = "Label_AddictionRating";
+            this.lblDrugAddictionRatingLabel.Text = "Addiction Rating:";
             // 
             // lblDrugAvailabel
             // 
             this.lblDrugAvailabel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.lblDrugAvailabel.AutoSize = true;
-            this.lblDrugAvailabel.Location = new System.Drawing.Point(39, 111);
+            this.lblDrugAvailabel.Location = new System.Drawing.Point(58, 111);
             this.lblDrugAvailabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
             this.lblDrugAvailabel.Name = "lblDrugAvailabel";
             this.lblDrugAvailabel.Size = new System.Drawing.Size(33, 13);
@@ -16606,7 +17501,7 @@ namespace Chummer
             // 
             this.lblDrugAddictionThresholdLabel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.lblDrugAddictionThresholdLabel.AutoSize = true;
-            this.lblDrugAddictionThresholdLabel.Location = new System.Drawing.Point(15, 161);
+            this.lblDrugAddictionThresholdLabel.Location = new System.Drawing.Point(34, 311);
             this.lblDrugAddictionThresholdLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
             this.lblDrugAddictionThresholdLabel.Name = "lblDrugAddictionThresholdLabel";
             this.lblDrugAddictionThresholdLabel.Size = new System.Drawing.Size(57, 13);
@@ -16617,7 +17512,7 @@ namespace Chummer
             // lblDrugGrade
             // 
             this.lblDrugGrade.AutoSize = true;
-            this.lblDrugGrade.Location = new System.Drawing.Point(78, 86);
+            this.lblDrugGrade.Location = new System.Drawing.Point(97, 86);
             this.lblDrugGrade.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
             this.lblDrugGrade.Name = "lblDrugGrade";
             this.lblDrugGrade.Size = new System.Drawing.Size(42, 13);
@@ -16628,7 +17523,7 @@ namespace Chummer
             // 
             this.lblDrugGradeLabel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.lblDrugGradeLabel.AutoSize = true;
-            this.lblDrugGradeLabel.Location = new System.Drawing.Point(33, 86);
+            this.lblDrugGradeLabel.Location = new System.Drawing.Point(52, 86);
             this.lblDrugGradeLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
             this.lblDrugGradeLabel.Name = "lblDrugGradeLabel";
             this.lblDrugGradeLabel.Size = new System.Drawing.Size(39, 13);
@@ -16640,7 +17535,7 @@ namespace Chummer
             // 
             this.lblDrugQtyLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
             this.lblDrugQtyLabel.AutoSize = true;
-            this.lblDrugQtyLabel.Location = new System.Drawing.Point(46, 58);
+            this.lblDrugQtyLabel.Location = new System.Drawing.Point(65, 58);
             this.lblDrugQtyLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
             this.lblDrugQtyLabel.Name = "lblDrugQtyLabel";
             this.lblDrugQtyLabel.Size = new System.Drawing.Size(26, 13);
@@ -16652,7 +17547,7 @@ namespace Chummer
             // lblDrugCategory
             // 
             this.lblDrugCategory.AutoSize = true;
-            this.lblDrugCategory.Location = new System.Drawing.Point(78, 31);
+            this.lblDrugCategory.Location = new System.Drawing.Point(97, 31);
             this.lblDrugCategory.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
             this.lblDrugCategory.Name = "lblDrugCategory";
             this.lblDrugCategory.Size = new System.Drawing.Size(55, 13);
@@ -16668,7 +17563,7 @@ namespace Chummer
             this.flpDrugQty.Controls.Add(this.lblDrugQty);
             this.flpDrugQty.Controls.Add(this.btnIncreaseDrugQty);
             this.flpDrugQty.Controls.Add(this.btnDecreaseDrugQty);
-            this.flpDrugQty.Location = new System.Drawing.Point(75, 50);
+            this.flpDrugQty.Location = new System.Drawing.Point(94, 50);
             this.flpDrugQty.Margin = new System.Windows.Forms.Padding(0);
             this.flpDrugQty.Name = "flpDrugQty";
             this.flpDrugQty.Size = new System.Drawing.Size(95, 30);
@@ -16733,7 +17628,7 @@ namespace Chummer
             // 
             this.lblDrugCostLabel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.lblDrugCostLabel.AutoSize = true;
-            this.lblDrugCostLabel.Location = new System.Drawing.Point(41, 136);
+            this.lblDrugCostLabel.Location = new System.Drawing.Point(60, 136);
             this.lblDrugCostLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
             this.lblDrugCostLabel.Name = "lblDrugCostLabel";
             this.lblDrugCostLabel.Size = new System.Drawing.Size(31, 13);
@@ -16745,29 +17640,46 @@ namespace Chummer
             // 
             this.tlpDrugDescriptionButtons.AutoSize = true;
             this.tlpDrugDescriptionButtons.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.tlpDrugDescriptionButtons.ColumnCount = 2;
+            this.tlpDrugDescriptionButtons.ColumnCount = 3;
             this.tlpDrugDescription.SetColumnSpan(this.tlpDrugDescriptionButtons, 2);
-            this.tlpDrugDescriptionButtons.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            this.tlpDrugDescriptionButtons.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            this.tlpDrugDescriptionButtons.Controls.Add(this.btnCreateCustomDrug, 0, 0);
-            this.tlpDrugDescriptionButtons.Controls.Add(this.btnDeleteCustomDrug, 1, 0);
+            this.tlpDrugDescriptionButtons.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 33.33333F));
+            this.tlpDrugDescriptionButtons.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 33.33333F));
+            this.tlpDrugDescriptionButtons.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 33.33333F));
+            this.tlpDrugDescriptionButtons.Controls.Add(this.btnAddDrug, 0, 0);
+            this.tlpDrugDescriptionButtons.Controls.Add(this.btnCreateCustomDrug, 1, 0);
+            this.tlpDrugDescriptionButtons.Controls.Add(this.btnDeleteCustomDrug, 2, 0);
             this.tlpDrugDescriptionButtons.Location = new System.Drawing.Point(0, 0);
             this.tlpDrugDescriptionButtons.Margin = new System.Windows.Forms.Padding(0);
             this.tlpDrugDescriptionButtons.Name = "tlpDrugDescriptionButtons";
             this.tlpDrugDescriptionButtons.RowCount = 1;
             this.tlpDrugDescriptionButtons.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            this.tlpDrugDescriptionButtons.Size = new System.Drawing.Size(236, 29);
+            this.tlpDrugDescriptionButtons.Size = new System.Drawing.Size(178, 29);
             this.tlpDrugDescriptionButtons.TabIndex = 101;
+            // 
+            // btnAddDrug
+            // 
+            this.btnAddDrug.AutoSize = true;
+            this.btnAddDrug.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.btnAddDrug.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.btnAddDrug.Location = new System.Drawing.Point(3, 3);
+            this.btnAddDrug.MinimumSize = new System.Drawing.Size(80, 0);
+            this.btnAddDrug.Name = "btnAddDrug";
+            this.btnAddDrug.Size = new System.Drawing.Size(80, 23);
+            this.btnAddDrug.TabIndex = 0;
+            this.btnAddDrug.Tag = "Button_AddDrug";
+            this.btnAddDrug.Text = "Add Drug";
+            this.btnAddDrug.UseVisualStyleBackColor = true;
+            this.btnAddDrug.Click += new System.EventHandler(this.btnAddDrug_Click);
             // 
             // btnCreateCustomDrug
             // 
             this.btnCreateCustomDrug.AutoSize = true;
             this.btnCreateCustomDrug.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             this.btnCreateCustomDrug.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.btnCreateCustomDrug.Location = new System.Drawing.Point(3, 3);
+            this.btnCreateCustomDrug.Location = new System.Drawing.Point(62, 3);
             this.btnCreateCustomDrug.MinimumSize = new System.Drawing.Size(80, 0);
             this.btnCreateCustomDrug.Name = "btnCreateCustomDrug";
-            this.btnCreateCustomDrug.Size = new System.Drawing.Size(112, 23);
+            this.btnCreateCustomDrug.Size = new System.Drawing.Size(80, 23);
             this.btnCreateCustomDrug.TabIndex = 1;
             this.btnCreateCustomDrug.Tag = "Button_CreateCustomDrug";
             this.btnCreateCustomDrug.Text = "Create Custom Drug";
@@ -16782,7 +17694,7 @@ namespace Chummer
             this.btnDeleteCustomDrug.Location = new System.Drawing.Point(121, 3);
             this.btnDeleteCustomDrug.MinimumSize = new System.Drawing.Size(80, 0);
             this.btnDeleteCustomDrug.Name = "btnDeleteCustomDrug";
-            this.btnDeleteCustomDrug.Size = new System.Drawing.Size(112, 23);
+            this.btnDeleteCustomDrug.Size = new System.Drawing.Size(80, 23);
             this.btnDeleteCustomDrug.TabIndex = 3;
             this.btnDeleteCustomDrug.Tag = "String_Delete";
             this.btnDeleteCustomDrug.Text = "Delete";
@@ -16796,7 +17708,7 @@ namespace Chummer
             this.tabLifestyle.Location = new System.Drawing.Point(4, 22);
             this.tabLifestyle.Name = "tabLifestyle";
             this.tabLifestyle.Padding = new System.Windows.Forms.Padding(3);
-            this.tabLifestyle.Size = new System.Drawing.Size(969, 605);
+            this.tabLifestyle.Size = new System.Drawing.Size(184, 48);
             this.tabLifestyle.TabIndex = 0;
             this.tabLifestyle.Tag = "Tab_Lifestyle";
             this.tabLifestyle.Text = "Lifestyles";
@@ -16817,7 +17729,7 @@ namespace Chummer
             this.tlpLifestyleDetails.RowCount = 2;
             this.tlpLifestyleDetails.RowStyles.Add(new System.Windows.Forms.RowStyle());
             this.tlpLifestyleDetails.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tlpLifestyleDetails.Size = new System.Drawing.Size(963, 599);
+            this.tlpLifestyleDetails.Size = new System.Drawing.Size(178, 42);
             this.tlpLifestyleDetails.TabIndex = 118;
             // 
             // treLifestyles
@@ -16827,14 +17739,14 @@ namespace Chummer
             this.treLifestyles.HideSelection = false;
             this.treLifestyles.Location = new System.Drawing.Point(3, 32);
             this.treLifestyles.Name = "treLifestyles";
-            treeNode23.Name = "nodLifestylesRoot";
-            treeNode23.Tag = "Node_SelectedLifestyles";
-            treeNode23.Text = "Selected Lifestyles";
+            treeNode25.Name = "nodLifestylesRoot";
+            treeNode25.Tag = "Node_SelectedLifestyles";
+            treeNode25.Text = "Selected Lifestyles";
             this.treLifestyles.Nodes.AddRange(new System.Windows.Forms.TreeNode[] {
-            treeNode23});
+            treeNode25});
             this.treLifestyles.ShowNodeToolTips = true;
             this.treLifestyles.ShowRootLines = false;
-            this.treLifestyles.Size = new System.Drawing.Size(302, 564);
+            this.treLifestyles.Size = new System.Drawing.Size(50, 7);
             this.treLifestyles.TabIndex = 80;
             this.treLifestyles.AfterSelect += new System.Windows.Forms.TreeViewEventHandler(this.treLifestyles_AfterSelect);
             this.treLifestyles.DoubleClick += new System.EventHandler(this.treLifestyles_DoubleClick);
@@ -16847,10 +17759,10 @@ namespace Chummer
             this.flpLifestyleDetails.Controls.Add(this.gpbLifestyleCommon);
             this.flpLifestyleDetails.Dock = System.Windows.Forms.DockStyle.Fill;
             this.flpLifestyleDetails.FlowDirection = System.Windows.Forms.FlowDirection.TopDown;
-            this.flpLifestyleDetails.Location = new System.Drawing.Point(308, 29);
+            this.flpLifestyleDetails.Location = new System.Drawing.Point(56, 29);
             this.flpLifestyleDetails.Margin = new System.Windows.Forms.Padding(0);
             this.flpLifestyleDetails.Name = "flpLifestyleDetails";
-            this.flpLifestyleDetails.Size = new System.Drawing.Size(655, 570);
+            this.flpLifestyleDetails.Size = new System.Drawing.Size(122, 13);
             this.flpLifestyleDetails.TabIndex = 119;
             this.flpLifestyleDetails.WrapContents = false;
             // 
@@ -17090,6 +18002,7 @@ namespace Chummer
             this.lblLifestyleSource.Size = new System.Drawing.Size(47, 13);
             this.lblLifestyleSource.TabIndex = 88;
             this.lblLifestyleSource.Text = "[Source]";
+            this.lblLifestyleSource.ToolTipText = "";
             this.lblLifestyleSource.Click += new System.EventHandler(this.OpenSourceFromLabel);
             // 
             // lblLifestyleCityLabel
@@ -17164,7 +18077,7 @@ namespace Chummer
             this.tlpLifestyleButtons.Name = "tlpLifestyleButtons";
             this.tlpLifestyleButtons.RowCount = 1;
             this.tlpLifestyleButtons.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            this.tlpLifestyleButtons.Size = new System.Drawing.Size(202, 29);
+            this.tlpLifestyleButtons.Size = new System.Drawing.Size(178, 29);
             this.tlpLifestyleButtons.TabIndex = 120;
             // 
             // cmdAddLifestyle
@@ -17173,15 +18086,23 @@ namespace Chummer
             this.cmdAddLifestyle.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             this.cmdAddLifestyle.ContextMenuStrip = this.cmsLifestyle;
             this.cmdAddLifestyle.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.cmdAddLifestyle.Image = null;
+            this.cmdAddLifestyle.ImageDpi120 = null;
+            this.cmdAddLifestyle.ImageDpi144 = null;
+            this.cmdAddLifestyle.ImageDpi192 = null;
+            this.cmdAddLifestyle.ImageDpi288 = null;
+            this.cmdAddLifestyle.ImageDpi384 = null;
+            this.cmdAddLifestyle.ImageDpi96 = null;
             this.cmdAddLifestyle.Location = new System.Drawing.Point(3, 3);
             this.cmdAddLifestyle.MinimumSize = new System.Drawing.Size(80, 0);
             this.cmdAddLifestyle.Name = "cmdAddLifestyle";
             this.cmdAddLifestyle.ShowSplit = true;
-            this.cmdAddLifestyle.Size = new System.Drawing.Size(95, 23);
+            this.cmdAddLifestyle.Size = new System.Drawing.Size(83, 23);
             this.cmdAddLifestyle.SplitMenuStrip = this.cmsLifestyle;
             this.cmdAddLifestyle.TabIndex = 91;
             this.cmdAddLifestyle.Tag = "Button_AddLifestyle";
             this.cmdAddLifestyle.Text = "&Add Lifestyle";
+            this.cmdAddLifestyle.ToolTipText = "";
             this.cmdAddLifestyle.UseVisualStyleBackColor = true;
             this.cmdAddLifestyle.Click += new System.EventHandler(this.cmdAddLifestyle_Click);
             // 
@@ -17190,10 +18111,10 @@ namespace Chummer
             this.cmdDeleteLifestyle.AutoSize = true;
             this.cmdDeleteLifestyle.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             this.cmdDeleteLifestyle.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.cmdDeleteLifestyle.Location = new System.Drawing.Point(104, 3);
+            this.cmdDeleteLifestyle.Location = new System.Drawing.Point(92, 3);
             this.cmdDeleteLifestyle.MinimumSize = new System.Drawing.Size(80, 0);
             this.cmdDeleteLifestyle.Name = "cmdDeleteLifestyle";
-            this.cmdDeleteLifestyle.Size = new System.Drawing.Size(95, 23);
+            this.cmdDeleteLifestyle.Size = new System.Drawing.Size(83, 23);
             this.cmdDeleteLifestyle.TabIndex = 81;
             this.cmdDeleteLifestyle.Tag = "String_Delete";
             this.cmdDeleteLifestyle.Text = "Delete";
@@ -17256,7 +18177,7 @@ namespace Chummer
             this.gpbVehiclesCommon.Dock = System.Windows.Forms.DockStyle.Top;
             this.gpbVehiclesCommon.Location = new System.Drawing.Point(3, 3);
             this.gpbVehiclesCommon.Name = "gpbVehiclesCommon";
-            this.gpbVehiclesCommon.Size = new System.Drawing.Size(516, 174);
+            this.gpbVehiclesCommon.Size = new System.Drawing.Size(516, 199);
             this.gpbVehiclesCommon.TabIndex = 252;
             this.gpbVehiclesCommon.TabStop = false;
             this.gpbVehiclesCommon.Tag = "String_Info";
@@ -17302,7 +18223,7 @@ namespace Chummer
             this.tlpVehiclesCommon.RowStyles.Add(new System.Windows.Forms.RowStyle());
             this.tlpVehiclesCommon.RowStyles.Add(new System.Windows.Forms.RowStyle());
             this.tlpVehiclesCommon.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tlpVehiclesCommon.Size = new System.Drawing.Size(510, 155);
+            this.tlpVehiclesCommon.Size = new System.Drawing.Size(510, 180);
             this.tlpVehiclesCommon.TabIndex = 0;
             // 
             // lblVehicleName
@@ -17434,6 +18355,7 @@ namespace Chummer
             this.lblVehicleSource.Size = new System.Drawing.Size(47, 13);
             this.lblVehicleSource.TabIndex = 60;
             this.lblVehicleSource.Text = "[Source]";
+            this.lblVehicleSource.ToolTipText = "";
             this.lblVehicleSource.Click += new System.EventHandler(this.OpenSourceFromLabel);
             // 
             // flpVehiclesCommonCheckBoxes
@@ -17463,6 +18385,7 @@ namespace Chummer
             this.chkVehicleIncludedInWeapon.TabIndex = 90;
             this.chkVehicleIncludedInWeapon.Tag = "Checkbox_BaseWeapon";
             this.chkVehicleIncludedInWeapon.Text = "Part of base Weapon";
+            this.chkVehicleIncludedInWeapon.ToolTipText = "";
             this.chkVehicleIncludedInWeapon.UseVisualStyleBackColor = true;
             // 
             // lblVehicleAvailLabel
@@ -17523,31 +18446,6 @@ namespace Chummer
             this.lblVehicleSlotsLabel.Tag = "Label_Slots";
             this.lblVehicleSlotsLabel.Text = "Slots:";
             // 
-            // lblVehicleCapacityLabel
-            // 
-            this.lblVehicleCapacityLabel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.lblVehicleCapacityLabel.AutoSize = true;
-            this.lblVehicleCapacityLabel.Location = new System.Drawing.Point(257, 106);
-            this.lblVehicleCapacityLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblVehicleCapacityLabel.Name = "lblVehicleCapacityLabel";
-            this.lblVehicleCapacityLabel.Size = new System.Drawing.Size(53, 13);
-            this.lblVehicleCapacityLabel.TabIndex = 61;
-            this.lblVehicleCapacityLabel.Tag = "Label_Capacity";
-            this.lblVehicleCapacityLabel.Text = "Capacity:";
-            this.lblVehicleCapacityLabel.Visible = false;
-            // 
-            // lblVehicleCapacity
-            // 
-            this.lblVehicleCapacity.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.lblVehicleCapacity.AutoSize = true;
-            this.lblVehicleCapacity.Location = new System.Drawing.Point(316, 106);
-            this.lblVehicleCapacity.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.lblVehicleCapacity.Name = "lblVehicleCapacity";
-            this.lblVehicleCapacity.Size = new System.Drawing.Size(58, 13);
-            this.lblVehicleCapacity.TabIndex = 62;
-            this.lblVehicleCapacity.Text = "[Capacity]";
-            this.lblVehicleCapacity.Visible = false;
-            // 
             // lblVehicleSlots
             // 
             this.lblVehicleSlots.Anchor = System.Windows.Forms.AnchorStyles.Left;
@@ -17590,13 +18488,38 @@ namespace Chummer
             this.cmdVehicleCyberwareChangeMount.Visible = false;
             this.cmdVehicleCyberwareChangeMount.Click += new System.EventHandler(this.cmdVehicleCyberwareChangeMount_Click);
             // 
+            // lblVehicleCapacityLabel
+            // 
+            this.lblVehicleCapacityLabel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.lblVehicleCapacityLabel.AutoSize = true;
+            this.lblVehicleCapacityLabel.Location = new System.Drawing.Point(4, 161);
+            this.lblVehicleCapacityLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblVehicleCapacityLabel.Name = "lblVehicleCapacityLabel";
+            this.lblVehicleCapacityLabel.Size = new System.Drawing.Size(51, 13);
+            this.lblVehicleCapacityLabel.TabIndex = 61;
+            this.lblVehicleCapacityLabel.Tag = "Label_Capacity";
+            this.lblVehicleCapacityLabel.Text = "Capacity:";
+            this.lblVehicleCapacityLabel.Visible = false;
+            // 
+            // lblVehicleCapacity
+            // 
+            this.lblVehicleCapacity.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.lblVehicleCapacity.AutoSize = true;
+            this.lblVehicleCapacity.Location = new System.Drawing.Point(61, 161);
+            this.lblVehicleCapacity.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblVehicleCapacity.Name = "lblVehicleCapacity";
+            this.lblVehicleCapacity.Size = new System.Drawing.Size(54, 13);
+            this.lblVehicleCapacity.TabIndex = 62;
+            this.lblVehicleCapacity.Text = "[Capacity]";
+            this.lblVehicleCapacity.Visible = false;
+            // 
             // gpbVehiclesVehicle
             // 
             this.gpbVehiclesVehicle.AutoSize = true;
             this.gpbVehiclesVehicle.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             this.gpbVehiclesVehicle.Controls.Add(this.tlpVehiclesVehicle);
             this.gpbVehiclesVehicle.Dock = System.Windows.Forms.DockStyle.Top;
-            this.gpbVehiclesVehicle.Location = new System.Drawing.Point(3, 183);
+            this.gpbVehiclesVehicle.Location = new System.Drawing.Point(3, 208);
             this.gpbVehiclesVehicle.Name = "gpbVehiclesVehicle";
             this.gpbVehiclesVehicle.Size = new System.Drawing.Size(516, 119);
             this.gpbVehiclesVehicle.TabIndex = 252;
@@ -18012,7 +18935,7 @@ namespace Chummer
             this.gpbVehiclesWeapon.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             this.gpbVehiclesWeapon.Controls.Add(this.flpVehiclesWeapon);
             this.gpbVehiclesWeapon.Dock = System.Windows.Forms.DockStyle.Top;
-            this.gpbVehiclesWeapon.Location = new System.Drawing.Point(3, 308);
+            this.gpbVehiclesWeapon.Location = new System.Drawing.Point(3, 333);
             this.gpbVehiclesWeapon.Name = "gpbVehiclesWeapon";
             this.gpbVehiclesWeapon.Size = new System.Drawing.Size(516, 270);
             this.gpbVehiclesWeapon.TabIndex = 0;
@@ -18221,7 +19144,11 @@ namespace Chummer
             this.dpcVehicleWeaponDicePool.BackColor = System.Drawing.SystemColors.Control;
             this.dpcVehicleWeaponDicePool.CanBeRolled = true;
             this.dpcVehicleWeaponDicePool.CanEverBeRolled = true;
-            this.dpcVehicleWeaponDicePool.DicePool = 0;
+            this.dpcVehicleWeaponDicePool.DicePool = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
             this.dpcVehicleWeaponDicePool.ForeColor = System.Drawing.SystemColors.ControlText;
             this.dpcVehicleWeaponDicePool.Location = new System.Drawing.Point(65, 25);
             this.dpcVehicleWeaponDicePool.Margin = new System.Windows.Forms.Padding(3, 0, 3, 0);
@@ -18252,6 +19179,7 @@ namespace Chummer
             this.lblVehicleWeaponRC.Size = new System.Drawing.Size(28, 13);
             this.lblVehicleWeaponRC.TabIndex = 249;
             this.lblVehicleWeaponRC.Text = "[RC]";
+            this.lblVehicleWeaponRC.ToolTipText = "";
             // 
             // lblVehicleWeaponReachLabel
             // 
@@ -18605,6 +19533,13 @@ namespace Chummer
             this.cmdFireVehicleWeapon.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             this.cmdFireVehicleWeapon.ContextMenuStrip = this.cmdVehicleAmmoExpense;
             this.cmdFireVehicleWeapon.Dock = System.Windows.Forms.DockStyle.Left;
+            this.cmdFireVehicleWeapon.Image = null;
+            this.cmdFireVehicleWeapon.ImageDpi120 = null;
+            this.cmdFireVehicleWeapon.ImageDpi144 = null;
+            this.cmdFireVehicleWeapon.ImageDpi192 = null;
+            this.cmdFireVehicleWeapon.ImageDpi288 = null;
+            this.cmdFireVehicleWeapon.ImageDpi384 = null;
+            this.cmdFireVehicleWeapon.ImageDpi96 = null;
             this.cmdFireVehicleWeapon.Location = new System.Drawing.Point(3, 3);
             this.cmdFireVehicleWeapon.MinimumSize = new System.Drawing.Size(80, 0);
             this.cmdFireVehicleWeapon.Name = "cmdFireVehicleWeapon";
@@ -18614,6 +19549,7 @@ namespace Chummer
             this.cmdFireVehicleWeapon.TabIndex = 81;
             this.cmdFireVehicleWeapon.Tag = "Button_Fire";
             this.cmdFireVehicleWeapon.Text = "FIRE!";
+            this.cmdFireVehicleWeapon.ToolTipText = "";
             this.cmdFireVehicleWeapon.UseVisualStyleBackColor = true;
             this.cmdFireVehicleWeapon.Click += new System.EventHandler(this.cmdFireVehicleWeapon_Click);
             // 
@@ -18653,7 +19589,7 @@ namespace Chummer
             this.gpbVehiclesMatrix.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             this.gpbVehiclesMatrix.Controls.Add(this.tlpVehiclesMatrix);
             this.gpbVehiclesMatrix.Dock = System.Windows.Forms.DockStyle.Top;
-            this.gpbVehiclesMatrix.Location = new System.Drawing.Point(3, 584);
+            this.gpbVehiclesMatrix.Location = new System.Drawing.Point(3, 609);
             this.gpbVehiclesMatrix.Name = "gpbVehiclesMatrix";
             this.gpbVehiclesMatrix.Size = new System.Drawing.Size(516, 96);
             this.gpbVehiclesMatrix.TabIndex = 251;
@@ -18838,6 +19774,7 @@ namespace Chummer
             this.chkVehicleHomeNode.TabIndex = 135;
             this.chkVehicleHomeNode.Tag = "Checkbox_HomeNode";
             this.chkVehicleHomeNode.Text = "Home Node";
+            this.chkVehicleHomeNode.ToolTipText = "";
             this.chkVehicleHomeNode.UseVisualStyleBackColor = true;
             this.chkVehicleHomeNode.Visible = false;
             this.chkVehicleHomeNode.CheckedChanged += new System.EventHandler(this.chkVehicleHomeNode_CheckedChanged);
@@ -18854,6 +19791,7 @@ namespace Chummer
             this.chkVehicleActiveCommlink.TabIndex = 243;
             this.chkVehicleActiveCommlink.Tag = "Checkbox_ActiveCommlink";
             this.chkVehicleActiveCommlink.Text = "Active Commlink";
+            this.chkVehicleActiveCommlink.ToolTipText = "";
             this.chkVehicleActiveCommlink.UseVisualStyleBackColor = true;
             this.chkVehicleActiveCommlink.Visible = false;
             this.chkVehicleActiveCommlink.CheckedChanged += new System.EventHandler(this.chkVehicleActiveCommlink_CheckedChanged);
@@ -18863,7 +19801,7 @@ namespace Chummer
             this.panVehicleCM.Controls.Add(this.tabVehiclePhysicalCM);
             this.panVehicleCM.Controls.Add(this.tabVehicleMatrixCM);
             this.panVehicleCM.Dock = System.Windows.Forms.DockStyle.Top;
-            this.panVehicleCM.Location = new System.Drawing.Point(3, 686);
+            this.panVehicleCM.Location = new System.Drawing.Point(3, 711);
             this.panVehicleCM.Name = "panVehicleCM";
             this.panVehicleCM.SelectedIndex = 0;
             this.panVehicleCM.Size = new System.Drawing.Size(516, 113);
@@ -20073,19 +21011,19 @@ namespace Chummer
             this.treVehicles.HideSelection = false;
             this.treVehicles.Location = new System.Drawing.Point(3, 32);
             this.treVehicles.Name = "treVehicles";
-            treeNode24.Name = "nodVehiclesRoot";
-            treeNode24.Tag = "Node_SelectedVehicles";
-            treeNode24.Text = "Selected Vehicles";
+            treeNode26.Name = "nodVehiclesRoot";
+            treeNode26.Tag = "Node_SelectedVehicles";
+            treeNode26.Text = "Selected Vehicles";
             this.treVehicles.Nodes.AddRange(new System.Windows.Forms.TreeNode[] {
-            treeNode24});
+            treeNode26});
             this.treVehicles.ShowNodeToolTips = true;
             this.treVehicles.Size = new System.Drawing.Size(304, 590);
             this.treVehicles.TabIndex = 30;
+            this.treVehicles.ItemDrag += new System.Windows.Forms.ItemDragEventHandler(this.TreeView_ItemDrag);
             this.treVehicles.AfterSelect += new System.Windows.Forms.TreeViewEventHandler(this.treVehicles_AfterSelect);
             this.treVehicles.DragDrop += new System.Windows.Forms.DragEventHandler(this.TreeView_DragDrop);
             this.treVehicles.DragEnter += new System.Windows.Forms.DragEventHandler(this.TreeView_DragEnter);
             this.treVehicles.DragOver += new System.Windows.Forms.DragEventHandler(this.TreeView_DragOver);
-            this.treVehicles.ItemDrag += new System.Windows.Forms.ItemDragEventHandler(this.TreeView_ItemDrag);
             this.treVehicles.KeyDown += new System.Windows.Forms.KeyEventHandler(this.TreeView_KeyDown);
             this.treVehicles.MouseDown += new System.Windows.Forms.MouseEventHandler(this.TreeView_MouseDown);
             // 
@@ -20115,6 +21053,13 @@ namespace Chummer
             this.cmdAddVehicle.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             this.cmdAddVehicle.ContextMenuStrip = this.cmsVehicle;
             this.cmdAddVehicle.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.cmdAddVehicle.Image = null;
+            this.cmdAddVehicle.ImageDpi120 = null;
+            this.cmdAddVehicle.ImageDpi144 = null;
+            this.cmdAddVehicle.ImageDpi192 = null;
+            this.cmdAddVehicle.ImageDpi288 = null;
+            this.cmdAddVehicle.ImageDpi384 = null;
+            this.cmdAddVehicle.ImageDpi96 = null;
             this.cmdAddVehicle.Location = new System.Drawing.Point(3, 3);
             this.cmdAddVehicle.MinimumSize = new System.Drawing.Size(80, 0);
             this.cmdAddVehicle.Name = "cmdAddVehicle";
@@ -20124,6 +21069,7 @@ namespace Chummer
             this.cmdAddVehicle.TabIndex = 113;
             this.cmdAddVehicle.Tag = "Button_AddVehicle";
             this.cmdAddVehicle.Text = "&Add Vehicle";
+            this.cmdAddVehicle.ToolTipText = "";
             this.cmdAddVehicle.UseVisualStyleBackColor = true;
             this.cmdAddVehicle.Click += new System.EventHandler(this.cmdAddVehicle_Click);
             // 
@@ -20133,6 +21079,13 @@ namespace Chummer
             this.cmdDeleteVehicle.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             this.cmdDeleteVehicle.ContextMenuStrip = this.cmsDeleteVehicle;
             this.cmdDeleteVehicle.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.cmdDeleteVehicle.Image = null;
+            this.cmdDeleteVehicle.ImageDpi120 = null;
+            this.cmdDeleteVehicle.ImageDpi144 = null;
+            this.cmdDeleteVehicle.ImageDpi192 = null;
+            this.cmdDeleteVehicle.ImageDpi288 = null;
+            this.cmdDeleteVehicle.ImageDpi384 = null;
+            this.cmdDeleteVehicle.ImageDpi96 = null;
             this.cmdDeleteVehicle.Location = new System.Drawing.Point(100, 3);
             this.cmdDeleteVehicle.MinimumSize = new System.Drawing.Size(80, 0);
             this.cmdDeleteVehicle.Name = "cmdDeleteVehicle";
@@ -20142,6 +21095,7 @@ namespace Chummer
             this.cmdDeleteVehicle.TabIndex = 62;
             this.cmdDeleteVehicle.Tag = "String_Delete";
             this.cmdDeleteVehicle.Text = "Delete";
+            this.cmdDeleteVehicle.ToolTipText = "";
             this.cmdDeleteVehicle.UseVisualStyleBackColor = true;
             this.cmdDeleteVehicle.Click += new System.EventHandler(this.cmdDeleteVehicle_Click);
             // 
@@ -20233,7 +21187,6 @@ namespace Chummer
             this.tlpCharacterInfo.Controls.Add(this.tabLongTexts, 0, 2);
             this.tlpCharacterInfo.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tlpCharacterInfo.Location = new System.Drawing.Point(3, 3);
-            this.tlpCharacterInfo.MinimumSize = new System.Drawing.Size(823, 613);
             this.tlpCharacterInfo.Name = "tlpCharacterInfo";
             this.tlpCharacterInfo.RowCount = 13;
             this.tlpCharacterInfo.RowStyles.Add(new System.Windows.Forms.RowStyle());
@@ -20323,6 +21276,11 @@ namespace Chummer
             this.nudPublicAware.Name = "nudPublicAware";
             this.nudPublicAware.Size = new System.Drawing.Size(68, 20);
             this.nudPublicAware.TabIndex = 76;
+            this.nudPublicAware.Value = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
             // 
             // txtGender
             // 
@@ -20390,6 +21348,11 @@ namespace Chummer
             this.nudNotoriety.Name = "nudNotoriety";
             this.nudNotoriety.Size = new System.Drawing.Size(68, 20);
             this.nudNotoriety.TabIndex = 74;
+            this.nudNotoriety.Value = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
             // 
             // lblHair
             // 
@@ -20471,6 +21434,11 @@ namespace Chummer
             this.nudStreetCred.Name = "nudStreetCred";
             this.nudStreetCred.Size = new System.Drawing.Size(68, 20);
             this.nudStreetCred.TabIndex = 72;
+            this.nudStreetCred.Value = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
             // 
             // lblHeight
             // 
@@ -20542,6 +21510,7 @@ namespace Chummer
             this.lblPublicAware.TabIndex = 75;
             this.lblPublicAware.Tag = "Label_PublicAwareness";
             this.lblPublicAware.Text = "Public Aware:";
+            this.lblPublicAware.ToolTipText = "";
             // 
             // nudMugshotIndex
             // 
@@ -20561,6 +21530,11 @@ namespace Chummer
             this.nudMugshotIndex.Name = "nudMugshotIndex";
             this.nudMugshotIndex.Size = new System.Drawing.Size(68, 20);
             this.nudMugshotIndex.TabIndex = 95;
+            this.nudMugshotIndex.Value = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
             this.nudMugshotIndex.ValueChanged += new System.EventHandler(this.nudMugshotIndex_ValueChanged);
             // 
             // lblNumMugshots
@@ -20625,6 +21599,7 @@ namespace Chummer
             this.chkIsMainMugshot.TabIndex = 97;
             this.chkIsMainMugshot.Tag = "Checkbox_IsMainMugshot";
             this.chkIsMainMugshot.Text = "Is Main Mugshot";
+            this.chkIsMainMugshot.ToolTipText = "";
             this.chkIsMainMugshot.UseVisualStyleBackColor = true;
             this.chkIsMainMugshot.CheckedChanged += new System.EventHandler(this.chkIsMainMugshot_CheckedChanged);
             // 
@@ -20699,6 +21674,11 @@ namespace Chummer
             this.nudAstralReputation.Name = "nudAstralReputation";
             this.nudAstralReputation.Size = new System.Drawing.Size(68, 20);
             this.nudAstralReputation.TabIndex = 106;
+            this.nudAstralReputation.Value = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
             // 
             // nudWildReputation
             // 
@@ -20718,6 +21698,11 @@ namespace Chummer
             this.nudWildReputation.Name = "nudWildReputation";
             this.nudWildReputation.Size = new System.Drawing.Size(68, 20);
             this.nudWildReputation.TabIndex = 107;
+            this.nudWildReputation.Value = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
             // 
             // lblAstralReputation
             // 
@@ -20747,7 +21732,6 @@ namespace Chummer
             // 
             // tlpMugshotButtons
             // 
-            this.tlpMugshotButtons.Anchor = System.Windows.Forms.AnchorStyles.Top;
             this.tlpMugshotButtons.AutoSize = true;
             this.tlpMugshotButtons.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             this.tlpMugshotButtons.ColumnCount = 2;
@@ -20756,12 +21740,13 @@ namespace Chummer
             this.tlpMugshotButtons.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
             this.tlpMugshotButtons.Controls.Add(this.cmdAddMugshot, 0, 0);
             this.tlpMugshotButtons.Controls.Add(this.cmdDeleteMugshot, 1, 0);
-            this.tlpMugshotButtons.Location = new System.Drawing.Point(761, 280);
+            this.tlpMugshotButtons.Dock = System.Windows.Forms.DockStyle.Top;
+            this.tlpMugshotButtons.Location = new System.Drawing.Point(724, 280);
             this.tlpMugshotButtons.Margin = new System.Windows.Forms.Padding(0);
             this.tlpMugshotButtons.Name = "tlpMugshotButtons";
             this.tlpMugshotButtons.RowCount = 1;
             this.tlpMugshotButtons.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tlpMugshotButtons.Size = new System.Drawing.Size(172, 29);
+            this.tlpMugshotButtons.Size = new System.Drawing.Size(247, 29);
             this.tlpMugshotButtons.TabIndex = 110;
             // 
             // cmdAddMugshot
@@ -20770,9 +21755,8 @@ namespace Chummer
             this.cmdAddMugshot.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             this.cmdAddMugshot.Dock = System.Windows.Forms.DockStyle.Fill;
             this.cmdAddMugshot.Location = new System.Drawing.Point(3, 3);
-            this.cmdAddMugshot.MinimumSize = new System.Drawing.Size(80, 0);
             this.cmdAddMugshot.Name = "cmdAddMugshot";
-            this.cmdAddMugshot.Size = new System.Drawing.Size(80, 23);
+            this.cmdAddMugshot.Size = new System.Drawing.Size(117, 23);
             this.cmdAddMugshot.TabIndex = 22;
             this.cmdAddMugshot.Tag = "Button_AddMugshot";
             this.cmdAddMugshot.Text = "Add";
@@ -20784,10 +21768,9 @@ namespace Chummer
             this.cmdDeleteMugshot.AutoSize = true;
             this.cmdDeleteMugshot.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             this.cmdDeleteMugshot.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.cmdDeleteMugshot.Location = new System.Drawing.Point(89, 3);
-            this.cmdDeleteMugshot.MinimumSize = new System.Drawing.Size(80, 0);
+            this.cmdDeleteMugshot.Location = new System.Drawing.Point(126, 3);
             this.cmdDeleteMugshot.Name = "cmdDeleteMugshot";
-            this.cmdDeleteMugshot.Size = new System.Drawing.Size(80, 23);
+            this.cmdDeleteMugshot.Size = new System.Drawing.Size(118, 23);
             this.cmdDeleteMugshot.TabIndex = 23;
             this.cmdDeleteMugshot.Tag = "String_Delete";
             this.cmdDeleteMugshot.Text = "Delete";
@@ -20833,7 +21816,7 @@ namespace Chummer
             this.rtfDescription.MinimumSize = new System.Drawing.Size(0, 60);
             this.rtfDescription.Name = "rtfDescription";
             this.rtfDescription.Rtf = "{\\rtf1\\ansi\\ansicpg1252\\deff0\\nouicompat\\deflang1033{\\fonttbl{\\f0\\fnil\\fcharset0 " +
-    "Microsoft Sans Serif;}}\r\n{\\*\\generator Riched20 10.0.22000}\\viewkind4\\uc1 \r\n\\par" +
+    "Microsoft Sans Serif;}}\r\n{\\*\\generator Riched20 10.0.26100}\\viewkind4\\uc1 \r\n\\par" +
     "d\\f0\\fs17\\par\r\n}\r\n";
             this.rtfDescription.Size = new System.Drawing.Size(704, 535);
             this.rtfDescription.TabIndex = 0;
@@ -20844,7 +21827,7 @@ namespace Chummer
             this.tabBackground.Location = new System.Drawing.Point(4, 22);
             this.tabBackground.Name = "tabBackground";
             this.tabBackground.Padding = new System.Windows.Forms.Padding(3);
-            this.tabBackground.Size = new System.Drawing.Size(710, 541);
+            this.tabBackground.Size = new System.Drawing.Size(601, 529);
             this.tabBackground.TabIndex = 1;
             this.tabBackground.Tag = "Tab_Roster_Background";
             this.tabBackground.Text = "Background";
@@ -20862,9 +21845,9 @@ namespace Chummer
             this.rtfBackground.MinimumSize = new System.Drawing.Size(0, 60);
             this.rtfBackground.Name = "rtfBackground";
             this.rtfBackground.Rtf = "{\\rtf1\\ansi\\ansicpg1252\\deff0\\nouicompat\\deflang1033{\\fonttbl{\\f0\\fnil\\fcharset0 " +
-    "Microsoft Sans Serif;}}\r\n{\\*\\generator Riched20 10.0.22000}\\viewkind4\\uc1 \r\n\\par" +
+    "Microsoft Sans Serif;}}\r\n{\\*\\generator Riched20 10.0.26100}\\viewkind4\\uc1 \r\n\\par" +
     "d\\f0\\fs17\\par\r\n}\r\n";
-            this.rtfBackground.Size = new System.Drawing.Size(704, 535);
+            this.rtfBackground.Size = new System.Drawing.Size(595, 523);
             this.rtfBackground.TabIndex = 0;
             // 
             // tabConcept
@@ -20873,7 +21856,7 @@ namespace Chummer
             this.tabConcept.Location = new System.Drawing.Point(4, 22);
             this.tabConcept.Name = "tabConcept";
             this.tabConcept.Padding = new System.Windows.Forms.Padding(3);
-            this.tabConcept.Size = new System.Drawing.Size(710, 541);
+            this.tabConcept.Size = new System.Drawing.Size(601, 529);
             this.tabConcept.TabIndex = 2;
             this.tabConcept.Tag = "Tab_Roster_Concept";
             this.tabConcept.Text = "Concept";
@@ -20891,9 +21874,9 @@ namespace Chummer
             this.rtfConcept.MinimumSize = new System.Drawing.Size(0, 60);
             this.rtfConcept.Name = "rtfConcept";
             this.rtfConcept.Rtf = "{\\rtf1\\ansi\\ansicpg1252\\deff0\\nouicompat\\deflang1033{\\fonttbl{\\f0\\fnil\\fcharset0 " +
-    "Microsoft Sans Serif;}}\r\n{\\*\\generator Riched20 10.0.22000}\\viewkind4\\uc1 \r\n\\par" +
+    "Microsoft Sans Serif;}}\r\n{\\*\\generator Riched20 10.0.26100}\\viewkind4\\uc1 \r\n\\par" +
     "d\\f0\\fs17\\par\r\n}\r\n";
-            this.rtfConcept.Size = new System.Drawing.Size(704, 535);
+            this.rtfConcept.Size = new System.Drawing.Size(595, 523);
             this.rtfConcept.TabIndex = 0;
             // 
             // tabCharacterNotes
@@ -20902,7 +21885,7 @@ namespace Chummer
             this.tabCharacterNotes.Location = new System.Drawing.Point(4, 22);
             this.tabCharacterNotes.Name = "tabCharacterNotes";
             this.tabCharacterNotes.Padding = new System.Windows.Forms.Padding(3);
-            this.tabCharacterNotes.Size = new System.Drawing.Size(710, 541);
+            this.tabCharacterNotes.Size = new System.Drawing.Size(601, 529);
             this.tabCharacterNotes.TabIndex = 3;
             this.tabCharacterNotes.Tag = "Tab_Roster_CharacterNotes";
             this.tabCharacterNotes.Text = "Character Notes";
@@ -20920,9 +21903,9 @@ namespace Chummer
             this.rtfNotes.MinimumSize = new System.Drawing.Size(0, 60);
             this.rtfNotes.Name = "rtfNotes";
             this.rtfNotes.Rtf = "{\\rtf1\\ansi\\ansicpg1252\\deff0\\nouicompat\\deflang1033{\\fonttbl{\\f0\\fnil\\fcharset0 " +
-    "Microsoft Sans Serif;}}\r\n{\\*\\generator Riched20 10.0.22000}\\viewkind4\\uc1 \r\n\\par" +
+    "Microsoft Sans Serif;}}\r\n{\\*\\generator Riched20 10.0.26100}\\viewkind4\\uc1 \r\n\\par" +
     "d\\f0\\fs17\\par\r\n}\r\n";
-            this.rtfNotes.Size = new System.Drawing.Size(704, 535);
+            this.rtfNotes.Size = new System.Drawing.Size(595, 523);
             this.rtfNotes.TabIndex = 0;
             // 
             // tabKarma
@@ -21082,6 +22065,7 @@ namespace Chummer
             this.chkShowFreeKarma.TabIndex = 5;
             this.chkShowFreeKarma.Tag = "Checkbox_ShowFreeEntries";
             this.chkShowFreeKarma.Text = "Show Free Entries";
+            this.chkShowFreeKarma.ToolTipText = "";
             this.chkShowFreeKarma.UseVisualStyleBackColor = true;
             this.chkShowFreeKarma.CheckedChanged += new System.EventHandler(this.chkShowFreeKarma_CheckedChanged);
             // 
@@ -21096,6 +22080,7 @@ namespace Chummer
             this.chkShowKarmaChart.TabIndex = 6;
             this.chkShowKarmaChart.Tag = "Checkbox_ShowChart";
             this.chkShowKarmaChart.Text = "Show Chart";
+            this.chkShowKarmaChart.ToolTipText = "";
             this.chkShowKarmaChart.UseVisualStyleBackColor = true;
             this.chkShowKarmaChart.CheckedChanged += new System.EventHandler(this.chkShowKarmaChart_CheckedChanged);
             // 
@@ -21235,6 +22220,7 @@ namespace Chummer
             this.chkShowFreeNuyen.TabIndex = 6;
             this.chkShowFreeNuyen.Tag = "Checkbox_ShowFreeEntries";
             this.chkShowFreeNuyen.Text = "Show Free Entries";
+            this.chkShowFreeNuyen.ToolTipText = "";
             this.chkShowFreeNuyen.UseVisualStyleBackColor = true;
             this.chkShowFreeNuyen.CheckedChanged += new System.EventHandler(this.chkShowFreeNuyen_CheckedChanged);
             // 
@@ -21249,6 +22235,7 @@ namespace Chummer
             this.chkShowNuyenChart.TabIndex = 7;
             this.chkShowNuyenChart.Tag = "Checkbox_ShowChart";
             this.chkShowNuyenChart.Text = "Show Chart";
+            this.chkShowNuyenChart.ToolTipText = "";
             this.chkShowNuyenChart.UseVisualStyleBackColor = true;
             this.chkShowNuyenChart.CheckedChanged += new System.EventHandler(this.chkShowNuyenChart_CheckedChanged);
             // 
@@ -21431,7 +22418,7 @@ namespace Chummer
             this.rtfGameNotes.MinimumSize = new System.Drawing.Size(0, 120);
             this.rtfGameNotes.Name = "rtfGameNotes";
             this.rtfGameNotes.Rtf = "{\\rtf1\\ansi\\ansicpg1252\\deff0\\nouicompat\\deflang1033{\\fonttbl{\\f0\\fnil\\fcharset0 " +
-    "Microsoft Sans Serif;}}\r\n{\\*\\generator Riched20 10.0.22000}\\viewkind4\\uc1 \r\n\\par" +
+    "Microsoft Sans Serif;}}\r\n{\\*\\generator Riched20 10.0.26100}\\viewkind4\\uc1 \r\n\\par" +
     "d\\f0\\fs17\\par\r\n}\r\n";
             this.rtfGameNotes.Size = new System.Drawing.Size(971, 625);
             this.rtfGameNotes.TabIndex = 0;
@@ -21474,20 +22461,20 @@ namespace Chummer
             this.treImprovements.HideSelection = false;
             this.treImprovements.Location = new System.Drawing.Point(3, 32);
             this.treImprovements.Name = "treImprovements";
-            treeNode25.Name = "nodImprovementsRoot";
-            treeNode25.Tag = "Node_SelectedImprovements";
-            treeNode25.Text = "Selected Improvements";
+            treeNode27.Name = "nodImprovementsRoot";
+            treeNode27.Tag = "Node_SelectedImprovements";
+            treeNode27.Text = "Selected Improvements";
             this.treImprovements.Nodes.AddRange(new System.Windows.Forms.TreeNode[] {
-            treeNode25});
+            treeNode27});
             this.treImprovements.ShowNodeToolTips = true;
             this.treImprovements.Size = new System.Drawing.Size(304, 590);
             this.treImprovements.TabIndex = 81;
+            this.treImprovements.ItemDrag += new System.Windows.Forms.ItemDragEventHandler(this.TreeView_ItemDrag);
             this.treImprovements.AfterSelect += new System.Windows.Forms.TreeViewEventHandler(this.treImprovements_AfterSelect);
             this.treImprovements.DragDrop += new System.Windows.Forms.DragEventHandler(this.TreeView_DragDrop);
             this.treImprovements.DragEnter += new System.Windows.Forms.DragEventHandler(this.TreeView_DragEnter);
             this.treImprovements.DragOver += new System.Windows.Forms.DragEventHandler(this.TreeView_DragOver);
             this.treImprovements.DoubleClick += new System.EventHandler(this.treImprovements_DoubleClick);
-            this.treImprovements.ItemDrag += new System.Windows.Forms.ItemDragEventHandler(this.TreeView_ItemDrag);
             this.treImprovements.KeyDown += new System.Windows.Forms.KeyEventHandler(this.treImprovements_KeyDown);
             this.treImprovements.MouseDown += new System.Windows.Forms.MouseEventHandler(this.TreeView_MouseDown);
             // 
@@ -21649,6 +22636,7 @@ namespace Chummer
             this.chkImprovementActive.TabIndex = 98;
             this.chkImprovementActive.Tag = "Checkbox_Active";
             this.chkImprovementActive.Text = "Active";
+            this.chkImprovementActive.ToolTipText = "";
             this.chkImprovementActive.UseVisualStyleBackColor = true;
             this.chkImprovementActive.CheckedChanged += new System.EventHandler(this.chkImprovementActive_CheckedChanged);
             // 
@@ -21698,37 +22686,14 @@ namespace Chummer
             // tabRelationships
             // 
             this.tabRelationships.BackColor = System.Drawing.SystemColors.Control;
-            this.tabRelationships.Controls.Add(this.tabPeople);
+            this.tabRelationships.Controls.Add(this.tlpContacts);
             this.tabRelationships.Location = new System.Drawing.Point(4, 22);
             this.tabRelationships.Name = "tabRelationships";
+            this.tabRelationships.Padding = new System.Windows.Forms.Padding(3);
             this.tabRelationships.Size = new System.Drawing.Size(977, 631);
             this.tabRelationships.TabIndex = 20;
             this.tabRelationships.Tag = "String_Relationships";
             this.tabRelationships.Text = "Relationships";
-            // 
-            // tabPeople
-            // 
-            this.tabPeople.Controls.Add(this.tabContacts);
-            this.tabPeople.Controls.Add(this.tabEnemies);
-            this.tabPeople.Controls.Add(this.tabPets);
-            this.tabPeople.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.tabPeople.Location = new System.Drawing.Point(0, 0);
-            this.tabPeople.Name = "tabPeople";
-            this.tabPeople.SelectedIndex = 0;
-            this.tabPeople.Size = new System.Drawing.Size(977, 631);
-            this.tabPeople.TabIndex = 94;
-            // 
-            // tabContacts
-            // 
-            this.tabContacts.BackColor = System.Drawing.SystemColors.Control;
-            this.tabContacts.Controls.Add(this.tlpContacts);
-            this.tabContacts.Location = new System.Drawing.Point(4, 22);
-            this.tabContacts.Name = "tabContacts";
-            this.tabContacts.Padding = new System.Windows.Forms.Padding(3);
-            this.tabContacts.Size = new System.Drawing.Size(969, 605);
-            this.tabContacts.TabIndex = 0;
-            this.tabContacts.Tag = "Label_Contacts";
-            this.tabContacts.Text = "Contacts";
             // 
             // tlpContacts
             // 
@@ -21737,71 +22702,92 @@ namespace Chummer
             this.tlpContacts.ColumnCount = 2;
             this.tlpContacts.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
             this.tlpContacts.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tlpContacts.Controls.Add(this.panContacts, 0, 1);
-            this.tlpContacts.Controls.Add(this.tlpContactsButtons, 0, 0);
+            this.tlpContacts.Controls.Add(this.treContacts, 0, 1);
+            this.tlpContacts.Controls.Add(this.tlpContactsTop, 0, 0);
+            this.tlpContacts.Controls.Add(this.tlpContactsRight, 1, 1);
             this.tlpContacts.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tlpContacts.Location = new System.Drawing.Point(3, 3);
-            this.tlpContacts.Margin = new System.Windows.Forms.Padding(0);
             this.tlpContacts.Name = "tlpContacts";
             this.tlpContacts.RowCount = 2;
             this.tlpContacts.RowStyles.Add(new System.Windows.Forms.RowStyle());
             this.tlpContacts.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tlpContacts.Size = new System.Drawing.Size(963, 599);
+            this.tlpContacts.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 20F));
+            this.tlpContacts.Size = new System.Drawing.Size(971, 625);
             this.tlpContacts.TabIndex = 53;
             // 
-            // panContacts
+            // treContacts
             // 
-            this.panContacts.AutoScroll = true;
-            this.panContacts.AutoSize = true;
-            this.panContacts.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.tlpContacts.SetColumnSpan(this.panContacts, 2);
-            this.panContacts.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.panContacts.Location = new System.Drawing.Point(0, 29);
-            this.panContacts.Margin = new System.Windows.Forms.Padding(0);
-            this.panContacts.Name = "panContacts";
-            this.panContacts.Size = new System.Drawing.Size(963, 570);
-            this.panContacts.TabIndex = 25;
-            this.panContacts.Click += new System.EventHandler(this.panContacts_Click);
-            this.panContacts.DragDrop += new System.Windows.Forms.DragEventHandler(this.panContacts_DragDrop);
-            this.panContacts.DragEnter += new System.Windows.Forms.DragEventHandler(this.panContacts_DragEnter);
-            this.panContacts.DragOver += new System.Windows.Forms.DragEventHandler(this.panContacts_DragOver);
+            this.treContacts.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.treContacts.HideSelection = false;
+            this.treContacts.Location = new System.Drawing.Point(3, 32);
+            this.treContacts.Name = "treContacts";
+            treeNode28.Name = "nodContactsRoot";
+            treeNode28.Tag = "Node_SelectedContacts";
+            treeNode28.Text = "Selected Contacts";
+            treeNode29.Name = "nodEnemiesRoot";
+            treeNode29.Tag = "Node_SelectedEnemies";
+            treeNode29.Text = "Selected Enemies";
+            treeNode30.Name = "nodPetsRoot";
+            treeNode30.Tag = "Node_SelectedPets";
+            treeNode30.Text = "Selected Pets";
+            this.treContacts.Nodes.AddRange(new System.Windows.Forms.TreeNode[] {
+            treeNode28,
+            treeNode29,
+            treeNode30});
+            this.treContacts.ShowNodeToolTips = true;
+            this.treContacts.ShowRootLines = false;
+            this.treContacts.Size = new System.Drawing.Size(304, 590);
+            this.treContacts.TabIndex = 72;
+            this.treContacts.AfterSelect += new System.Windows.Forms.TreeViewEventHandler(this.treContacts_AfterSelect);
             // 
-            // tlpContactsButtons
+            // tlpContactsTop
             // 
-            this.tlpContactsButtons.AutoSize = true;
-            this.tlpContactsButtons.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.tlpContactsButtons.ColumnCount = 3;
-            this.tlpContactsButtons.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 33.33333F));
-            this.tlpContactsButtons.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 33.33333F));
-            this.tlpContactsButtons.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 33.33333F));
-            this.tlpContactsButtons.Controls.Add(this.cmdAddContact, 0, 0);
-            this.tlpContactsButtons.Controls.Add(this.cmdSwapContactOrder, 2, 0);
-            this.tlpContactsButtons.Controls.Add(this.cmdContactsExpansionToggle, 1, 0);
-            this.tlpContactsButtons.Location = new System.Drawing.Point(0, 0);
-            this.tlpContactsButtons.Margin = new System.Windows.Forms.Padding(0);
-            this.tlpContactsButtons.Name = "tlpContactsButtons";
-            this.tlpContactsButtons.RowCount = 1;
-            this.tlpContactsButtons.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tlpContactsButtons.Size = new System.Drawing.Size(354, 29);
-            this.tlpContactsButtons.TabIndex = 53;
+            this.tlpContactsTop.AutoSize = true;
+            this.tlpContactsTop.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.tlpContactsTop.ColumnCount = 4;
+            this.tlpContacts.SetColumnSpan(this.tlpContactsTop, 2);
+            this.tlpContactsTop.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tlpContactsTop.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tlpContactsTop.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tlpContactsTop.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tlpContactsTop.Controls.Add(this.cmdAddPet, 2, 0);
+            this.tlpContactsTop.Controls.Add(this.cmdAddEnemy, 1, 0);
+            this.tlpContactsTop.Controls.Add(this.cmdDeleteRelationship, 3, 0);
+            this.tlpContactsTop.Controls.Add(this.cmdAddContact, 0, 0);
+            this.tlpContactsTop.Dock = System.Windows.Forms.DockStyle.Left;
+            this.tlpContactsTop.Location = new System.Drawing.Point(0, 0);
+            this.tlpContactsTop.Margin = new System.Windows.Forms.Padding(0);
+            this.tlpContactsTop.Name = "tlpContactsTop";
+            this.tlpContactsTop.RowCount = 1;
+            this.tlpContactsTop.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tlpContactsTop.Size = new System.Drawing.Size(396, 29);
+            this.tlpContactsTop.TabIndex = 51;
             // 
-            // cmdAddContact
+            // cmdAddPet
             // 
-            this.cmdAddContact.AutoSize = true;
-            this.cmdAddContact.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.cmdAddContact.ContextMenuStrip = this.cmsAddContact;
-            this.cmdAddContact.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.cmdAddContact.Location = new System.Drawing.Point(3, 3);
-            this.cmdAddContact.MinimumSize = new System.Drawing.Size(80, 0);
-            this.cmdAddContact.Name = "cmdAddContact";
-            this.cmdAddContact.ShowSplit = true;
-            this.cmdAddContact.Size = new System.Drawing.Size(112, 23);
-            this.cmdAddContact.SplitMenuStrip = this.cmsAddContact;
-            this.cmdAddContact.TabIndex = 24;
-            this.cmdAddContact.Tag = "Button_AddContact";
-            this.cmdAddContact.Text = "&Add Contact";
-            this.cmdAddContact.UseVisualStyleBackColor = true;
-            this.cmdAddContact.Click += new System.EventHandler(this.cmdAddContact_Click);
+            this.cmdAddPet.AutoSize = true;
+            this.cmdAddPet.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.cmdAddPet.ContextMenuStrip = this.cmsAddContact;
+            this.cmdAddPet.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.cmdAddPet.Image = null;
+            this.cmdAddPet.ImageDpi120 = null;
+            this.cmdAddPet.ImageDpi144 = null;
+            this.cmdAddPet.ImageDpi192 = null;
+            this.cmdAddPet.ImageDpi288 = null;
+            this.cmdAddPet.ImageDpi384 = null;
+            this.cmdAddPet.ImageDpi96 = null;
+            this.cmdAddPet.Location = new System.Drawing.Point(198, 3);
+            this.cmdAddPet.MinimumSize = new System.Drawing.Size(80, 0);
+            this.cmdAddPet.Name = "cmdAddPet";
+            this.cmdAddPet.ShowSplit = true;
+            this.cmdAddPet.Size = new System.Drawing.Size(80, 23);
+            this.cmdAddPet.SplitMenuStrip = this.cmsAddContact;
+            this.cmdAddPet.TabIndex = 53;
+            this.cmdAddPet.Tag = "Button_AddPet";
+            this.cmdAddPet.Text = "Add &Pet";
+            this.cmdAddPet.ToolTipText = "";
+            this.cmdAddPet.UseVisualStyleBackColor = true;
+            this.cmdAddPet.Click += new System.EventHandler(this.cmdAddPet_Click);
             // 
             // cmsAddContact
             // 
@@ -21823,151 +22809,614 @@ namespace Chummer
             this.tsAddFromFile.Size = new System.Drawing.Size(148, 22);
             this.tsAddFromFile.Tag = "Menu_AddFromFile";
             this.tsAddFromFile.Text = "&Add From File";
-            this.tsAddFromFile.Click += new System.EventHandler(this.tsAddFromFile_Click);
-            // 
-            // cmdSwapContactOrder
-            // 
-            this.cmdSwapContactOrder.AutoSize = true;
-            this.cmdSwapContactOrder.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.cmdSwapContactOrder.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.cmdSwapContactOrder.Location = new System.Drawing.Point(239, 3);
-            this.cmdSwapContactOrder.MinimumSize = new System.Drawing.Size(80, 0);
-            this.cmdSwapContactOrder.Name = "cmdSwapContactOrder";
-            this.cmdSwapContactOrder.Size = new System.Drawing.Size(112, 23);
-            this.cmdSwapContactOrder.TabIndex = 51;
-            this.cmdSwapContactOrder.Tag = "Button_SwapOrdering";
-            this.cmdSwapContactOrder.Text = "&Swap Ordering";
-            this.cmdSwapContactOrder.UseVisualStyleBackColor = true;
-            this.cmdSwapContactOrder.Click += new System.EventHandler(this.cmdSwapContactOrder_Click);
-            // 
-            // cmdContactsExpansionToggle
-            // 
-            this.cmdContactsExpansionToggle.AutoSize = true;
-            this.cmdContactsExpansionToggle.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.cmdContactsExpansionToggle.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.cmdContactsExpansionToggle.Location = new System.Drawing.Point(121, 3);
-            this.cmdContactsExpansionToggle.MinimumSize = new System.Drawing.Size(80, 0);
-            this.cmdContactsExpansionToggle.Name = "cmdContactsExpansionToggle";
-            this.cmdContactsExpansionToggle.Size = new System.Drawing.Size(112, 23);
-            this.cmdContactsExpansionToggle.TabIndex = 50;
-            this.cmdContactsExpansionToggle.Tag = "Button_ContactsExpansionToggle";
-            this.cmdContactsExpansionToggle.Text = "&Expand/Collapse All";
-            this.cmdContactsExpansionToggle.UseVisualStyleBackColor = true;
-            this.cmdContactsExpansionToggle.Click += new System.EventHandler(this.cmdContactsExpansionToggle_Click);
-            // 
-            // tabEnemies
-            // 
-            this.tabEnemies.BackColor = System.Drawing.SystemColors.Control;
-            this.tabEnemies.Controls.Add(this.tlpEnemies);
-            this.tabEnemies.Location = new System.Drawing.Point(4, 22);
-            this.tabEnemies.Name = "tabEnemies";
-            this.tabEnemies.Padding = new System.Windows.Forms.Padding(3);
-            this.tabEnemies.Size = new System.Drawing.Size(969, 605);
-            this.tabEnemies.TabIndex = 1;
-            this.tabEnemies.Tag = "Label_Enemies";
-            this.tabEnemies.Text = "Enemies";
-            // 
-            // tlpEnemies
-            // 
-            this.tlpEnemies.AutoSize = true;
-            this.tlpEnemies.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.tlpEnemies.ColumnCount = 1;
-            this.tlpEnemies.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tlpEnemies.Controls.Add(this.panEnemies, 0, 1);
-            this.tlpEnemies.Controls.Add(this.cmdAddEnemy, 0, 0);
-            this.tlpEnemies.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.tlpEnemies.Location = new System.Drawing.Point(3, 3);
-            this.tlpEnemies.Name = "tlpEnemies";
-            this.tlpEnemies.RowCount = 2;
-            this.tlpEnemies.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tlpEnemies.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tlpEnemies.Size = new System.Drawing.Size(963, 599);
-            this.tlpEnemies.TabIndex = 50;
-            // 
-            // panEnemies
-            // 
-            this.panEnemies.AutoScroll = true;
-            this.panEnemies.AutoSize = true;
-            this.panEnemies.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.panEnemies.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.panEnemies.Location = new System.Drawing.Point(0, 29);
-            this.panEnemies.Margin = new System.Windows.Forms.Padding(0);
-            this.panEnemies.Name = "panEnemies";
-            this.panEnemies.Size = new System.Drawing.Size(963, 570);
-            this.panEnemies.TabIndex = 41;
-            this.panEnemies.Click += new System.EventHandler(this.panEnemies_Click);
+            this.tsAddFromFile.Click += new System.EventHandler(this.tsAddContactFromFile_Click);
             // 
             // cmdAddEnemy
             // 
             this.cmdAddEnemy.AutoSize = true;
             this.cmdAddEnemy.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.cmdAddEnemy.Dock = System.Windows.Forms.DockStyle.Left;
-            this.cmdAddEnemy.Location = new System.Drawing.Point(3, 3);
+            this.cmdAddEnemy.ContextMenuStrip = this.cmsAddContact;
+            this.cmdAddEnemy.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.cmdAddEnemy.Image = null;
+            this.cmdAddEnemy.ImageDpi120 = null;
+            this.cmdAddEnemy.ImageDpi144 = null;
+            this.cmdAddEnemy.ImageDpi192 = null;
+            this.cmdAddEnemy.ImageDpi288 = null;
+            this.cmdAddEnemy.ImageDpi384 = null;
+            this.cmdAddEnemy.ImageDpi96 = null;
+            this.cmdAddEnemy.Location = new System.Drawing.Point(103, 3);
             this.cmdAddEnemy.MinimumSize = new System.Drawing.Size(80, 0);
             this.cmdAddEnemy.Name = "cmdAddEnemy";
-            this.cmdAddEnemy.Size = new System.Drawing.Size(80, 23);
-            this.cmdAddEnemy.TabIndex = 40;
+            this.cmdAddEnemy.ShowSplit = true;
+            this.cmdAddEnemy.Size = new System.Drawing.Size(89, 23);
+            this.cmdAddEnemy.SplitMenuStrip = this.cmsAddContact;
+            this.cmdAddEnemy.TabIndex = 52;
             this.cmdAddEnemy.Tag = "Button_AddEnemy";
             this.cmdAddEnemy.Text = "A&dd Enemy";
+            this.cmdAddEnemy.ToolTipText = "";
             this.cmdAddEnemy.UseVisualStyleBackColor = true;
             this.cmdAddEnemy.Click += new System.EventHandler(this.cmdAddEnemy_Click);
             // 
-            // tabPets
+            // cmdDeleteRelationship
             // 
-            this.tabPets.BackColor = System.Drawing.SystemColors.Control;
-            this.tabPets.Controls.Add(this.tlpPets);
-            this.tabPets.Location = new System.Drawing.Point(4, 22);
-            this.tabPets.Name = "tabPets";
-            this.tabPets.Padding = new System.Windows.Forms.Padding(3);
-            this.tabPets.Size = new System.Drawing.Size(969, 605);
-            this.tabPets.TabIndex = 4;
-            this.tabPets.Tag = "Tab_Pets";
-            this.tabPets.Text = "Pets & Cohorts";
+            this.cmdDeleteRelationship.AutoSize = true;
+            this.cmdDeleteRelationship.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.cmdDeleteRelationship.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.cmdDeleteRelationship.Location = new System.Drawing.Point(284, 3);
+            this.cmdDeleteRelationship.MinimumSize = new System.Drawing.Size(80, 0);
+            this.cmdDeleteRelationship.Name = "cmdDeleteRelationship";
+            this.cmdDeleteRelationship.Size = new System.Drawing.Size(109, 23);
+            this.cmdDeleteRelationship.TabIndex = 50;
+            this.cmdDeleteRelationship.Tag = "Button_DeleteRelationship";
+            this.cmdDeleteRelationship.Text = "&Delete Relationship";
+            this.cmdDeleteRelationship.UseVisualStyleBackColor = true;
+            this.cmdDeleteRelationship.Click += new System.EventHandler(this.cmdDeleteRelationship_Click);
             // 
-            // tlpPets
+            // cmdAddContact
             // 
-            this.tlpPets.AutoSize = true;
-            this.tlpPets.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.tlpPets.ColumnCount = 1;
-            this.tlpPets.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tlpPets.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 20F));
-            this.tlpPets.Controls.Add(this.panPets, 0, 1);
-            this.tlpPets.Controls.Add(this.cmdAddPet, 0, 0);
-            this.tlpPets.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.tlpPets.Location = new System.Drawing.Point(3, 3);
-            this.tlpPets.Name = "tlpPets";
-            this.tlpPets.RowCount = 2;
-            this.tlpPets.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tlpPets.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tlpPets.Size = new System.Drawing.Size(963, 599);
-            this.tlpPets.TabIndex = 26;
+            this.cmdAddContact.AutoSize = true;
+            this.cmdAddContact.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.cmdAddContact.ContextMenuStrip = this.cmsAddContact;
+            this.cmdAddContact.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.cmdAddContact.Image = null;
+            this.cmdAddContact.ImageDpi120 = null;
+            this.cmdAddContact.ImageDpi144 = null;
+            this.cmdAddContact.ImageDpi192 = null;
+            this.cmdAddContact.ImageDpi288 = null;
+            this.cmdAddContact.ImageDpi384 = null;
+            this.cmdAddContact.ImageDpi96 = null;
+            this.cmdAddContact.Location = new System.Drawing.Point(3, 3);
+            this.cmdAddContact.MinimumSize = new System.Drawing.Size(80, 0);
+            this.cmdAddContact.Name = "cmdAddContact";
+            this.cmdAddContact.ShowSplit = true;
+            this.cmdAddContact.Size = new System.Drawing.Size(94, 23);
+            this.cmdAddContact.SplitMenuStrip = this.cmsAddContact;
+            this.cmdAddContact.TabIndex = 24;
+            this.cmdAddContact.Tag = "Button_AddContact";
+            this.cmdAddContact.Text = "&Add Contact";
+            this.cmdAddContact.ToolTipText = "";
+            this.cmdAddContact.UseVisualStyleBackColor = true;
+            this.cmdAddContact.Click += new System.EventHandler(this.cmdAddContact_Click);
             // 
-            // panPets
+            // tlpContactsRight
             // 
-            this.panPets.AutoScroll = true;
-            this.panPets.AutoSize = true;
-            this.panPets.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.panPets.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.panPets.Location = new System.Drawing.Point(0, 29);
-            this.panPets.Margin = new System.Windows.Forms.Padding(0);
-            this.panPets.Name = "panPets";
-            this.panPets.Size = new System.Drawing.Size(963, 570);
-            this.panPets.TabIndex = 25;
+            this.tlpContactsRight.AutoSize = true;
+            this.tlpContactsRight.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.tlpContactsRight.ColumnCount = 4;
+            this.tlpContactsRight.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tlpContactsRight.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tlpContactsRight.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tlpContactsRight.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tlpContactsRight.Controls.Add(this.picContactMugshot, 4, 9);
+            this.tlpContactsRight.Controls.Add(this.tabContactTexts, 0, 9);
+            this.tlpContactsRight.Controls.Add(this.tlpContactFile, 0, 8);
+            this.tlpContactsRight.Controls.Add(this.txtContactName, 1, 0);
+            this.tlpContactsRight.Controls.Add(this.lblContactNameLabel, 0, 0);
+            this.tlpContactsRight.Controls.Add(this.lblContactLocationLabel, 2, 0);
+            this.tlpContactsRight.Controls.Add(this.txtContactLocation, 3, 0);
+            this.tlpContactsRight.Controls.Add(this.lblContactPreferredPaymentLabel, 2, 6);
+            this.tlpContactsRight.Controls.Add(this.cboContactPreferredPayment, 3, 6);
+            this.tlpContactsRight.Controls.Add(this.lblContactHobbiesViceLabel, 2, 7);
+            this.tlpContactsRight.Controls.Add(this.cboContactHobbiesVice, 3, 7);
+            this.tlpContactsRight.Controls.Add(this.tlpContactStats, 0, 2);
+            this.tlpContactsRight.Controls.Add(this.lblContactGenderLabel, 0, 5);
+            this.tlpContactsRight.Controls.Add(this.cboContactGender, 1, 5);
+            this.tlpContactsRight.Controls.Add(this.lblContactTypeLabel, 0, 7);
+            this.tlpContactsRight.Controls.Add(this.cboContactType, 1, 7);
+            this.tlpContactsRight.Controls.Add(this.cboContactAge, 3, 5);
+            this.tlpContactsRight.Controls.Add(this.lblContactAgeLabel, 2, 5);
+            this.tlpContactsRight.Controls.Add(this.cboContactPersonalLife, 1, 6);
+            this.tlpContactsRight.Controls.Add(this.lblContactPersonalLifeLabel, 0, 6);
+            this.tlpContactsRight.Controls.Add(this.lblContactMetatypeLabel, 0, 3);
+            this.tlpContactsRight.Controls.Add(this.cboContactMetatype, 1, 3);
+            this.tlpContactsRight.Controls.Add(this.lblContactArchtypeLabel, 0, 1);
+            this.tlpContactsRight.Controls.Add(this.cboContactRole, 1, 1);
+            this.tlpContactsRight.Controls.Add(this.cboPetMetatype, 1, 4);
+            this.tlpContactsRight.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.tlpContactsRight.Location = new System.Drawing.Point(310, 29);
+            this.tlpContactsRight.Margin = new System.Windows.Forms.Padding(0);
+            this.tlpContactsRight.Name = "tlpContactsRight";
+            this.tlpContactsRight.RowCount = 10;
+            this.tlpContactsRight.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tlpContactsRight.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tlpContactsRight.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tlpContactsRight.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tlpContactsRight.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tlpContactsRight.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tlpContactsRight.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tlpContactsRight.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tlpContactsRight.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tlpContactsRight.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tlpContactsRight.Size = new System.Drawing.Size(661, 596);
+            this.tlpContactsRight.TabIndex = 73;
+            this.tlpContactsRight.Visible = false;
             // 
-            // cmdAddPet
+            // tlpContactFile
             // 
-            this.cmdAddPet.AutoSize = true;
-            this.cmdAddPet.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.cmdAddPet.Dock = System.Windows.Forms.DockStyle.Left;
-            this.cmdAddPet.Location = new System.Drawing.Point(3, 3);
-            this.cmdAddPet.MinimumSize = new System.Drawing.Size(80, 0);
-            this.cmdAddPet.Name = "cmdAddPet";
-            this.cmdAddPet.Size = new System.Drawing.Size(80, 23);
-            this.cmdAddPet.TabIndex = 24;
-            this.cmdAddPet.Tag = "Button_AddPet";
-            this.cmdAddPet.Text = "&Add Pet";
-            this.cmdAddPet.UseVisualStyleBackColor = true;
-            this.cmdAddPet.Click += new System.EventHandler(this.cmdAddPet_Click);
+            this.tlpContactFile.AutoSize = true;
+            this.tlpContactFile.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.tlpContactFile.ColumnCount = 5;
+            this.tlpContactsRight.SetColumnSpan(this.tlpContactFile, 6);
+            this.tlpContactFile.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tlpContactFile.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tlpContactFile.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tlpContactFile.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tlpContactFile.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tlpContactFile.Controls.Add(this.cmdContactRemoveLinkedFile, 4, 0);
+            this.tlpContactFile.Controls.Add(this.cmdContactOpenLinkedFile, 3, 0);
+            this.tlpContactFile.Controls.Add(this.cmdContactLinkToFile, 2, 0);
+            this.tlpContactFile.Controls.Add(this.lblContactFileLabel, 0, 0);
+            this.tlpContactFile.Controls.Add(this.txtContactLinkedFile, 1, 0);
+            this.tlpContactFile.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.tlpContactFile.Location = new System.Drawing.Point(0, 243);
+            this.tlpContactFile.Margin = new System.Windows.Forms.Padding(0, 10, 0, 10);
+            this.tlpContactFile.Name = "tlpContactFile";
+            this.tlpContactFile.RowCount = 1;
+            this.tlpContactFile.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tlpContactFile.Size = new System.Drawing.Size(661, 29);
+            this.tlpContactFile.TabIndex = 195;
+            // 
+            // cmdContactRemoveLinkedFile
+            // 
+            this.cmdContactRemoveLinkedFile.AutoSize = true;
+            this.cmdContactRemoveLinkedFile.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.cmdContactRemoveLinkedFile.Location = new System.Drawing.Point(547, 3);
+            this.cmdContactRemoveLinkedFile.MinimumSize = new System.Drawing.Size(80, 0);
+            this.cmdContactRemoveLinkedFile.Name = "cmdContactRemoveLinkedFile";
+            this.cmdContactRemoveLinkedFile.Size = new System.Drawing.Size(111, 23);
+            this.cmdContactRemoveLinkedFile.TabIndex = 194;
+            this.cmdContactRemoveLinkedFile.Tag = "Button_RemoveLinkedFile";
+            this.cmdContactRemoveLinkedFile.Text = "Remove Linked File";
+            this.cmdContactRemoveLinkedFile.UseVisualStyleBackColor = true;
+            this.cmdContactRemoveLinkedFile.Click += new System.EventHandler(this.cmdContactRemoveLinkedFile_Click);
+            // 
+            // cmdContactOpenLinkedFile
+            // 
+            this.cmdContactOpenLinkedFile.AutoSize = true;
+            this.cmdContactOpenLinkedFile.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.cmdContactOpenLinkedFile.Location = new System.Drawing.Point(444, 3);
+            this.cmdContactOpenLinkedFile.MinimumSize = new System.Drawing.Size(80, 0);
+            this.cmdContactOpenLinkedFile.Name = "cmdContactOpenLinkedFile";
+            this.cmdContactOpenLinkedFile.Size = new System.Drawing.Size(97, 23);
+            this.cmdContactOpenLinkedFile.TabIndex = 193;
+            this.cmdContactOpenLinkedFile.Tag = "Button_OpenLinkedFile";
+            this.cmdContactOpenLinkedFile.Text = "Open Linked File";
+            this.cmdContactOpenLinkedFile.UseVisualStyleBackColor = true;
+            this.cmdContactOpenLinkedFile.Click += new System.EventHandler(this.cmdContactOpenLinkedFile_Click);
+            // 
+            // cmdContactLinkToFile
+            // 
+            this.cmdContactLinkToFile.AutoSize = true;
+            this.cmdContactLinkToFile.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.cmdContactLinkToFile.Location = new System.Drawing.Point(358, 3);
+            this.cmdContactLinkToFile.MinimumSize = new System.Drawing.Size(80, 0);
+            this.cmdContactLinkToFile.Name = "cmdContactLinkToFile";
+            this.cmdContactLinkToFile.Size = new System.Drawing.Size(80, 23);
+            this.cmdContactLinkToFile.TabIndex = 190;
+            this.cmdContactLinkToFile.Tag = "Button_LinkFile";
+            this.cmdContactLinkToFile.Text = "Link to File";
+            this.cmdContactLinkToFile.UseVisualStyleBackColor = true;
+            this.cmdContactLinkToFile.Click += new System.EventHandler(this.cmdContactLinkToFile_Click);
+            // 
+            // lblContactFileLabel
+            // 
+            this.lblContactFileLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblContactFileLabel.AutoSize = true;
+            this.lblContactFileLabel.Location = new System.Drawing.Point(3, 8);
+            this.lblContactFileLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblContactFileLabel.Name = "lblContactFileLabel";
+            this.lblContactFileLabel.Size = new System.Drawing.Size(61, 13);
+            this.lblContactFileLabel.TabIndex = 191;
+            this.lblContactFileLabel.Tag = "Label_LinkedFile";
+            this.lblContactFileLabel.Text = "Linked File:";
+            // 
+            // txtContactLinkedFile
+            // 
+            this.txtContactLinkedFile.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
+            this.txtContactLinkedFile.Location = new System.Drawing.Point(70, 4);
+            this.txtContactLinkedFile.Name = "txtContactLinkedFile";
+            this.txtContactLinkedFile.ReadOnly = true;
+            this.txtContactLinkedFile.Size = new System.Drawing.Size(282, 20);
+            this.txtContactLinkedFile.TabIndex = 192;
+            // 
+            // txtContactName
+            // 
+            this.txtContactName.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
+            this.txtContactName.Location = new System.Drawing.Point(80, 3);
+            this.txtContactName.Name = "txtContactName";
+            this.txtContactName.Size = new System.Drawing.Size(234, 20);
+            this.txtContactName.TabIndex = 47;
+            this.txtContactName.TextChanged += new System.EventHandler(this.txtContactName_TextChanged);
+            // 
+            // lblContactNameLabel
+            // 
+            this.lblContactNameLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblContactNameLabel.AutoSize = true;
+            this.lblContactNameLabel.Location = new System.Drawing.Point(36, 6);
+            this.lblContactNameLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblContactNameLabel.Name = "lblContactNameLabel";
+            this.lblContactNameLabel.Size = new System.Drawing.Size(38, 13);
+            this.lblContactNameLabel.TabIndex = 44;
+            this.lblContactNameLabel.Tag = "Label_Name";
+            this.lblContactNameLabel.Text = "Name:";
+            // 
+            // lblContactLocationLabel
+            // 
+            this.lblContactLocationLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblContactLocationLabel.AutoSize = true;
+            this.lblContactLocationLabel.Location = new System.Drawing.Point(366, 6);
+            this.lblContactLocationLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblContactLocationLabel.Name = "lblContactLocationLabel";
+            this.lblContactLocationLabel.Size = new System.Drawing.Size(51, 13);
+            this.lblContactLocationLabel.TabIndex = 45;
+            this.lblContactLocationLabel.Tag = "Label_Location";
+            this.lblContactLocationLabel.Text = "Location:";
+            // 
+            // txtContactLocation
+            // 
+            this.txtContactLocation.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
+            this.txtContactLocation.Location = new System.Drawing.Point(423, 3);
+            this.txtContactLocation.Name = "txtContactLocation";
+            this.txtContactLocation.Size = new System.Drawing.Size(235, 20);
+            this.txtContactLocation.TabIndex = 48;
+            this.txtContactLocation.TextChanged += new System.EventHandler(this.txtContactLocation_TextChanged);
+            // 
+            // lblContactPreferredPaymentLabel
+            // 
+            this.lblContactPreferredPaymentLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblContactPreferredPaymentLabel.AutoSize = true;
+            this.lblContactPreferredPaymentLabel.Location = new System.Drawing.Point(320, 186);
+            this.lblContactPreferredPaymentLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblContactPreferredPaymentLabel.Name = "lblContactPreferredPaymentLabel";
+            this.lblContactPreferredPaymentLabel.Size = new System.Drawing.Size(97, 13);
+            this.lblContactPreferredPaymentLabel.TabIndex = 56;
+            this.lblContactPreferredPaymentLabel.Tag = "Label_Contact_PreferredPayment";
+            this.lblContactPreferredPaymentLabel.Text = "Preferred Payment:";
+            // 
+            // cboContactPreferredPayment
+            // 
+            this.cboContactPreferredPayment.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
+            this.cboContactPreferredPayment.FormattingEnabled = true;
+            this.cboContactPreferredPayment.Location = new System.Drawing.Point(423, 182);
+            this.cboContactPreferredPayment.Name = "cboContactPreferredPayment";
+            this.cboContactPreferredPayment.Size = new System.Drawing.Size(235, 21);
+            this.cboContactPreferredPayment.TabIndex = 64;
+            this.cboContactPreferredPayment.TextChanged += new System.EventHandler(this.cboContactPreferredPayment_TextChanged);
+            // 
+            // lblContactHobbiesViceLabel
+            // 
+            this.lblContactHobbiesViceLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblContactHobbiesViceLabel.AutoSize = true;
+            this.lblContactHobbiesViceLabel.Location = new System.Drawing.Point(342, 213);
+            this.lblContactHobbiesViceLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblContactHobbiesViceLabel.Name = "lblContactHobbiesViceLabel";
+            this.lblContactHobbiesViceLabel.Size = new System.Drawing.Size(75, 13);
+            this.lblContactHobbiesViceLabel.TabIndex = 57;
+            this.lblContactHobbiesViceLabel.Tag = "Label_Contact_HobbiesVice";
+            this.lblContactHobbiesViceLabel.Text = "Hobbies/Vice:";
+            // 
+            // cboContactHobbiesVice
+            // 
+            this.cboContactHobbiesVice.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
+            this.cboContactHobbiesVice.FormattingEnabled = true;
+            this.cboContactHobbiesVice.Location = new System.Drawing.Point(423, 209);
+            this.cboContactHobbiesVice.Name = "cboContactHobbiesVice";
+            this.cboContactHobbiesVice.Size = new System.Drawing.Size(235, 21);
+            this.cboContactHobbiesVice.TabIndex = 61;
+            this.cboContactHobbiesVice.TextChanged += new System.EventHandler(this.cboContactHobbiesVice_TextChanged);
+            // 
+            // tlpContactStats
+            // 
+            this.tlpContactStats.AutoSize = true;
+            this.tlpContactStats.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.tlpContactStats.ColumnCount = 8;
+            this.tlpContactsRight.SetColumnSpan(this.tlpContactStats, 4);
+            this.tlpContactStats.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tlpContactStats.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tlpContactStats.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tlpContactStats.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tlpContactStats.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tlpContactStats.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tlpContactStats.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tlpContactStats.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tlpContactStats.Controls.Add(this.chkContactFamily, 7, 0);
+            this.tlpContactStats.Controls.Add(this.chkContactBlackmail, 6, 0);
+            this.tlpContactStats.Controls.Add(this.chkContactGroup, 5, 0);
+            this.tlpContactStats.Controls.Add(this.chkContactFree, 4, 0);
+            this.tlpContactStats.Controls.Add(this.nudContactLoyalty, 3, 0);
+            this.tlpContactStats.Controls.Add(this.nudContactConnection, 1, 0);
+            this.tlpContactStats.Controls.Add(this.lblContactConnectionLabel, 0, 0);
+            this.tlpContactStats.Controls.Add(this.lblContactLoyaltyLabel, 2, 0);
+            this.tlpContactStats.Dock = System.Windows.Forms.DockStyle.Left;
+            this.tlpContactStats.Location = new System.Drawing.Point(0, 63);
+            this.tlpContactStats.Margin = new System.Windows.Forms.Padding(0, 10, 0, 10);
+            this.tlpContactStats.Name = "tlpContactStats";
+            this.tlpContactStats.RowCount = 1;
+            this.tlpContactStats.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tlpContactStats.Size = new System.Drawing.Size(447, 25);
+            this.tlpContactStats.TabIndex = 196;
+            // 
+            // chkContactFamily
+            // 
+            this.chkContactFamily.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.chkContactFamily.AutoSize = true;
+            this.chkContactFamily.DefaultColorScheme = true;
+            this.chkContactFamily.Location = new System.Drawing.Point(389, 4);
+            this.chkContactFamily.Name = "chkContactFamily";
+            this.chkContactFamily.Size = new System.Drawing.Size(55, 17);
+            this.chkContactFamily.TabIndex = 192;
+            this.chkContactFamily.Tag = "Checkbox_Contact_Family";
+            this.chkContactFamily.Text = "Family";
+            this.chkContactFamily.ToolTipText = "";
+            this.chkContactFamily.UseVisualStyleBackColor = true;
+            this.chkContactFamily.CheckedChanged += new System.EventHandler(this.chkContactFamily_CheckedChanged);
+            // 
+            // chkContactBlackmail
+            // 
+            this.chkContactBlackmail.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.chkContactBlackmail.AutoSize = true;
+            this.chkContactBlackmail.DefaultColorScheme = true;
+            this.chkContactBlackmail.Location = new System.Drawing.Point(312, 4);
+            this.chkContactBlackmail.Name = "chkContactBlackmail";
+            this.chkContactBlackmail.Size = new System.Drawing.Size(71, 17);
+            this.chkContactBlackmail.TabIndex = 191;
+            this.chkContactBlackmail.Tag = "Checkbox_Contact_Blackmail";
+            this.chkContactBlackmail.Text = "Blackmail";
+            this.chkContactBlackmail.ToolTipText = "";
+            this.chkContactBlackmail.UseVisualStyleBackColor = true;
+            this.chkContactBlackmail.CheckedChanged += new System.EventHandler(this.chkContactBlackmail_CheckedChanged);
+            // 
+            // chkContactGroup
+            // 
+            this.chkContactGroup.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.chkContactGroup.AutoSize = true;
+            this.chkContactGroup.DefaultColorScheme = true;
+            this.chkContactGroup.Enabled = false;
+            this.chkContactGroup.Location = new System.Drawing.Point(251, 4);
+            this.chkContactGroup.Name = "chkContactGroup";
+            this.chkContactGroup.Size = new System.Drawing.Size(55, 17);
+            this.chkContactGroup.TabIndex = 190;
+            this.chkContactGroup.Tag = "Checkbox_Contact_Group";
+            this.chkContactGroup.Text = "Group";
+            this.chkContactGroup.ToolTipText = "";
+            this.chkContactGroup.UseVisualStyleBackColor = true;
+            this.chkContactGroup.CheckedChanged += new System.EventHandler(this.chkContactGroup_CheckedChanged);
+            // 
+            // chkContactFree
+            // 
+            this.chkContactFree.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.chkContactFree.AutoSize = true;
+            this.chkContactFree.DefaultColorScheme = true;
+            this.chkContactFree.Enabled = false;
+            this.chkContactFree.Location = new System.Drawing.Point(198, 4);
+            this.chkContactFree.Name = "chkContactFree";
+            this.chkContactFree.Size = new System.Drawing.Size(47, 17);
+            this.chkContactFree.TabIndex = 189;
+            this.chkContactFree.Tag = "Checkbox_Contact_Free";
+            this.chkContactFree.Text = "Free";
+            this.chkContactFree.ToolTipText = "";
+            this.chkContactFree.UseVisualStyleBackColor = true;
+            this.chkContactFree.CheckedChanged += new System.EventHandler(this.chkContactFree_CheckedChanged);
+            // 
+            // nudContactLoyalty
+            // 
+            this.nudContactLoyalty.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.nudContactLoyalty.AutoSize = true;
+            this.nudContactLoyalty.Enabled = false;
+            this.nudContactLoyalty.Location = new System.Drawing.Point(163, 2);
+            this.nudContactLoyalty.Margin = new System.Windows.Forms.Padding(3, 0, 3, 0);
+            this.nudContactLoyalty.Maximum = new decimal(new int[] {
+            6,
+            0,
+            0,
+            0});
+            this.nudContactLoyalty.Minimum = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
+            this.nudContactLoyalty.Name = "nudContactLoyalty";
+            this.nudContactLoyalty.Size = new System.Drawing.Size(29, 20);
+            this.nudContactLoyalty.TabIndex = 188;
+            this.nudContactLoyalty.Value = new decimal(new int[] {
+            1,
+            0,
+            0,
+            0});
+            this.nudContactLoyalty.ValueChanged += new System.EventHandler(this.nudContactLoyalty_ValueChanged);
+            // 
+            // nudContactConnection
+            // 
+            this.nudContactConnection.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.nudContactConnection.AutoSize = true;
+            this.nudContactConnection.Location = new System.Drawing.Point(73, 2);
+            this.nudContactConnection.Margin = new System.Windows.Forms.Padding(3, 0, 3, 0);
+            this.nudContactConnection.Maximum = new decimal(new int[] {
+            12,
+            0,
+            0,
+            0});
+            this.nudContactConnection.Minimum = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
+            this.nudContactConnection.Name = "nudContactConnection";
+            this.nudContactConnection.Size = new System.Drawing.Size(35, 20);
+            this.nudContactConnection.TabIndex = 187;
+            this.nudContactConnection.Value = new decimal(new int[] {
+            1,
+            0,
+            0,
+            0});
+            this.nudContactConnection.ValueChanged += new System.EventHandler(this.nudContactConnection_ValueChanged);
+            // 
+            // lblContactConnectionLabel
+            // 
+            this.lblContactConnectionLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblContactConnectionLabel.AutoSize = true;
+            this.lblContactConnectionLabel.Location = new System.Drawing.Point(3, 6);
+            this.lblContactConnectionLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblContactConnectionLabel.Name = "lblContactConnectionLabel";
+            this.lblContactConnectionLabel.Size = new System.Drawing.Size(64, 13);
+            this.lblContactConnectionLabel.TabIndex = 45;
+            this.lblContactConnectionLabel.Tag = "Label_Contact_Connection";
+            this.lblContactConnectionLabel.Text = "Connection:";
+            // 
+            // lblContactLoyaltyLabel
+            // 
+            this.lblContactLoyaltyLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblContactLoyaltyLabel.AutoSize = true;
+            this.lblContactLoyaltyLabel.Location = new System.Drawing.Point(114, 6);
+            this.lblContactLoyaltyLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblContactLoyaltyLabel.Name = "lblContactLoyaltyLabel";
+            this.lblContactLoyaltyLabel.Size = new System.Drawing.Size(43, 13);
+            this.lblContactLoyaltyLabel.TabIndex = 46;
+            this.lblContactLoyaltyLabel.Tag = "Label_Contact_Loyalty";
+            this.lblContactLoyaltyLabel.Text = "Loyalty:";
+            // 
+            // lblContactGenderLabel
+            // 
+            this.lblContactGenderLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblContactGenderLabel.AutoSize = true;
+            this.lblContactGenderLabel.Location = new System.Drawing.Point(29, 159);
+            this.lblContactGenderLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblContactGenderLabel.Name = "lblContactGenderLabel";
+            this.lblContactGenderLabel.Size = new System.Drawing.Size(45, 13);
+            this.lblContactGenderLabel.TabIndex = 53;
+            this.lblContactGenderLabel.Tag = "Label_Gender";
+            this.lblContactGenderLabel.Text = "Gender:";
+            // 
+            // cboContactGender
+            // 
+            this.cboContactGender.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
+            this.cboContactGender.FormattingEnabled = true;
+            this.cboContactGender.Location = new System.Drawing.Point(80, 155);
+            this.cboContactGender.Name = "cboContactGender";
+            this.cboContactGender.Size = new System.Drawing.Size(234, 21);
+            this.cboContactGender.TabIndex = 59;
+            this.cboContactGender.TextChanged += new System.EventHandler(this.cboContactGender_TextChanged);
+            // 
+            // lblContactTypeLabel
+            // 
+            this.lblContactTypeLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblContactTypeLabel.AutoSize = true;
+            this.lblContactTypeLabel.Location = new System.Drawing.Point(40, 213);
+            this.lblContactTypeLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblContactTypeLabel.Name = "lblContactTypeLabel";
+            this.lblContactTypeLabel.Size = new System.Drawing.Size(34, 13);
+            this.lblContactTypeLabel.TabIndex = 51;
+            this.lblContactTypeLabel.Tag = "Label_Type";
+            this.lblContactTypeLabel.Text = "Type:";
+            // 
+            // cboContactType
+            // 
+            this.cboContactType.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
+            this.cboContactType.FormattingEnabled = true;
+            this.cboContactType.Location = new System.Drawing.Point(80, 209);
+            this.cboContactType.Name = "cboContactType";
+            this.cboContactType.Size = new System.Drawing.Size(234, 21);
+            this.cboContactType.TabIndex = 58;
+            this.cboContactType.TextChanged += new System.EventHandler(this.cboContactType_TextChanged);
+            // 
+            // cboContactAge
+            // 
+            this.cboContactAge.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
+            this.cboContactAge.FormattingEnabled = true;
+            this.cboContactAge.Location = new System.Drawing.Point(423, 155);
+            this.cboContactAge.Name = "cboContactAge";
+            this.cboContactAge.Size = new System.Drawing.Size(235, 21);
+            this.cboContactAge.TabIndex = 63;
+            this.cboContactAge.TextChanged += new System.EventHandler(this.cboContactAge_TextChanged);
+            // 
+            // lblContactAgeLabel
+            // 
+            this.lblContactAgeLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblContactAgeLabel.AutoSize = true;
+            this.lblContactAgeLabel.Location = new System.Drawing.Point(388, 159);
+            this.lblContactAgeLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblContactAgeLabel.Name = "lblContactAgeLabel";
+            this.lblContactAgeLabel.Size = new System.Drawing.Size(29, 13);
+            this.lblContactAgeLabel.TabIndex = 54;
+            this.lblContactAgeLabel.Tag = "Label_Age";
+            this.lblContactAgeLabel.Text = "Age:";
+            // 
+            // cboContactPersonalLife
+            // 
+            this.cboContactPersonalLife.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
+            this.cboContactPersonalLife.FormattingEnabled = true;
+            this.cboContactPersonalLife.Location = new System.Drawing.Point(80, 182);
+            this.cboContactPersonalLife.Name = "cboContactPersonalLife";
+            this.cboContactPersonalLife.Size = new System.Drawing.Size(234, 21);
+            this.cboContactPersonalLife.TabIndex = 60;
+            this.cboContactPersonalLife.TextChanged += new System.EventHandler(this.cboContactPersonalLife_TextChanged);
+            // 
+            // lblContactPersonalLifeLabel
+            // 
+            this.lblContactPersonalLifeLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblContactPersonalLifeLabel.AutoSize = true;
+            this.lblContactPersonalLifeLabel.Location = new System.Drawing.Point(3, 186);
+            this.lblContactPersonalLifeLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblContactPersonalLifeLabel.Name = "lblContactPersonalLifeLabel";
+            this.lblContactPersonalLifeLabel.Size = new System.Drawing.Size(71, 13);
+            this.lblContactPersonalLifeLabel.TabIndex = 55;
+            this.lblContactPersonalLifeLabel.Tag = "Label_Contact_PersonalLife";
+            this.lblContactPersonalLifeLabel.Text = "Personal Life:";
+            // 
+            // lblContactMetatypeLabel
+            // 
+            this.lblContactMetatypeLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblContactMetatypeLabel.AutoSize = true;
+            this.lblContactMetatypeLabel.Location = new System.Drawing.Point(20, 118);
+            this.lblContactMetatypeLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblContactMetatypeLabel.Name = "lblContactMetatypeLabel";
+            this.tlpContactsRight.SetRowSpan(this.lblContactMetatypeLabel, 2);
+            this.lblContactMetatypeLabel.Size = new System.Drawing.Size(54, 13);
+            this.lblContactMetatypeLabel.TabIndex = 52;
+            this.lblContactMetatypeLabel.Tag = "Label_Metatype";
+            this.lblContactMetatypeLabel.Text = "Metatype:";
+            // 
+            // cboContactMetatype
+            // 
+            this.cboContactMetatype.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
+            this.cboContactMetatype.FormattingEnabled = true;
+            this.cboContactMetatype.Location = new System.Drawing.Point(80, 101);
+            this.cboContactMetatype.Name = "cboContactMetatype";
+            this.cboContactMetatype.Size = new System.Drawing.Size(234, 21);
+            this.cboContactMetatype.TabIndex = 62;
+            this.cboContactMetatype.TextChanged += new System.EventHandler(this.cboContactMetatype_TextChanged);
+            // 
+            // lblContactArchtypeLabel
+            // 
+            this.lblContactArchtypeLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblContactArchtypeLabel.AutoSize = true;
+            this.lblContactArchtypeLabel.Location = new System.Drawing.Point(16, 33);
+            this.lblContactArchtypeLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblContactArchtypeLabel.Name = "lblContactArchtypeLabel";
+            this.lblContactArchtypeLabel.Size = new System.Drawing.Size(58, 13);
+            this.lblContactArchtypeLabel.TabIndex = 49;
+            this.lblContactArchtypeLabel.Tag = "Label_Archetype";
+            this.lblContactArchtypeLabel.Text = "Archetype:";
+            // 
+            // cboContactRole
+            // 
+            this.cboContactRole.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
+            this.cboContactRole.FormattingEnabled = true;
+            this.cboContactRole.Location = new System.Drawing.Point(80, 29);
+            this.cboContactRole.Name = "cboContactRole";
+            this.cboContactRole.Size = new System.Drawing.Size(234, 21);
+            this.cboContactRole.TabIndex = 50;
+            this.cboContactRole.TextChanged += new System.EventHandler(this.cboContactRole_TextChanged);
+            // 
+            // cboPetMetatype
+            // 
+            this.cboPetMetatype.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
+            this.cboPetMetatype.FormattingEnabled = true;
+            this.cboPetMetatype.Location = new System.Drawing.Point(80, 128);
+            this.cboPetMetatype.Name = "cboPetMetatype";
+            this.cboPetMetatype.Size = new System.Drawing.Size(234, 21);
+            this.cboPetMetatype.TabIndex = 197;
+            this.cboPetMetatype.TextChanged += new System.EventHandler(this.cboContactMetatype_TextChanged);
             // 
             // cmsInitiationNotes
             // 
@@ -22279,6 +23728,21 @@ namespace Chummer
             this.tsWeaponAccessoryGearMenuAddAsPlugin.Text = "&Add as Plugin";
             this.tsWeaponAccessoryGearMenuAddAsPlugin.Click += new System.EventHandler(this.tsWeaponAccessoryGearMenuAddAsPlugin_Click);
             // 
+            // tsWeaponAccessoryGearNotes
+            // 
+            this.tsWeaponAccessoryGearNotes.Image = global::Chummer.Properties.Resources.note_edit_16;
+            this.tsWeaponAccessoryGearNotes.ImageDpi120 = global::Chummer.Properties.Resources.note_edit_20;
+            this.tsWeaponAccessoryGearNotes.ImageDpi144 = global::Chummer.Properties.Resources.note_edit_24;
+            this.tsWeaponAccessoryGearNotes.ImageDpi192 = global::Chummer.Properties.Resources.note_edit_32;
+            this.tsWeaponAccessoryGearNotes.ImageDpi288 = global::Chummer.Properties.Resources.note_edit_48;
+            this.tsWeaponAccessoryGearNotes.ImageDpi384 = global::Chummer.Properties.Resources.note_edit_64;
+            this.tsWeaponAccessoryGearNotes.ImageDpi96 = global::Chummer.Properties.Resources.note_edit_16;
+            this.tsWeaponAccessoryGearNotes.Name = "tsWeaponAccessoryGearNotes";
+            this.tsWeaponAccessoryGearNotes.Size = new System.Drawing.Size(203, 22);
+            this.tsWeaponAccessoryGearNotes.Tag = "Menu_Notes";
+            this.tsWeaponAccessoryGearNotes.Text = "&Notes";
+            this.tsWeaponAccessoryGearNotes.Click += new System.EventHandler(this.tsWeaponNotes_Click);
+            // 
             // tsWeaponAccessoryGearReapplyImprovements
             // 
             this.tsWeaponAccessoryGearReapplyImprovements.Image = global::Chummer.Properties.Resources.page_refresh_16;
@@ -22410,6 +23874,21 @@ namespace Chummer
             this.tsVehicleWeaponAccessoryGearMenuAddAsPlugin.Tag = "Menu_AddAsPlugin";
             this.tsVehicleWeaponAccessoryGearMenuAddAsPlugin.Text = "&Add as Plugin";
             this.tsVehicleWeaponAccessoryGearMenuAddAsPlugin.Click += new System.EventHandler(this.tsVehicleWeaponAccessoryGearMenuAddAsPlugin_Click);
+            // 
+            // tsVehicleWeaponAccessoryGearNotes
+            // 
+            this.tsVehicleWeaponAccessoryGearNotes.Image = global::Chummer.Properties.Resources.note_edit_16;
+            this.tsVehicleWeaponAccessoryGearNotes.ImageDpi120 = global::Chummer.Properties.Resources.note_edit_20;
+            this.tsVehicleWeaponAccessoryGearNotes.ImageDpi144 = global::Chummer.Properties.Resources.note_edit_24;
+            this.tsVehicleWeaponAccessoryGearNotes.ImageDpi192 = global::Chummer.Properties.Resources.note_edit_32;
+            this.tsVehicleWeaponAccessoryGearNotes.ImageDpi288 = global::Chummer.Properties.Resources.note_edit_48;
+            this.tsVehicleWeaponAccessoryGearNotes.ImageDpi384 = global::Chummer.Properties.Resources.note_edit_64;
+            this.tsVehicleWeaponAccessoryGearNotes.ImageDpi96 = global::Chummer.Properties.Resources.note_edit_16;
+            this.tsVehicleWeaponAccessoryGearNotes.Name = "tsVehicleWeaponAccessoryGearNotes";
+            this.tsVehicleWeaponAccessoryGearNotes.Size = new System.Drawing.Size(147, 22);
+            this.tsVehicleWeaponAccessoryGearNotes.Tag = "Menu_Notes";
+            this.tsVehicleWeaponAccessoryGearNotes.Text = "&Notes";
+            this.tsVehicleWeaponAccessoryGearNotes.Click += new System.EventHandler(this.tsVehicleNotes_Click);
             // 
             // cmsWeaponLocation
             // 
@@ -22548,7 +24027,21 @@ namespace Chummer
             this.tsEditWeaponMount,
             this.tsVehicleWeaponMountNotes});
             this.cmsWeaponMount.Name = "cmsWeapon";
-            this.cmsWeaponMount.Size = new System.Drawing.Size(167, 70);
+            this.cmsWeaponMount.Size = new System.Drawing.Size(181, 92);
+            // 
+            // tsWeaponMountLocation
+            // 
+            this.tsWeaponMountLocation.Image = global::Chummer.Properties.Resources.tag_red_16;
+            this.tsWeaponMountLocation.ImageDpi120 = global::Chummer.Properties.Resources.tag_red_20;
+            this.tsWeaponMountLocation.ImageDpi144 = global::Chummer.Properties.Resources.tag_red_24;
+            this.tsWeaponMountLocation.ImageDpi192 = global::Chummer.Properties.Resources.tag_red_32;
+            this.tsWeaponMountLocation.ImageDpi288 = global::Chummer.Properties.Resources.tag_red_48;
+            this.tsWeaponMountLocation.ImageDpi384 = global::Chummer.Properties.Resources.tag_red_64;
+            this.tsWeaponMountLocation.ImageDpi96 = global::Chummer.Properties.Resources.tag_red_16;
+            this.tsWeaponMountLocation.Name = "tsWeaponMountLocation";
+            this.tsWeaponMountLocation.Size = new System.Drawing.Size(180, 22);
+            this.tsWeaponMountLocation.Tag = "Menu_RenameLocation";
+            this.tsWeaponMountLocation.Text = "Rename &Location";
             // 
             // tsWeaponMountWeapons
             // 
@@ -22564,7 +24057,7 @@ namespace Chummer
             this.tsWeaponMountWeapons.ImageDpi384 = global::Chummer.Properties.Resources.gun_64;
             this.tsWeaponMountWeapons.ImageDpi96 = global::Chummer.Properties.Resources.gun_16;
             this.tsWeaponMountWeapons.Name = "tsWeaponMountWeapons";
-            this.tsWeaponMountWeapons.Size = new System.Drawing.Size(166, 22);
+            this.tsWeaponMountWeapons.Size = new System.Drawing.Size(180, 22);
             this.tsWeaponMountWeapons.Tag = "Menu_Weapons";
             this.tsWeaponMountWeapons.Text = "&Weapons";
             // 
@@ -22613,20 +24106,6 @@ namespace Chummer
             this.tsVehicleWeaponMountAddUnderbarrel.Text = "Add Underbarrel Weapon";
             this.tsVehicleWeaponMountAddUnderbarrel.Click += new System.EventHandler(this.tsVehicleAddUnderbarrelWeapon_Click);
             // 
-            // tsWeaponMountLocation
-            // 
-            this.tsWeaponMountLocation.Image = global::Chummer.Properties.Resources.tag_red_16;
-            this.tsWeaponMountLocation.ImageDpi120 = global::Chummer.Properties.Resources.tag_red_20;
-            this.tsWeaponMountLocation.ImageDpi144 = global::Chummer.Properties.Resources.tag_red_24;
-            this.tsWeaponMountLocation.ImageDpi192 = global::Chummer.Properties.Resources.tag_red_32;
-            this.tsWeaponMountLocation.ImageDpi288 = global::Chummer.Properties.Resources.tag_red_48;
-            this.tsWeaponMountLocation.ImageDpi384 = global::Chummer.Properties.Resources.tag_red_64;
-            this.tsWeaponMountLocation.ImageDpi96 = global::Chummer.Properties.Resources.tag_red_16;
-            this.tsWeaponMountLocation.Name = "tsWeaponMountLocation";
-            this.tsWeaponMountLocation.Size = new System.Drawing.Size(166, 22);
-            this.tsWeaponMountLocation.Tag = "Menu_RenameLocation";
-            this.tsWeaponMountLocation.Text = "Rename &Location";
-            // 
             // tsEditWeaponMount
             // 
             this.tsEditWeaponMount.Image = global::Chummer.Properties.Resources.hard_hat_military_edit_16;
@@ -22652,40 +24131,260 @@ namespace Chummer
             this.tsVehicleWeaponMountNotes.ImageDpi384 = global::Chummer.Properties.Resources.note_edit_64;
             this.tsVehicleWeaponMountNotes.ImageDpi96 = global::Chummer.Properties.Resources.note_edit_16;
             this.tsVehicleWeaponMountNotes.Name = "tsVehicleWeaponMountNotes";
-            this.tsVehicleWeaponMountNotes.Size = new System.Drawing.Size(166, 22);
+            this.tsVehicleWeaponMountNotes.Size = new System.Drawing.Size(180, 22);
             this.tsVehicleWeaponMountNotes.Tag = "Menu_Notes";
             this.tsVehicleWeaponMountNotes.Text = "&Notes";
             this.tsVehicleWeaponMountNotes.Click += new System.EventHandler(this.tsVehicleNotes_Click);
             // 
-            // tsVehicleWeaponAccessoryGearNotes
+            // cmsSpirit
             // 
-            this.tsVehicleWeaponAccessoryGearNotes.Image = global::Chummer.Properties.Resources.note_edit_16;
-            this.tsVehicleWeaponAccessoryGearNotes.ImageDpi120 = global::Chummer.Properties.Resources.note_edit_20;
-            this.tsVehicleWeaponAccessoryGearNotes.ImageDpi144 = global::Chummer.Properties.Resources.note_edit_24;
-            this.tsVehicleWeaponAccessoryGearNotes.ImageDpi192 = global::Chummer.Properties.Resources.note_edit_32;
-            this.tsVehicleWeaponAccessoryGearNotes.ImageDpi288 = global::Chummer.Properties.Resources.note_edit_48;
-            this.tsVehicleWeaponAccessoryGearNotes.ImageDpi384 = global::Chummer.Properties.Resources.note_edit_64;
-            this.tsVehicleWeaponAccessoryGearNotes.ImageDpi96 = global::Chummer.Properties.Resources.note_edit_16;
-            this.tsVehicleWeaponAccessoryGearNotes.Name = "tsVehicleWeaponAccessoryGearNotes";
-            this.tsVehicleWeaponAccessoryGearNotes.Size = new System.Drawing.Size(147, 22);
-            this.tsVehicleWeaponAccessoryGearNotes.Tag = "Menu_Notes";
-            this.tsVehicleWeaponAccessoryGearNotes.Text = "&Notes";
-            this.tsVehicleWeaponAccessoryGearNotes.Click += new System.EventHandler(this.tsVehicleNotes_Click);
+            this.cmsSpirit.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.tsSpiritNotes});
+            this.cmsSpirit.Name = "cmsMetamagic";
+            this.cmsSpirit.Size = new System.Drawing.Size(106, 26);
             // 
-            // tsWeaponAccessoryGearNotes
+            // tsSpiritNotes
             // 
-            this.tsWeaponAccessoryGearNotes.Image = global::Chummer.Properties.Resources.note_edit_16;
-            this.tsWeaponAccessoryGearNotes.ImageDpi120 = global::Chummer.Properties.Resources.note_edit_20;
-            this.tsWeaponAccessoryGearNotes.ImageDpi144 = global::Chummer.Properties.Resources.note_edit_24;
-            this.tsWeaponAccessoryGearNotes.ImageDpi192 = global::Chummer.Properties.Resources.note_edit_32;
-            this.tsWeaponAccessoryGearNotes.ImageDpi288 = global::Chummer.Properties.Resources.note_edit_48;
-            this.tsWeaponAccessoryGearNotes.ImageDpi384 = global::Chummer.Properties.Resources.note_edit_64;
-            this.tsWeaponAccessoryGearNotes.ImageDpi96 = global::Chummer.Properties.Resources.note_edit_16;
-            this.tsWeaponAccessoryGearNotes.Name = "tsWeaponAccessoryGearNotes";
-            this.tsWeaponAccessoryGearNotes.Size = new System.Drawing.Size(203, 22);
-            this.tsWeaponAccessoryGearNotes.Tag = "Menu_Notes";
-            this.tsWeaponAccessoryGearNotes.Text = "&Notes";
-            this.tsWeaponAccessoryGearNotes.Click += new System.EventHandler(this.tsWeaponNotes_Click);
+            this.tsSpiritNotes.Image = global::Chummer.Properties.Resources.note_edit_16;
+            this.tsSpiritNotes.ImageDpi120 = global::Chummer.Properties.Resources.note_edit_20;
+            this.tsSpiritNotes.ImageDpi144 = global::Chummer.Properties.Resources.note_edit_24;
+            this.tsSpiritNotes.ImageDpi192 = global::Chummer.Properties.Resources.note_edit_32;
+            this.tsSpiritNotes.ImageDpi288 = global::Chummer.Properties.Resources.note_edit_48;
+            this.tsSpiritNotes.ImageDpi384 = global::Chummer.Properties.Resources.note_edit_64;
+            this.tsSpiritNotes.ImageDpi96 = global::Chummer.Properties.Resources.note_edit_16;
+            this.tsSpiritNotes.Name = "tsSpiritNotes";
+            this.tsSpiritNotes.Size = new System.Drawing.Size(105, 22);
+            this.tsSpiritNotes.Tag = "Menu_Notes";
+            this.tsSpiritNotes.Text = "&Notes";
+            this.tsSpiritNotes.Click += new System.EventHandler(this.tsSpiritNotes_Click);
+            // 
+            // cmsSprite
+            // 
+            this.cmsSprite.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.tsSpriteNotes});
+            this.cmsSprite.Name = "cmsMetamagic";
+            this.cmsSprite.Size = new System.Drawing.Size(106, 26);
+            // 
+            // tsSpriteNotes
+            // 
+            this.tsSpriteNotes.Image = global::Chummer.Properties.Resources.note_edit_16;
+            this.tsSpriteNotes.ImageDpi120 = global::Chummer.Properties.Resources.note_edit_20;
+            this.tsSpriteNotes.ImageDpi144 = global::Chummer.Properties.Resources.note_edit_24;
+            this.tsSpriteNotes.ImageDpi192 = global::Chummer.Properties.Resources.note_edit_32;
+            this.tsSpriteNotes.ImageDpi288 = global::Chummer.Properties.Resources.note_edit_48;
+            this.tsSpriteNotes.ImageDpi384 = global::Chummer.Properties.Resources.note_edit_64;
+            this.tsSpriteNotes.ImageDpi96 = global::Chummer.Properties.Resources.note_edit_16;
+            this.tsSpriteNotes.Name = "tsSpriteNotes";
+            this.tsSpriteNotes.Size = new System.Drawing.Size(105, 22);
+            this.tsSpriteNotes.Tag = "Menu_Notes";
+            this.tsSpriteNotes.Text = "&Notes";
+            this.tsSpriteNotes.Click += new System.EventHandler(this.tsSpriteNotes_Click);
+            // 
+            // cmsAddPet
+            // 
+            this.cmsAddPet.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.tsAddPetFromFile});
+            this.cmsAddPet.Name = "cmsAddContact";
+            this.cmsAddPet.Size = new System.Drawing.Size(149, 26);
+            // 
+            // tsAddPetFromFile
+            // 
+            this.tsAddPetFromFile.Image = global::Chummer.Properties.Resources.folder_user_16;
+            this.tsAddPetFromFile.ImageDpi120 = global::Chummer.Properties.Resources.folder_user_20;
+            this.tsAddPetFromFile.ImageDpi144 = global::Chummer.Properties.Resources.folder_user_24;
+            this.tsAddPetFromFile.ImageDpi192 = global::Chummer.Properties.Resources.folder_user_32;
+            this.tsAddPetFromFile.ImageDpi288 = global::Chummer.Properties.Resources.folder_user_48;
+            this.tsAddPetFromFile.ImageDpi384 = global::Chummer.Properties.Resources.folder_user_64;
+            this.tsAddPetFromFile.ImageDpi96 = global::Chummer.Properties.Resources.folder_user_16;
+            this.tsAddPetFromFile.Name = "tsAddPetFromFile";
+            this.tsAddPetFromFile.Size = new System.Drawing.Size(148, 22);
+            this.tsAddPetFromFile.Tag = "Menu_AddFromFile";
+            this.tsAddPetFromFile.Text = "&Add From File";
+            this.tsAddPetFromFile.Click += new System.EventHandler(this.tsAddPetFromFile_Click);
+            // 
+            // cmsAddEnemy
+            // 
+            this.cmsAddEnemy.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.tsAddEnemyFromFile});
+            this.cmsAddEnemy.Name = "cmsAddContact";
+            this.cmsAddEnemy.Size = new System.Drawing.Size(149, 26);
+            this.cmsAddEnemy.Click += new System.EventHandler(this.tsAddEnemyFromFile_Click);
+            // 
+            // tsAddEnemyFromFile
+            // 
+            this.tsAddEnemyFromFile.Image = global::Chummer.Properties.Resources.folder_user_16;
+            this.tsAddEnemyFromFile.ImageDpi120 = global::Chummer.Properties.Resources.folder_user_20;
+            this.tsAddEnemyFromFile.ImageDpi144 = global::Chummer.Properties.Resources.folder_user_24;
+            this.tsAddEnemyFromFile.ImageDpi192 = global::Chummer.Properties.Resources.folder_user_32;
+            this.tsAddEnemyFromFile.ImageDpi288 = global::Chummer.Properties.Resources.folder_user_48;
+            this.tsAddEnemyFromFile.ImageDpi384 = global::Chummer.Properties.Resources.folder_user_64;
+            this.tsAddEnemyFromFile.ImageDpi96 = global::Chummer.Properties.Resources.folder_user_16;
+            this.tsAddEnemyFromFile.Name = "tsAddEnemyFromFile";
+            this.tsAddEnemyFromFile.Size = new System.Drawing.Size(148, 22);
+            this.tsAddEnemyFromFile.Tag = "Menu_AddFromFile";
+            this.tsAddEnemyFromFile.Text = "&Add From File";
+            // 
+            // cmsContact
+            // 
+            this.cmsContact.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.tsContactNotes});
+            this.cmsContact.Name = "cmsMetamagic";
+            this.cmsContact.Size = new System.Drawing.Size(106, 26);
+            // 
+            // tsContactNotes
+            // 
+            this.tsContactNotes.Image = global::Chummer.Properties.Resources.note_edit_16;
+            this.tsContactNotes.ImageDpi120 = global::Chummer.Properties.Resources.note_edit_20;
+            this.tsContactNotes.ImageDpi144 = global::Chummer.Properties.Resources.note_edit_24;
+            this.tsContactNotes.ImageDpi192 = global::Chummer.Properties.Resources.note_edit_32;
+            this.tsContactNotes.ImageDpi288 = global::Chummer.Properties.Resources.note_edit_48;
+            this.tsContactNotes.ImageDpi384 = global::Chummer.Properties.Resources.note_edit_64;
+            this.tsContactNotes.ImageDpi96 = global::Chummer.Properties.Resources.note_edit_16;
+            this.tsContactNotes.Name = "tsContactNotes";
+            this.tsContactNotes.Size = new System.Drawing.Size(105, 22);
+            this.tsContactNotes.Tag = "Menu_Notes";
+            this.tsContactNotes.Text = "&Notes";
+            this.tsContactNotes.Click += new System.EventHandler(this.tsContactNotes_Click);
+            // 
+            // tabContactTexts
+            // 
+            this.tlpContactsRight.SetColumnSpan(this.tabContactTexts, 3);
+            this.tabContactTexts.Controls.Add(this.tabContactDescription);
+            this.tabContactTexts.Controls.Add(this.tabContactConcept);
+            this.tabContactTexts.Controls.Add(this.tabContactBackground);
+            this.tabContactTexts.Controls.Add(this.tabContactNotes);
+            this.tabContactTexts.Controls.Add(this.tabContactGameNotes);
+            this.tabContactTexts.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.tabContactTexts.Location = new System.Drawing.Point(3, 285);
+            this.tabContactTexts.Name = "tabContactTexts";
+            this.tabContactTexts.SelectedIndex = 0;
+            this.tabContactTexts.Size = new System.Drawing.Size(414, 308);
+            this.tabContactTexts.TabIndex = 199;
+            // 
+            // tabContactDescription
+            // 
+            this.tabContactDescription.Controls.Add(this.txtContactDescription);
+            this.tabContactDescription.Location = new System.Drawing.Point(4, 22);
+            this.tabContactDescription.Name = "tabContactDescription";
+            this.tabContactDescription.Padding = new System.Windows.Forms.Padding(3);
+            this.tabContactDescription.Size = new System.Drawing.Size(406, 282);
+            this.tabContactDescription.TabIndex = 0;
+            this.tabContactDescription.Tag = "Tab_Roster_Description";
+            this.tabContactDescription.Text = "Description";
+            this.tabContactDescription.UseVisualStyleBackColor = true;
+            // 
+            // txtContactDescription
+            // 
+            this.txtContactDescription.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.txtContactDescription.Location = new System.Drawing.Point(3, 3);
+            this.txtContactDescription.MaxLength = 2147483647;
+            this.txtContactDescription.Multiline = true;
+            this.txtContactDescription.Name = "txtContactDescription";
+            this.txtContactDescription.ReadOnly = true;
+            this.txtContactDescription.Size = new System.Drawing.Size(400, 276);
+            this.txtContactDescription.TabIndex = 0;
+            // 
+            // tabContactConcept
+            // 
+            this.tabContactConcept.Controls.Add(this.txtContactConcept);
+            this.tabContactConcept.Location = new System.Drawing.Point(4, 22);
+            this.tabContactConcept.Name = "tabContactConcept";
+            this.tabContactConcept.Padding = new System.Windows.Forms.Padding(3);
+            this.tabContactConcept.Size = new System.Drawing.Size(406, 282);
+            this.tabContactConcept.TabIndex = 1;
+            this.tabContactConcept.Tag = "Tab_Roster_Concept";
+            this.tabContactConcept.Text = "Concept";
+            this.tabContactConcept.UseVisualStyleBackColor = true;
+            // 
+            // txtContactConcept
+            // 
+            this.txtContactConcept.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.txtContactConcept.Location = new System.Drawing.Point(3, 3);
+            this.txtContactConcept.MaxLength = 2147483647;
+            this.txtContactConcept.Multiline = true;
+            this.txtContactConcept.Name = "txtContactConcept";
+            this.txtContactConcept.ReadOnly = true;
+            this.txtContactConcept.Size = new System.Drawing.Size(400, 276);
+            this.txtContactConcept.TabIndex = 0;
+            // 
+            // tabContactBackground
+            // 
+            this.tabContactBackground.Controls.Add(this.txtContactBackground);
+            this.tabContactBackground.Location = new System.Drawing.Point(4, 22);
+            this.tabContactBackground.Name = "tabContactBackground";
+            this.tabContactBackground.Padding = new System.Windows.Forms.Padding(3);
+            this.tabContactBackground.Size = new System.Drawing.Size(406, 282);
+            this.tabContactBackground.TabIndex = 2;
+            this.tabContactBackground.Tag = "Tab_Roster_Background";
+            this.tabContactBackground.Text = "Background";
+            this.tabContactBackground.UseVisualStyleBackColor = true;
+            // 
+            // txtContactBackground
+            // 
+            this.txtContactBackground.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.txtContactBackground.Location = new System.Drawing.Point(3, 3);
+            this.txtContactBackground.MaxLength = 2147483647;
+            this.txtContactBackground.Multiline = true;
+            this.txtContactBackground.Name = "txtContactBackground";
+            this.txtContactBackground.ReadOnly = true;
+            this.txtContactBackground.Size = new System.Drawing.Size(400, 276);
+            this.txtContactBackground.TabIndex = 0;
+            // 
+            // tabContactNotes
+            // 
+            this.tabContactNotes.Controls.Add(this.txtContactNotes);
+            this.tabContactNotes.Location = new System.Drawing.Point(4, 22);
+            this.tabContactNotes.Name = "tabContactNotes";
+            this.tabContactNotes.Padding = new System.Windows.Forms.Padding(3);
+            this.tabContactNotes.Size = new System.Drawing.Size(406, 282);
+            this.tabContactNotes.TabIndex = 3;
+            this.tabContactNotes.Tag = "Tab_Roster_CharacterNotes";
+            this.tabContactNotes.Text = "Character Notes";
+            this.tabContactNotes.UseVisualStyleBackColor = true;
+            // 
+            // txtContactNotes
+            // 
+            this.txtContactNotes.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.txtContactNotes.Location = new System.Drawing.Point(3, 3);
+            this.txtContactNotes.MaxLength = 2147483647;
+            this.txtContactNotes.Multiline = true;
+            this.txtContactNotes.Name = "txtContactNotes";
+            this.txtContactNotes.ReadOnly = true;
+            this.txtContactNotes.Size = new System.Drawing.Size(400, 276);
+            this.txtContactNotes.TabIndex = 0;
+            // 
+            // tabContactGameNotes
+            // 
+            this.tabContactGameNotes.Controls.Add(this.txtContactGameNotes);
+            this.tabContactGameNotes.Location = new System.Drawing.Point(4, 22);
+            this.tabContactGameNotes.Name = "tabContactGameNotes";
+            this.tabContactGameNotes.Padding = new System.Windows.Forms.Padding(3);
+            this.tabContactGameNotes.Size = new System.Drawing.Size(406, 282);
+            this.tabContactGameNotes.TabIndex = 4;
+            this.tabContactGameNotes.Tag = "Tab_Roster_GameNotes";
+            this.tabContactGameNotes.Text = "Game Notes";
+            this.tabContactGameNotes.UseVisualStyleBackColor = true;
+            // 
+            // txtContactGameNotes
+            // 
+            this.txtContactGameNotes.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.txtContactGameNotes.Location = new System.Drawing.Point(3, 3);
+            this.txtContactGameNotes.MaxLength = 2147483647;
+            this.txtContactGameNotes.Multiline = true;
+            this.txtContactGameNotes.Name = "txtContactGameNotes";
+            this.txtContactGameNotes.ReadOnly = true;
+            this.txtContactGameNotes.Size = new System.Drawing.Size(400, 276);
+            this.txtContactGameNotes.TabIndex = 0;
+            // 
+            // picContactMugshot
+            // 
+            this.picContactMugshot.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.picContactMugshot.Location = new System.Drawing.Point(423, 285);
+            this.picContactMugshot.Name = "picContactMugshot";
+            this.picContactMugshot.Size = new System.Drawing.Size(235, 308);
+            this.picContactMugshot.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
+            this.picContactMugshot.TabIndex = 200;
+            this.picContactMugshot.TabStop = false;
             // 
             // CharacterCareer
             // 
@@ -22792,6 +24491,18 @@ namespace Chummer
             this.tlpAlias.PerformLayout();
             this.tlpCommonRightSide.ResumeLayout(false);
             this.tlpCommonRightSide.PerformLayout();
+            this.gpbMentorSpirit.ResumeLayout(false);
+            this.gpbMentorSpirit.PerformLayout();
+            this.tlpMentorSpirit.ResumeLayout(false);
+            this.tlpMentorSpirit.PerformLayout();
+            this.tlpMagicianMentorSpiritHeader.ResumeLayout(false);
+            this.tlpMagicianMentorSpiritHeader.PerformLayout();
+            this.gpbTradition.ResumeLayout(false);
+            this.gpbTradition.PerformLayout();
+            this.tlpTradition.ResumeLayout(false);
+            this.tlpTradition.PerformLayout();
+            this.tlpDrainAttributesValue.ResumeLayout(false);
+            this.tlpDrainAttributesValue.PerformLayout();
             this.flpMysticAdeptMAGAdept.ResumeLayout(false);
             this.flpMysticAdeptMAGAdept.PerformLayout();
             this.tabSkills.ResumeLayout(false);
@@ -22814,32 +24525,24 @@ namespace Chummer
             this.splitMagician.ResumeLayout(false);
             this.tlpMagicianTop.ResumeLayout(false);
             this.tlpMagicianTop.PerformLayout();
-            this.flpMagician.ResumeLayout(false);
-            this.flpMagician.PerformLayout();
-            this.gpbMagicianSpell.ResumeLayout(false);
-            this.gpbMagicianSpell.PerformLayout();
-            this.tlpMagicianSpell.ResumeLayout(false);
-            this.tlpMagicianSpell.PerformLayout();
-            this.flpMagicianSpellButtons.ResumeLayout(false);
-            this.flpMagicianSpellButtons.PerformLayout();
-            this.gpbMagicianTradition.ResumeLayout(false);
-            this.gpbMagicianTradition.PerformLayout();
-            this.tlpMagicianTradition.ResumeLayout(false);
-            this.tlpMagicianTradition.PerformLayout();
-            this.tlpDrainAttributesValue.ResumeLayout(false);
-            this.tlpDrainAttributesValue.PerformLayout();
-            this.gpbMagicianMentorSpirit.ResumeLayout(false);
-            this.gpbMagicianMentorSpirit.PerformLayout();
-            this.tlpMagicianMentorSpirit.ResumeLayout(false);
-            this.tlpMagicianMentorSpirit.PerformLayout();
-            this.tlpMagicianMentorSpiritHeader.ResumeLayout(false);
-            this.tlpMagicianMentorSpiritHeader.PerformLayout();
             this.tlpMagicianButtons.ResumeLayout(false);
             this.tlpMagicianButtons.PerformLayout();
             this.tlpSpells.ResumeLayout(false);
             this.tlpSpells.PerformLayout();
+            this.tlpMagicianSpell.ResumeLayout(false);
+            this.tlpMagicianSpell.PerformLayout();
+            this.flpMagicianSpellButtons.ResumeLayout(false);
+            this.flpMagicianSpellButtons.PerformLayout();
             this.tlpMagicianBottom.ResumeLayout(false);
             this.tlpMagicianBottom.PerformLayout();
+            this.tlpSpirit.ResumeLayout(false);
+            this.tlpSpirit.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.nudSpiritForce)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.nudSpiritServicesOwed)).EndInit();
+            this.tlpSpiritFile.ResumeLayout(false);
+            this.tlpSpiritFile.PerformLayout();
+            this.tlpMagicianSpiritButtons.ResumeLayout(false);
+            this.tlpMagicianSpiritButtons.PerformLayout();
             this.tabAdept.ResumeLayout(false);
             this.tabAdept.PerformLayout();
             this.tabTechnomancer.ResumeLayout(false);
@@ -22851,30 +24554,22 @@ namespace Chummer
             this.splitTechnomancer.ResumeLayout(false);
             this.tlpTechnomancerTop.ResumeLayout(false);
             this.tlpTechnomancerTop.PerformLayout();
-            this.flpTechnomancer.ResumeLayout(false);
-            this.flpTechnomancer.PerformLayout();
-            this.gpbTechnomancerComplexForm.ResumeLayout(false);
-            this.gpbTechnomancerComplexForm.PerformLayout();
-            this.tlpTechnomancerComplexForm.ResumeLayout(false);
-            this.tlpTechnomancerComplexForm.PerformLayout();
-            this.gpbTechnomancerStream.ResumeLayout(false);
-            this.gpbTechnomancerStream.PerformLayout();
-            this.tlpTechnomancerStream.ResumeLayout(false);
-            this.tlpTechnomancerStream.PerformLayout();
-            this.flpFadingAttributesValue.ResumeLayout(false);
-            this.flpFadingAttributesValue.PerformLayout();
-            this.gpbTechnomancerParagon.ResumeLayout(false);
-            this.gpbTechnomancerParagon.PerformLayout();
-            this.tlpTechnomancerParagon.ResumeLayout(false);
-            this.tlpTechnomancerParagon.PerformLayout();
-            this.tlpTechnomancerParagonHeader.ResumeLayout(false);
-            this.tlpTechnomancerParagonHeader.PerformLayout();
             this.tlpTechnomancerButtons.ResumeLayout(false);
             this.tlpTechnomancerButtons.PerformLayout();
             this.tlpComplexForms.ResumeLayout(false);
             this.tlpComplexForms.PerformLayout();
+            this.tlpTechnomancerComplexForm.ResumeLayout(false);
+            this.tlpTechnomancerComplexForm.PerformLayout();
             this.tlpTechnomancerBottom.ResumeLayout(false);
             this.tlpTechnomancerBottom.PerformLayout();
+            this.tlpSprite.ResumeLayout(false);
+            this.tlpSprite.PerformLayout();
+            this.tlpSpriteFile.ResumeLayout(false);
+            this.tlpSpriteFile.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.nudSpriteLevel)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.nudSpriteTasksOwed)).EndInit();
+            this.tlpTechnomancerSpriteButtons.ResumeLayout(false);
+            this.tlpTechnomancerSpriteButtons.PerformLayout();
             this.tabAdvancedPrograms.ResumeLayout(false);
             this.tabAdvancedPrograms.PerformLayout();
             this.tlpAdvancedPrograms.ResumeLayout(false);
@@ -23165,22 +24860,20 @@ namespace Chummer
             this.tlpImprovementsActive.ResumeLayout(false);
             this.tlpImprovementsActive.PerformLayout();
             this.tabRelationships.ResumeLayout(false);
-            this.tabPeople.ResumeLayout(false);
-            this.tabContacts.ResumeLayout(false);
-            this.tabContacts.PerformLayout();
+            this.tabRelationships.PerformLayout();
             this.tlpContacts.ResumeLayout(false);
             this.tlpContacts.PerformLayout();
-            this.tlpContactsButtons.ResumeLayout(false);
-            this.tlpContactsButtons.PerformLayout();
+            this.tlpContactsTop.ResumeLayout(false);
+            this.tlpContactsTop.PerformLayout();
             this.cmsAddContact.ResumeLayout(false);
-            this.tabEnemies.ResumeLayout(false);
-            this.tabEnemies.PerformLayout();
-            this.tlpEnemies.ResumeLayout(false);
-            this.tlpEnemies.PerformLayout();
-            this.tabPets.ResumeLayout(false);
-            this.tabPets.PerformLayout();
-            this.tlpPets.ResumeLayout(false);
-            this.tlpPets.PerformLayout();
+            this.tlpContactsRight.ResumeLayout(false);
+            this.tlpContactsRight.PerformLayout();
+            this.tlpContactFile.ResumeLayout(false);
+            this.tlpContactFile.PerformLayout();
+            this.tlpContactStats.ResumeLayout(false);
+            this.tlpContactStats.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.nudContactLoyalty)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.nudContactConnection)).EndInit();
             this.cmsInitiationNotes.ResumeLayout(false);
             this.cmsBioware.ResumeLayout(false);
             this.cmsAdvancedLifestyle.ResumeLayout(false);
@@ -23198,6 +24891,23 @@ namespace Chummer
             this.cmsTechnique.ResumeLayout(false);
             this.cmsAdvancedProgram.ResumeLayout(false);
             this.cmsWeaponMount.ResumeLayout(false);
+            this.cmsSpirit.ResumeLayout(false);
+            this.cmsSprite.ResumeLayout(false);
+            this.cmsAddPet.ResumeLayout(false);
+            this.cmsAddEnemy.ResumeLayout(false);
+            this.cmsContact.ResumeLayout(false);
+            this.tabContactTexts.ResumeLayout(false);
+            this.tabContactDescription.ResumeLayout(false);
+            this.tabContactDescription.PerformLayout();
+            this.tabContactConcept.ResumeLayout(false);
+            this.tabContactConcept.PerformLayout();
+            this.tabContactBackground.ResumeLayout(false);
+            this.tabContactBackground.PerformLayout();
+            this.tabContactNotes.ResumeLayout(false);
+            this.tabContactNotes.PerformLayout();
+            this.tabContactGameNotes.ResumeLayout(false);
+            this.tabContactGameNotes.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.picContactMugshot)).EndInit();
             this.ResumeLayout(false);
             this.PerformLayout();
 
@@ -23359,13 +25069,6 @@ namespace Chummer
         private System.Windows.Forms.Label lblSpellDefenseIndirectDodgeLabel;
         private System.Windows.Forms.TabControl tabCharacterTabs;
         private System.Windows.Forms.TabPage tabCommon;
-        private System.Windows.Forms.TabControl tabPeople;
-        private System.Windows.Forms.TabPage tabContacts;
-        private System.Windows.Forms.FlowLayoutPanel panContacts;
-        private SplitButton cmdAddContact;
-        private System.Windows.Forms.TabPage tabEnemies;
-        private System.Windows.Forms.FlowLayoutPanel panEnemies;
-        private SplitButton cmdAddEnemy;
         private System.Windows.Forms.Label lblPossessed;
         private System.Windows.Forms.TextBox txtAlias;
         private System.Windows.Forms.Label lblAlias;
@@ -23387,30 +25090,12 @@ namespace Chummer
         private System.Windows.Forms.TreeView treMartialArts;
         private System.Windows.Forms.Button cmdDeleteMartialArt;
         private System.Windows.Forms.TabPage tabMagician;
-        private Chummer.ElasticComboBox cboSpiritManipulation;
-        private System.Windows.Forms.Label lblSpiritManipulation;
-        private Chummer.ElasticComboBox cboSpiritIllusion;
-        private System.Windows.Forms.Label lblSpiritIllusion;
-        private Chummer.ElasticComboBox cboSpiritHealth;
-        private System.Windows.Forms.Label lblSpiritHealth;
-        private Chummer.ElasticComboBox cboSpiritDetection;
-        private System.Windows.Forms.Label lblSpiritDetection;
-        private Chummer.ElasticComboBox cboSpiritCombat;
-        private System.Windows.Forms.Label lblSpiritCombat;
-        private Chummer.ElasticComboBox cboDrain;
-        private System.Windows.Forms.TextBox txtTraditionName;
-        private System.Windows.Forms.Label lblTraditionName;
         private System.Windows.Forms.Button cmdQuickenSpell;
         private System.Windows.Forms.Label lblSpellDicePoolLabel;
-        private System.Windows.Forms.Label lblMentorSpirit;
-        private System.Windows.Forms.Label lblMentorSpiritLabel;
-        private System.Windows.Forms.Label lblMentorSpiritInformation;
-        private Chummer.ElasticComboBox cboTradition;
-        private System.Windows.Forms.Label lblDrainAttributes;
-        private System.Windows.Forms.Label lblDrainAttributesLabel;
-        private System.Windows.Forms.Label lblTraditionLabel;
         private LabelWithToolTip lblSpellSource;
         private System.Windows.Forms.Label lblSpellSourceLabel;
+        private System.Windows.Forms.Label lblSpellElementsLabel;
+        private System.Windows.Forms.Label lblSpellElements;
         private System.Windows.Forms.Label lblSpellType;
         private System.Windows.Forms.Label lblSpellTypeLabel;
         private LabelWithToolTip lblSpellDV;
@@ -23428,7 +25113,6 @@ namespace Chummer
         private System.Windows.Forms.TreeView treSpells;
         private System.Windows.Forms.Button cmdDeleteSpell;
         private System.Windows.Forms.Button cmdAddSpirit;
-        private System.Windows.Forms.Panel panSpirits;
         private SplitButton cmdAddSpell;
         private System.Windows.Forms.TabPage tabAdept;
         private System.Windows.Forms.TabPage tabTechnomancer;
@@ -23440,14 +25124,9 @@ namespace Chummer
         private System.Windows.Forms.Label lblTargetLabel;
         private LabelWithToolTip lblComplexFormSource;
         private System.Windows.Forms.Label lblComplexFormSourceLabel;
-        private Chummer.ElasticComboBox cboStream;
-        private System.Windows.Forms.Label lblFadingAttributes;
-        private System.Windows.Forms.Label lblFadingAttributesLabel;
-        private System.Windows.Forms.Label lblStreamLabel;
         private System.Windows.Forms.TreeView treComplexForms;
         private System.Windows.Forms.Button cmdDeleteComplexForm;
         private System.Windows.Forms.Button cmdAddSprite;
-        private System.Windows.Forms.Panel panSprites;
         private System.Windows.Forms.Button cmdAddComplexForm;
         private System.Windows.Forms.TabPage tabCritter;
         private Chummer.ColorableCheckBox chkCritterPowerCount;
@@ -23564,9 +25243,6 @@ namespace Chummer
         private SplitButton cmdAddCyberware;
         private SplitButton cmdDeleteCyberware;
         private System.Windows.Forms.TabPage tabStreetGear;
-        private System.Windows.Forms.TabPage tabPets;
-        private System.Windows.Forms.FlowLayoutPanel panPets;
-        private SplitButton cmdAddPet;
         private System.Windows.Forms.TabPage tabVehicles;
         private System.Windows.Forms.Label lblVehicleSeats;
         private System.Windows.Forms.Label lblVehicleSeatsLabel;
@@ -23779,8 +25455,6 @@ namespace Chummer
         private System.Windows.Forms.Label lblNumMugshots;
         private Chummer.NumericUpDownEx nudMugshotIndex;
         private Chummer.ColorableCheckBox chkIsMainMugshot;
-        private LabelWithToolTip lblTraditionSource;
-        private System.Windows.Forms.Label lblTraditionSourceLabel;
         private PowersTabUserControl tabPowerUc;
         private FlowLayoutPanel pnlAttributes;
         private Label lblAttributes;
@@ -23798,8 +25472,6 @@ namespace Chummer
         private Button cmdVehicleCyberwareChangeMount;
         private TabPage tabRelationships;
         private ContextMenuStrip cmsWeaponMount;
-        private Button cmdContactsExpansionToggle;
-        private Button cmdSwapContactOrder;
         private Label lblVehicleWeaponAccuracyLabel;
         private Label lblVehicleWeaponAccuracy;
         private Chummer.ElasticComboBox cboVehicleWeaponFiringMode;
@@ -23963,6 +25635,14 @@ namespace Chummer
         private Label lblDrugAddictionRatingLabel;
         private Label lblDrugAddictionRating;
         private Label lblDrugAddictionThreshold;
+        private Label lblDrugAddictionTypeLabel;
+        private Label lblDrugAddictionType;
+        private Label lblDrugVectorsLabel;
+        private Label lblDrugVectors;
+        private Label lblDrugDurationLabel;
+        private Label lblDrugDuration;
+        private Label lblDrugSpeedLabel;
+        private Label lblDrugSpeed;
         private Label lblDrugComponents;
         private Label lblDrugCost;
         private Label lblDrugCostLabel;
@@ -23971,9 +25651,12 @@ namespace Chummer
         private Label lblDrugCategory;
         private Label lblDrugCategoryLabel;
         private Label lblDrugName;
+        private System.Windows.Forms.Label lblDrugSourceLabel;
+        private LabelWithToolTip lblDrugSource;
         private Label lblDrugNameLabel;
         private Button btnDeleteCustomDrug;
         private TreeView treCustomDrugs;
+        private Button btnAddDrug;
         private Button btnCreateCustomDrug;
         private FlowLayoutPanel flpDrugQty;
         private Label lblDrugQty;
@@ -24035,10 +25718,7 @@ namespace Chummer
         private DpiFriendlyCheckBoxDisguisedAsButton chkPhysicalCM22;
         private DpiFriendlyCheckBoxDisguisedAsButton chkPhysicalCM23;
         private DpiFriendlyCheckBoxDisguisedAsButton chkPhysicalCM24;
-        private Label lblParagonLabel;
-        private Label lblParagon;
         private UI.Shared.LimitTabUserControl lmtControl;
-        private Label lblParagonInformation;
         private FlowLayoutPanel flpArmorValue;
         private FlowLayoutPanel flpWeaponsCommonCheckBoxes;
         private System.Windows.Forms.TableLayoutPanel tlpMartialArts;
@@ -24064,12 +25744,8 @@ namespace Chummer
         private System.Windows.Forms.TableLayoutPanel tlpArmor;
         private System.Windows.Forms.TableLayoutPanel tlpWeapons;
         private System.Windows.Forms.TableLayoutPanel tlpCalendar;
-        private System.Windows.Forms.TableLayoutPanel tlpContacts;
-        private System.Windows.Forms.TableLayoutPanel tlpEnemies;
-        private System.Windows.Forms.TableLayoutPanel tlpPets;
         private System.Windows.Forms.TableLayoutPanel tlpKarma;
         private System.Windows.Forms.TableLayoutPanel tlpNuyen;
-        private FlowLayoutPanel flpFadingAttributesValue;
         private FlowLayoutPanel flpInitiationCheckboxes;
         private FlowLayoutPanel flpCyberware;
         private System.Windows.Forms.TableLayoutPanel tlpCyberwareEssenceConsumption;
@@ -24124,25 +25800,9 @@ namespace Chummer
         private System.Windows.Forms.TableLayoutPanel tlpInitiationGroup;
         private FlowLayoutPanel flpInitiation;
         private GroupBox gpbInitiationType;
-        private FlowLayoutPanel flpMagician;
-        private GroupBox gpbMagicianSpell;
         private System.Windows.Forms.TableLayoutPanel tlpMagicianSpell;
-        private GroupBox gpbMagicianTradition;
-        private System.Windows.Forms.TableLayoutPanel tlpMagicianTradition;
-        private GroupBox gpbMagicianMentorSpirit;
-        private System.Windows.Forms.TableLayoutPanel tlpMagicianMentorSpirit;
-        private LabelWithToolTip lblMentorSpiritSource;
-        private Label lblMentorSpiritSourceLabel;
-        private FlowLayoutPanel flpTechnomancer;
-        private GroupBox gpbTechnomancerComplexForm;
         private System.Windows.Forms.TableLayoutPanel tlpTechnomancerComplexForm;
         private Label lblComplexFormDicePoolLabel;
-        private GroupBox gpbTechnomancerStream;
-        private System.Windows.Forms.TableLayoutPanel tlpTechnomancerStream;
-        private GroupBox gpbTechnomancerParagon;
-        private System.Windows.Forms.TableLayoutPanel tlpTechnomancerParagon;
-        private Label lblParagonSourceLabel;
-        private LabelWithToolTip lblParagonSource;
         private UI.Charts.ExpenseChart chtKarma;
         private UI.Charts.ExpenseChart chtNuyen;
         private System.Windows.Forms.TableLayoutPanel tlpPhysicalCMBoxes;
@@ -24160,9 +25820,7 @@ namespace Chummer
         private LabelWithToolTip lblDodge;
         private UI.Shared.Components.DicePoolControl dpcWeaponDicePool;
         private UI.Shared.Components.DicePoolControl dpcComplexFormDicePool;
-        private UI.Shared.Components.DicePoolControl dpcFadingAttributes;
         private UI.Shared.Components.DicePoolControl dpcSpellDicePool;
-        private UI.Shared.Components.DicePoolControl dpcDrainAttributes;
         private UI.Shared.Components.DicePoolControl dpcVehicleWeaponDicePool;
         private UI.Editors.RtfEditor rtfDescription;
         private UI.Editors.RtfEditor rtfBackground;
@@ -24180,7 +25838,6 @@ namespace Chummer
         private Label lblAstralReputation;
         private Label lblWildReputation;
         private System.Windows.Forms.TableLayoutPanel tlpMartialArtsButtons;
-        private System.Windows.Forms.TableLayoutPanel tlpDrainAttributesValue;
         private System.Windows.Forms.TableLayoutPanel tlpMagicianButtons;
         private System.Windows.Forms.TableLayoutPanel tlpTechnomancerButtons;
         private System.Windows.Forms.TableLayoutPanel tlpAdvancedProgramsButtons;
@@ -24188,7 +25845,6 @@ namespace Chummer
         private System.Windows.Forms.TableLayoutPanel tlpInitiationButtons;
         private System.Windows.Forms.TableLayoutPanel tlpCyberwareButtons;
         private System.Windows.Forms.TableLayoutPanel tlpImprovementsButtons;
-        private System.Windows.Forms.TableLayoutPanel tlpContactsButtons;
         private System.Windows.Forms.TableLayoutPanel tlpCalendarButtons;
         private System.Windows.Forms.TableLayoutPanel tlpMugshotButtons;
         private FlowLayoutPanel flpGear;
@@ -24266,8 +25922,6 @@ namespace Chummer
         private System.Windows.Forms.TableLayoutPanel tlpWeaponsButtons;
         private System.Windows.Forms.TableLayoutPanel tlpDrugDescriptionButtons;
         private System.Windows.Forms.TableLayoutPanel tlpLifestyleButtons;
-        private System.Windows.Forms.TableLayoutPanel tlpMagicianMentorSpiritHeader;
-        private System.Windows.Forms.TableLayoutPanel tlpTechnomancerParagonHeader;
         private FlowLayoutPanel panCyberwareMatrixCM;
         private FlowLayoutPanel panVehiclePhysicalCM;
         private FlowLayoutPanel panVehicleMatrixCM;
@@ -24334,6 +25988,7 @@ namespace Chummer
         private DpiFriendlyToolStripButton tsbCopy;
         private DpiFriendlyToolStripMenuItem tsVehicleCyberwareAddAsPlugin;
         private DpiFriendlyToolStripMenuItem tsVehicleCyberwareAddGear;
+        private DpiFriendlyToolStripMenuItem tsVehicleCyberwareAddDrug;
         private DpiFriendlyToolStripMenuItem tsVehicleCyberwareNotes;
         private DpiFriendlyToolStripMenuItem tsVehicleCyberwareGearMenuAddAsPlugin;
         private DpiFriendlyToolStripMenuItem mnuFileSave;
@@ -24354,6 +26009,7 @@ namespace Chummer
         private DpiFriendlyToolStripMenuItem mnuSpecialCloningMachine;
         private DpiFriendlyToolStripMenuItem tsCyberwareAddAsPlugin;
         private DpiFriendlyToolStripMenuItem tsCyberwareAddGear;
+        private DpiFriendlyToolStripMenuItem tsCyberwareAddDrug;
         private DpiFriendlyToolStripMenuItem tsCyberwareNotes;
         private DpiFriendlyToolStripMenuItem tsCreateNaturalWeapon;
         private DpiFriendlyToolStripMenuItem tsWeaponAddAccessory;
@@ -24548,5 +26204,146 @@ namespace Chummer
         private DpiFriendlyToolStripMenuItem tsAIProgramReapplyImprovements;
         private DpiFriendlyToolStripMenuItem tsVehicleWeaponAccessoryGearNotes;
         private DpiFriendlyToolStripMenuItem tsWeaponAccessoryGearNotes;
+        private GroupBox gpbMentorSpirit;
+        private TableLayoutPanel tlpMentorSpirit;
+        private TableLayoutPanel tlpMagicianMentorSpiritHeader;
+        private Label lblMentorSpiritLabel;
+        private LabelWithToolTip lblMentorSpiritSource;
+        private Label lblMentorSpirit;
+        private Label lblMentorSpiritSourceLabel;
+        private GroupBox gpbTradition;
+        private TableLayoutPanel tlpTradition;
+        private Label lblTraditionLabel;
+        private ElasticComboBox cboTradition;
+        private Label lblDrainAttributesLabel;
+        private Label lblTraditionName;
+        private TextBox txtTraditionName;
+        private ElasticComboBox cboSpiritManipulation;
+        private Label lblSpiritManipulation;
+        private Label lblSpiritCombat;
+        private ElasticComboBox cboSpiritIllusion;
+        private ElasticComboBox cboSpiritCombat;
+        private Label lblSpiritIllusion;
+        private ElasticComboBox cboSpiritHealth;
+        private Label lblSpiritDetection;
+        private ElasticComboBox cboSpiritDetection;
+        private Label lblSpiritHealth;
+        private Label lblTraditionSourceLabel;
+        private LabelWithToolTip lblTraditionSource;
+        private TableLayoutPanel tlpDrainAttributesValue;
+        private UI.Shared.Components.DicePoolControl dpcDrainAttributes;
+        private Label lblDrainAttributes;
+        private ElasticComboBox cboDrain;
+        private TextBox txtMentorSpiritInformation;
+        private TableLayoutPanel tlpTechnomancerSpriteButtons;
+        private Button cmdDeleteSprite;
+        private TreeView treSprites;
+        private TableLayoutPanel tlpSprite;
+        private Label lblSpriteTasksOwedLabel;
+        private Label lblSpriteTypeLabel;
+        private Label lblSpriteLevelLabel;
+        private ElasticComboBox cboSpriteType;
+        private NumericUpDownEx nudSpriteLevel;
+        private NumericUpDownEx nudSpriteTasksOwed;
+        private ColorableCheckBox chkSpriteRegistered;
+        private ColorableCheckBox chkSpritePet;
+        private Label lblSpriteNameLabel;
+        private TextBox txtSpriteName;
+        private Label lblSpriteSourceLabel;
+        private LabelWithToolTip lblSpriteSource;
+        private TableLayoutPanel tlpMagicianSpiritButtons;
+        private Button cmdDeleteSpirit;
+        private TreeView treSpirits;
+        private TableLayoutPanel tlpSpriteFile;
+        private Button cmdSpriteRemoveLinkedFile;
+        private Button cmdSpriteOpenLinkedFile;
+        private Button cmdSpriteLinkToFile;
+        private Label lblSpriteFileLabel;
+        private TextBox txtSpriteLinkedFile;
+        private TableLayoutPanel tlpSpirit;
+        private Label lblSpiritServicesOwedLabel;
+        private Label lblSpiritTypeLabel;
+        private Label lblSpiritForceLabel;
+        private ElasticComboBox cboSpiritType;
+        private NumericUpDownEx nudSpiritForce;
+        private NumericUpDownEx nudSpiritServicesOwed;
+        private ColorableCheckBox chkSpiritBound;
+        private ColorableCheckBox chkSpiritFettered;
+        private Label lblSpiritNameLabel;
+        private TextBox txtSpiritName;
+        private Label lblSpiritSourceLabel;
+        private LabelWithToolTip lblSpiritSource;
+        private TableLayoutPanel tlpSpiritFile;
+        private Button cmdSpiritRemoveLinkedFile;
+        private Button cmdSpiritOpenLinkedFile;
+        private Button cmdSpiritLinkToFile;
+        private Label lblSpiritLinkedFileLabel;
+        private TextBox txtSpiritLinkedFile;
+        private ContextMenuStrip cmsSpirit;
+        private DpiFriendlyToolStripMenuItem tsSpiritNotes;
+        private ContextMenuStrip cmsSprite;
+        private DpiFriendlyToolStripMenuItem tsSpriteNotes;
+        private TableLayoutPanel tlpContacts;
+        private TreeView treContacts;
+        private TableLayoutPanel tlpContactsTop;
+        private Button cmdDeleteRelationship;
+        private SplitButton cmdAddContact;
+        private TableLayoutPanel tlpContactsRight;
+        private TableLayoutPanel tlpContactFile;
+        private Button cmdContactRemoveLinkedFile;
+        private Button cmdContactOpenLinkedFile;
+        private Button cmdContactLinkToFile;
+        private Label lblContactFileLabel;
+        private TextBox txtContactLinkedFile;
+        private TextBox txtContactName;
+        private Label lblContactNameLabel;
+        private Label lblContactLocationLabel;
+        private TextBox txtContactLocation;
+        private Label lblContactArchtypeLabel;
+        private ElasticComboBox cboContactRole;
+        private Label lblContactMetatypeLabel;
+        private ElasticComboBox cboContactMetatype;
+        private Label lblContactGenderLabel;
+        private ElasticComboBox cboContactGender;
+        private Label lblContactPersonalLifeLabel;
+        private ElasticComboBox cboContactPersonalLife;
+        private Label lblContactAgeLabel;
+        private ElasticComboBox cboContactAge;
+        private Label lblContactPreferredPaymentLabel;
+        private ElasticComboBox cboContactPreferredPayment;
+        private Label lblContactHobbiesViceLabel;
+        private Label lblContactTypeLabel;
+        private ElasticComboBox cboContactHobbiesVice;
+        private ElasticComboBox cboContactType;
+        private TableLayoutPanel tlpContactStats;
+        private ColorableCheckBox chkContactFamily;
+        private ColorableCheckBox chkContactBlackmail;
+        private ColorableCheckBox chkContactGroup;
+        private ColorableCheckBox chkContactFree;
+        private NumericUpDownEx nudContactLoyalty;
+        private NumericUpDownEx nudContactConnection;
+        private Label lblContactConnectionLabel;
+        private Label lblContactLoyaltyLabel;
+        private ContextMenuStrip cmsAddPet;
+        private DpiFriendlyToolStripMenuItem tsAddPetFromFile;
+        private ContextMenuStrip cmsAddEnemy;
+        private DpiFriendlyToolStripMenuItem tsAddEnemyFromFile;
+        private ContextMenuStrip cmsContact;
+        private DpiFriendlyToolStripMenuItem tsContactNotes;
+        private SplitButton cmdAddEnemy;
+        private SplitButton cmdAddPet;
+        private ElasticComboBox cboPetMetatype;
+        private TabControl tabContactTexts;
+        private TabPage tabContactDescription;
+        private TextBox txtContactDescription;
+        private TabPage tabContactConcept;
+        private TextBox txtContactConcept;
+        private TabPage tabContactBackground;
+        private TextBox txtContactBackground;
+        private TabPage tabContactNotes;
+        private TextBox txtContactNotes;
+        private TabPage tabContactGameNotes;
+        private TextBox txtContactGameNotes;
+        private PictureBox picContactMugshot;
     }
 }

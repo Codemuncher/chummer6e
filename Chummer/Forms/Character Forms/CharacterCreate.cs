@@ -39,6 +39,7 @@ using Chummer.Backend.Equipment;
 using Chummer.Backend.Skills;
 using Chummer.Backend.Uniques;
 using NLog;
+using Timer = System.Windows.Forms.Timer;
 
 namespace Chummer
 {
@@ -59,11 +60,26 @@ namespace Chummer
         private readonly Font _fntNormal;
         private readonly Font _fntStrikeout;
 
+        private readonly Timer _tmrSpiritName;
+        private readonly Timer _tmrSpriteName;
+
+        private readonly Timer _tmrContactName;
+        private readonly Timer _tmrContactLocation;
+        private readonly Timer _tmrContactRole;
+        private readonly Timer _tmrContactMetatype;
+        private readonly Timer _tmrContactGender;
+        private readonly Timer _tmrContactAge;
+        private readonly Timer _tmrContactType;
+        private readonly Timer _tmrContactPersonalLife;
+        private readonly Timer _tmrContactPreferredPayment;
+        private readonly Timer _tmrContactHobbiesVice;
+
         #region Form Events
 
         private void ConstructorCommon()
         {
             InitializeComponent();
+            lmtControl.MyToken = GenericToken;
             tabSkillsUc.MyToken = GenericToken;
             tabPowerUc.MyToken = GenericToken;
         }
@@ -74,6 +90,54 @@ namespace Chummer
             ConstructorCommon();
             _fntNormal = new Font(treQualities.Font, FontStyle.Regular);
             _fntStrikeout = new Font(treQualities.Font, FontStyle.Strikeout);
+            _tmrSpiritName = new Timer(components)
+            {
+                Interval = 1000
+            };
+            _tmrSpriteName = new Timer(components)
+            {
+                Interval = 1000
+            };
+            _tmrContactName = new Timer(components)
+            {
+                Interval = 1000
+            };
+            _tmrContactLocation = new Timer(components)
+            {
+                Interval = 1000
+            };
+            _tmrContactRole = new Timer(components)
+            {
+                Interval = 1000
+            };
+            _tmrContactMetatype = new Timer(components)
+            {
+                Interval = 1000
+            };
+            _tmrContactGender = new Timer(components)
+            {
+                Interval = 1000
+            };
+            _tmrContactAge = new Timer(components)
+            {
+                Interval = 1000
+            };
+            _tmrContactType = new Timer(components)
+            {
+                Interval = 1000
+            };
+            _tmrContactPersonalLife = new Timer(components)
+            {
+                Interval = 1000
+            };
+            _tmrContactPreferredPayment = new Timer(components)
+            {
+                Interval = 1000
+            };
+            _tmrContactHobbiesVice = new Timer(components)
+            {
+                Interval = 1000
+            };
         }
 
         public CharacterCreate(Character objCharacter) : base(objCharacter)
@@ -81,8 +145,57 @@ namespace Chummer
             ConstructorCommon();
             _fntNormal = new Font(treQualities.Font, FontStyle.Regular);
             _fntStrikeout = new Font(treQualities.Font, FontStyle.Strikeout);
+            _tmrSpiritName = new Timer(components)
+            {
+                Interval = 1000
+            };
+            _tmrSpriteName = new Timer(components)
+            {
+                Interval = 1000
+            };
+            _tmrContactName = new Timer(components)
+            {
+                Interval = 1000
+            };
+            _tmrContactLocation = new Timer(components)
+            {
+                Interval = 1000
+            };
+            _tmrContactRole = new Timer(components)
+            {
+                Interval = 1000
+            };
+            _tmrContactMetatype = new Timer(components)
+            {
+                Interval = 1000
+            };
+            _tmrContactGender = new Timer(components)
+            {
+                Interval = 1000
+            };
+            _tmrContactAge = new Timer(components)
+            {
+                Interval = 1000
+            };
+            _tmrContactType = new Timer(components)
+            {
+                Interval = 1000
+            };
+            _tmrContactPersonalLife = new Timer(components)
+            {
+                Interval = 1000
+            };
+            _tmrContactPreferredPayment = new Timer(components)
+            {
+                Interval = 1000
+            };
+            _tmrContactHobbiesVice = new Timer(components)
+            {
+                Interval = 1000
+            };
             tabSkillsUc.CachedCharacter = objCharacter;
             tabPowerUc.CachedCharacter = objCharacter;
+            EnsureLifestyleRatingRow(tlpLifestyleCommon, lblLifestyleComfortsLabel, lblBaseLifestyle);
             this.UpdateLightDarkMode();
             this.TranslateWinForm();
             this.UpdateParentForToolTipControls();
@@ -150,10 +263,22 @@ namespace Chummer
             tabCharacterTabs.MouseWheel += CommonFunctions.ShiftTabsOnMouseScroll;
             tabInfo.MouseWheel += CommonFunctions.ShiftTabsOnMouseScroll;
             tabLongTexts.MouseWheel += CommonFunctions.ShiftTabsOnMouseScroll;
-            tabPeople.MouseWheel += CommonFunctions.ShiftTabsOnMouseScroll;
             tabStreetGearTabs.MouseWheel += CommonFunctions.ShiftTabsOnMouseScroll;
+            tabContactTexts.MouseWheel += CommonFunctions.ShiftTabsOnMouseScroll;
             tabSkillsUc.MakeDirtyWithCharacterUpdate += MakeDirtyWithCharacterUpdate;
             lmtControl.MakeDirty += MakeDirty;
+            _tmrSpiritName.Tick += UpdateSpiritName;
+            _tmrSpriteName.Tick += UpdateSpriteName;
+            _tmrContactName.Tick += UpdateContactName;
+            _tmrContactLocation.Tick += UpdateContactLocation;
+            _tmrContactRole.Tick += UpdateContactRole;
+            _tmrContactMetatype.Tick += UpdateContactMetatype;
+            _tmrContactGender.Tick += UpdateContactGender;
+            _tmrContactAge.Tick += UpdateContactAge;
+            _tmrContactType.Tick += UpdateContactType;
+            _tmrContactPersonalLife.Tick += UpdateContactPersonalLife;
+            _tmrContactPreferredPayment.Tick += UpdateContactPreferredPayment;
+            _tmrContactHobbiesVice.Tick += UpdateContactHobbiesVice;
         }
 
         private async void TreeView_KeyDown(object sender, KeyEventArgs e)
@@ -178,7 +303,7 @@ namespace Chummer
                 return;
             TreeNode nodSelected = treView.SelectedNode;
             object objTag = nodSelected?.Tag;
-            if (objTag == null || (objTag is string strTag && (string.IsNullOrEmpty(strTag) || strTag.StartsWith("Node_"))))
+            if (objTag == null || (objTag is string strTag && (string.IsNullOrEmpty(strTag) || strTag.StartsWith("Node_", StringComparison.Ordinal))))
                 return;
             int intDragLevel = nodSelected.Level;
             if (treView == treGear)
@@ -261,7 +386,7 @@ namespace Chummer
             }
         }
 
-        private void TreeView_DragEnter(object sender, DragEventArgs e)
+        private void TreeView_DragEnter(object _, DragEventArgs e)
         {
             e.Effect = DragDropEffects.Move;
         }
@@ -289,7 +414,7 @@ namespace Chummer
             treView.ClearNodeBackground(objNode);
         }
 
-        private async void CharacterCreate_Load(object sender, EventArgs e)
+        private async void CharacterCreate_Load(object _, EventArgs e)
         {
             try
             {
@@ -634,6 +759,9 @@ namespace Chummer
                                         await cmdAddLifestyle
                                             .DoThreadSafeAsync(x => x.SplitMenuStrip = null, GenericToken)
                                             .ConfigureAwait(false);
+                                        await chkContactGroup
+                                            .DoThreadSafeAsync(x => x.Enabled = false, GenericToken)
+                                            .ConfigureAwait(false);
                                     }
 
                                     if (!await CharacterObjectSettings.BookEnabledAsync("FA", GenericToken)
@@ -653,13 +781,6 @@ namespace Chummer
                                         }
                                     }
 
-                                    if (!await CharacterObjectSettings.GetEnableEnemyTrackingAsync(GenericToken).ConfigureAwait(false))
-                                    {
-                                        await tabPeople.DoThreadSafeAsync(x => x.TabPages.Remove(tabEnemies),
-                                                GenericToken)
-                                            .ConfigureAwait(false);
-                                    }
-
                                     await splitMagician.DoThreadSafeAsync(x => x.SplitterDistance
                                         = Math.Max(x.SplitterDistance,
                                             ((x.Height - x.SplitterWidth) * 2).DivAwayFromZero(3)), GenericToken).ConfigureAwait(false);
@@ -675,94 +796,44 @@ namespace Chummer
                                                "load_frm_create_tradition", op_load_frm_create))
                                     {
                                         // Populate the Magician Traditions list.
-                                        XPathNavigator xmlTraditionsBaseChummerNode =
-                                            (await CharacterObject.LoadDataXPathAsync(
-                                                "traditions.xml", token: GenericToken).ConfigureAwait(false))
-                                            .SelectSingleNodeAndCacheExpression("/chummer", GenericToken);
-                                        using (new FetchSafelyFromSafeObjectPool<List<ListItem>>(Utils.ListItemListPool,
-                                                   out List<ListItem> lstTraditions))
-                                        {
-                                            if (xmlTraditionsBaseChummerNode != null)
-                                            {
-                                                foreach (XPathNavigator xmlTradition in xmlTraditionsBaseChummerNode
-                                                             .Select(
-                                                                 "traditions/tradition["
-                                                                 + await CharacterObjectSettings
-                                                                     .BookXPathAsync(token: GenericToken)
-                                                                     .ConfigureAwait(false)
-                                                                 + "]"))
-                                                {
-                                                    string strName
-                                                        = xmlTradition.SelectSingleNodeAndCacheExpression(
-                                                                "name", GenericToken)
-                                                            ?.Value;
-                                                    if (!string.IsNullOrEmpty(strName))
-                                                        lstTraditions.Add(new ListItem(
-                                                            xmlTradition
-                                                                .SelectSingleNodeAndCacheExpression(
-                                                                    "id", GenericToken)
-                                                                ?.Value ?? strName,
-                                                            xmlTradition
-                                                                .SelectSingleNodeAndCacheExpression(
-                                                                    "translate", GenericToken)
-                                                                ?.Value ?? strName));
-                                                }
-                                            }
+                                        await RegenerateTraditionsBlock(GenericToken).ConfigureAwait(false);
 
-                                            if (lstTraditions.Count > 1)
-                                            {
-                                                lstTraditions.Sort(CompareListItems.CompareNames);
-                                                lstTraditions.Insert(0,
-                                                    new ListItem(
-                                                        "None",
-                                                        await LanguageManager
-                                                            .GetStringAsync("String_None", token: GenericToken)
-                                                            .ConfigureAwait(false)));
-                                                await cboTradition
-                                                    .PopulateWithListItemsAsync(lstTraditions, GenericToken)
-                                                    .ConfigureAwait(false);
-                                            }
-                                            else
-                                            {
-                                                await this.DoThreadSafeAsync(() =>
-                                                {
-                                                    cboTradition.Visible = false;
-                                                    lblTraditionLabel.Visible = false;
-                                                }, GenericToken).ConfigureAwait(false);
-                                            }
-                                        }
+                                        // Set up databindings toggling between drain and fading labels.
+                                        await gpbTradition.RegisterOneWayAsyncDataBindingAsync(
+                                            (x, y) => x.Visible = y,
+                                            CharacterObject,
+                                            nameof(Character.ShouldHaveTradition),
+                                            (x, t) => x.GetShouldHaveTraditionAsync(t),
+                                            GenericToken).ConfigureAwait(false);
+                                        await gpbTradition.RegisterOneWayAsyncDataBindingAsync(
+                                            (x, y) => x.Text = y,
+                                            CharacterObject,
+                                            nameof(Character.RESEnabled),
+                                            async (x, t) =>
+                                                await LanguageManager.GetStringAsync(await x.GetRESEnabledAsync(t).ConfigureAwait(false)
+                                                ? "String_Stream"
+                                                : "String_Tradition", token: t).ConfigureAwait(false),
+                                            GenericToken).ConfigureAwait(false);
+                                        await lblTraditionLabel.RegisterOneWayAsyncDataBindingAsync(
+                                            (x, y) => x.Text = y,
+                                            CharacterObject,
+                                            nameof(Character.RESEnabled),
+                                            async (x, t) =>
+                                                await LanguageManager.GetStringAsync(await x.GetRESEnabledAsync(t).ConfigureAwait(false)
+                                                ? "Label_Stream"
+                                                : "Label_Tradition", token: t).ConfigureAwait(false),
+                                            GenericToken).ConfigureAwait(false);
+                                        await lblDrainAttributesLabel.RegisterOneWayAsyncDataBindingAsync(
+                                            (x, y) => x.Text = y,
+                                            CharacterObject,
+                                            nameof(Character.RESEnabled),
+                                            async (x, t) =>
+                                                await LanguageManager.GetStringAsync(await x.GetRESEnabledAsync(t).ConfigureAwait(false)
+                                                ? "Label_ResistFading"
+                                                : "Label_ResistDrain", token: t).ConfigureAwait(false),
+                                            GenericToken).ConfigureAwait(false);
 
-                                        // Populate the Magician Custom Drain Options list.
-                                        using (new FetchSafelyFromSafeObjectPool<List<ListItem>>(Utils.ListItemListPool,
-                                                   out List<ListItem> lstDrainAttributes))
-                                        {
-                                            if (xmlTraditionsBaseChummerNode != null)
-                                            {
-                                                foreach (XPathNavigator xmlDrain in xmlTraditionsBaseChummerNode.Select(
-                                                             "drainattributes/drainattribute"))
-                                                {
-                                                    string strName
-                                                        = xmlDrain.SelectSingleNodeAndCacheExpression("name",
-                                                                GenericToken)
-                                                            ?.Value;
-                                                    if (!string.IsNullOrEmpty(strName)
-                                                        && (lstDrainAttributes.Count == 0 || lstDrainAttributes.TrueForAll(x =>
-                                                            x.Value?.ToString() != strName)))
-                                                    {
-                                                        string strTranslatedName = xmlDrain
-                                                            .SelectSingleNodeAndCacheExpression(
-                                                                "translate", GenericToken)?.Value ?? strName;
-                                                        lstDrainAttributes.Add(new ListItem(strName,
-                                                            strTranslatedName));
-                                                    }
-                                                }
-                                            }
-
-                                            lstDrainAttributes.Sort(CompareListItems.CompareNames);
-                                            lstDrainAttributes.Insert(0, ListItem.Blank);
-                                            await cboDrain.PopulateWithListItemsAsync(lstDrainAttributes, GenericToken)
-                                                .ConfigureAwait(false);
-                                            await cboDrain.RegisterAsyncDataBindingWithDelayAsync(
+                                        await cboDrain.RegisterAsyncDataBindingWithDelayAsync(
                                                 x => x.SelectedValue?.ToString() ?? string.Empty,
                                                 (x, y) =>
                                                 {
@@ -778,7 +849,6 @@ namespace Chummer
                                                 1000,
                                                 GenericToken,
                                                 GenericToken).ConfigureAwait(false);
-                                        }
 
                                         await lblDrainAttributes.RegisterOneWayAsyncDataBindingAsync(
                                                 (x, y) => x.Text = y,
@@ -801,196 +871,66 @@ namespace Chummer
                                         await objTradition.SetSourceDetailAsync(
                                             lblTraditionSource, GenericToken).ConfigureAwait(false);
 
-                                        await lblFadingAttributes.RegisterOneWayAsyncDataBindingAsync(
-                                                (x, y) => x.Text = y,
-                                                objTradition,
-                                                nameof(Tradition.DisplayDrainExpression),
-                                                x => x.GetDisplayDrainExpressionAsync(GenericToken), GenericToken)
-                                            .ConfigureAwait(false);
-                                        await lblFadingAttributesValue.RegisterOneWayAsyncDataBindingAsync(
-                                                (x, y) => x.Text = y.ToString(GlobalSettings.CultureInfo),
-                                                objTradition,
-                                                nameof(Tradition.DrainValue),
-                                                x => x.GetDrainValueAsync(GenericToken), GenericToken)
-                                            .ConfigureAwait(false);
-                                        await lblFadingAttributesValue.RegisterOneWayAsyncDataBindingAsync(
-                                                (x, y) => x.ToolTipText = y,
-                                                objTradition,
-                                                nameof(Tradition.DrainValueToolTip),
-                                                x => x.GetDrainValueToolTipAsync(GenericToken), GenericToken)
-                                            .ConfigureAwait(false);
-
-                                        using (new FetchSafelyFromSafeObjectPool<HashSet<string>>(Utils.StringHashSetPool,
-                                                   out HashSet<string> limit))
-                                        {
-                                            foreach (Improvement improvement in await ImprovementManager
-                                                         .GetCachedImprovementListForValueOfAsync(
-                                                             CharacterObject,
-                                                             Improvement.ImprovementType.LimitSpiritCategory,
-                                                             token: GenericToken)
-                                                         .ConfigureAwait(false))
-                                            {
-                                                limit.Add(improvement.ImprovedName);
-                                            }
-
-                                            /* Populate drugs. //TODO: fix
-                                            foreach (Drug objDrug in CharacterObj.Drugs)
-                                            {
-                                                treCustomDrugs.Add(objDrug);
-                                            }
-                                            */
-
-                                            // Populate the Magician Custom Spirits lists - Combat.
-                                            using (new FetchSafelyFromSafeObjectPool<List<ListItem>>(Utils.ListItemListPool,
-                                                       out List<ListItem> lstSpirit))
-                                            {
-                                                if (xmlTraditionsBaseChummerNode != null)
-                                                {
-                                                    foreach (XPathNavigator xmlSpirit in xmlTraditionsBaseChummerNode
-                                                                 .SelectAndCacheExpression("spirits/spirit",
-                                                                     GenericToken))
-                                                    {
-                                                        string strSpiritName
-                                                            = xmlSpirit.SelectSingleNodeAndCacheExpression(
-                                                                    "name", GenericToken)
-                                                                ?.Value;
-                                                        if (!string.IsNullOrEmpty(strSpiritName)
-                                                            && (limit.Count == 0 || limit.Contains(strSpiritName)))
-                                                        {
-                                                            lstSpirit.Add(new ListItem(strSpiritName,
-                                                                xmlSpirit
-                                                                    .SelectSingleNodeAndCacheExpression(
-                                                                        "translate", GenericToken)
-                                                                    ?.Value
-                                                                ?? strSpiritName));
-                                                        }
-                                                    }
-                                                }
-
-                                                lstSpirit.Sort(CompareListItems.CompareNames);
-                                                lstSpirit.Insert(0, ListItem.Blank);
-
-                                                async ValueTask BindSpiritVisibility(ElasticComboBox cboBox,
+                                        async ValueTask BindSpiritVisibility(ElasticComboBox cboBox,
                                                     Label lblName,
                                                     string strSpirit, Func<Tradition, Task<string>> funcSpiritGetter, Func<Tradition, string, Task> funcSpiritSetter)
-                                                {
-                                                    await cboBox.PopulateWithListItemsAsync(lstSpirit, GenericToken)
-                                                        .ConfigureAwait(false);
-                                                    await cboBox.RegisterAsyncDataBindingWithDelayAsync(
-                                                        x => x.SelectedValue?.ToString() ?? string.Empty,
-                                                        (x, y) =>
-                                                        {
-                                                            if (!string.IsNullOrEmpty(y))
-                                                                x.SelectedValue = y;
-                                                            else
-                                                                x.SelectedIndex = -1;
-                                                        }, objTradition,
-                                                        strSpirit,
-                                                        (x, y) => x.SelectedValueChanged += y,
-                                                        funcSpiritGetter,
-                                                        funcSpiritSetter,
-                                                        1000,
-                                                        GenericToken,
-                                                        GenericToken).ConfigureAwait(false);
-                                                    bool blnIsMag =
-                                                        await objTradition.GetTypeAsync(GenericToken)
-                                                            .ConfigureAwait(false) == TraditionType.MAG;
-                                                    bool blnCustomTradition = await objTradition
-                                                        .GetIsCustomTraditionAsync(GenericToken).ConfigureAwait(false);
-                                                    await lblName
-                                                        .DoThreadSafeAsync(x => x.Visible = blnIsMag, GenericToken)
-                                                        .ConfigureAwait(false);
-                                                    await cboBox.DoThreadSafeAsync(x =>
-                                                    {
-                                                        x.Visible = blnIsMag;
-                                                        x.Enabled = blnCustomTradition;
-                                                    }, GenericToken).ConfigureAwait(false);
-                                                }
-
-                                                await BindSpiritVisibility(cboSpiritCombat, lblSpiritCombat,
-                                                        nameof(Tradition.SpiritCombat),
-                                                        x => x.GetSpiritCombatAsync(GenericToken),
-                                                        (x, y) => x.SetSpiritCombatAsync(y, GenericToken))
-                                                    .ConfigureAwait(false);
-                                                await BindSpiritVisibility(cboSpiritDetection, lblSpiritDetection,
-                                                        nameof(Tradition.SpiritDetection),
-                                                        x => x.GetSpiritDetectionAsync(GenericToken),
-                                                        (x, y) => x.SetSpiritDetectionAsync(y, GenericToken))
-                                                    .ConfigureAwait(false);
-                                                await BindSpiritVisibility(cboSpiritHealth, lblSpiritHealth,
-                                                        nameof(Tradition.SpiritHealth),
-                                                        x => x.GetSpiritHealthAsync(GenericToken),
-                                                        (x, y) => x.SetSpiritHealthAsync(y, GenericToken))
-                                                    .ConfigureAwait(false);
-                                                await BindSpiritVisibility(cboSpiritIllusion, lblSpiritIllusion,
-                                                        nameof(Tradition.SpiritIllusion),
-                                                        x => x.GetSpiritIllusionAsync(GenericToken),
-                                                        (x, y) => x.SetSpiritIllusionAsync(y, GenericToken))
-                                                    .ConfigureAwait(false);
-                                                await BindSpiritVisibility(cboSpiritManipulation, lblSpiritManipulation,
-                                                        nameof(Tradition.SpiritManipulation),
-                                                        x => x.GetSpiritManipulationAsync(GenericToken),
-                                                        (x, y) => x.SetSpiritManipulationAsync(y, GenericToken))
-                                                    .ConfigureAwait(false);
-                                            }
-                                        }
-
-                                        // Populate the Technomancer Streams list.
-                                        xmlTraditionsBaseChummerNode =
-                                            (await CharacterObject.LoadDataXPathAsync(
-                                                "streams.xml", token: GenericToken).ConfigureAwait(false))
-                                            .SelectSingleNodeAndCacheExpression("/chummer", GenericToken);
-                                        using (new FetchSafelyFromSafeObjectPool<List<ListItem>>(Utils.ListItemListPool,
-                                                   out List<ListItem> lstStreams))
                                         {
-                                            if (xmlTraditionsBaseChummerNode != null)
-                                            {
-                                                foreach (XPathNavigator xmlTradition in xmlTraditionsBaseChummerNode
-                                                             .Select(
-                                                                 "traditions/tradition["
-                                                                 + await CharacterObjectSettings
-                                                                     .BookXPathAsync(token: GenericToken)
-                                                                     .ConfigureAwait(false)
-                                                                 + "]"))
+                                            await cboBox.RegisterAsyncDataBindingWithDelayAsync(
+                                                x => x.SelectedValue?.ToString() ?? string.Empty,
+                                                (x, y) =>
                                                 {
-                                                    string strName
-                                                        = xmlTradition.SelectSingleNodeAndCacheExpression(
-                                                                "name", GenericToken)
-                                                            ?.Value;
-                                                    if (!string.IsNullOrEmpty(strName))
-                                                        lstStreams.Add(new ListItem(
-                                                            xmlTradition
-                                                                .SelectSingleNodeAndCacheExpression(
-                                                                    "id", GenericToken)
-                                                                ?.Value
-                                                            ?? strName,
-                                                            xmlTradition
-                                                                .SelectSingleNodeAndCacheExpression(
-                                                                    "translate", GenericToken)
-                                                                ?.Value ?? strName));
-                                                }
-                                            }
-
-                                            if (lstStreams.Count > 1)
+                                                    if (!string.IsNullOrEmpty(y))
+                                                        x.SelectedValue = y;
+                                                    else
+                                                        x.SelectedIndex = -1;
+                                                }, objTradition,
+                                                strSpirit,
+                                                (x, y) => x.SelectedValueChanged += y,
+                                                funcSpiritGetter,
+                                                funcSpiritSetter,
+                                                1000,
+                                                GenericToken,
+                                                GenericToken).ConfigureAwait(false);
+                                            bool blnIsMag =
+                                                await objTradition.GetTypeAsync(GenericToken)
+                                                    .ConfigureAwait(false) == TraditionType.MAG;
+                                            bool blnCustomTradition = await objTradition
+                                                .GetIsCustomTraditionAsync(GenericToken).ConfigureAwait(false);
+                                            await lblName
+                                                .DoThreadSafeAsync(x => x.Visible = blnIsMag, GenericToken)
+                                                .ConfigureAwait(false);
+                                            await cboBox.DoThreadSafeAsync(x =>
                                             {
-                                                lstStreams.Sort(CompareListItems.CompareNames);
-                                                lstStreams.Insert(0,
-                                                    new ListItem(
-                                                        "None",
-                                                        await LanguageManager.GetStringAsync("String_None",
-                                                                token: GenericToken)
-                                                            .ConfigureAwait(false)));
-                                                await cboStream.PopulateWithListItemsAsync(lstStreams, GenericToken)
-                                                    .ConfigureAwait(false);
-                                            }
-                                            else
-                                            {
-                                                await cboStream.DoThreadSafeAsync(x => x.Visible = false, GenericToken)
-                                                    .ConfigureAwait(false);
-                                                await lblStreamLabel.DoThreadSafeAsync(
-                                                    x => x.Visible = false, GenericToken).ConfigureAwait(false);
-                                            }
+                                                x.Visible = blnIsMag;
+                                                x.Enabled = blnCustomTradition;
+                                            }, GenericToken).ConfigureAwait(false);
                                         }
+
+                                        await BindSpiritVisibility(cboSpiritCombat, lblSpiritCombat,
+                                                nameof(Tradition.SpiritCombat),
+                                                x => x.GetSpiritCombatAsync(GenericToken),
+                                                (x, y) => x.SetSpiritCombatAsync(y, GenericToken))
+                                            .ConfigureAwait(false);
+                                        await BindSpiritVisibility(cboSpiritDetection, lblSpiritDetection,
+                                                nameof(Tradition.SpiritDetection),
+                                                x => x.GetSpiritDetectionAsync(GenericToken),
+                                                (x, y) => x.SetSpiritDetectionAsync(y, GenericToken))
+                                            .ConfigureAwait(false);
+                                        await BindSpiritVisibility(cboSpiritHealth, lblSpiritHealth,
+                                                nameof(Tradition.SpiritHealth),
+                                                x => x.GetSpiritHealthAsync(GenericToken),
+                                                (x, y) => x.SetSpiritHealthAsync(y, GenericToken))
+                                            .ConfigureAwait(false);
+                                        await BindSpiritVisibility(cboSpiritIllusion, lblSpiritIllusion,
+                                                nameof(Tradition.SpiritIllusion),
+                                                x => x.GetSpiritIllusionAsync(GenericToken),
+                                                (x, y) => x.SetSpiritIllusionAsync(y, GenericToken))
+                                            .ConfigureAwait(false);
+                                        await BindSpiritVisibility(cboSpiritManipulation, lblSpiritManipulation,
+                                                nameof(Tradition.SpiritManipulation),
+                                                x => x.GetSpiritManipulationAsync(GenericToken),
+                                                (x, y) => x.SetSpiritManipulationAsync(y, GenericToken))
+                                            .ConfigureAwait(false);
 
                                         await nudMysticAdeptMAGMagician.RegisterOneWayAsyncDataBindingAsync(
                                                 (x, y) => x.Maximum = y, await CharacterObject.GetAttributeAsync("MAG", token: GenericToken).ConfigureAwait(false),
@@ -1006,21 +946,12 @@ namespace Chummer
                                             (x, y) => x.SetMysticAdeptPowerPointsAsync(y, GenericToken), 250, GenericToken,
                                             GenericToken).ConfigureAwait(false);
 
-                                        TraditionType eTraditionType = await objTradition.GetTypeAsync(GenericToken)
-                                            .ConfigureAwait(false);
                                         string strTraditionSourceIdString =
                                             await objTradition.GetSourceIDStringAsync(GenericToken)
                                                 .ConfigureAwait(false);
                                         await cboTradition.DoThreadSafeAsync(x =>
                                         {
-                                            if (eTraditionType == TraditionType.MAG && !string.IsNullOrEmpty(strTraditionSourceIdString))
-                                                x.SelectedValue = strTraditionSourceIdString;
-                                            if (x.SelectedIndex == -1 && x.Items.Count > 0)
-                                                x.SelectedIndex = 0;
-                                        }, GenericToken).ConfigureAwait(false);
-                                        await cboStream.DoThreadSafeAsync(x =>
-                                        {
-                                            if (eTraditionType == TraditionType.RES && !string.IsNullOrEmpty(strTraditionSourceIdString))
+                                            if (!string.IsNullOrEmpty(strTraditionSourceIdString))
                                                 x.SelectedValue = strTraditionSourceIdString;
                                             if (x.SelectedIndex == -1 && x.Items.Count > 0)
                                                 x.SelectedIndex = 0;
@@ -1364,20 +1295,29 @@ namespace Chummer
                                                 nameof(Character.FirstMentorSpiritDisplayName),
                                                 x => x.GetFirstMentorSpiritDisplayNameAsync(GenericToken), GenericToken)
                                             .ConfigureAwait(false);
-                                        await lblMentorSpiritInformation.RegisterOneWayAsyncDataBindingAsync(
+                                        await txtMentorSpiritInformation.RegisterOneWayAsyncDataBindingAsync(
                                             (x, y) => x.Text = y, CharacterObject,
                                             nameof(Character.FirstMentorSpiritDisplayInformation),
                                             x => x.GetFirstMentorSpiritDisplayInformationAsync(GenericToken),
                                             GenericToken).ConfigureAwait(false);
-                                        await lblParagon.RegisterOneWayAsyncDataBindingAsync(
-                                                (x, y) => x.Text = y, CharacterObject,
-                                                nameof(Character.FirstMentorSpiritDisplayName),
-                                                x => x.GetFirstMentorSpiritDisplayNameAsync(GenericToken), GenericToken)
-                                            .ConfigureAwait(false);
-                                        await lblParagonInformation.RegisterOneWayAsyncDataBindingAsync(
-                                            (x, y) => x.Text = y, CharacterObject,
-                                            nameof(Character.FirstMentorSpiritDisplayInformation),
-                                            x => x.GetFirstMentorSpiritDisplayInformationAsync(GenericToken),
+                                        // Set up databindings toggling between mentor spirit and paragon labels.
+                                        await gpbMentorSpirit.RegisterOneWayAsyncDataBindingAsync(
+                                            (x, y) => x.Text = y,
+                                            CharacterObject,
+                                            nameof(Character.RESEnabled),
+                                            async (x, t) =>
+                                                await LanguageManager.GetStringAsync(await x.GetRESEnabledAsync(t).ConfigureAwait(false)
+                                                ? "String_Paragon"
+                                                : "String_MentorSpirit", token: t).ConfigureAwait(false),
+                                            GenericToken).ConfigureAwait(false);
+                                        await lblMentorSpiritLabel.RegisterOneWayAsyncDataBindingAsync(
+                                            (x, y) => x.Text = y,
+                                            CharacterObject,
+                                            nameof(Character.RESEnabled),
+                                            async (x, t) =>
+                                                await LanguageManager.GetStringAsync(await x.GetRESEnabledAsync(t).ConfigureAwait(false)
+                                                ? "Label_Paragon"
+                                                : "Label_MentorSpirit", token: t).ConfigureAwait(false),
                                             GenericToken).ConfigureAwait(false);
 
                                         await lblSurprise.RegisterOneWayAsyncDataBindingAsync(
@@ -1524,7 +1464,22 @@ namespace Chummer
                                     using (Timekeeper.StartSyncron("load_frm_create_miscstuff",
                                                op_load_frm_create))
                                     {
+                                        await cboContactRole.PopulateWithListItemsAsync(
+                                            await CharacterObject.ContactArchetypesAsync(token: GenericToken).ConfigureAwait(false),
+                                            token: GenericToken).ConfigureAwait(false);
+                                        await PopulateContactComboBoxValues(
+                                            cboContactMetatype,
+                                            cboPetMetatype,
+                                            cboContactGender,
+                                            cboContactAge,
+                                            cboContactPersonalLife,
+                                            cboContactType,
+                                            cboContactPreferredPayment,
+                                            cboContactHobbiesVice,
+                                            GenericToken).ConfigureAwait(false);
+                                        
                                         await SetTooltips(GenericToken).ConfigureAwait(false);
+
                                         await RefreshAttributes(pnlAttributes, null, lblAttributes,
                                             await lblAttributesBase
                                                 .DoThreadSafeFuncAsync(x => x.PreferredWidth, GenericToken)
@@ -1610,6 +1565,9 @@ namespace Chummer
                                         {
                                             await cmdAddLifestyle.DoThreadSafeAsync(
                                                 x => x.SplitMenuStrip = null, GenericToken).ConfigureAwait(false);
+                                            await chkContactGroup
+                                                .DoThreadSafeAsync(x => x.Enabled = false, GenericToken)
+                                                .ConfigureAwait(false);
                                         }
 
                                         if (!await CharacterObjectSettings.BookEnabledAsync("FA", GenericToken)
@@ -1632,18 +1590,19 @@ namespace Chummer
 
                                         if (!await CharacterObjectSettings.GetEnableEnemyTrackingAsync(GenericToken).ConfigureAwait(false))
                                         {
-                                            await tabPeople.DoThreadSafeAsync(
-                                                x => x.TabPages.Remove(tabEnemies), GenericToken).ConfigureAwait(false);
                                             await lblEnemiesBP.DoThreadSafeAsync(x => x.Visible = false, GenericToken)
                                                 .ConfigureAwait(false);
                                             await lblBuildEnemies
+                                                .DoThreadSafeAsync(x => x.Visible = false, GenericToken)
+                                                .ConfigureAwait(false);
+                                            await cmdAddEnemy
                                                 .DoThreadSafeAsync(x => x.Visible = false, GenericToken)
                                                 .ConfigureAwait(false);
                                         }
 
                                         await RefreshQualities(treQualities, cmsQuality, _fntNormal, _fntStrikeout,
                                             token: GenericToken).ConfigureAwait(false);
-                                        await RefreshSpirits(panSpirits, panSprites, token: GenericToken)
+                                        await RefreshSpirits(treSpirits, treSprites, cmsSpirit, cmsSprite, token: GenericToken)
                                             .ConfigureAwait(false);
                                         await RefreshSpells(treSpells, treMetamagic, cmsSpell, cmsInitiationNotes,
                                             token: GenericToken).ConfigureAwait(false);
@@ -1664,7 +1623,7 @@ namespace Chummer
                                             token: GenericToken).ConfigureAwait(false);
                                         await RefreshLifestyles(treLifestyles, cmsLifestyleNotes, cmsAdvancedLifestyle,
                                             token: GenericToken).ConfigureAwait(false);
-                                        await RefreshContacts(panContacts, panEnemies, panPets, token: GenericToken)
+                                        await RefreshContacts(treContacts, cmsContact, token: GenericToken)
                                             .ConfigureAwait(false);
 
                                         await RefreshArmor(treArmor, cmsArmorLocation, cmsArmor, cmsArmorMod,
@@ -1770,6 +1729,62 @@ namespace Chummer
                                             += VehicleLocationCollectionChanged;
 
                                         SetupCommonCollectionDatabindings(true);
+                                    }
+
+                                    if (Utils.IsUnitTestForUI)
+                                    {
+                                        // For unit tests, we want to select entries everywhere so that we can properly stress test refreshes
+                                        void SelectFirstChildInTreeView(TreeView treToProcess)
+                                        {
+                                            if (treToProcess != null)
+                                            {
+                                                foreach (TreeNode objParentNode in treToProcess.Nodes)
+                                                {
+                                                    if (objParentNode.Nodes.Count > 0)
+                                                    {
+                                                        treToProcess.SelectedNode = objParentNode.Nodes[0];
+                                                        return;
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        await this.DoThreadSafeAsync(t =>
+                                        {
+                                            SelectFirstChildInTreeView(treQualities);
+                                            t.ThrowIfCancellationRequested();
+                                            SelectFirstChildInTreeView(treCyberware);
+                                            t.ThrowIfCancellationRequested();
+                                            SelectFirstChildInTreeView(treArmor);
+                                            t.ThrowIfCancellationRequested();
+                                            SelectFirstChildInTreeView(treGear);
+                                            t.ThrowIfCancellationRequested();
+                                            SelectFirstChildInTreeView(treCustomDrugs);
+                                            t.ThrowIfCancellationRequested();
+                                            SelectFirstChildInTreeView(treLifestyles);
+                                            t.ThrowIfCancellationRequested();
+                                            SelectFirstChildInTreeView(treVehicles);
+                                            t.ThrowIfCancellationRequested();
+                                            SelectFirstChildInTreeView(treWeapons);
+                                            t.ThrowIfCancellationRequested();
+                                            SelectFirstChildInTreeView(treSpells);
+                                            t.ThrowIfCancellationRequested();
+                                            SelectFirstChildInTreeView(treSpirits);
+                                            t.ThrowIfCancellationRequested();
+                                            SelectFirstChildInTreeView(treSprites);
+                                            t.ThrowIfCancellationRequested();
+                                            SelectFirstChildInTreeView(treComplexForms);
+                                            t.ThrowIfCancellationRequested();
+                                            SelectFirstChildInTreeView(treCritterPowers);
+                                            t.ThrowIfCancellationRequested();
+                                            SelectFirstChildInTreeView(treAIPrograms);
+                                            t.ThrowIfCancellationRequested();
+                                            SelectFirstChildInTreeView(treMetamagic);
+                                            t.ThrowIfCancellationRequested();
+                                            SelectFirstChildInTreeView(treMartialArts);
+                                            t.ThrowIfCancellationRequested();
+                                            SelectFirstChildInTreeView(treContacts);
+                                        }, GenericToken).ConfigureAwait(false);
                                     }
                                 }
                                 finally
@@ -1933,7 +1948,7 @@ namespace Chummer
                                         .ConfigureAwait(false);
                                     DialogResult eResult = await Program.ShowScrollableMessageBoxAsync(
                                             this,
-                                            string.Format(GlobalSettings.CultureInfo,
+                                            StringExtensions.FastFormat(
                                                 await LanguageManager
                                                     .GetStringAsync("Message_UnsavedChanges", token: GenericToken)
                                                     .ConfigureAwait(false),
@@ -2023,9 +2038,9 @@ namespace Chummer
                                     RefreshGearsClearBindings(treGear, CancellationToken.None),
                                     RefreshCyberwareClearBindings(treCyberware, CancellationToken.None),
                                     RefreshVehiclesClearBindings(treVehicles, CancellationToken.None),
-                                    RefreshContactsClearBindings(panContacts, panEnemies, panPets,
+                                    RefreshContactsClearBindings(treContacts,
                                         CancellationToken.None),
-                                    RefreshSpiritsClearBindings(panSpirits, panSprites,
+                                    RefreshSpiritsClearBindings(treSpirits, treSprites,
                                         CancellationToken.None)).ConfigureAwait(false);
                                 try
                                 {
@@ -2087,12 +2102,12 @@ namespace Chummer
             }
         }
 
-        private void CharacterCreate_Activated(object sender, EventArgs e)
+        private void CharacterCreate_Activated(object _, EventArgs e)
         {
             ToolStripManager.Merge(tsMain, Program.MainForm.MainToolStrip);
         }
 
-        private void CharacterCreate_Deactivate(object sender, EventArgs e)
+        private void CharacterCreate_Deactivate(object _, EventArgs e)
         {
             ToolStripManager.RevertMerge(Program.MainForm.MainToolStrip, tsMain);
         }
@@ -2212,7 +2227,7 @@ namespace Chummer
                             .ConfigureAwait(false);
                         await gpbInitiationGroup.DoThreadSafeAsync(x => x.Text = strTemp6, token)
                             .ConfigureAwait(false);
-                        string strText1 = string.Format(GlobalSettings.CultureInfo, await LanguageManager
+                        string strText1 = StringExtensions.FastFormat(await LanguageManager
                                 .GetStringAsync(
                                     "Checkbox_InitiationOrdeal", token: token).ConfigureAwait(false),
                             (await CharacterObjectSettings.GetKarmaMAGInitiationOrdealPercentAsync(token).ConfigureAwait(false))
@@ -2220,7 +2235,7 @@ namespace Chummer
                                     "P", GlobalSettings.CultureInfo));
                         await chkInitiationOrdeal.DoThreadSafeAsync(x => x.Text = strText1, token)
                             .ConfigureAwait(false);
-                        string strText2 = string.Format(GlobalSettings.CultureInfo, await LanguageManager
+                        string strText2 = StringExtensions.FastFormat(await LanguageManager
                                 .GetStringAsync(
                                     "Checkbox_InitiationGroup", token: token).ConfigureAwait(false),
                             (await CharacterObjectSettings.GetKarmaMAGInitiationGroupPercentAsync(token).ConfigureAwait(false))
@@ -2228,7 +2243,7 @@ namespace Chummer
                                     "P", GlobalSettings.CultureInfo));
                         await chkInitiationGroup.DoThreadSafeAsync(x => x.Text = strText2, token)
                             .ConfigureAwait(false);
-                        string strText3 = string.Format(GlobalSettings.CultureInfo, await LanguageManager
+                        string strText3 = StringExtensions.FastFormat(await LanguageManager
                                 .GetStringAsync(
                                     "Checkbox_InitiationSchooling", token: token)
                                 .ConfigureAwait(false),
@@ -2248,7 +2263,7 @@ namespace Chummer
                             tsMetamagicAddRitual.Visible = true;
                         }, token).ConfigureAwait(false);
                         int intGrade = await CharacterObject.GetInitiateGradeAsync(token).ConfigureAwait(false);
-                        string strInitTip = string.Format(GlobalSettings.CultureInfo,
+                        string strInitTip = StringExtensions.FastFormat(GlobalSettings.CultureInfo,
                             await LanguageManager.GetStringAsync(
                                 "Tip_ImproveInitiateGrade", token: token).ConfigureAwait(false),
                             intGrade + 1,
@@ -2331,7 +2346,7 @@ namespace Chummer
                             .ConfigureAwait(false);
                         await gpbInitiationGroup.DoThreadSafeAsync(x => x.Text = strTemp6, token)
                             .ConfigureAwait(false);
-                        string strText1 = string.Format(GlobalSettings.CultureInfo, await LanguageManager
+                        string strText1 = StringExtensions.FastFormat(await LanguageManager
                                 .GetStringAsync(
                                     "Checkbox_SubmersionTask", token: token).ConfigureAwait(false),
                             (await CharacterObjectSettings.GetKarmaRESInitiationOrdealPercentAsync(token).ConfigureAwait(false))
@@ -2339,7 +2354,7 @@ namespace Chummer
                                     "P", GlobalSettings.CultureInfo));
                         await chkInitiationOrdeal.DoThreadSafeAsync(x => x.Text = strText1, token)
                             .ConfigureAwait(false);
-                        string strText2 = string.Format(GlobalSettings.CultureInfo, await LanguageManager
+                        string strText2 = StringExtensions.FastFormat(await LanguageManager
                                 .GetStringAsync(
                                     "Checkbox_NetworkSubmersion", token: token).ConfigureAwait(false),
                             (await CharacterObjectSettings.GetKarmaRESInitiationGroupPercentAsync(token).ConfigureAwait(false))
@@ -2347,7 +2362,7 @@ namespace Chummer
                                     "P", GlobalSettings.CultureInfo));
                         await chkInitiationGroup.DoThreadSafeAsync(x => x.Text = strText2, token)
                             .ConfigureAwait(false);
-                        string strText3 = string.Format(GlobalSettings.CultureInfo, await LanguageManager
+                        string strText3 = StringExtensions.FastFormat(await LanguageManager
                                 .GetStringAsync(
                                     "Checkbox_InitiationSchooling", token: token)
                                 .ConfigureAwait(false),
@@ -2368,7 +2383,7 @@ namespace Chummer
                             tsMetamagicAddRitual.Visible = false;
                         }, token).ConfigureAwait(false);
                         int intGrade = await CharacterObject.GetSubmersionGradeAsync(token).ConfigureAwait(false);
-                        string strInitTip = string.Format(GlobalSettings.CultureInfo,
+                        string strInitTip = StringExtensions.FastFormat(GlobalSettings.CultureInfo,
                             await LanguageManager.GetStringAsync(
                                 "Tip_ImproveSubmersionGrade", token: token).ConfigureAwait(false),
                             intGrade + 1,
@@ -2381,13 +2396,14 @@ namespace Chummer
                         await chkJoinGroup.DoThreadSafeAsync(x => x.Text = strTemp7, token)
                             .ConfigureAwait(false);
                     }
-                    else
+                    else if (!await CharacterObject.GetMAGEnabledAsync(token).ConfigureAwait(false))
                     {
-                        if (!await CharacterObject.GetMAGEnabledAsync(token).ConfigureAwait(false))
-                            await tabCharacterTabs
-                                .DoThreadSafeAsync(x => x.TabPages.Remove(tabInitiation), token)
-                                .ConfigureAwait(false);
+                        await tabCharacterTabs
+                            .DoThreadSafeAsync(x => x.TabPages.Remove(tabInitiation), token)
+                            .ConfigureAwait(false);
                     }
+
+                    await RegenerateTraditionsBlock(token).ConfigureAwait(false);
                 }
 
                 if (e.PropertyNames.Contains(nameof(Character.Ambidextrous)))
@@ -2464,9 +2480,7 @@ namespace Chummer
                             .ConfigureAwait(false);
                     }
 
-                    await cmdAddSpirit.DoThreadSafeAsync(x => x.Visible = blnMagicianEnabled,
-                        token).ConfigureAwait(false);
-                    await panSpirits.DoThreadSafeAsync(x => x.Visible = blnMagicianEnabled,
+                    await cmdAddSpirit.DoThreadSafeAsync(x => x.Enabled = blnMagicianEnabled,
                         token).ConfigureAwait(false);
                 }
 
@@ -2567,15 +2581,15 @@ namespace Chummer
                 if (e.PropertyNames.Contains(nameof(Character.AddBiowareEnabled)) && !await CharacterObject.GetAddBiowareEnabledAsync(token).ConfigureAwait(false))
                 {
                     foreach (Cyberware objCyberware in await (await CharacterObject.GetCyberwareAsync(token).ConfigureAwait(false)).DeepWhereAsync(
-                                 x => x.GetChildrenAsync(token), async x =>
+                                 (x, t) => x.GetChildrenAsync(t), async (x, t) =>
                                  {
                                      if (x.SourceType != Improvement.ImprovementSource.Bioware)
                                          return false;
-                                     Guid guidSourceId = await x.GetSourceIDAsync(token).ConfigureAwait(false);
+                                     Guid guidSourceId = await x.GetSourceIDAsync(t).ConfigureAwait(false);
                                      return guidSourceId != Cyberware.EssenceHoleGUID
                                             && guidSourceId != Cyberware.EssenceAntiHoleGUID
-                                            && await x.GetIsModularCurrentlyEquippedAsync(token).ConfigureAwait(false)
-                                            && (!string.IsNullOrEmpty(await x.GetPlugsIntoModularMountAsync(token).ConfigureAwait(false))
+                                            && await x.GetIsModularCurrentlyEquippedAsync(t).ConfigureAwait(false)
+                                            && (!string.IsNullOrEmpty(await x.GetPlugsIntoModularMountAsync(t).ConfigureAwait(false))
                                                 || x.CanRemoveThroughImprovements);
                                  }, token).ConfigureAwait(false))
                     {
@@ -2602,17 +2616,17 @@ namespace Chummer
                     !await CharacterObject.GetAddCyberwareEnabledAsync(token).ConfigureAwait(false))
                 {
                     foreach (Cyberware objCyberware in await CharacterObject.Cyberware.DeepWhereAsync(
-                                     x => x.GetChildrenAsync(GenericToken), async x =>
+                                     (x, t) => x.GetChildrenAsync(t), async (x, t) =>
                                      {
                                          if (x.SourceType != Improvement.ImprovementSource.Cyberware)
                                              return false;
-                                         Guid guidSourceId = await x.GetSourceIDAsync(token).ConfigureAwait(false);
+                                         Guid guidSourceId = await x.GetSourceIDAsync(t).ConfigureAwait(false);
                                          return guidSourceId != Cyberware.EssenceHoleGUID
                                                 && guidSourceId != Cyberware.EssenceAntiHoleGUID
-                                                && await x.GetIsModularCurrentlyEquippedAsync(token)
+                                                && await x.GetIsModularCurrentlyEquippedAsync(t)
                                                     .ConfigureAwait(false)
-                                                && (!string.IsNullOrEmpty(await x.GetPlugsIntoModularMountAsync(token).ConfigureAwait(false))
-                                                    || await x.GetCanRemoveThroughImprovementsAsync(token)
+                                                && (!string.IsNullOrEmpty(await x.GetPlugsIntoModularMountAsync(t).ConfigureAwait(false))
+                                                    || await x.GetCanRemoveThroughImprovementsAsync(t)
                                                         .ConfigureAwait(false));
                                      }, token)
                                  .ConfigureAwait(false))
@@ -2639,16 +2653,16 @@ namespace Chummer
                 if (e.PropertyNames.Contains(nameof(Character.ExCon)) && await CharacterObject.GetExConAsync(token).ConfigureAwait(false))
                 {
                     foreach (Cyberware objCyberware in await (await CharacterObject.GetCyberwareAsync(token).ConfigureAwait(false)).DeepWhereAsync(
-                                     x => x.GetChildrenAsync(token), async x =>
+                                     (x, t) => x.GetChildrenAsync(t), async (x, t) =>
                                      {
-                                         Guid guidSourceId = await x.GetSourceIDAsync(token).ConfigureAwait(false);
+                                         Guid guidSourceId = await x.GetSourceIDAsync(t).ConfigureAwait(false);
                                          return guidSourceId != Cyberware.EssenceHoleGUID
                                                 && guidSourceId != Cyberware.EssenceAntiHoleGUID
-                                                && (await x.GetGradeAsync(token).ConfigureAwait(false)).Name != "None"
-                                                && await x.GetIsModularCurrentlyEquippedAsync(token)
+                                                && (await x.GetGradeAsync(t).ConfigureAwait(false)).Name != "None"
+                                                && await x.GetIsModularCurrentlyEquippedAsync(t)
                                                     .ConfigureAwait(false)
-                                                && (!string.IsNullOrEmpty(await x.GetPlugsIntoModularMountAsync(token).ConfigureAwait(false))
-                                                    || await x.GetCanRemoveThroughImprovementsAsync(token)
+                                                && (!string.IsNullOrEmpty(await x.GetPlugsIntoModularMountAsync(t).ConfigureAwait(false))
+                                                    || await x.GetCanRemoveThroughImprovementsAsync(t)
                                                         .ConfigureAwait(false));
                                      }, token)
                                  .ConfigureAwait(false))
@@ -2711,17 +2725,14 @@ namespace Chummer
                     {
                         await objMentor.SetSourceDetailAsync(lblMentorSpiritSource, token)
                             .ConfigureAwait(false);
-                        await objMentor.SetSourceDetailAsync(lblParagonSource, token).ConfigureAwait(false);
                     }
                 }
 
                 if (e.PropertyNames.Contains(nameof(Character.HasMentorSpirit)))
                 {
                     bool blnHasMentorSpirit = await CharacterObject.GetHasMentorSpiritAsync(token).ConfigureAwait(false);
-                    await gpbMagicianMentorSpirit.DoThreadSafeAsync(
+                    await gpbMentorSpirit.DoThreadSafeAsync(
                         x => x.Visible = blnHasMentorSpirit, token).ConfigureAwait(false);
-                    await gpbTechnomancerParagon.DoThreadSafeAsync(x => x.Visible = blnHasMentorSpirit,
-                        token).ConfigureAwait(false);
                 }
 
                 if (e.PropertyNames.Contains(nameof(Character.UseMysticAdeptPPs)))
@@ -2770,6 +2781,27 @@ namespace Chummer
                             () => mnuSpecialConvertToFreeSprite.Visible = CharacterObject.IsSprite,
                             token)
                         .ConfigureAwait(false);
+                }
+
+                if (e.PropertyNames.Contains(nameof(Character.MagicTradition))
+                    || e.PropertyNames.Contains(nameof(Character.SpiritTypeListChanged)))
+                {
+                    Tradition objTradition = await CharacterObject.GetMagicTraditionAsync(token).ConfigureAwait(false);
+                    if (await objTradition.GetTypeAsync(token).ConfigureAwait(false) == TraditionType.MAG)
+                    {
+                        await RebuildSpiritList(objTradition, cboSpiritType, token).ConfigureAwait(false);
+                        await cboSpriteType.PopulateWithListItemAsync(ListItem.Blank, token).ConfigureAwait(false);
+                    }
+                    else if (await objTradition.GetTypeAsync(token).ConfigureAwait(false) == TraditionType.RES)
+                    {
+                        await cboSpiritType.PopulateWithListItemAsync(ListItem.Blank, token).ConfigureAwait(false);
+                        await RebuildSpiritList(objTradition, cboSpriteType, token).ConfigureAwait(false);
+                    }
+                    else
+                    {
+                        await cboSpiritType.PopulateWithListItemAsync(ListItem.Blank, token).ConfigureAwait(false);
+                        await cboSpriteType.PopulateWithListItemAsync(ListItem.Blank, token).ConfigureAwait(false);
+                    }
                 }
 
                 if (blnDoRefresh
@@ -2844,12 +2876,20 @@ namespace Chummer
                         {
                             if (await CharacterObjectSettings.BookEnabledAsync("RF", token)
                                     .ConfigureAwait(false))
+                            {
                                 await cmdAddLifestyle
                                     .DoThreadSafeAsync(x => x.SplitMenuStrip = cmsAdvancedLifestyle, token)
                                     .ConfigureAwait(false);
+                                await chkContactGroup.DoThreadSafeAsync(x => x.Enabled = true, token)
+                                    .ConfigureAwait(false);
+                            }
                             else
+                            {
                                 await cmdAddLifestyle.DoThreadSafeAsync(x => x.SplitMenuStrip = null, token)
                                     .ConfigureAwait(false);
+                                await chkContactGroup.DoThreadSafeAsync(x => x.Enabled = false, token)
+                                    .ConfigureAwait(false);
+                            }
                             if (!await CharacterObjectSettings.BookEnabledAsync("FA", token)
                                     .ConfigureAwait(false))
                             {
@@ -2890,7 +2930,7 @@ namespace Chummer
                             // Refresh all trees because enabled sources can change the nodes that are visible
                             await RefreshQualities(treQualities, cmsQuality, _fntNormal, _fntStrikeout,
                                 token: token).ConfigureAwait(false);
-                            await RefreshSpirits(panSpirits, panSprites, token: token).ConfigureAwait(false);
+                            await RefreshSpirits(treSpirits, treSprites, cmsSpirit, cmsSprite, token: token).ConfigureAwait(false);
                             await RefreshSpells(treSpells, treMetamagic, cmsSpell, cmsInitiationNotes,
                                 token: token).ConfigureAwait(false);
                             await RefreshComplexForms(treComplexForms, treMetamagic, cmsComplexForm,
@@ -2909,7 +2949,7 @@ namespace Chummer
                                 token: token).ConfigureAwait(false);
                             await RefreshLifestyles(treLifestyles, cmsLifestyleNotes, cmsAdvancedLifestyle,
                                 token: token).ConfigureAwait(false);
-                            await RefreshContacts(panContacts, panEnemies, panPets, token: token)
+                            await RefreshContacts(treContacts, cmsContact, token: token)
                                 .ConfigureAwait(false);
 
                             await RefreshArmor(treArmor, cmsArmorLocation, cmsArmor, cmsArmorMod, cmsArmorGear,
@@ -2942,238 +2982,20 @@ namespace Chummer
                                 treCritterPowers.SortCustomOrder();
                             }, token).ConfigureAwait(false);
 
-                            XPathNavigator xmlTraditionsBaseChummerNode =
-                                (await CharacterObject.LoadDataXPathAsync(
-                                    "traditions.xml", token: token).ConfigureAwait(false))
-                                .SelectSingleNodeAndCacheExpression("/chummer", token);
-                            using (new FetchSafelyFromSafeObjectPool<List<ListItem>>(
-                                       Utils.ListItemListPool, out List<ListItem> lstTraditions))
-                            {
-                                if (xmlTraditionsBaseChummerNode != null)
-                                {
-                                    foreach (XPathNavigator xmlTradition in xmlTraditionsBaseChummerNode.Select(
-                                                 "traditions/tradition["
-                                                 + await CharacterObjectSettings.BookXPathAsync(token: token)
-                                                     .ConfigureAwait(false)
-                                                 + "]"))
-                                    {
-                                        string strName
-                                            = xmlTradition
-                                                .SelectSingleNodeAndCacheExpression("name", token)
-                                                ?.Value;
-                                        if (!string.IsNullOrEmpty(strName))
-                                            lstTraditions.Add(new ListItem(
-                                                xmlTradition
-                                                    .SelectSingleNodeAndCacheExpression(
-                                                        "id", token)
-                                                    ?.Value ?? strName,
-                                                xmlTradition
-                                                    .SelectSingleNodeAndCacheExpression(
-                                                        "translate", token)
-                                                    ?.Value ?? strName));
-                                    }
-                                }
-
-                                if (lstTraditions.Count > 1)
-                                {
-                                    lstTraditions.Sort(CompareListItems.CompareNames);
-                                    lstTraditions.Insert(
-                                        0,
-                                        new ListItem(
-                                            "None",
-                                            await LanguageManager.GetStringAsync("String_None", token: token)
-                                                .ConfigureAwait(false)));
-                                    if (!lstTraditions.SequenceEqual(
-                                            await cboTradition.DoThreadSafeFuncAsync(
-                                                x => x.Items.Cast<ListItem>(), token).ConfigureAwait(false)))
-                                    {
-                                        await cboTradition.PopulateWithListItemsAsync(lstTraditions, token)
-                                            .ConfigureAwait(false);
-                                        Tradition objTradition =
-                                            await CharacterObject.GetMagicTraditionAsync(token)
-                                                .ConfigureAwait(false);
-                                        TraditionType eTraditionType = await objTradition.GetTypeAsync(token)
-                                            .ConfigureAwait(false);
-                                        string strTraditionSourceIdString =
-                                            await objTradition.GetSourceIDStringAsync(token)
-                                                .ConfigureAwait(false);
-                                        await cboTradition.DoThreadSafeAsync(x =>
-                                        {
-                                            if (eTraditionType == TraditionType.MAG && !string.IsNullOrEmpty(strTraditionSourceIdString))
-                                                x.SelectedValue = strTraditionSourceIdString;
-                                            if (x.SelectedIndex == -1 && x.Items.Count > 0)
-                                                x.SelectedIndex = 0;
-                                        }, token).ConfigureAwait(false);
-                                    }
-                                }
-                                else
-                                {
-                                    await this.DoThreadSafeAsync(() =>
-                                    {
-                                        cboTradition.Visible = false;
-                                        lblTraditionLabel.Visible = false;
-                                    }, token).ConfigureAwait(false);
-                                }
-                            }
-
-                            using (new FetchSafelyFromSafeObjectPool<List<ListItem>>(
-                                       Utils.ListItemListPool, out List<ListItem> lstDrainAttributes))
-                            {
-                                if (xmlTraditionsBaseChummerNode != null)
-                                {
-                                    foreach (XPathNavigator xmlDrain in xmlTraditionsBaseChummerNode
-                                                 .SelectAndCacheExpression(
-                                                     "drainattributes/drainattribute", token))
-                                    {
-                                        string strName
-                                            = xmlDrain
-                                                .SelectSingleNodeAndCacheExpression("name", token)
-                                                ?.Value;
-                                        if (!string.IsNullOrEmpty(strName)
-                                            && (lstDrainAttributes.Count == 0 || lstDrainAttributes.TrueForAll(x =>
-                                                            x.Value?.ToString() != strName)))
-                                        {
-                                            string strTranslatedName = xmlDrain
-                                                .SelectSingleNodeAndCacheExpression(
-                                                    "translate",
-                                                    token)?.Value ?? strName;
-                                            lstDrainAttributes.Add(new ListItem(strName, strTranslatedName));
-                                        }
-                                    }
-                                }
-
-                                lstDrainAttributes.Sort(CompareListItems.CompareNames);
-                                lstDrainAttributes.Insert(0, ListItem.Blank);
-                                await cboDrain.PopulateWithListItemsAsync(lstDrainAttributes, token)
-                                    .ConfigureAwait(false);
-                            }
-
-                            using (new FetchSafelyFromSafeObjectPool<HashSet<string>>(Utils.StringHashSetPool,
-                                       out HashSet<string> limit))
-                            {
-                                foreach (Improvement improvement in await ImprovementManager
-                                             .GetCachedImprovementListForValueOfAsync(
-                                                 CharacterObject,
-                                                 Improvement.ImprovementType
-                                                     .LimitSpiritCategory, token: token)
-                                             .ConfigureAwait(false))
-                                {
-                                    limit.Add(improvement.ImprovedName);
-                                }
-
-                                using (new FetchSafelyFromSafeObjectPool<List<ListItem>>(
-                                           Utils.ListItemListPool, out List<ListItem> lstSpirit))
-                                {
-                                    if (xmlTraditionsBaseChummerNode != null)
-                                    {
-                                        foreach (XPathNavigator xmlSpirit in xmlTraditionsBaseChummerNode
-                                                     .SelectAndCacheExpression("spirits/spirit", token))
-                                        {
-                                            string strSpiritName
-                                                = xmlSpirit
-                                                    .SelectSingleNodeAndCacheExpression("name", token)
-                                                    ?.Value;
-                                            if (!string.IsNullOrEmpty(strSpiritName)
-                                                && (limit.Count == 0 || limit.Contains(strSpiritName)))
-                                            {
-                                                lstSpirit.Add(new ListItem(strSpiritName,
-                                                    xmlSpirit
-                                                        .SelectSingleNodeAndCacheExpression(
-                                                            "translate", token)?.Value
-                                                    ?? strSpiritName));
-                                            }
-                                        }
-                                    }
-
-                                    lstSpirit.Sort(CompareListItems.CompareNames);
-                                    lstSpirit.Insert(0, ListItem.Blank);
-                                    await cboSpiritCombat.PopulateWithListItemsAsync(lstSpirit, token)
-                                        .ConfigureAwait(false);
-                                    await cboSpiritDetection.PopulateWithListItemsAsync(lstSpirit, token)
-                                        .ConfigureAwait(false);
-                                    await cboSpiritHealth.PopulateWithListItemsAsync(lstSpirit, token)
-                                        .ConfigureAwait(false);
-                                    await cboSpiritIllusion.PopulateWithListItemsAsync(lstSpirit, token)
-                                        .ConfigureAwait(false);
-                                    await cboSpiritManipulation.PopulateWithListItemsAsync(lstSpirit, token)
-                                        .ConfigureAwait(false);
-                                }
-                            }
-
-                            // Populate the Technomancer Streams list.
-                            xmlTraditionsBaseChummerNode =
-                                (await CharacterObject.LoadDataXPathAsync("streams.xml", token: token)
-                                    .ConfigureAwait(false))
-                                .SelectSingleNodeAndCacheExpression("/chummer", token);
-                            using (new FetchSafelyFromSafeObjectPool<List<ListItem>>(
-                                       Utils.ListItemListPool, out List<ListItem> lstStreams))
-                            {
-                                if (xmlTraditionsBaseChummerNode != null)
-                                {
-                                    foreach (XPathNavigator xmlTradition in xmlTraditionsBaseChummerNode.Select(
-                                                 "traditions/tradition["
-                                                 + await CharacterObjectSettings.BookXPathAsync(token: token)
-                                                     .ConfigureAwait(false)
-                                                 + "]"))
-                                    {
-                                        string strName
-                                            = xmlTradition
-                                                .SelectSingleNodeAndCacheExpression("name", token)
-                                                ?.Value;
-                                        if (!string.IsNullOrEmpty(strName))
-                                            lstStreams.Add(new ListItem(
-                                                xmlTradition
-                                                    .SelectSingleNodeAndCacheExpression(
-                                                        "id", token)
-                                                    ?.Value ?? strName,
-                                                xmlTradition
-                                                    .SelectSingleNodeAndCacheExpression(
-                                                        "translate", token)
-                                                    ?.Value ?? strName));
-                                    }
-                                }
-
-                                if (lstStreams.Count > 1)
-                                {
-                                    lstStreams.Sort(CompareListItems.CompareNames);
-                                    lstStreams.Insert(
-                                        0,
-                                        new ListItem(
-                                            "None",
-                                            await LanguageManager.GetStringAsync("String_None", token: token)
-                                                .ConfigureAwait(false)));
-                                    if (!lstStreams.SequenceEqual(
-                                            await cboStream.DoThreadSafeFuncAsync(
-                                                x => x.Items.Cast<ListItem>(), token).ConfigureAwait(false)))
-                                    {
-                                        await cboStream.PopulateWithListItemsAsync(lstStreams, token)
-                                            .ConfigureAwait(false);
-                                        Tradition objTradition =
-                                            await CharacterObject.GetMagicTraditionAsync(token)
-                                                .ConfigureAwait(false);
-                                        TraditionType eTraditionType = await objTradition.GetTypeAsync(token)
-                                            .ConfigureAwait(false);
-                                        string strTraditionSourceIdString =
-                                            await objTradition.GetSourceIDStringAsync(token)
-                                                .ConfigureAwait(false);
-                                        await cboStream.DoThreadSafeAsync(x =>
-                                        {
-                                            if (eTraditionType == TraditionType.RES && !string.IsNullOrEmpty(strTraditionSourceIdString))
-                                                x.SelectedValue = strTraditionSourceIdString;
-                                            if (x.SelectedIndex == -1 && x.Items.Count > 0)
-                                                x.SelectedIndex = 0;
-                                        }, token).ConfigureAwait(false);
-                                    }
-                                }
-                                else
-                                {
-                                    await this.DoThreadSafeAsync(() =>
-                                    {
-                                        cboStream.Visible = false;
-                                        lblStreamLabel.Visible = false;
-                                    }, token).ConfigureAwait(false);
-                                }
-                            }
+                            await RegenerateTraditionsBlock(token).ConfigureAwait(false);
+                            await cboContactRole.PopulateWithListItemsAsync(
+                                            await CharacterObject.ContactArchetypesAsync(token: GenericToken).ConfigureAwait(false),
+                                            token: GenericToken).ConfigureAwait(false);
+                            await PopulateContactComboBoxValues(
+                                cboContactMetatype,
+                                cboPetMetatype,
+                                cboContactGender,
+                                cboContactAge,
+                                cboContactPersonalLife,
+                                cboContactType,
+                                cboContactPreferredPayment,
+                                cboContactHobbiesVice,
+                                GenericToken).ConfigureAwait(false);
                         }
                         finally
                         {
@@ -3202,16 +3024,13 @@ namespace Chummer
                                 {
                                     lblEnemiesBP.Visible = true;
                                     lblBuildEnemies.Visible = true;
-                                    if (!tabPeople.TabPages.Contains(tabEnemies))
-                                        tabPeople.TabPages.Insert(
-                                            tabPeople.TabPages.IndexOf(tabContacts) + 1,
-                                            tabEnemies);
+                                    cmdAddEnemy.Visible = true;
                                 }
                                 else
                                 {
-                                    tabPeople.TabPages.Remove(tabEnemies);
                                     lblEnemiesBP.Visible = false;
                                     lblBuildEnemies.Visible = false;
+                                    cmdAddEnemy.Visible = false;
                                 }
                             }
                             finally
@@ -3219,8 +3038,6 @@ namespace Chummer
                                 x.ResumeLayout();
                             }
                         }, token).ConfigureAwait(false);
-                        await RefreshContacts(panContacts, panEnemies, panPets, token: token)
-                            .ConfigureAwait(false);
                     }
                 }
                 finally
@@ -3240,7 +3057,7 @@ namespace Chummer
 
         #region Menu Events
 
-        private async void mnuFileSave_Click(object sender, EventArgs e)
+        private async void mnuFileSave_Click(object _, EventArgs e)
         {
             try
             {
@@ -3253,7 +3070,7 @@ namespace Chummer
             }
         }
 
-        private async void mnuFileSaveAs_Click(object sender, EventArgs e)
+        private async void mnuFileSaveAs_Click(object _, EventArgs e)
         {
             try
             {
@@ -3266,7 +3083,7 @@ namespace Chummer
             }
         }
 
-        private async void mnuFileSaveAsCreated_Click(object sender, EventArgs e)
+        private async void mnuFileSaveAsCreated_Click(object _, EventArgs e)
         {
             try
             {
@@ -3279,7 +3096,7 @@ namespace Chummer
             }
         }
 
-        private async void mnuFilePrint_Click(object sender, EventArgs e)
+        private async void mnuFilePrint_Click(object _, EventArgs e)
         {
             try
             {
@@ -3291,12 +3108,12 @@ namespace Chummer
             }
         }
 
-        private void mnuFileClose_Click(object sender, EventArgs e)
+        private void mnuFileClose_Click(object _, EventArgs e)
         {
             Close();
         }
 
-        private async void mnuSpecialAddPACKSKit_Click(object sender, EventArgs e)
+        private async void mnuSpecialAddPACKSKit_Click(object _, EventArgs e)
         {
             try
             {
@@ -3312,7 +3129,7 @@ namespace Chummer
             }
         }
 
-        private async void mnuSpecialCreatePACKSKit_Click(object sender, EventArgs e)
+        private async void mnuSpecialCreatePACKSKit_Click(object _, EventArgs e)
         {
             try
             {
@@ -3324,7 +3141,7 @@ namespace Chummer
             }
         }
 
-        private async void mnuSpecialChangeMetatype_Click(object sender, EventArgs e)
+        private async void mnuSpecialChangeMetatype_Click(object _, EventArgs e)
         {
             try
             {
@@ -3336,7 +3153,7 @@ namespace Chummer
             }
         }
 
-        private async void mnuSpecialChangeOptions_Click(object sender, EventArgs e)
+        private async void mnuSpecialChangeOptions_Click(object _, EventArgs e)
         {
             try
             {
@@ -3361,7 +3178,7 @@ namespace Chummer
             }
         }
 
-        private async void mnuSpecialCyberzombie_Click(object sender, EventArgs e)
+        private async void mnuSpecialCyberzombie_Click(object _, EventArgs e)
         {
             try
             {
@@ -3373,7 +3190,7 @@ namespace Chummer
             }
         }
 
-        private async void mnuSpecialAddCyberwareSuite_Click(object sender, EventArgs e)
+        private async void mnuSpecialAddCyberwareSuite_Click(object _, EventArgs e)
         {
             try
             {
@@ -3385,7 +3202,7 @@ namespace Chummer
             }
         }
 
-        private async void mnuSpecialAddBiowareSuite_Click(object sender, EventArgs e)
+        private async void mnuSpecialAddBiowareSuite_Click(object _, EventArgs e)
         {
             try
             {
@@ -3397,7 +3214,7 @@ namespace Chummer
             }
         }
 
-        private async void mnuSpecialCreateCyberwareSuite_Click(object sender, EventArgs e)
+        private async void mnuSpecialCreateCyberwareSuite_Click(object _, EventArgs e)
         {
             try
             {
@@ -3409,7 +3226,7 @@ namespace Chummer
             }
         }
 
-        private async void mnuSpecialCreateBiowareSuite_Click(object sender, EventArgs e)
+        private async void mnuSpecialCreateBiowareSuite_Click(object _, EventArgs e)
         {
             try
             {
@@ -3421,7 +3238,7 @@ namespace Chummer
             }
         }
 
-        private async void mnuSpecialReapplyImprovements_Click(object sender, EventArgs e)
+        private async void mnuSpecialReapplyImprovements_Click(object _, EventArgs e)
         {
             try
             {
@@ -3444,7 +3261,7 @@ namespace Chummer
             }
         }
 
-        private async void tsQualityReapplyImprovements_Click(object sender, EventArgs e)
+        private async void tsQualityReapplyImprovements_Click(object _, EventArgs e)
         {
             try
             {
@@ -3463,7 +3280,7 @@ namespace Chummer
             }
         }
 
-        private async void tsCyberwareReapplyImprovements_Click(object sender, EventArgs e)
+        private async void tsCyberwareReapplyImprovements_Click(object _, EventArgs e)
         {
             try
             {
@@ -3482,7 +3299,7 @@ namespace Chummer
             }
         }
 
-        private async void tsArmorReapplyImprovements_Click(object sender, EventArgs e)
+        private async void tsArmorReapplyImprovements_Click(object _, EventArgs e)
         {
             try
             {
@@ -3501,7 +3318,7 @@ namespace Chummer
             }
         }
 
-        private async void tsWeaponReapplyImprovements_Click(object sender, EventArgs e)
+        private async void tsWeaponReapplyImprovements_Click(object _, EventArgs e)
         {
             try
             {
@@ -3520,7 +3337,7 @@ namespace Chummer
             }
         }
 
-        private async void tsGearReapplyImprovements_Click(object sender, EventArgs e)
+        private async void tsGearReapplyImprovements_Click(object _, EventArgs e)
         {
             try
             {
@@ -3539,7 +3356,7 @@ namespace Chummer
             }
         }
 
-        private async void tsMartialArtsReapplyImprovements_Click(object sender, EventArgs e)
+        private async void tsMartialArtsReapplyImprovements_Click(object _, EventArgs e)
         {
             try
             {
@@ -3558,7 +3375,7 @@ namespace Chummer
             }
         }
 
-        private async void tsSpellReapplyImprovements_Click(object sender, EventArgs e)
+        private async void tsSpellReapplyImprovements_Click(object _, EventArgs e)
         {
             try
             {
@@ -3577,7 +3394,7 @@ namespace Chummer
             }
         }
 
-        private async void tsComplexFormReapplyImprovements_Click(object sender, EventArgs e)
+        private async void tsComplexFormReapplyImprovements_Click(object _, EventArgs e)
         {
             try
             {
@@ -3596,7 +3413,7 @@ namespace Chummer
             }
         }
 
-        private async void tsAIProgramReapplyImprovements_Click(object sender, EventArgs e)
+        private async void tsAIProgramReapplyImprovements_Click(object _, EventArgs e)
         {
             try
             {
@@ -3615,7 +3432,7 @@ namespace Chummer
             }
         }
 
-        private async void tsCritterPowersReapplyImprovements_Click(object sender, EventArgs e)
+        private async void tsCritterPowersReapplyImprovements_Click(object _, EventArgs e)
         {
             try
             {
@@ -3634,7 +3451,7 @@ namespace Chummer
             }
         }
 
-        private async void tsMetamagicReapplyImprovements_Click(object sender, EventArgs e)
+        private async void tsMetamagicReapplyImprovements_Click(object _, EventArgs e)
         {
             try
             {
@@ -3666,7 +3483,7 @@ namespace Chummer
             // Verify that the user wants to go through with it.
             if (await Program.ShowScrollableMessageBoxAsync(
                     this,
-                    string.Format(GlobalSettings.CultureInfo,
+                    StringExtensions.FastFormat(
                         await LanguageManager
                             .GetStringAsync("Message_ConfirmReapplySpecificImprovements", token: token)
                             .ConfigureAwait(false), strName),
@@ -3704,6 +3521,10 @@ namespace Chummer
 
                         try
                         {
+                            Dictionary<string, string> dicAddSpiritForcedBySource
+                                = await ImprovementManager.SnapshotAddSpiritForcedValuesBySourceAsync(
+                                    CharacterObject, token).ConfigureAwait(false);
+
                             // Wipe all improvements that we will reapply, this is mainly to eliminate orphaned improvements caused by certain bugs and also for a performance increase
                             if (lstInternalIdFilter == null)
                                 await ImprovementManager.RemoveImprovementsAsync(
@@ -3777,6 +3598,10 @@ namespace Chummer
                                 if (objNode != null)
                                 {
                                     string strSelected = objQuality.Extra;
+                                    if (string.IsNullOrEmpty(strSelected)
+                                        && dicAddSpiritForcedBySource.TryGetValue(objQuality.InternalId,
+                                            out string strSpiritForced))
+                                        strSelected = strSpiritForced;
 
                                     objQuality.Bonus = objNode["bonus"];
                                     if (objQuality.Bonus != null)
@@ -3889,10 +3714,10 @@ namespace Chummer
                             }
 
                             // Refresh Martial Art Techniques.
-                            await CharacterObject.MartialArts.ForEachWithSideEffectsAsync(async objMartialArt =>
+                            await CharacterObject.MartialArts.ForEachWithSideEffectsAsync(async (objMartialArt, t1) =>
                             {
                                 XmlNode objMartialArtNode
-                                    = await objMartialArt.GetNodeAsync(token: token).ConfigureAwait(false);
+                                    = await objMartialArt.GetNodeAsync(token: t1).ConfigureAwait(false);
                                 if (objMartialArtNode != null)
                                 {
                                     // We're only re-apply improvements a list of items, not all of them
@@ -3904,23 +3729,23 @@ namespace Chummer
                                                                     objMartialArt.InternalId,
                                                                     objMartialArtNode["bonus"], 1,
                                                                     await objMartialArt
-                                                                          .GetCurrentDisplayNameShortAsync(token)
-                                                                          .ConfigureAwait(false), token: token)
+                                                                          .GetCurrentDisplayNameShortAsync(t1)
+                                                                          .ConfigureAwait(false), token: t1)
                                                                 .ConfigureAwait(false);
                                     }
                                 }
                                 else
                                 {
                                     sbdOutdatedItems.AppendLine(await objMartialArt
-                                                                      .GetCurrentDisplayNameShortAsync(token)
+                                                                      .GetCurrentDisplayNameShortAsync(t1)
                                                                       .ConfigureAwait(false));
                                 }
 
-                                await objMartialArt.Techniques.ForEachWithSideEffectsAsync(async objTechnique =>
+                                await objMartialArt.Techniques.ForEachWithSideEffectsAsync(async (objTechnique, t2) =>
                                 {
                                     if (lstInternalIdFilter?.Contains(objTechnique.InternalId) == false)
                                         return;
-                                    XmlNode objNode = await objTechnique.GetNodeAsync(token: token)
+                                    XmlNode objNode = await objTechnique.GetNodeAsync(token: t2)
                                                                         .ConfigureAwait(false);
                                     if (objNode != null)
                                     {
@@ -3928,24 +3753,24 @@ namespace Chummer
                                             await ImprovementManager.CreateImprovementsAsync(
                                                 CharacterObject, Improvement.ImprovementSource.MartialArtTechnique,
                                                 objTechnique.InternalId, objNode["bonus"], 1,
-                                                await objTechnique.GetCurrentDisplayNameAsync(token)
+                                                await objTechnique.GetCurrentDisplayNameAsync(t2)
                                                                   .ConfigureAwait(false),
-                                                token: token).ConfigureAwait(false);
+                                                token: t2).ConfigureAwait(false);
                                     }
                                     else
                                     {
                                         sbdOutdatedItems.AppendLine(
-                                            await objTechnique.GetCurrentDisplayNameAsync(token).ConfigureAwait(false));
+                                            await objTechnique.GetCurrentDisplayNameAsync(t2).ConfigureAwait(false));
                                     }
-                                }, token).ConfigureAwait(false);
+                                }, t1).ConfigureAwait(false);
                             }, token).ConfigureAwait(false);
 
                             // Refresh Spells.
-                            await CharacterObject.Spells.ForEachWithSideEffectsAsync(async objSpell =>
+                            await CharacterObject.Spells.ForEachWithSideEffectsAsync(async (objSpell, t) =>
                             {
                                 if (lstInternalIdFilter?.Contains(objSpell.InternalId) == false)
                                     return;
-                                XmlNode objNode = await objSpell.GetNodeAsync(token: token).ConfigureAwait(false);
+                                XmlNode objNode = await objSpell.GetNodeAsync(token: t).ConfigureAwait(false);
                                 if (objNode != null)
                                 {
                                     if (objNode["bonus"] != null)
@@ -3954,36 +3779,36 @@ namespace Chummer
                                         await ImprovementManager.CreateImprovementsAsync(CharacterObject,
                                             Improvement.ImprovementSource.Spell,
                                             objSpell.InternalId, objNode["bonus"], 1,
-                                            await objSpell.GetCurrentDisplayNameShortAsync(token).ConfigureAwait(false),
-                                            token: token).ConfigureAwait(false);
+                                            await objSpell.GetCurrentDisplayNameShortAsync(t).ConfigureAwait(false),
+                                            token: t).ConfigureAwait(false);
                                         string strSelectedValue = ImprovementManager.GetSelectedValue(CharacterObject);
                                         if (!string.IsNullOrEmpty(strSelectedValue))
                                         {
                                             objSpell.Extra = strSelectedValue;
-                                            string strName = await objSpell.GetCurrentDisplayNameAsync(token)
+                                            string strName = await objSpell.GetCurrentDisplayNameAsync(t)
                                                                            .ConfigureAwait(false);
                                             await treSpells.DoThreadSafeAsync(x =>
                                             {
                                                 TreeNode objSpellNode = x.FindNode(objSpell.InternalId);
                                                 if (objSpellNode != null)
                                                     objSpellNode.Text = strName;
-                                            }, token).ConfigureAwait(false);
+                                            }, t).ConfigureAwait(false);
                                         }
                                     }
                                 }
                                 else
                                 {
                                     sbdOutdatedItems.AppendLine(
-                                        await objSpell.GetCurrentDisplayNameAsync(token).ConfigureAwait(false));
+                                        await objSpell.GetCurrentDisplayNameAsync(t).ConfigureAwait(false));
                                 }
                             }, token).ConfigureAwait(false);
 
                             // Refresh Adept Powers.
-                            await CharacterObject.Powers.ForEachWithSideEffectsAsync(async objPower =>
+                            await CharacterObject.Powers.ForEachWithSideEffectsAsync(async (objPower, t) =>
                             {
                                 if (lstInternalIdFilter?.Contains(objPower.InternalId) == false)
                                     return;
-                                XmlNode objNode = await objPower.GetNodeAsync(token: token).ConfigureAwait(false);
+                                XmlNode objNode = await objPower.GetNodeAsync(token: t).ConfigureAwait(false);
                                 if (objNode != null)
                                 {
                                     objPower.Bonus = objNode["bonus"];
@@ -3993,24 +3818,24 @@ namespace Chummer
                                         await ImprovementManager.CreateImprovementsAsync(CharacterObject,
                                             Improvement.ImprovementSource.Power,
                                             objPower.InternalId, objPower.Bonus,
-                                            await objPower.GetTotalRatingAsync(token).ConfigureAwait(false),
-                                            await objPower.GetCurrentDisplayNameShortAsync(token).ConfigureAwait(false),
-                                            token: token).ConfigureAwait(false);
+                                            await objPower.GetTotalRatingAsync(t).ConfigureAwait(false),
+                                            await objPower.GetCurrentDisplayNameShortAsync(t).ConfigureAwait(false),
+                                            token: t).ConfigureAwait(false);
                                     }
                                 }
                                 else
                                 {
                                     sbdOutdatedItems.AppendLine(
-                                        await objPower.GetCurrentDisplayNameAsync(token).ConfigureAwait(false));
+                                        await objPower.GetCurrentDisplayNameAsync(t).ConfigureAwait(false));
                                 }
-                            }, GenericToken).ConfigureAwait(false);
+                            }, token).ConfigureAwait(false);
 
                             // Refresh Complex Forms.
-                            await CharacterObject.ComplexForms.ForEachWithSideEffectsAsync(async objComplexForm =>
+                            await CharacterObject.ComplexForms.ForEachWithSideEffectsAsync(async (objComplexForm, t) =>
                             {
                                 if (lstInternalIdFilter?.Contains(objComplexForm.InternalId) == false)
                                     return;
-                                XmlNode objNode = await objComplexForm.GetNodeAsync(token: token).ConfigureAwait(false);
+                                XmlNode objNode = await objComplexForm.GetNodeAsync(token: t).ConfigureAwait(false);
                                 if (objNode != null)
                                 {
                                     if (objNode["bonus"] != null)
@@ -4021,37 +3846,37 @@ namespace Chummer
                                                                     objComplexForm.InternalId, objNode["bonus"],
                                                                     1,
                                                                     await objComplexForm
-                                                                          .GetCurrentDisplayNameShortAsync(token)
-                                                                          .ConfigureAwait(false), token: token)
+                                                                          .GetCurrentDisplayNameShortAsync(t)
+                                                                          .ConfigureAwait(false), token: t)
                                                                 .ConfigureAwait(false);
                                         string strSelectedValue = ImprovementManager.GetSelectedValue(CharacterObject);
                                         if (!string.IsNullOrEmpty(strSelectedValue))
                                         {
                                             objComplexForm.Extra = strSelectedValue;
-                                            string strName = await objComplexForm.GetCurrentDisplayNameAsync(token)
+                                            string strName = await objComplexForm.GetCurrentDisplayNameAsync(t)
                                                 .ConfigureAwait(false);
                                             await treComplexForms.DoThreadSafeAsync(x =>
                                             {
                                                 TreeNode objCFNode = x.FindNode(objComplexForm.InternalId);
                                                 if (objCFNode != null)
                                                     objCFNode.Text = strName;
-                                            }, token).ConfigureAwait(false);
+                                            }, t).ConfigureAwait(false);
                                         }
                                     }
                                 }
                                 else
                                 {
                                     sbdOutdatedItems.AppendLine(
-                                        await objComplexForm.GetCurrentDisplayNameAsync(token).ConfigureAwait(false));
+                                        await objComplexForm.GetCurrentDisplayNameAsync(t).ConfigureAwait(false));
                                 }
                             }, token).ConfigureAwait(false);
 
                             // Refresh AI Programs and Advanced Programs
-                            await CharacterObject.AIPrograms.ForEachWithSideEffectsAsync(async objProgram =>
+                            await CharacterObject.AIPrograms.ForEachWithSideEffectsAsync(async (objProgram, t) =>
                             {
                                 if (lstInternalIdFilter?.Contains(objProgram.InternalId) == false)
                                     return;
-                                XmlNode objNode = await objProgram.GetNodeAsync(token: token).ConfigureAwait(false);
+                                XmlNode objNode = await objProgram.GetNodeAsync(token: t).ConfigureAwait(false);
                                 if (objNode != null)
                                 {
                                     if (objNode["bonus"] != null)
@@ -4060,37 +3885,37 @@ namespace Chummer
                                         await ImprovementManager.CreateImprovementsAsync(CharacterObject,
                                             Improvement.ImprovementSource.AIProgram,
                                             objProgram.InternalId, objNode["bonus"], 1,
-                                            await objProgram.GetCurrentDisplayNameShortAsync(token)
+                                            await objProgram.GetCurrentDisplayNameShortAsync(t)
                                                             .ConfigureAwait(false),
-                                            token: token).ConfigureAwait(false);
+                                            token: t).ConfigureAwait(false);
                                         string strSelectedValue = ImprovementManager.GetSelectedValue(CharacterObject);
                                         if (!string.IsNullOrEmpty(strSelectedValue))
                                         {
                                             objProgram.Extra = strSelectedValue;
-                                            string strName = await objProgram.GetCurrentDisplayNameShortAsync(token)
+                                            string strName = await objProgram.GetCurrentDisplayNameShortAsync(t)
                                                                              .ConfigureAwait(false);
                                             await treAIPrograms.DoThreadSafeAsync(x =>
                                             {
                                                 TreeNode objProgramNode = x.FindNode(objProgram.InternalId);
                                                 if (objProgramNode != null)
                                                     objProgramNode.Text = strName;
-                                            }, token).ConfigureAwait(false);
+                                            }, t).ConfigureAwait(false);
                                         }
                                     }
                                 }
                                 else
                                 {
                                     sbdOutdatedItems.AppendLine(
-                                        await objProgram.GetCurrentDisplayNameShortAsync(token).ConfigureAwait(false));
+                                        await objProgram.GetCurrentDisplayNameShortAsync(t).ConfigureAwait(false));
                                 }
                             }, token).ConfigureAwait(false);
 
                             // Refresh Critter Powers.
-                            await CharacterObject.CritterPowers.ForEachWithSideEffectsAsync(async objPower =>
+                            await CharacterObject.CritterPowers.ForEachWithSideEffectsAsync(async (objPower, t) =>
                             {
                                 if (lstInternalIdFilter?.Contains(objPower.InternalId) == false)
                                     return;
-                                XmlNode objNode = await objPower.GetNodeAsync(token: token).ConfigureAwait(false);
+                                XmlNode objNode = await objPower.GetNodeAsync(token: t).ConfigureAwait(false);
                                 if (objNode != null)
                                 {
                                     objPower.Bonus = objNode["bonus"];
@@ -4107,27 +3932,27 @@ namespace Chummer
                                             Improvement.ImprovementSource.CritterPower,
                                             objPower.InternalId, objPower.Bonus,
                                             intRating,
-                                            await objPower.GetCurrentDisplayNameShortAsync(token).ConfigureAwait(false),
-                                            token: token).ConfigureAwait(false);
+                                            await objPower.GetCurrentDisplayNameShortAsync(t).ConfigureAwait(false),
+                                            token: t).ConfigureAwait(false);
                                         string strSelectedValue = ImprovementManager.GetSelectedValue(CharacterObject);
                                         if (!string.IsNullOrEmpty(strSelectedValue))
                                         {
                                             objPower.Extra = strSelectedValue;
-                                            string strName = await objPower.GetCurrentDisplayNameAsync(token)
+                                            string strName = await objPower.GetCurrentDisplayNameAsync(t)
                                                                            .ConfigureAwait(false);
                                             await treCritterPowers.DoThreadSafeAsync(x =>
                                             {
                                                 TreeNode objPowerNode = x.FindNode(objPower.InternalId);
                                                 if (objPowerNode != null)
                                                     objPowerNode.Text = strName;
-                                            }, token).ConfigureAwait(false);
+                                            }, t).ConfigureAwait(false);
                                         }
                                     }
                                 }
                                 else
                                 {
                                     sbdOutdatedItems.AppendLine(
-                                        await objPower.GetCurrentDisplayNameAsync(token).ConfigureAwait(false));
+                                        await objPower.GetCurrentDisplayNameAsync(t).ConfigureAwait(false));
                                 }
                             }, token).ConfigureAwait(false);
 
@@ -4171,7 +3996,7 @@ namespace Chummer
                             Dictionary<Cyberware, int> dicPairableCyberwares
                                 = new Dictionary<Cyberware, int>(await (await CharacterObject.GetCyberwareAsync(token).ConfigureAwait(false)).GetCountAsync(token).ConfigureAwait(false));
                             foreach (Cyberware objCyberware in await (await CharacterObject.GetCyberwareAsync(token).ConfigureAwait(false)).GetAllDescendantsAsync(
-                                         x => x.GetChildrenAsync(GenericToken), token).ConfigureAwait(false))
+                                         (x, t) => x.GetChildrenAsync(t), token).ConfigureAwait(false))
                             {
                                 // We're only re-apply improvements a list of items, not all of them
                                 if (lstInternalIdFilter?.Contains(objCyberware.InternalId) != false)
@@ -4260,11 +4085,11 @@ namespace Chummer
                                 Cyberware objCyberware = objItem.Key;
                                 int intCyberwaresCount = objItem.Value;
                                 List<Cyberware> lstPairableCyberwares = await (await CharacterObject.GetCyberwareAsync(token).ConfigureAwait(false))
-                                    .DeepWhereAsync(x => x.GetChildrenAsync(token),
-                                                    async x => objCyberware.IncludePair
+                                    .DeepWhereAsync((x, t) => x.GetChildrenAsync(t),
+                                                    async (x, t) => objCyberware.IncludePair
                                                                            .Contains(x.Name)
                                                                && x.Extra == objCyberware.Extra
-                                                               && await x.GetIsModularCurrentlyEquippedAsync(token)
+                                                               && await x.GetIsModularCurrentlyEquippedAsync(t)
                                                                          .ConfigureAwait(false), token)
                                     .ConfigureAwait(false);
                                 // Need to use slightly different logic if this cyberware has a location (Left or Right) and only pairs with itself because Lefts can only be paired with Rights and Rights only with Lefts
@@ -4331,12 +4156,12 @@ namespace Chummer
                             }
 
                             // Refresh Armors.
-                            await CharacterObject.Armor.ForEachWithSideEffectsAsync(async objArmor =>
+                            await CharacterObject.Armor.ForEachWithSideEffectsAsync(async (objArmor, t1) =>
                             {
                                 // We're only re-apply improvements a list of items, not all of them
                                 if (lstInternalIdFilter?.Contains(objArmor.InternalId) != false)
                                 {
-                                    XmlNode objNode = await objArmor.GetNodeAsync(token: token).ConfigureAwait(false);
+                                    XmlNode objNode = await objArmor.GetNodeAsync(token: t1).ConfigureAwait(false);
                                     if (objNode != null)
                                     {
                                         objArmor.Bonus = objNode["bonus"];
@@ -4346,39 +4171,39 @@ namespace Chummer
                                             await ImprovementManager.CreateImprovementsAsync(
                                                 CharacterObject, Improvement.ImprovementSource.Armor,
                                                 objArmor.InternalId,
-                                                objArmor.Bonus, await objArmor.GetRatingAsync(token).ConfigureAwait(false),
-                                                await objArmor.GetCurrentDisplayNameShortAsync(token)
+                                                objArmor.Bonus, await objArmor.GetRatingAsync(t1).ConfigureAwait(false),
+                                                await objArmor.GetCurrentDisplayNameShortAsync(t1)
                                                               .ConfigureAwait(false),
-                                                token: token).ConfigureAwait(false);
+                                                token: t1).ConfigureAwait(false);
                                             string strSelectedValue = ImprovementManager.GetSelectedValue(CharacterObject);
                                             if (!string.IsNullOrEmpty(strSelectedValue))
                                             {
                                                 objArmor.Extra = strSelectedValue;
-                                                string strName = await objArmor.GetCurrentDisplayNameAsync(token)
+                                                string strName = await objArmor.GetCurrentDisplayNameAsync(t1)
                                                                                .ConfigureAwait(false);
                                                 await treArmor.DoThreadSafeAsync(x =>
                                                 {
                                                     TreeNode objArmorNode = x.FindNode(objArmor.InternalId);
                                                     if (objArmorNode != null)
                                                         objArmorNode.Text = strName;
-                                                }, token).ConfigureAwait(false);
+                                                }, t1).ConfigureAwait(false);
                                             }
                                         }
                                     }
                                     else
                                     {
                                         sbdOutdatedItems.AppendLine(
-                                            await objArmor.GetCurrentDisplayNameAsync(token).ConfigureAwait(false));
+                                            await objArmor.GetCurrentDisplayNameAsync(t1).ConfigureAwait(false));
                                     }
                                 }
 
-                                await objArmor.ArmorMods.ForEachWithSideEffectsAsync(async objMod =>
+                                await objArmor.ArmorMods.ForEachWithSideEffectsAsync(async (objMod, t2) =>
                                 {
                                     // We're only re-apply improvements a list of items, not all of them
                                     if (lstInternalIdFilter?.Contains(objMod.InternalId) != false)
                                     {
                                         XmlNode objChild
-                                            = await objMod.GetNodeAsync(token: token).ConfigureAwait(false);
+                                            = await objMod.GetNodeAsync(token: t2).ConfigureAwait(false);
 
                                         if (objChild != null)
                                         {
@@ -4390,70 +4215,70 @@ namespace Chummer
                                                                             CharacterObject,
                                                                             Improvement.ImprovementSource.ArmorMod,
                                                                             objMod.InternalId,
-                                                                            objMod.Bonus, await objMod.GetRatingAsync(GenericToken).ConfigureAwait(false),
+                                                                            objMod.Bonus, await objMod.GetRatingAsync(t2).ConfigureAwait(false),
                                                                             await objMod
-                                                                                .GetCurrentDisplayNameShortAsync(token)
-                                                                                .ConfigureAwait(false), token: token)
+                                                                                .GetCurrentDisplayNameShortAsync(t2)
+                                                                                .ConfigureAwait(false), token: t2)
                                                                         .ConfigureAwait(false);
                                                 string strSelectedValue = ImprovementManager.GetSelectedValue(CharacterObject);
                                                 if (!string.IsNullOrEmpty(strSelectedValue))
                                                 {
                                                     objMod.Extra = strSelectedValue;
-                                                    string strName = await objMod.GetCurrentDisplayNameAsync(token)
+                                                    string strName = await objMod.GetCurrentDisplayNameAsync(t2)
                                                         .ConfigureAwait(false);
                                                     await treArmor.DoThreadSafeAsync(x =>
                                                     {
                                                         TreeNode objPluginNode = x.FindNode(objMod.InternalId);
                                                         if (objPluginNode != null)
                                                             objPluginNode.Text = strName;
-                                                    }, token).ConfigureAwait(false);
+                                                    }, t2).ConfigureAwait(false);
                                                 }
                                             }
                                         }
                                         else
                                         {
                                             sbdOutdatedItems.AppendLine(
-                                                await objMod.GetCurrentDisplayNameAsync(token).ConfigureAwait(false));
+                                                await objMod.GetCurrentDisplayNameAsync(t2).ConfigureAwait(false));
                                         }
                                     }
 
-                                    await objMod.GearChildren.ForEachWithSideEffectsAsync(objGear => objGear
+                                    await objMod.GearChildren.ForEachWithSideEffectsAsync((objGear, t3) => objGear
                                                                                .ReaddImprovements(
                                                                                    treArmor, sbdOutdatedItems,
-                                                                                   lstInternalIdFilter, token: token),
-                                                                           token).ConfigureAwait(false);
-                                }, token).ConfigureAwait(false);
+                                                                                   lstInternalIdFilter, token: t3),
+                                                                           t2).ConfigureAwait(false);
+                                }, t1).ConfigureAwait(false);
 
-                                await objArmor.GearChildren.ForEachWithSideEffectsAsync(objGear => objGear
+                                await objArmor.GearChildren.ForEachWithSideEffectsAsync((objGear, t2) => objGear
                                                                              .ReaddImprovements(
                                                                                  treArmor, sbdOutdatedItems,
-                                                                                 lstInternalIdFilter, token: token),
-                                                                         token).ConfigureAwait(false);
+                                                                                 lstInternalIdFilter, token: t2),
+                                                                         t1).ConfigureAwait(false);
 
-                                await objArmor.RefreshWirelessBonusesAsync(token).ConfigureAwait(false);
+                                await objArmor.RefreshWirelessBonusesAsync(t1).ConfigureAwait(false);
                             }, token).ConfigureAwait(false);
 
                             // Refresh Gear.
-                            await CharacterObject.Gear.ForEachWithSideEffectsAsync(async objGear =>
+                            await CharacterObject.Gear.ForEachWithSideEffectsAsync(async (objGear, t) =>
                             {
                                 await objGear
-                                      .ReaddImprovements(treGear, sbdOutdatedItems, lstInternalIdFilter, token: token)
+                                      .ReaddImprovements(treGear, sbdOutdatedItems, lstInternalIdFilter, token: t)
                                       .ConfigureAwait(false);
-                                await objGear.RefreshWirelessBonusesAsync(token).ConfigureAwait(false);
+                                await objGear.RefreshWirelessBonusesAsync(t).ConfigureAwait(false);
                             }, token).ConfigureAwait(false);
 
                             // Refresh Weapons Gear
-                            await CharacterObject.Weapons.ForEachWithSideEffectsAsync(async objWeapon =>
+                            await CharacterObject.Weapons.ForEachWithSideEffectsAsync(async (objWeapon, t1) =>
                             {
                                 await objWeapon.WeaponAccessories.ForEachWithSideEffectsAsync(
-                                                   objAccessory => objAccessory.GearChildren.ForEachWithSideEffectsAsync(objGear =>
+                                                   (objAccessory, t2) => objAccessory.GearChildren.ForEachWithSideEffectsAsync((objGear, t3) =>
                                                            objGear
                                                                .ReaddImprovements(
                                                                    treWeapons, sbdOutdatedItems, lstInternalIdFilter,
-                                                                   token: token), token), token)
+                                                                   token: t3), t2), t1)
                                                .ConfigureAwait(false);
 
-                                await objWeapon.RefreshWirelessBonusesAsync(token).ConfigureAwait(false);
+                                await objWeapon.RefreshWirelessBonusesAsync(t1).ConfigureAwait(false);
                             }, token).ConfigureAwait(false);
                         }
                         finally
@@ -4516,7 +4341,7 @@ namespace Chummer
             await SetDirty(true, token).ConfigureAwait(false);
         }
 
-        private async void mnuEditCopy_Click(object sender, EventArgs e)
+        private async void mnuEditCopy_Click(object _, EventArgs e)
         {
             try
             {
@@ -4574,7 +4399,7 @@ namespace Chummer
             }
         }
 
-        private async void mnuEditPaste_Click(object sender, EventArgs e)
+        private async void mnuEditPaste_Click(object _, EventArgs e)
         {
             object objSelectedObject = null;
             try
@@ -4963,7 +4788,7 @@ namespace Chummer
             }
         }
 
-        private async void mnuSpecialConvertToFreeSprite_Click(object sender, EventArgs e)
+        private async void mnuSpecialConvertToFreeSprite_Click(object _, EventArgs e)
         {
             try
             {
@@ -5055,7 +4880,7 @@ namespace Chummer
 
         #region Button Events
 
-        private async void cmdAddSpell_Click(object sender, EventArgs e)
+        private async void cmdAddSpell_Click(object _, EventArgs e)
         {
             try
             {
@@ -5128,7 +4953,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdDeleteSpell_Click(object sender, EventArgs e)
+        private async void cmdDeleteSpell_Click(object _, EventArgs e)
         {
             try
             {
@@ -5142,7 +4967,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdAddSpirit_Click(object sender, EventArgs e)
+        private async void cmdAddSpirit_Click(object _, EventArgs e)
         {
             try
             {
@@ -5154,7 +4979,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdAddSprite_Click(object sender, EventArgs e)
+        private async void cmdAddSprite_Click(object _, EventArgs e)
         {
             try
             {
@@ -5166,11 +4991,11 @@ namespace Chummer
             }
         }
 
-        private async void cmdAddContact_Click(object sender, EventArgs e)
+        private async void cmdAddContact_Click(object _, EventArgs e)
         {
             try
             {
-                await AddContact(GenericToken).ConfigureAwait(false);
+                await AddContact(ContactType.Contact, GenericToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -5178,11 +5003,11 @@ namespace Chummer
             }
         }
 
-        private async void cmdAddEnemy_Click(object sender, EventArgs e)
+        private async void cmdAddEnemy_Click(object _, EventArgs e)
         {
             try
             {
-                await AddEnemy(GenericToken).ConfigureAwait(false);
+                await AddContact(ContactType.Enemy, GenericToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -5190,11 +5015,11 @@ namespace Chummer
             }
         }
 
-        private async void cmdAddPet_Click(object sender, EventArgs e)
+        private async void cmdAddPet_Click(object _, EventArgs e)
         {
             try
             {
-                await AddPet(GenericToken).ConfigureAwait(false);
+                await AddContact(ContactType.Pet, GenericToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -5202,19 +5027,7 @@ namespace Chummer
             }
         }
 
-        private async void tsAddFromFile_Click(object sender, EventArgs e)
-        {
-            try
-            {
-                await AddContactsFromFile(GenericToken).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException)
-            {
-                //swallow this
-            }
-        }
-
-        private async void cmdAddCyberware_Click(object sender, EventArgs e)
+        private async void cmdAddCyberware_Click(object _, EventArgs e)
         {
             try
             {
@@ -5231,7 +5044,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdDeleteCyberware_Click(object sender, EventArgs e)
+        private async void cmdDeleteCyberware_Click(object _, EventArgs e)
         {
             try
             {
@@ -5245,7 +5058,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdAddComplexForm_Click(object sender, EventArgs e)
+        private async void cmdAddComplexForm_Click(object _, EventArgs e)
         {
             try
             {
@@ -5326,7 +5139,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdAddAIProgram_Click(object sender, EventArgs e)
+        private async void cmdAddAIProgram_Click(object _, EventArgs e)
         {
             try
             {
@@ -5365,7 +5178,7 @@ namespace Chummer
                         XPathNavigator xmlSelectText = objXmlProgram.SelectSingleNodeAndCacheExpressionAsNavigator("bonus/selecttext", GenericToken);
                         if (xmlSelectText != null)
                         {
-                            string strDescription = string.Format(GlobalSettings.CultureInfo,
+                            string strDescription = StringExtensions.FastFormat(
                                                                   await LanguageManager.GetStringAsync(
                                                                           "String_Improvement_SelectText", token: GenericToken)
                                                                       .ConfigureAwait(false),
@@ -5403,7 +5216,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdDeleteArmor_Click(object sender, EventArgs e)
+        private async void cmdDeleteArmor_Click(object _, EventArgs e)
         {
             try
             {
@@ -5417,7 +5230,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdAddBioware_Click(object sender, EventArgs e)
+        private async void cmdAddBioware_Click(object _, EventArgs e)
         {
             try
             {
@@ -5434,22 +5247,11 @@ namespace Chummer
             }
         }
 
-        private async void cmdAddWeapon_Click(object sender, EventArgs e)
+        private async void cmdAddWeapon_Click(object _, EventArgs e)
         {
             try
             {
-                bool blnAddAgain;
-                Location objLocation = null;
-                if (await treWeapons.DoThreadSafeFuncAsync(x => x.SelectedNode?.Tag, GenericToken)
-                                    .ConfigureAwait(false) is Location objSelectedLocation)
-                {
-                    objLocation = objSelectedLocation;
-                }
-
-                do
-                {
-                    blnAddAgain = await AddWeapon(objLocation, GenericToken).ConfigureAwait(false);
-                } while (blnAddAgain);
+                await AddWeaponFromCurrentSelectionAsync(false, GenericToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -5527,7 +5329,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdDeleteWeapon_Click(object sender, EventArgs e)
+        private async void cmdDeleteWeapon_Click(object _, EventArgs e)
         {
             try
             {
@@ -5541,7 +5343,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdAddLifestyle_Click(object sender, EventArgs e)
+        private async void cmdAddLifestyle_Click(object _, EventArgs e)
         {
             try
             {
@@ -5597,7 +5399,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdDeleteLifestyle_Click(object sender, EventArgs e)
+        private async void cmdDeleteLifestyle_Click(object _, EventArgs e)
         {
             try
             {
@@ -5611,7 +5413,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdAddGear_Click(object sender, EventArgs e)
+        private async void cmdAddGear_Click(object _, EventArgs e)
         {
             try
             {
@@ -5634,7 +5436,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdDeleteGear_Click(object sender, EventArgs e)
+        private async void cmdDeleteGear_Click(object _, EventArgs e)
         {
             try
             {
@@ -5707,7 +5509,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdAddVehicle_Click(object sender, EventArgs e)
+        private async void cmdAddVehicle_Click(object _, EventArgs e)
         {
             try
             {
@@ -5725,7 +5527,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdDeleteVehicle_Click(object sender, EventArgs e)
+        private async void cmdDeleteVehicle_Click(object _, EventArgs e)
         {
             try
             {
@@ -5739,7 +5541,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdAddMartialArt_Click(object sender, EventArgs e)
+        private async void cmdAddMartialArt_Click(object _, EventArgs e)
         {
             try
             {
@@ -5759,7 +5561,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdDeleteMartialArt_Click(object sender, EventArgs e)
+        private async void cmdDeleteMartialArt_Click(object _, EventArgs e)
         {
             try
             {
@@ -5773,7 +5575,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdAddMugshot_Click(object sender, EventArgs e)
+        private async void cmdAddMugshot_Click(object _, EventArgs e)
         {
             try
             {
@@ -5797,7 +5599,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdDeleteMugshot_Click(object sender, EventArgs e)
+        private async void cmdDeleteMugshot_Click(object _, EventArgs e)
         {
             try
             {
@@ -5842,7 +5644,7 @@ namespace Chummer
             }
         }
 
-        private async void nudMugshotIndex_ValueChanged(object sender, EventArgs e)
+        private async void nudMugshotIndex_ValueChanged(object _, EventArgs e)
         {
             try
             {
@@ -5889,7 +5691,7 @@ namespace Chummer
             }
         }
 
-        private async void chkIsMainMugshot_CheckedChanged(object sender, EventArgs e)
+        private async void chkIsMainMugshot_CheckedChanged(object _, EventArgs e)
         {
             try
             {
@@ -5921,7 +5723,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdAddMetamagic_Click(object sender, EventArgs e)
+        private async void cmdAddMetamagic_Click(object _, EventArgs e)
         {
             try
             {
@@ -6041,7 +5843,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdDeleteMetamagic_Click(object sender, EventArgs e)
+        private async void cmdDeleteMetamagic_Click(object _, EventArgs e)
         {
             try
             {
@@ -6055,7 +5857,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdAddCritterPower_Click(object sender, EventArgs e)
+        private async void cmdAddCritterPower_Click(object _, EventArgs e)
         {
             try
             {
@@ -6102,7 +5904,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdDeleteCritterPower_Click(object sender, EventArgs e)
+        private async void cmdDeleteCritterPower_Click(object _, EventArgs e)
         {
             try
             {
@@ -6116,7 +5918,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdDeleteComplexForm_Click(object sender, EventArgs e)
+        private async void cmdDeleteComplexForm_Click(object _, EventArgs e)
         {
             try
             {
@@ -6130,7 +5932,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdDeleteAIProgram_Click(object sender, EventArgs e)
+        private async void cmdDeleteAIProgram_Click(object _, EventArgs e)
         {
             try
             {
@@ -6144,7 +5946,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdLifeModule_Click(object sender, EventArgs e)
+        private async void cmdLifeModule_Click(object _, EventArgs e)
         {
             try
             {
@@ -6245,7 +6047,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdAddQuality_Click(object sender, EventArgs e)
+        private async void cmdAddQuality_Click(object _, EventArgs e)
         {
             try
             {
@@ -6278,10 +6080,10 @@ namespace Chummer
                                                           "limit", ref intDummy))
                             {
                                 intRatingToAdd -= await (await CharacterObject.GetQualitiesAsync(GenericToken).ConfigureAwait(false))
-                                    .CountAsync(async x =>
-                                        (await x.GetSourceIDStringAsync(GenericToken).ConfigureAwait(false))
+                                    .CountAsync(async (x, t) =>
+                                        (await x.GetSourceIDStringAsync(t).ConfigureAwait(false))
                                             .Equals(strSelectedQuality, StringComparison.OrdinalIgnoreCase)
-                                        && string.IsNullOrEmpty(await x.GetSourceNameAsync(GenericToken).ConfigureAwait(false)), GenericToken).ConfigureAwait(false);
+                                        && string.IsNullOrEmpty(await x.GetSourceNameAsync(t).ConfigureAwait(false)), GenericToken).ConfigureAwait(false);
                             }
 
                             // Helps to capture a write lock here for performance purposes
@@ -6335,7 +6137,7 @@ namespace Chummer
                                                     if (intBP < intMaxQualityAmount * -1)
                                                     {
                                                         await Program.ShowScrollableMessageBoxAsync(this,
-                                                            string.Format(GlobalSettings.CultureInfo,
+                                                            StringExtensions.FastFormat(
                                                                 await LanguageManager.GetStringAsync(
                                                                         "Message_NegativeQualityLimit", token: GenericToken)
                                                                     .ConfigureAwait(false),
@@ -6352,7 +6154,7 @@ namespace Chummer
                                                              < intMaxQualityAmount * -1)
                                                     {
                                                         await Program.ShowScrollableMessageBoxAsync(this,
-                                                            string.Format(GlobalSettings.CultureInfo,
+                                                            StringExtensions.FastFormat(
                                                                 await LanguageManager.GetStringAsync(
                                                                         "Message_NegativeQualityAndMetatypeLimit", token: GenericToken)
                                                                     .ConfigureAwait(false),
@@ -6373,7 +6175,7 @@ namespace Chummer
                                                 if (intBP > intMaxQualityAmount)
                                                 {
                                                     await Program.ShowScrollableMessageBoxAsync(this,
-                                                        string.Format(GlobalSettings.CultureInfo,
+                                                        StringExtensions.FastFormat(
                                                             await LanguageManager.GetStringAsync(
                                                                     "Message_PositiveQualityLimit", token: GenericToken)
                                                                 .ConfigureAwait(false),
@@ -6450,16 +6252,24 @@ namespace Chummer
 
                 case QualitySource.Improvement:
                 case QualitySource.QualityLevelImprovement:
-                    await Program.ShowScrollableMessageBoxAsync(
-                        this,
-                        string.Format(GlobalSettings.CultureInfo,
-                            await LanguageManager.GetStringAsync("Message_ImprovementQuality", token: token)
-                                .ConfigureAwait(false),
-                            await objSelectedQuality.DisplaySourceNameAsync(GlobalSettings.Language, token)
-                                .ConfigureAwait(false)),
-                        await LanguageManager.GetStringAsync("MessageTitle_MetavariantQuality", token: token)
-                            .ConfigureAwait(false), MessageBoxButtons.OK, MessageBoxIcon.Information, token: token).ConfigureAwait(false);
-                    return false;
+                    // Orphaned improvement qualities (e.g. from deleted custom drugs after a guid-load bug) can be removed.
+                    // Only prevent this if there still improvements that refer to the quality. 
+                    if (await CharacterObject.Improvements.AnyAsync(
+                            x => x.ImproveType == Improvement.ImprovementType.SpecificQuality
+                                 && x.ImprovedName == objSelectedQuality.InternalId, token).ConfigureAwait(false))
+                    {
+                        await Program.ShowScrollableMessageBoxAsync(
+                            this,
+                            StringExtensions.FastFormat(
+                                await LanguageManager.GetStringAsync("Message_ImprovementQuality", token: token)
+                                    .ConfigureAwait(false),
+                                await objSelectedQuality.DisplaySourceNameAsync(GlobalSettings.Language, token)
+                                    .ConfigureAwait(false)),
+                            await LanguageManager.GetStringAsync("MessageTitle_MetavariantQuality", token: token)
+                                .ConfigureAwait(false), MessageBoxButtons.OK, MessageBoxIcon.Information, token: token).ConfigureAwait(false);
+                        return false;
+                    }
+                    break;
             }
 
             CursorWait objCursorWait = await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
@@ -6489,7 +6299,7 @@ namespace Chummer
                                            .ConfigureAwait(false);
 
                         if (blnConfirmDelete &&
-                            !await CommonFunctions.ConfirmDeleteAsync(string.Format(GlobalSettings.CultureInfo,
+                            !await CommonFunctions.ConfirmDeleteAsync(StringExtensions.FastFormat(
                                 await LanguageManager.GetStringAsync(
                                     blnCompleteDelete
                                         ? "Message_DeleteMetatypeQuality"
@@ -6521,7 +6331,9 @@ namespace Chummer
                                 {
                                     objReplaceQuality.Type = QualityType.Negative;
                                     if (!string.IsNullOrEmpty(objReplaceQuality.Extra))
-                                        objReplaceQuality.Extra += "," + await LanguageManager
+                                        objReplaceQuality.Extra += await LanguageManager
+                                            .GetStringAsync("String_Comma", token: token)
+                                            .ConfigureAwait(false) + await LanguageManager
                                             .GetStringAsync("String_Space", token: token)
                                             .ConfigureAwait(false);
                                     objReplaceQuality.Extra
@@ -6533,7 +6345,9 @@ namespace Chummer
                                 {
                                     objReplaceQuality.Type = QualityType.Positive;
                                     if (!string.IsNullOrEmpty(objReplaceQuality.Extra))
-                                        objReplaceQuality.Extra += "," + await LanguageManager
+                                        objReplaceQuality.Extra += await LanguageManager
+                                            .GetStringAsync("String_Comma", token: token)
+                                            .ConfigureAwait(false) + await LanguageManager
                                             .GetStringAsync("String_Space", token: token)
                                             .ConfigureAwait(false);
                                     objReplaceQuality.Extra
@@ -6636,7 +6450,7 @@ namespace Chummer
             return true;
         }
 
-        private async void cmdDeleteQuality_Click(object sender, EventArgs e)
+        private async void cmdDeleteQuality_Click(object _, EventArgs e)
         {
             try
             {
@@ -6658,34 +6472,42 @@ namespace Chummer
             string strInternalIDToRemove = objSelectedQuality.InternalId;
             // Can't do a foreach because we're removing items, this is the next best thing
             bool blnFirstRemoval = true;
-            // Helps to capture a write lock here for performance purposes
-            IAsyncDisposable objLocker = await CharacterObject.LockObject.EnterWriteLockAsync(token)
-                                                              .ConfigureAwait(false);
+            CursorWait objCursorWait = await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
             try
             {
-                token.ThrowIfCancellationRequested();
-                for (int i = await CharacterObject.Qualities.GetCountAsync(token).ConfigureAwait(false) - 1; i >= 0; --i)
+                // Helps to capture a write lock here for performance purposes
+                IAsyncDisposable objLocker = await CharacterObject.LockObject.EnterWriteLockAsync(token)
+                                                              .ConfigureAwait(false);
+                try
                 {
-                    Quality objLoopQuality = await CharacterObject.Qualities.GetValueAtAsync(i, token).ConfigureAwait(false);
-                    if (objLoopQuality.InternalId != strInternalIDToRemove)
-                        continue;
-                    if (!await RemoveQuality(objLoopQuality, blnFirstRemoval, token: token).ConfigureAwait(false))
-                        break;
-                    blnFirstRemoval = false;
-                    int intCount = await CharacterObject.Qualities.GetCountAsync(token).ConfigureAwait(false);
-                    if (i > intCount)
+                    token.ThrowIfCancellationRequested();
+                    for (int i = await CharacterObject.Qualities.GetCountAsync(token).ConfigureAwait(false) - 1; i >= 0; --i)
                     {
-                        i = intCount;
+                        Quality objLoopQuality = await CharacterObject.Qualities.GetValueAtAsync(i, token).ConfigureAwait(false);
+                        if (objLoopQuality.InternalId != strInternalIDToRemove)
+                            continue;
+                        if (!await RemoveQuality(objLoopQuality, blnFirstRemoval, token: token).ConfigureAwait(false))
+                            break;
+                        blnFirstRemoval = false;
+                        int intCount = await CharacterObject.Qualities.GetCountAsync(token).ConfigureAwait(false);
+                        if (i > intCount)
+                        {
+                            i = intCount;
+                        }
                     }
+                }
+                finally
+                {
+                    await objLocker.DisposeAsync().ConfigureAwait(false);
                 }
             }
             finally
             {
-                await objLocker.DisposeAsync().ConfigureAwait(false);
+                await objCursorWait.DisposeAsync().ConfigureAwait(false);
             }
         }
 
-        private async void cmdAddLocation_Click(object sender, EventArgs e)
+        private async void cmdAddLocation_Click(object _, EventArgs e)
         {
             try
             {
@@ -6713,7 +6535,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdAddWeaponLocation_Click(object sender, EventArgs e)
+        private async void cmdAddWeaponLocation_Click(object _, EventArgs e)
         {
             try
             {
@@ -6741,7 +6563,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdCreateStackedFocus_Click(object sender, EventArgs e)
+        private async void cmdCreateStackedFocus_Click(object _, EventArgs e)
         {
             try
             {
@@ -6857,17 +6679,11 @@ namespace Chummer
             }
         }
 
-        private async void cmdAddArmor_Click(object sender, EventArgs e)
+        private async void cmdAddArmor_Click(object _, EventArgs e)
         {
             try
             {
-                bool blnAddAgain;
-                do
-                {
-                    blnAddAgain = await AddArmor(
-                        await treArmor.DoThreadSafeFuncAsync(x => x.SelectedNode?.Tag, GenericToken)
-                            .ConfigureAwait(false) as Location, GenericToken).ConfigureAwait(false);
-                } while (blnAddAgain);
+                await AddArmorFromCurrentSelectionAsync(false, GenericToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -6952,7 +6768,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdAddArmorBundle_Click(object sender, EventArgs e)
+        private async void cmdAddArmorBundle_Click(object _, EventArgs e)
         {
             try
             {
@@ -6980,7 +6796,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdArmorEquipAll_Click(object sender, EventArgs e)
+        private async void cmdArmorEquipAll_Click(object _, EventArgs e)
         {
             try
             {
@@ -6989,31 +6805,31 @@ namespace Chummer
                 if (objSelected is Location selectedLocation)
                 {
                     // Equip all of the Armor in the Armor Bundle.
-                    await selectedLocation.Children.ForEachWithSideEffectsAsync(async child =>
+                    await selectedLocation.Children.ForEachWithSideEffectsAsync(async (child, t) =>
                     {
                         if (child is Armor objArmor && objArmor.Location == selectedLocation && !objArmor.Equipped)
                         {
-                            await objArmor.SetEquippedAsync(true, GenericToken).ConfigureAwait(false);
+                            await objArmor.SetEquippedAsync(true, t).ConfigureAwait(false);
                         }
                     }, GenericToken).ConfigureAwait(false);
                 }
                 else if (objSelected?.ToString() == "Node_SelectedArmor")
                 {
-                    await CharacterObject.Armor.ForEachWithSideEffectsAsync(async objArmor =>
+                    await CharacterObject.Armor.ForEachWithSideEffectsAsync(async (objArmor, t) =>
                     {
                         if (!objArmor.Equipped && objArmor.Location == null)
                         {
-                            await objArmor.SetEquippedAsync(true, GenericToken).ConfigureAwait(false);
+                            await objArmor.SetEquippedAsync(true, t).ConfigureAwait(false);
                         }
                     }, GenericToken).ConfigureAwait(false);
                 }
                 else
                 {
-                    await CharacterObject.Armor.ForEachWithSideEffectsAsync(async objArmor =>
+                    await CharacterObject.Armor.ForEachWithSideEffectsAsync(async (objArmor, t) =>
                     {
                         if (!objArmor.Equipped)
                         {
-                            await objArmor.SetEquippedAsync(true, GenericToken).ConfigureAwait(false);
+                            await objArmor.SetEquippedAsync(true, t).ConfigureAwait(false);
                         }
                     }, GenericToken).ConfigureAwait(false);
                 }
@@ -7026,7 +6842,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdArmorUnEquipAll_Click(object sender, EventArgs e)
+        private async void cmdArmorUnEquipAll_Click(object _, EventArgs e)
         {
             try
             {
@@ -7035,31 +6851,31 @@ namespace Chummer
                 if (objSelected is Location selectedLocation)
                 {
                     // Equip all of the Armor in the Armor Bundle.
-                    await selectedLocation.Children.ForEachWithSideEffectsAsync(async child =>
+                    await selectedLocation.Children.ForEachWithSideEffectsAsync(async (child, t) =>
                     {
                         if (child is Armor objArmor && objArmor.Location == selectedLocation && objArmor.Equipped)
                         {
-                            await objArmor.SetEquippedAsync(false, GenericToken).ConfigureAwait(false);
+                            await objArmor.SetEquippedAsync(false, t).ConfigureAwait(false);
                         }
                     }, GenericToken).ConfigureAwait(false);
                 }
                 else if (objSelected?.ToString() == "Node_SelectedArmor")
                 {
-                    await CharacterObject.Armor.ForEachWithSideEffectsAsync(async objArmor =>
+                    await CharacterObject.Armor.ForEachWithSideEffectsAsync(async (objArmor, t) =>
                     {
                         if (objArmor.Equipped && objArmor.Location == null)
                         {
-                            await objArmor.SetEquippedAsync(false, GenericToken).ConfigureAwait(false);
+                            await objArmor.SetEquippedAsync(false, t).ConfigureAwait(false);
                         }
                     }, GenericToken).ConfigureAwait(false);
                 }
                 else
                 {
-                    await CharacterObject.Armor.ForEachWithSideEffectsAsync(async objArmor =>
+                    await CharacterObject.Armor.ForEachWithSideEffectsAsync(async (objArmor, t) =>
                     {
                         if (objArmor.Equipped)
                         {
-                            await objArmor.SetEquippedAsync(false, GenericToken).ConfigureAwait(false);
+                            await objArmor.SetEquippedAsync(false, t).ConfigureAwait(false);
                         }
                     }, GenericToken).ConfigureAwait(false);
                 }
@@ -7072,7 +6888,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdAddVehicleLocation_Click(object sender, EventArgs e)
+        private async void cmdAddVehicleLocation_Click(object _, EventArgs e)
         {
             try
             {
@@ -7157,24 +6973,14 @@ namespace Chummer
             }
         }
 
-        private async void tsCyberwareAddAsPlugin_Click(object sender, EventArgs e)
+        private async void tsCyberwareAddAsPlugin_Click(object _, EventArgs e)
         {
             try
             {
-                // Make sure a parent items is selected, then open the Select Cyberware window.
-                if (!(await treCyberware.DoThreadSafeFuncAsync(x => x.SelectedNode?.Tag, GenericToken)
-                                        .ConfigureAwait(false) is Cyberware
-                        objCyberware && !string.IsNullOrWhiteSpace(objCyberware.AllowedSubsystems)))
-                {
-                    await Program.ShowScrollableMessageBoxAsync(
-                        this,
-                        await LanguageManager.GetStringAsync("Message_SelectCyberware", token: GenericToken)
-                            .ConfigureAwait(false),
-                        await LanguageManager.GetStringAsync("MessageTitle_SelectCyberware", token: GenericToken)
-                            .ConfigureAwait(false),
-                        MessageBoxButtons.OK, MessageBoxIcon.Information, token: GenericToken).ConfigureAwait(false);
+                Cyberware objCyberware = await TryGetSelectedCyberwareWithSubsystemFromTreeAsync(
+                    treCyberware, "Message_SelectCyberware", "MessageTitle_SelectCyberware", GenericToken).ConfigureAwait(false);
+                if (objCyberware == null)
                     return;
-                }
 
                 bool blnAddAgain;
                 do
@@ -7189,24 +6995,14 @@ namespace Chummer
             }
         }
 
-        private async void tsVehicleCyberwareAddAsPlugin_Click(object sender, EventArgs e)
+        private async void tsVehicleCyberwareAddAsPlugin_Click(object _, EventArgs e)
         {
             try
             {
-                // Make sure a parent items is selected, then open the Select Cyberware window.
-                if (!(await treVehicles.DoThreadSafeFuncAsync(x => x.SelectedNode?.Tag, GenericToken)
-                                       .ConfigureAwait(false) is Cyberware
-                        objCyberware && !string.IsNullOrWhiteSpace(objCyberware.AllowedSubsystems)))
-                {
-                    await Program.ShowScrollableMessageBoxAsync(
-                        this,
-                        await LanguageManager.GetStringAsync("Message_SelectCyberware", token: GenericToken)
-                            .ConfigureAwait(false),
-                        await LanguageManager.GetStringAsync("MessageTitle_SelectCyberware", token: GenericToken)
-                            .ConfigureAwait(false),
-                        MessageBoxButtons.OK, MessageBoxIcon.Information, token: GenericToken).ConfigureAwait(false);
+                Cyberware objCyberware = await TryGetSelectedCyberwareWithSubsystemFromTreeAsync(
+                    treVehicles, "Message_SelectCyberware", "MessageTitle_SelectCyberware", GenericToken).ConfigureAwait(false);
+                if (objCyberware == null)
                     return;
-                }
 
                 bool blnAddAgain;
                 do
@@ -7221,20 +7017,14 @@ namespace Chummer
             }
         }
 
-        private async void tsWeaponAddAccessory_Click(object sender, EventArgs e)
+        private async void tsWeaponAddAccessory_Click(object _, EventArgs e)
         {
             try
             {
-                if (!(await treWeapons.DoThreadSafeFuncAsync(x => x.SelectedNode?.Tag,
-                                                             GenericToken).ConfigureAwait(false) is Weapon objWeapon))
-                {
-                    await Program.ShowScrollableMessageBoxAsync(
-                        this,
-                        await LanguageManager.GetStringAsync("Message_SelectWeaponAccessory", token: GenericToken).ConfigureAwait(false),
-                        await LanguageManager.GetStringAsync("MessageTitle_SelectWeapon", token: GenericToken).ConfigureAwait(false),
-                        MessageBoxButtons.OK, MessageBoxIcon.Information, token: GenericToken).ConfigureAwait(false);
+                Weapon objWeapon = await TryGetSelectedWeaponFromTreeAsync(
+                    treWeapons, "Message_SelectWeaponAccessory", "MessageTitle_SelectWeapon", GenericToken).ConfigureAwait(false);
+                if (objWeapon == null)
                     return;
-                }
 
                 // Accessories cannot be added to Cyberweapons.
                 if (objWeapon.Cyberware)
@@ -7259,61 +7049,19 @@ namespace Chummer
                     return;
                 }
 
-                XmlDocument xmlDocument = await CharacterObject.LoadDataAsync("weapons.xml", token: GenericToken).ConfigureAwait(false);
-
                 CursorWait objCursorWait = await CursorWait.NewAsync(this, token: GenericToken).ConfigureAwait(false);
                 try
                 {
                     bool blnAddAgain;
                     do
                     {
-                        // Make sure the Weapon allows Accessories to be added to it.
-                        if (!objWeapon.AllowAccessory)
-                        {
-                            await Program.ShowScrollableMessageBoxAsync(
-                                this,
-                                await LanguageManager.GetStringAsync("Message_CannotModifyWeapon", token: GenericToken)
-                                    .ConfigureAwait(false),
-                                await LanguageManager.GetStringAsync("MessageTitle_CannotModifyWeapon", token: GenericToken)
-                                    .ConfigureAwait(false),
-                                MessageBoxButtons.OK, MessageBoxIcon.Information, token: GenericToken).ConfigureAwait(false);
-                            break;
-                        }
-
-                        using (ThreadSafeForm<SelectWeaponAccessory> frmPickWeaponAccessory
-                               = await ThreadSafeForm<SelectWeaponAccessory>.GetAsync(
-                                   () => new SelectWeaponAccessory(CharacterObject), GenericToken).ConfigureAwait(false))
-                        {
-                            await frmPickWeaponAccessory.MyForm.SetWeapon(objWeapon, GenericToken).ConfigureAwait(false);
-                            if (await frmPickWeaponAccessory.ShowDialogSafeAsync(this, GenericToken).ConfigureAwait(false)
-                                == DialogResult.Cancel)
-                                break;
-                            blnAddAgain = frmPickWeaponAccessory.MyForm.AddAgain;
-
-                            // Locate the selected piece.
-                            objXmlWeapon = xmlDocument.TryGetNodeByNameOrId("/chummer/accessories/accessory", frmPickWeaponAccessory.MyForm.SelectedAccessory);
-
-                            WeaponAccessory objAccessory = new WeaponAccessory(CharacterObject);
-                            try
-                            {
-                                await objAccessory.CreateAsync(objXmlWeapon, frmPickWeaponAccessory.MyForm.SelectedMount,
-                                    frmPickWeaponAccessory.MyForm.SelectedRating, token: GenericToken).ConfigureAwait(false);
-                                await objAccessory.SetParentAsync(objWeapon, GenericToken).ConfigureAwait(false);
-                                objAccessory.DiscountCost = frmPickWeaponAccessory.MyForm.BlackMarketDiscount;
-
-                                if (frmPickWeaponAccessory.MyForm.FreeCost)
-                                {
-                                    objAccessory.Cost = "0";
-                                }
-
-                                await objWeapon.WeaponAccessories.AddAsync(objAccessory, GenericToken).ConfigureAwait(false);
-                            }
-                            catch
-                            {
-                                await objAccessory.DeleteWeaponAccessoryAsync(token: CancellationToken.None).ConfigureAwait(false);
-                                throw;
-                            }
-                        }
+                        blnAddAgain = await AddWeaponAccessoryAsync(
+                            objWeapon,
+                            false,
+                            string.Empty,
+                            NuyenExpenseType.AddWeaponAccessory,
+                            true,
+                            GenericToken).ConfigureAwait(false);
                     } while (blnAddAgain);
                 }
                 finally
@@ -7327,7 +7075,7 @@ namespace Chummer
             }
         }
 
-        private async void tsAddArmorMod_Click(object sender, EventArgs e)
+        private async void tsAddArmorMod_Click(object _, EventArgs e)
         {
             try
             {
@@ -7450,7 +7198,7 @@ namespace Chummer
             }
         }
 
-        private async void tsGearAddAsPlugin_Click(object sender, EventArgs e)
+        private async void tsGearAddAsPlugin_Click(object _, EventArgs e)
         {
             try
             {
@@ -7480,7 +7228,7 @@ namespace Chummer
             }
         }
 
-        private async void tsVehicleAddWeaponMount_Click(object sender, EventArgs e)
+        private async void tsVehicleAddWeaponMount_Click(object _, EventArgs e)
         {
             try
             {
@@ -7513,30 +7261,14 @@ namespace Chummer
             }
         }
 
-        private async void tsVehicleAddMod_Click(object sender, EventArgs e)
+        private async void tsVehicleAddMod_Click(object _, EventArgs e)
         {
             try
             {
-                TreeNode objSelectedNode = await treVehicles.DoThreadSafeFuncAsync(x =>
-                {
-                    TreeNode objTemp = x.SelectedNode;
-                    while (objTemp?.Level > 1)
-                        objTemp = objTemp.Parent;
-                    return objTemp;
-                }, GenericToken).ConfigureAwait(false);
-
-                // Make sure a parent items is selected, then open the Select Vehicle Mod window.
-                if (!(objSelectedNode?.Tag is Vehicle objVehicle))
-                {
-                    await Program.ShowScrollableMessageBoxAsync(
-                        this, await LanguageManager.GetStringAsync("Message_SelectVehicle", token: GenericToken).ConfigureAwait(false),
-                        await LanguageManager.GetStringAsync("MessageTitle_SelectVehicle", token: GenericToken).ConfigureAwait(false),
-                        MessageBoxButtons.OK, MessageBoxIcon.Information, token: GenericToken).ConfigureAwait(false);
+                Vehicle objVehicle = await TryGetSelectedVehicleFromVehicleTreeAsync(
+                    treVehicles, "Message_SelectVehicle", "MessageTitle_SelectVehicle", GenericToken).ConfigureAwait(false);
+                if (objVehicle == null)
                     return;
-                }
-
-                // Open the Vehicles XML file and locate the selected piece.
-                XmlDocument objXmlDocument = await CharacterObject.LoadDataAsync("vehicles.xml", token: GenericToken).ConfigureAwait(false);
 
                 CursorWait objCursorWait = await CursorWait.NewAsync(this, token: GenericToken).ConfigureAwait(false);
                 try
@@ -7544,39 +7276,14 @@ namespace Chummer
                     bool blnAddAgain;
                     do
                     {
-                        using (ThreadSafeForm<SelectVehicleMod> frmPickVehicleMod
-                               = await ThreadSafeForm<SelectVehicleMod>.GetAsync(
-                                                                           () => new SelectVehicleMod(CharacterObject,
-                                                                               objVehicle), GenericToken)
-                                                                       .ConfigureAwait(false))
-                        {
-                            // Make sure the dialogue window was not canceled.
-                            if (await frmPickVehicleMod.ShowDialogSafeAsync(this, GenericToken).ConfigureAwait(false)
-                                == DialogResult.Cancel)
-                                break;
-                            blnAddAgain = frmPickVehicleMod.MyForm.AddAgain;
-
-                            XmlNode objXmlMod
-                                = objXmlDocument.TryGetNodeByNameOrId("/chummer/mods/mod", frmPickVehicleMod.MyForm.SelectedMod);
-
-                            VehicleMod objMod = new VehicleMod(CharacterObject);
-                            try
-                            {
-                                objMod.DiscountCost = frmPickVehicleMod.MyForm.BlackMarketDiscount;
-                                await objMod.CreateAsync(objXmlMod, frmPickVehicleMod.MyForm.SelectedRating, objVehicle, token: GenericToken).ConfigureAwait(false);
-
-                                // Check the item's Cost and make sure the character can afford it.
-                                if (frmPickVehicleMod.MyForm.FreeCost)
-                                    objMod.Cost = "0";
-
-                                await objVehicle.Mods.AddAsync(objMod, GenericToken).ConfigureAwait(false);
-                            }
-                            catch
-                            {
-                                await objMod.DeleteVehicleModAsync(token: CancellationToken.None).ConfigureAwait(false);
-                                throw;
-                            }
-                        }
+                        blnAddAgain = await AddVehicleModAsync(
+                            objVehicle,
+                            false,
+                            string.Empty,
+                            NuyenExpenseType.AddVehicleMod,
+                            true,
+                            false,
+                            GenericToken).ConfigureAwait(false);
                     } while (blnAddAgain);
                 }
                 finally
@@ -7590,7 +7297,7 @@ namespace Chummer
             }
         }
 
-        private async void tsVehicleAddWeaponWeapon_Click(object sender, EventArgs e)
+        private async void tsVehicleAddWeaponWeapon_Click(object _, EventArgs e)
         {
             try
             {
@@ -7640,7 +7347,7 @@ namespace Chummer
                 bool blnAddAgain;
                 do
                 {
-                    blnAddAgain = await AddWeaponToWeaponMount(objWeaponMount, objMod, GenericToken)
+                    blnAddAgain = await AddWeaponToWeaponMountAsync(objWeaponMount, objMod, false, GenericToken)
                         .ConfigureAwait(false);
                 } while (blnAddAgain);
             }
@@ -7650,92 +7357,15 @@ namespace Chummer
             }
         }
 
-        private async Task<bool> AddWeaponToWeaponMount(WeaponMount objWeaponMount, VehicleMod objMod, CancellationToken token = default)
-        {
-            IAsyncDisposable objLocker = await CharacterObject.LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
-            try
-            {
-                token.ThrowIfCancellationRequested();
-                using (ThreadSafeForm<SelectWeapon> frmPickWeapon = await ThreadSafeForm<SelectWeapon>.GetAsync(
-                           () => new SelectWeapon(CharacterObject)
-                           {
-                               LimitToCategories = objMod == null
-                                   ? objWeaponMount.AllowedWeaponCategories
-                                   : objMod.WeaponMountCategories,
-                               WeaponFilter = objMod == null
-                                   ? objWeaponMount.WeaponFilter
-                                   : string.Empty
-                           }, token).ConfigureAwait(false))
-                {
-                    if (await frmPickWeapon.ShowDialogSafeAsync(this, token).ConfigureAwait(false) ==
-                        DialogResult.Cancel)
-                        return false;
-
-                    // Open the Weapons XML file and locate the selected piece.
-                    XmlDocument objXmlDocument
-                        = await CharacterObject.LoadDataAsync("weapons.xml", token: token).ConfigureAwait(false);
-
-                    XmlNode objXmlWeapon = objXmlDocument.TryGetNodeByNameOrId("/chummer/weapons/weapon",
-                        frmPickWeapon.MyForm.SelectedWeapon);
-
-                    List<Weapon> lstWeapons = new List<Weapon>(1);
-                    Weapon objWeapon = new Weapon(CharacterObject);
-                    try
-                    {
-                        if (objMod != null)
-                            await objWeapon.SetParentVehicleModAsync(objMod, GenericToken).ConfigureAwait(false);
-                        else
-                            await objWeapon.SetParentMountAsync(objWeaponMount, GenericToken).ConfigureAwait(false);
-                        await objWeapon.CreateAsync(objXmlWeapon, lstWeapons, token: token).ConfigureAwait(false);
-
-                        if (objMod != null)
-                            await objMod.Weapons.AddAsync(objWeapon, token).ConfigureAwait(false);
-                        else
-                            await objWeaponMount.Weapons.AddAsync(objWeapon, token).ConfigureAwait(false);
-
-                        foreach (Weapon objLoopWeapon in lstWeapons)
-                        {
-                            if (objMod != null)
-                                await objMod.Weapons.AddAsync(objLoopWeapon, token).ConfigureAwait(false);
-                            else
-                                await objWeaponMount.Weapons.AddAsync(objLoopWeapon, token).ConfigureAwait(false);
-                        }
-
-                        return frmPickWeapon.MyForm.AddAgain && (objMod != null || !objWeaponMount.IsWeaponsFull);
-                    }
-                    catch
-                    {
-                        foreach (Weapon objLoopWeapon in lstWeapons)
-                            await objLoopWeapon.DeleteWeaponAsync(token: CancellationToken.None).ConfigureAwait(false);
-                        await objWeapon.DeleteWeaponAsync(token: CancellationToken.None).ConfigureAwait(false);
-                        throw;
-                    }
-                }
-            }
-            finally
-            {
-                await objLocker.DisposeAsync().ConfigureAwait(false);
-            }
-        }
-
-        private async void tsVehicleAddWeaponAccessory_Click(object sender, EventArgs e)
+        private async void tsVehicleAddWeaponAccessory_Click(object _, EventArgs e)
         {
             try
             {
-                // Attempt to locate the selected VehicleWeapon.
-                if (!(await treVehicles.DoThreadSafeFuncAsync(x => x.SelectedNode?.Tag, GenericToken)
-                                       .ConfigureAwait(false) is Weapon
-                        objWeapon))
-                {
-                    await Program.ShowScrollableMessageBoxAsync(
-                        this,
-                        await LanguageManager.GetStringAsync("Message_VehicleWeaponAccessories", token: GenericToken).ConfigureAwait(false),
-                        await LanguageManager.GetStringAsync("MessageTitle_VehicleWeaponAccessories", token: GenericToken)
-                            .ConfigureAwait(false),
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Information, token: GenericToken).ConfigureAwait(false);
+                Weapon objWeapon = await TryGetSelectedWeaponFromTreeAsync(
+                    treVehicles, "Message_VehicleWeaponAccessories", "MessageTitle_VehicleWeaponAccessories", GenericToken)
+                    .ConfigureAwait(false);
+                if (objWeapon == null)
                     return;
-                }
 
                 // Open the Weapons XML file and locate the selected Weapon.
                 XmlNode objXmlWeapon = await objWeapon.GetNodeAsync(GenericToken).ConfigureAwait(false);
@@ -7748,61 +7378,19 @@ namespace Chummer
                     return;
                 }
 
-                XmlDocument objXmlDocument = await CharacterObject.LoadDataAsync("weapons.xml", token: GenericToken).ConfigureAwait(false);
-
                 CursorWait objCursorWait = await CursorWait.NewAsync(this, token: GenericToken).ConfigureAwait(false);
                 try
                 {
                     bool blnAddAgain;
                     do
                     {
-                        // Make sure the Weapon allows Accessories to be added to it.
-                        if (!objWeapon.AllowAccessory)
-                        {
-                            await Program.ShowScrollableMessageBoxAsync(
-                                this,
-                                await LanguageManager.GetStringAsync("Message_CannotModifyWeapon", token: GenericToken)
-                                    .ConfigureAwait(false),
-                                await LanguageManager.GetStringAsync("MessageTitle_CannotModifyWeapon", token: GenericToken)
-                                    .ConfigureAwait(false),
-                                MessageBoxButtons.OK, MessageBoxIcon.Information, token: GenericToken).ConfigureAwait(false);
-                            return;
-                        }
-
-                        using (ThreadSafeForm<SelectWeaponAccessory> frmPickWeaponAccessory
-                               = await ThreadSafeForm<SelectWeaponAccessory>.GetAsync(
-                                   () => new SelectWeaponAccessory(CharacterObject), GenericToken).ConfigureAwait(false))
-                        {
-                            await frmPickWeaponAccessory.MyForm.SetWeapon(objWeapon, GenericToken).ConfigureAwait(false);
-                            if (await frmPickWeaponAccessory.ShowDialogSafeAsync(this, GenericToken).ConfigureAwait(false)
-                                == DialogResult.Cancel)
-                                break;
-                            blnAddAgain = frmPickWeaponAccessory.MyForm.AddAgain;
-
-                            // Locate the selected piece.
-                            objXmlWeapon = objXmlDocument.TryGetNodeByNameOrId("/chummer/accessories/accessory", frmPickWeaponAccessory.MyForm.SelectedAccessory);
-
-                            WeaponAccessory objAccessory = new WeaponAccessory(CharacterObject);
-                            try
-                            {
-                                await objAccessory.CreateAsync(objXmlWeapon, frmPickWeaponAccessory.MyForm.SelectedMount,
-                                    frmPickWeaponAccessory.MyForm.SelectedRating, token: GenericToken).ConfigureAwait(false);
-                                await objAccessory.SetParentAsync(objWeapon, GenericToken).ConfigureAwait(false);
-                                objAccessory.DiscountCost = frmPickWeaponAccessory.MyForm.BlackMarketDiscount;
-
-                                if (frmPickWeaponAccessory.MyForm.FreeCost)
-                                {
-                                    objAccessory.Cost = "0";
-                                }
-
-                                await objWeapon.WeaponAccessories.AddAsync(objAccessory, GenericToken).ConfigureAwait(false);
-                            }
-                            catch
-                            {
-                                await objAccessory.DeleteWeaponAccessoryAsync(token: CancellationToken.None).ConfigureAwait(false);
-                                throw;
-                            }
-                        }
+                        blnAddAgain = await AddWeaponAccessoryAsync(
+                            objWeapon,
+                            false,
+                            string.Empty,
+                            NuyenExpenseType.AddVehicleWeaponAccessory,
+                            true,
+                            GenericToken).ConfigureAwait(false);
                     } while (blnAddAgain);
                 }
                 finally
@@ -7816,98 +7404,23 @@ namespace Chummer
             }
         }
 
-        private async void tsVehicleAddUnderbarrelWeapon_Click(object sender, EventArgs e)
+        private async void tsVehicleAddUnderbarrelWeapon_Click(object _, EventArgs e)
         {
             try
             {
-                // Attempt to locate the selected VehicleWeapon.
-                if (!(await treVehicles.DoThreadSafeFuncAsync(x => x.SelectedNode?.Tag, GenericToken)
-                                       .ConfigureAwait(false) is Weapon
-                        objSelectedWeapon))
-                {
-                    await Program.ShowScrollableMessageBoxAsync(
-                        this,
-                        await LanguageManager.GetStringAsync("Message_VehicleWeaponUnderbarrel", token: GenericToken).ConfigureAwait(false),
-                        await LanguageManager.GetStringAsync("MessageTitle_VehicleWeaponUnderbarrel", token: GenericToken)
-                            .ConfigureAwait(false),
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Information, token: GenericToken).ConfigureAwait(false);
+                Weapon objSelectedWeapon = await TryGetSelectedWeaponFromTreeAsync(
+                    treVehicles, "Message_VehicleWeaponUnderbarrel", "MessageTitle_VehicleWeaponUnderbarrel", GenericToken)
+                    .ConfigureAwait(false);
+                if (objSelectedWeapon == null)
                     return;
-                }
 
-                CursorWait objCursorWait = await CursorWait.NewAsync(this, token: GenericToken).ConfigureAwait(false);
-                try
-                {
-                    IAsyncDisposable objLocker = await CharacterObject.LockObject.EnterUpgradeableReadLockAsync(GenericToken).ConfigureAwait(false);
-                    try
-                    {
-                        GenericToken.ThrowIfCancellationRequested();
-                        using (ThreadSafeForm<SelectWeapon> frmPickWeapon = await ThreadSafeForm<SelectWeapon>.GetAsync(
-                                   () => new SelectWeapon(CharacterObject)
-                                   {
-                                       LimitToCategories = "Underbarrel Weapons",
-                                       ParentWeapon = objSelectedWeapon
-                                   }, GenericToken).ConfigureAwait(false))
-                        {
-                            frmPickWeapon.MyForm.Mounts.UnionWith(await objSelectedWeapon.GetAccessoryMountsAsync(token: GenericToken).ConfigureAwait(false));
-
-                            // Make sure the dialogue window was not canceled.
-                            if (await frmPickWeapon.ShowDialogSafeAsync(this, GenericToken).ConfigureAwait(false) ==
-                                DialogResult.Cancel)
-                                return;
-
-                            // Open the Weapons XML file and locate the selected piece.
-                            XmlNode objXmlWeapon
-                                = (await CharacterObject.LoadDataAsync("weapons.xml", token: GenericToken)
-                                    .ConfigureAwait(false))
-                                .TryGetNodeByNameOrId(
-                                    "/chummer/weapons/weapon", frmPickWeapon.MyForm.SelectedWeapon);
-
-                            List<Weapon> lstWeapons = new List<Weapon>(1);
-                            Weapon objWeapon = new Weapon(CharacterObject);
-                            try
-                            {
-                                await objWeapon.SetParentAsync(objSelectedWeapon, GenericToken).ConfigureAwait(false);
-                                await objWeapon.CreateAsync(objXmlWeapon, lstWeapons, token: GenericToken)
-                                    .ConfigureAwait(false);
-                                objWeapon.DiscountCost = frmPickWeapon.MyForm.BlackMarketDiscount;
-
-                                if (frmPickWeapon.MyForm.FreeCost)
-                                {
-                                    objWeapon.Cost = "0";
-                                }
-
-                                await objSelectedWeapon.UnderbarrelWeapons.AddAsync(objWeapon, GenericToken)
-                                    .ConfigureAwait(false);
-                                if (!objSelectedWeapon.AllowAccessory)
-                                    objWeapon.AllowAccessory = false;
-
-                                foreach (Weapon objLoopWeapon in lstWeapons)
-                                {
-                                    await objSelectedWeapon.UnderbarrelWeapons.AddAsync(objLoopWeapon, GenericToken)
-                                        .ConfigureAwait(false);
-                                    if (!objSelectedWeapon.AllowAccessory)
-                                        objLoopWeapon.AllowAccessory = false;
-                                }
-                            }
-                            catch
-                            {
-                                foreach (Weapon objLoopWeapon in lstWeapons)
-                                    await objLoopWeapon.DeleteWeaponAsync(token: CancellationToken.None).ConfigureAwait(false);
-                                await objWeapon.DeleteWeaponAsync(token: CancellationToken.None).ConfigureAwait(false);
-                                throw;
-                            }
-                        }
-                    }
-                    finally
-                    {
-                        await objLocker.DisposeAsync().ConfigureAwait(false);
-                    }
-                }
-                finally
-                {
-                    await objCursorWait.DisposeAsync().ConfigureAwait(false);
-                }
+                await AddUnderbarrelWeaponAsync(
+                    objSelectedWeapon,
+                    false,
+                    string.Empty,
+                    NuyenExpenseType.AddVehicleWeapon,
+                    true,
+                    GenericToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -7915,7 +7428,7 @@ namespace Chummer
             }
         }
 
-        private async void tsMartialArtsAddTechnique_Click(object sender, EventArgs e)
+        private async void tsMartialArtsAddTechnique_Click(object _, EventArgs e)
         {
             try
             {
@@ -7994,7 +7507,7 @@ namespace Chummer
             }
         }
 
-        private async void tsVehicleAddGear_Click(object sender, EventArgs e)
+        private async void tsVehicleAddGear_Click(object _, EventArgs e)
         {
             try
             {
@@ -8032,7 +7545,7 @@ namespace Chummer
             }
         }
 
-        private async void tsVehicleSensorAddAsPlugin_Click(object sender, EventArgs e)
+        private async void tsVehicleSensorAddAsPlugin_Click(object _, EventArgs e)
         {
             try
             {
@@ -8113,7 +7626,7 @@ namespace Chummer
                                 objGear = new Gear(CharacterObject);
                                 await objGear.CreateAsync(objXmlGear, frmPickGear.MyForm.SelectedRating, lstWeapons,
                                     string.Empty,
-                                    false, token: GenericToken).ConfigureAwait(false);
+                                    false, objParent: objSensor, token: GenericToken).ConfigureAwait(false);
 
                                 if (objGear.InternalId.IsEmptyGuid())
                                     continue;
@@ -8174,7 +7687,7 @@ namespace Chummer
             }
         }
 
-        private async void tsVehicleGearNotes_Click(object sender, EventArgs e)
+        private async void tsVehicleGearNotes_Click(object _, EventArgs e)
         {
             try
             {
@@ -8218,7 +7731,7 @@ namespace Chummer
             }
         }
 
-        private async void tsAdvancedLifestyle_Click(object sender, EventArgs e)
+        private async void tsAdvancedLifestyle_Click(object _, EventArgs e)
         {
             try
             {
@@ -8274,7 +7787,7 @@ namespace Chummer
             }
         }
 
-        private async void tsWeaponName_Click(object sender, EventArgs e)
+        private async void tsWeaponName_Click(object _, EventArgs e)
         {
             try
             {
@@ -8333,7 +7846,7 @@ namespace Chummer
             }
         }
 
-        private async void tsGearName_Click(object sender, EventArgs e)
+        private async void tsGearName_Click(object _, EventArgs e)
         {
             try
             {
@@ -8385,23 +7898,14 @@ namespace Chummer
             }
         }
 
-        private async void tsWeaponAddUnderbarrel_Click(object sender, EventArgs e)
+        private async void tsWeaponAddUnderbarrel_Click(object _, EventArgs e)
         {
             try
             {
-                TreeNode objSelectedNode = await treWeapons.DoThreadSafeFuncAsync(x => x.SelectedNode, GenericToken)
-                                                           .ConfigureAwait(false);
-                // Locate the Weapon that is selected in the tree.
-                if (!(objSelectedNode?.Tag is Weapon objSelectedWeapon))
-                {
-                    await Program.ShowScrollableMessageBoxAsync(
-                        this,
-                        await LanguageManager.GetStringAsync("Message_SelectWeaponUnderbarrel", token: GenericToken).ConfigureAwait(false),
-                        await LanguageManager.GetStringAsync("MessageTitle_SelectWeapon", token: GenericToken).ConfigureAwait(false),
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Information, token: GenericToken).ConfigureAwait(false);
+                Weapon objSelectedWeapon = await TryGetSelectedWeaponFromTreeAsync(
+                    treWeapons, "Message_SelectWeaponUnderbarrel", "MessageTitle_SelectWeapon", GenericToken).ConfigureAwait(false);
+                if (objSelectedWeapon == null)
                     return;
-                }
 
                 if (objSelectedWeapon.Cyberware)
                 {
@@ -8413,70 +7917,13 @@ namespace Chummer
                     return;
                 }
 
-                CursorWait objCursorWait = await CursorWait.NewAsync(this, token: GenericToken).ConfigureAwait(false);
-                try
-                {
-                    IAsyncDisposable objLocker = await CharacterObject.LockObject.EnterUpgradeableReadLockAsync(GenericToken).ConfigureAwait(false);
-                    try
-                    {
-                        GenericToken.ThrowIfCancellationRequested();
-                        using (ThreadSafeForm<SelectWeapon> frmPickWeapon = await ThreadSafeForm<SelectWeapon>.GetAsync(
-                                   () => new SelectWeapon(CharacterObject)
-                                   {
-                                       LimitToCategories = "Underbarrel Weapons",
-                                       ParentWeapon = objSelectedWeapon
-                                   }, GenericToken).ConfigureAwait(false))
-                        {
-                            frmPickWeapon.MyForm.Mounts.UnionWith(await objSelectedWeapon.GetAccessoryMountsAsync(token: GenericToken).ConfigureAwait(false));
-
-                            // Make sure the dialogue window was not canceled.
-                            if (await frmPickWeapon.ShowDialogSafeAsync(this, GenericToken).ConfigureAwait(false) ==
-                                DialogResult.Cancel)
-                                return;
-
-                            // Open the Weapons XML file and locate the selected piece.
-                            XmlNode objXmlWeapon
-                                = (await CharacterObject.LoadDataAsync("weapons.xml", token: GenericToken)
-                                    .ConfigureAwait(false))
-                                .TryGetNodeByNameOrId(
-                                    "/chummer/weapons/weapon", frmPickWeapon.MyForm.SelectedWeapon);
-
-                            List<Weapon> lstWeapons = new List<Weapon>(1);
-                            Weapon objWeapon = new Weapon(CharacterObject);
-                            try
-                            {
-                                await objWeapon.CreateAsync(objXmlWeapon, lstWeapons, token: GenericToken)
-                                    .ConfigureAwait(false);
-                                objWeapon.DiscountCost = frmPickWeapon.MyForm.BlackMarketDiscount;
-                                await objWeapon.SetParentAsync(objSelectedWeapon, GenericToken).ConfigureAwait(false);
-                                objWeapon.AllowAccessory = objSelectedWeapon.AllowAccessory;
-
-                                if (frmPickWeapon.MyForm.FreeCost)
-                                {
-                                    objWeapon.Cost = "0";
-                                }
-
-                                await objSelectedWeapon.UnderbarrelWeapons.AddAsync(objWeapon, GenericToken)
-                                    .ConfigureAwait(false);
-                            }
-                            catch
-                            {
-                                foreach (Weapon objLoopWeapon in lstWeapons)
-                                    await objLoopWeapon.DeleteWeaponAsync(token: CancellationToken.None).ConfigureAwait(false);
-                                await objWeapon.DeleteWeaponAsync(token: CancellationToken.None).ConfigureAwait(false);
-                                throw;
-                            }
-                        }
-                    }
-                    finally
-                    {
-                        await objLocker.DisposeAsync().ConfigureAwait(false);
-                    }
-                }
-                finally
-                {
-                    await objCursorWait.DisposeAsync().ConfigureAwait(false);
-                }
+                await AddUnderbarrelWeaponAsync(
+                    objSelectedWeapon,
+                    false,
+                    string.Empty,
+                    NuyenExpenseType.AddVehicleWeapon,
+                    true,
+                    GenericToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -8484,7 +7931,7 @@ namespace Chummer
             }
         }
 
-        private async void tsGearRename_Click(object sender, EventArgs e)
+        private async void tsGearRename_Click(object _, EventArgs e)
         {
             try
             {
@@ -8516,18 +7963,11 @@ namespace Chummer
             }
         }
 
-        private async void tsArmorLocationAddArmor_Click(object sender, EventArgs e)
+        private async void tsArmorLocationAddArmor_Click(object _, EventArgs e)
         {
             try
             {
-                bool blnAddAgain;
-                do
-                {
-                    blnAddAgain = await AddArmor(
-                        await treArmor.DoThreadSafeFuncAsync(x => x.SelectedNode?.Tag, token: GenericToken)
-                                      .ConfigureAwait(false) as Location,
-                        GenericToken).ConfigureAwait(false);
-                } while (blnAddAgain);
+                await AddArmorFromCurrentSelectionAsync(true, GenericToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -8535,7 +7975,7 @@ namespace Chummer
             }
         }
 
-        private async void tsAddArmorGear_Click(object sender, EventArgs e)
+        private async void tsAddArmorGear_Click(object _, EventArgs e)
         {
             try
             {
@@ -8564,7 +8004,7 @@ namespace Chummer
             }
         }
 
-        private async void tsArmorGearAddAsPlugin_Click(object sender, EventArgs e)
+        private async void tsArmorGearAddAsPlugin_Click(object _, EventArgs e)
         {
             try
             {
@@ -8612,7 +8052,7 @@ namespace Chummer
             }
         }
 
-        private async void tsArmorNotes_Click(object sender, EventArgs e)
+        private async void tsArmorNotes_Click(object _, EventArgs e)
         {
             try
             {
@@ -8626,7 +8066,7 @@ namespace Chummer
             }
         }
 
-        private async void tsWeaponNotes_Click(object sender, EventArgs e)
+        private async void tsWeaponNotes_Click(object _, EventArgs e)
         {
             try
             {
@@ -8640,7 +8080,7 @@ namespace Chummer
             }
         }
 
-        private async void tsCyberwareNotes_Click(object sender, EventArgs e)
+        private async void tsCyberwareNotes_Click(object _, EventArgs e)
         {
             try
             {
@@ -8654,7 +8094,7 @@ namespace Chummer
             }
         }
 
-        private async void tsVehicleNotes_Click(object sender, EventArgs e)
+        private async void tsVehicleNotes_Click(object _, EventArgs e)
         {
             try
             {
@@ -8668,7 +8108,7 @@ namespace Chummer
             }
         }
 
-        private async void tsQualityNotes_Click(object sender, EventArgs e)
+        private async void tsQualityNotes_Click(object _, EventArgs e)
         {
             try
             {
@@ -8682,7 +8122,7 @@ namespace Chummer
             }
         }
 
-        private async void tsMartialArtsNotes_Click(object sender, EventArgs e)
+        private async void tsMartialArtsNotes_Click(object _, EventArgs e)
         {
             try
             {
@@ -8696,7 +8136,7 @@ namespace Chummer
             }
         }
 
-        private async void tsSpellNotes_Click(object sender, EventArgs e)
+        private async void tsSpellNotes_Click(object _, EventArgs e)
         {
             try
             {
@@ -8710,7 +8150,7 @@ namespace Chummer
             }
         }
 
-        private async void tsComplexFormNotes_Click(object sender, EventArgs e)
+        private async void tsComplexFormNotes_Click(object _, EventArgs e)
         {
             try
             {
@@ -8724,7 +8164,7 @@ namespace Chummer
             }
         }
 
-        private async void tsAIProgramNotes_Click(object sender, EventArgs e)
+        private async void tsAIProgramNotes_Click(object _, EventArgs e)
         {
             try
             {
@@ -8738,7 +8178,7 @@ namespace Chummer
             }
         }
 
-        private async void tsCritterPowersNotes_Click(object sender, EventArgs e)
+        private async void tsCritterPowersNotes_Click(object _, EventArgs e)
         {
             try
             {
@@ -8752,7 +8192,7 @@ namespace Chummer
             }
         }
 
-        private async void tsMetamagicNotes_Click(object sender, EventArgs e)
+        private async void tsMetamagicNotes_Click(object _, EventArgs e)
         {
             try
             {
@@ -8766,7 +8206,7 @@ namespace Chummer
             }
         }
 
-        private async void tsGearNotes_Click(object sender, EventArgs e)
+        private async void tsGearNotes_Click(object _, EventArgs e)
         {
             try
             {
@@ -8780,7 +8220,7 @@ namespace Chummer
             }
         }
 
-        private async void tsLifestyleNotes_Click(object sender, EventArgs e)
+        private async void tsLifestyleNotes_Click(object _, EventArgs e)
         {
             try
             {
@@ -8794,7 +8234,7 @@ namespace Chummer
             }
         }
 
-        private async void tsWeaponMountLocation_Click(object sender, EventArgs e)
+        private async void tsWeaponMountLocation_Click(object _, EventArgs e)
         {
             try
             {
@@ -8828,7 +8268,7 @@ namespace Chummer
             }
         }
 
-        private async void tsVehicleName_Click(object sender, EventArgs e)
+        private async void tsVehicleName_Click(object _, EventArgs e)
         {
             try
             {
@@ -8886,226 +8326,11 @@ namespace Chummer
             }
         }
 
-        private async void tsVehicleAddCyberware_Click(object sender, EventArgs e)
+        private async void tsVehicleAddCyberware_Click(object _, EventArgs e)
         {
             try
             {
-                if (await treVehicles.DoThreadSafeFuncAsync(x => x.SelectedNode?.Tag, GenericToken)
-                                     .ConfigureAwait(false) is string)
-                {
-                    await Program.ShowScrollableMessageBoxAsync(
-                        this,
-                        await LanguageManager.GetStringAsync("Message_VehicleCyberwarePlugin", token: GenericToken).ConfigureAwait(false),
-                        await LanguageManager.GetStringAsync("MessageTitle_NoCyberware", token: GenericToken).ConfigureAwait(false),
-                        MessageBoxButtons.OK, MessageBoxIcon.Information, token: GenericToken).ConfigureAwait(false);
-                    return;
-                }
-
-                Cyberware objCyberwareParent = null;
-                string strNeedleId
-                    = (await treVehicles.DoThreadSafeFuncAsync(x => x.SelectedNode?.Tag, GenericToken).ConfigureAwait(false) as
-                        IHasInternalId)?.InternalId;
-                (VehicleMod objMod, Vehicle objVehicle, _)
-                    = await CharacterObject.Vehicles.FindVehicleModAsync(x => x.InternalId == strNeedleId, GenericToken).ConfigureAwait(false);
-                if (objMod == null)
-                    (objCyberwareParent, objMod)
-                        = await CharacterObject.Vehicles.FindVehicleCyberwareAsync(x => x.InternalId == strNeedleId, GenericToken).ConfigureAwait(false);
-
-                if (objCyberwareParent == null && objMod?.AllowCyberware != true)
-                {
-                    await Program.ShowScrollableMessageBoxAsync(
-                        this,
-                        await LanguageManager.GetStringAsync("Message_VehicleCyberwarePlugin", token: GenericToken).ConfigureAwait(false),
-                        await LanguageManager.GetStringAsync("MessageTitle_NoCyberware", token: GenericToken).ConfigureAwait(false),
-                        MessageBoxButtons.OK, MessageBoxIcon.Information, token: GenericToken).ConfigureAwait(false);
-                    return;
-                }
-
-                // Open the Cyberware XML file and locate the selected piece.
-                XmlDocument objXmlDocument = await CharacterObject.LoadDataAsync("cyberware.xml", token: GenericToken).ConfigureAwait(false);
-
-                CursorWait objCursorWait = await CursorWait.NewAsync(this, token: GenericToken).ConfigureAwait(false);
-                try
-                {
-                    bool blnAddAgain;
-                    do
-                    {
-                        using (ThreadSafeForm<SelectCyberware> frmPickCyberware
-                               = await ThreadSafeForm<SelectCyberware>.GetAsync(() => new SelectCyberware(
-                                   CharacterObject,
-                                   Improvement.ImprovementSource.Cyberware,
-                                   objCyberwareParent ?? (object)objMod), GenericToken).ConfigureAwait(false))
-                        {
-                            if (objCyberwareParent == null)
-                            {
-                                //frmPickCyberware.SetGrade = "Standard";
-                                await frmPickCyberware.MyForm.SetMaximumCapacityAsync(await objMod.GetCapacityRemainingAsync(GenericToken).ConfigureAwait(false), GenericToken).ConfigureAwait(false);
-                                frmPickCyberware.MyForm.Subsystems = objMod.Subsystems;
-                                using (new FetchSafelyFromSafeObjectPool<HashSet<string>>(Utils.StringHashSetPool,
-                                           out HashSet<string> setDisallowedMounts))
-                                using (new FetchSafelyFromSafeObjectPool<HashSet<string>>(Utils.StringHashSetPool,
-                                           out HashSet<string> setHasMounts))
-                                {
-                                    foreach (Cyberware objLoopCyberware in await objMod.Cyberware.DeepWhereAsync(
-                                                 x => x.GetChildrenAsync(GenericToken), async x => string.IsNullOrEmpty(await x.GetPlugsIntoModularMountAsync(GenericToken).ConfigureAwait(false)), GenericToken).ConfigureAwait(false))
-                                    {
-                                        foreach (string strLoop in (await objLoopCyberware.GetBlocksMountsAsync(GenericToken).ConfigureAwait(false)).SplitNoAlloc(
-                                                     ',', StringSplitOptions.RemoveEmptyEntries))
-                                        {
-                                            setDisallowedMounts.Add(strLoop + await objLoopCyberware.GetLocationAsync(GenericToken).ConfigureAwait(false));
-                                        }
-
-                                        string strLoopHasModularMount = await objLoopCyberware.GetHasModularMountAsync(GenericToken).ConfigureAwait(false);
-                                        if (!string.IsNullOrEmpty(strLoopHasModularMount))
-                                            setHasMounts.Add(strLoopHasModularMount);
-                                    }
-
-                                    using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
-                                               out StringBuilder sbdDisallowedMounts))
-                                    {
-                                        foreach (string strLoop in setDisallowedMounts)
-                                        {
-                                            if (!strLoop.EndsWith("Right", StringComparison.Ordinal)
-                                                && (!strLoop.EndsWith("Left", StringComparison.Ordinal)
-                                                    || setDisallowedMounts.Contains(
-                                                        strLoop.Substring(0, strLoop.Length - 4) + "Right")))
-                                                sbdDisallowedMounts.Append(strLoop.TrimEndOnce("Left"), ',');
-                                        }
-
-                                        // Remove trailing ","
-                                        if (sbdDisallowedMounts.Length > 0)
-                                            --sbdDisallowedMounts.Length;
-                                        frmPickCyberware.MyForm.DisallowedMounts = sbdDisallowedMounts.ToString();
-                                    }
-
-                                    using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
-                                               out StringBuilder sbdHasMounts))
-                                    {
-                                        foreach (string strLoop in setHasMounts)
-                                            sbdHasMounts.Append(strLoop, ',');
-                                        // Remove trailing ","
-                                        if (sbdHasMounts.Length > 0)
-                                            --sbdHasMounts.Length;
-                                        frmPickCyberware.MyForm.HasModularMounts = sbdHasMounts.ToString();
-                                    }
-                                }
-                            }
-                            else
-                            {
-                                frmPickCyberware.MyForm.ForcedGrade = await objCyberwareParent.GetGradeAsync(GenericToken).ConfigureAwait(false);
-                                // If the Cyberware has a Capacity with no brackets (meaning it grants Capacity), show only Subsystems (those that conume Capacity).
-                                if (!objCyberwareParent.Capacity.Contains('[')
-                                    || objCyberwareParent.Capacity.Contains("/["))
-                                {
-                                    frmPickCyberware.MyForm.Subsystems = objCyberwareParent.AllowedSubsystems;
-                                    await frmPickCyberware.MyForm.SetMaximumCapacityAsync(await objCyberwareParent.GetCapacityRemainingAsync(GenericToken).ConfigureAwait(false), GenericToken).ConfigureAwait(false);
-
-                                    // Do not allow the user to add a new piece of Cyberware if its Capacity has been reached.
-                                    if (await CharacterObjectSettings.GetEnforceCapacityAsync(GenericToken).ConfigureAwait(false)
-                                        && frmPickCyberware.MyForm.MaximumCapacity < 0)
-                                    {
-                                        await Program.ShowScrollableMessageBoxAsync(
-                                            this,
-                                            await LanguageManager.GetStringAsync("Message_CapacityReached", token: GenericToken)
-                                                .ConfigureAwait(false),
-                                            await LanguageManager.GetStringAsync("MessageTitle_CapacityReached", token: GenericToken)
-                                                .ConfigureAwait(false),
-                                            MessageBoxButtons.OK, MessageBoxIcon.Information, token: GenericToken).ConfigureAwait(false);
-                                        break;
-                                    }
-                                }
-
-                                frmPickCyberware.MyForm.Subsystems = objCyberwareParent.AllowedSubsystems;
-                                using (new FetchSafelyFromSafeObjectPool<HashSet<string>>(Utils.StringHashSetPool,
-                                           out HashSet<string> setDisallowedMounts))
-                                using (new FetchSafelyFromSafeObjectPool<HashSet<string>>(Utils.StringHashSetPool,
-                                           out HashSet<string> setHasMounts))
-                                {
-                                    string strLoopHasModularMount = await objCyberwareParent.GetHasModularMountAsync(GenericToken).ConfigureAwait(false);
-                                    if (!string.IsNullOrEmpty(strLoopHasModularMount))
-                                        setHasMounts.Add(strLoopHasModularMount);
-                                    foreach (Cyberware objLoopCyberware in await (await objCyberwareParent.GetChildrenAsync(GenericToken).ConfigureAwait(false)).DeepWhereAsync(
-                                                 x => x.GetChildrenAsync(GenericToken), async x => string.IsNullOrEmpty(await x.GetPlugsIntoModularMountAsync(GenericToken).ConfigureAwait(false)), GenericToken).ConfigureAwait(false))
-                                    {
-                                        foreach (string strLoop in objLoopCyberware.BlocksMounts.SplitNoAlloc(
-                                                     ',', StringSplitOptions.RemoveEmptyEntries))
-                                        {
-                                            setDisallowedMounts.Add(strLoop + await objLoopCyberware.GetLocationAsync(GenericToken).ConfigureAwait(false));
-                                        }
-
-                                        strLoopHasModularMount = await objLoopCyberware.GetHasModularMountAsync(GenericToken).ConfigureAwait(false);
-                                        if (!string.IsNullOrEmpty(strLoopHasModularMount))
-                                            setHasMounts.Add(strLoopHasModularMount);
-                                    }
-
-                                    using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
-                                               out StringBuilder sbdDisallowedMounts))
-                                    {
-                                        foreach (string strLoop in setDisallowedMounts)
-                                        {
-                                            if (!strLoop.EndsWith("Right", StringComparison.Ordinal)
-                                                && (!strLoop.EndsWith("Left", StringComparison.Ordinal)
-                                                    || setDisallowedMounts.Contains(
-                                                        strLoop.Substring(0, strLoop.Length - 4) + "Right")))
-                                                sbdDisallowedMounts.Append(strLoop.TrimEndOnce("Left"), ',');
-                                        }
-
-                                        // Remove trailing ","
-                                        if (sbdDisallowedMounts.Length > 0)
-                                            --sbdDisallowedMounts.Length;
-                                        frmPickCyberware.MyForm.DisallowedMounts = sbdDisallowedMounts.ToString();
-                                    }
-
-                                    using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
-                                               out StringBuilder sbdHasMounts))
-                                    {
-                                        foreach (string strLoop in setHasMounts)
-                                            sbdHasMounts.Append(strLoop, ',');
-                                        // Remove trailing ","
-                                        if (sbdHasMounts.Length > 0)
-                                            --sbdHasMounts.Length;
-                                        frmPickCyberware.MyForm.HasModularMounts = sbdHasMounts.ToString();
-                                    }
-                                }
-                            }
-
-                            frmPickCyberware.MyForm.LockGrade();
-                            frmPickCyberware.MyForm.ParentVehicle = objVehicle ?? objMod.Parent;
-                            frmPickCyberware.MyForm.ParentVehicleMod = objMod;
-
-                            if (await frmPickCyberware.ShowDialogSafeAsync(this, GenericToken).ConfigureAwait(false)
-                                == DialogResult.Cancel)
-                                break;
-                            blnAddAgain = frmPickCyberware.MyForm.AddAgain;
-
-                            XmlNode objXmlCyberware = objXmlDocument.TryGetNodeByNameOrId("/chummer/cyberwares/cyberware", frmPickCyberware.MyForm.SelectedCyberware);
-                            Cyberware objCyberware = new Cyberware(CharacterObject);
-                            try
-                            {
-                                if (!await objCyberware.Purchase(objXmlCyberware, Improvement.ImprovementSource.Cyberware,
-                                        frmPickCyberware.MyForm.SelectedGrade,
-                                        frmPickCyberware.MyForm.SelectedRating,
-                                        objVehicle, objMod.Cyberware, await CharacterObject.GetVehiclesAsync(GenericToken).ConfigureAwait(false),
-                                        objVehicle.Weapons,
-                                        blnFree: frmPickCyberware.MyForm.FreeCost,
-                                        blnBlackMarket: frmPickCyberware.MyForm.BlackMarketDiscount,
-                                        blnForVehicle: true,
-                                        strExpenseString: "String_ExpensePurchaseVehicleCyberware",
-                                        objParent: objCyberwareParent, token: GenericToken).ConfigureAwait(false))
-                                    await objCyberware.DeleteCyberwareAsync(token: GenericToken).ConfigureAwait(false);
-                            }
-                            catch
-                            {
-                                await objCyberware.DeleteCyberwareAsync(token: CancellationToken.None).ConfigureAwait(false);
-                                throw;
-                            }
-                        }
-                    } while (blnAddAgain);
-                }
-                finally
-                {
-                    await objCursorWait.DisposeAsync().ConfigureAwait(false);
-                }
+                await AddVehicleCyberwareFromTreeSelectionAsync(treVehicles, GenericToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -9113,7 +8338,7 @@ namespace Chummer
             }
         }
 
-        private async void tsArmorName_Click(object sender, EventArgs e)
+        private async void tsArmorName_Click(object _, EventArgs e)
         {
             try
             {
@@ -9172,7 +8397,7 @@ namespace Chummer
             }
         }
 
-        private async void tsLifestyleName_Click(object sender, EventArgs e)
+        private async void tsLifestyleName_Click(object _, EventArgs e)
         {
             try
             {
@@ -9217,7 +8442,7 @@ namespace Chummer
             }
         }
 
-        private async void tsGearRenameLocation_Click(object sender, EventArgs e)
+        private async void tsGearRenameLocation_Click(object _, EventArgs e)
         {
             try
             {
@@ -9253,7 +8478,7 @@ namespace Chummer
             }
         }
 
-        private async void tsWeaponRenameLocation_Click(object sender, EventArgs e)
+        private async void tsWeaponRenameLocation_Click(object _, EventArgs e)
         {
             try
             {
@@ -9288,7 +8513,7 @@ namespace Chummer
             }
         }
 
-        private async void tsCreateSpell_Click(object sender, EventArgs e)
+        private async void tsCreateSpell_Click(object _, EventArgs e)
         {
             try
             {
@@ -9331,7 +8556,7 @@ namespace Chummer
             }
         }
 
-        private async void tsArmorRenameLocation_Click(object sender, EventArgs e)
+        private async void tsArmorRenameLocation_Click(object _, EventArgs e)
         {
             try
             {
@@ -9366,138 +8591,49 @@ namespace Chummer
             }
         }
 
-        private async void tsCyberwareAddGear_Click(object sender, EventArgs e)
+        // Needs to be here to make WinForms Designer work properly
+        private async void btnAddDrug_Click(object _, EventArgs e)
         {
             try
             {
-                TreeNode objSelectedNode
-                    = await treCyberware.DoThreadSafeFuncAsync(x => x.SelectedNode, GenericToken).ConfigureAwait(false);
-                // Make sure a parent items is selected, then open the Select Gear window.
-                if (objSelectedNode == null || objSelectedNode.Level <= 0)
-                {
-                    await Program.ShowScrollableMessageBoxAsync(
-                        this, await LanguageManager.GetStringAsync("Message_SelectCyberware", token: GenericToken).ConfigureAwait(false),
-                        await LanguageManager.GetStringAsync("MessageTitle_SelectCyberware", token: GenericToken).ConfigureAwait(false),
-                        MessageBoxButtons.OK, MessageBoxIcon.Information, token: GenericToken).ConfigureAwait(false);
-                    return;
-                }
+                await AddPremadeDrugAsync(GenericToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                // swallow this
+            }
+        }
 
-                // Make sure the Cyberware is allowed to accept Gear.
-                if (!(objSelectedNode.Tag is Cyberware objCyberware) || objCyberware.AllowGear == null)
-                {
-                    await Program.ShowScrollableMessageBoxAsync(
-                        this, await LanguageManager.GetStringAsync("Message_CyberwareGear", token: GenericToken).ConfigureAwait(false),
-                        await LanguageManager.GetStringAsync("MessageTitle_CyberwareGear", token: GenericToken).ConfigureAwait(false),
-                        MessageBoxButtons.OK, MessageBoxIcon.Information, token: GenericToken).ConfigureAwait(false);
+        private async void tsCyberwareAddGear_Click(object _, EventArgs e)
+        {
+            try
+            {
+                Cyberware objCyberware = await TryGetSelectedCyberwareAllowingGearFromTreeAsync(
+                    treCyberware,
+                    "Message_SelectCyberware",
+                    "MessageTitle_SelectCyberware",
+                    "Message_CyberwareGear",
+                    "MessageTitle_CyberwareGear",
+                    GenericToken).ConfigureAwait(false);
+                if (objCyberware == null)
                     return;
-                }
-
-                // Open the Gear XML file and locate the selected piece.
-                XmlDocument objXmlDocument = await CharacterObject.LoadDataAsync("gear.xml", token: GenericToken).ConfigureAwait(false);
 
                 CursorWait objCursorWait = await CursorWait.NewAsync(this, token: GenericToken).ConfigureAwait(false);
                 try
                 {
-                    string strCategories = string.Empty;
-                    using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
-                               out StringBuilder sbdCategories))
-                    {
-                        using (XmlNodeList xmlGearCategoryList
-                               = objCyberware.AllowGear?.SelectNodes("gearcategory"))
-                        {
-                            if (xmlGearCategoryList != null)
-                            {
-                                foreach (XmlNode objXmlCategory in xmlGearCategoryList)
-                                    sbdCategories.Append(objXmlCategory.InnerTextViaPool(GenericToken), ',');
-                                if (sbdCategories.Length > 0)
-                                    --sbdCategories.Length;
-                                strCategories = sbdCategories.ToString();
-                            }
-                        }
-                    }
-
-                    string strGearNames = string.Empty;
-                    using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
-                               out StringBuilder sbdGearNames))
-                    {
-                        using (XmlNodeList xmlGearNameList = objCyberware.AllowGear?.SelectNodes("gearname"))
-                        {
-                            if (xmlGearNameList?.Count > 0)
-                            {
-                                foreach (XmlNode objXmlName in xmlGearNameList)
-                                    sbdGearNames.Append(objXmlName.InnerTextViaPool(GenericToken), ',');
-                                --sbdGearNames.Length;
-                                strGearNames = sbdGearNames.ToString();
-                            }
-                        }
-                    }
                     bool blnAddAgain;
                     do
                     {
-                        IAsyncDisposable objLocker =
-                            await CharacterObject.LockObject.EnterUpgradeableReadLockAsync(GenericToken).ConfigureAwait(false);
-                        try
-                        {
-                            GenericToken.ThrowIfCancellationRequested();
-                            using (ThreadSafeForm<SelectGear> frmPickGear
-                                   = await ThreadSafeForm<SelectGear>.GetAsync(
-                                       () => new SelectGear(CharacterObject, objGearParent: objCyberware, strAllowedCategories: strCategories,
-                                           strAllowedNames: strGearNames), GenericToken).ConfigureAwait(false))
-                            {
-                                if (!string.IsNullOrEmpty(strCategories) &&
-                                    !string.IsNullOrEmpty(objCyberware.Capacity) &&
-                                    objCyberware.Capacity != "0" && (!objCyberware.Capacity.Contains('[') ||
-                                                                     objCyberware.Capacity.Contains("/[")))
-                                    frmPickGear.MyForm.ShowNegativeCapacityOnly = true;
-
-                                if (await frmPickGear.ShowDialogSafeAsync(this, GenericToken).ConfigureAwait(false)
-                                    == DialogResult.Cancel)
-                                    break;
-                                blnAddAgain = frmPickGear.MyForm.AddAgain;
-
-                                XmlNode objXmlGear
-                                    = objXmlDocument.TryGetNodeByNameOrId("/chummer/gears/gear",
-                                        frmPickGear.MyForm.SelectedGear);
-
-                                // Create the new piece of Gear.
-                                List<Weapon> lstWeapons = new List<Weapon>(1);
-
-                                Gear objNewGear = new Gear(CharacterObject);
-                                await objNewGear.CreateAsync(objXmlGear, frmPickGear.MyForm.SelectedRating, lstWeapons,
-                                    string.Empty,
-                                    await objCyberware.GetIsModularCurrentlyEquippedAsync(GenericToken)
-                                        .ConfigureAwait(false), token: GenericToken).ConfigureAwait(false);
-                                await objNewGear.SetQuantityAsync(frmPickGear.MyForm.SelectedQty, GenericToken).ConfigureAwait(false);
-
-                                objNewGear.DiscountCost = frmPickGear.MyForm.BlackMarketDiscount;
-
-                                if (objNewGear.InternalId.IsEmptyGuid())
-                                    continue;
-
-                                // Reduce the cost for Do It Yourself components.
-                                if (frmPickGear.MyForm.DoItYourself)
-                                    objNewGear.Cost = "(" + objNewGear.Cost + ") * 0.5";
-                                // If the item was marked as free, change its cost.
-                                if (frmPickGear.MyForm.FreeCost)
-                                {
-                                    objNewGear.Cost = "0";
-                                }
-
-                                // Create any Weapons that came with this Gear.
-                                foreach (Weapon objWeapon in lstWeapons)
-                                {
-                                    await CharacterObject.Weapons.AddAsync(objWeapon, GenericToken)
-                                        .ConfigureAwait(false);
-                                }
-
-                                await objCyberware.GearChildren.AddAsync(objNewGear, GenericToken)
-                                    .ConfigureAwait(false);
-                            }
-                        }
-                        finally
-                        {
-                            await objLocker.DisposeAsync().ConfigureAwait(false);
-                        }
+                        blnAddAgain = await AddGearToCyberwareAsync(
+                            objCyberware,
+                            false,
+                            true,
+                            true,
+                            true,
+                            true,
+                            string.Empty,
+                            NuyenExpenseType.AddCyberwareGear,
+                            GenericToken).ConfigureAwait(false);
                     } while (blnAddAgain);
                 }
                 finally
@@ -9511,113 +8647,32 @@ namespace Chummer
             }
         }
 
-        private async void tsVehicleCyberwareAddGear_Click(object sender, EventArgs e)
+        private async void tsCyberwareAddDrug_Click(object _, EventArgs e)
         {
             try
             {
-                // Make sure a parent items is selected, then open the Select Gear window.
-                if (!(await treVehicles.DoThreadSafeFuncAsync(x => x.SelectedNode?.Tag, GenericToken).ConfigureAwait(false) is
-                        Cyberware objCyberware))
-                {
-                    await Program.ShowScrollableMessageBoxAsync(
-                        this, await LanguageManager.GetStringAsync("Message_SelectCyberware", token: GenericToken).ConfigureAwait(false),
-                        await LanguageManager.GetStringAsync("MessageTitle_SelectCyberware", token: GenericToken).ConfigureAwait(false),
-                        MessageBoxButtons.OK, MessageBoxIcon.Information, token: GenericToken).ConfigureAwait(false);
+                Cyberware objCyberware = await TryGetSelectedCyberwareAllowingDrugFromTreeAsync(
+                    treCyberware,
+                    "Message_SelectCyberware",
+                    "MessageTitle_SelectCyberware",
+                    "Message_CyberwareDrug",
+                    "MessageTitle_CyberwareDrug",
+                    GenericToken).ConfigureAwait(false);
+                if (objCyberware == null)
                     return;
-                }
-
-                // Make sure the Cyberware is allowed to accept Gear.
-                if (objCyberware.AllowGear == null)
-                {
-                    await Program.ShowScrollableMessageBoxAsync(
-                        this, await LanguageManager.GetStringAsync("Message_CyberwareGear", token: GenericToken).ConfigureAwait(false),
-                        await LanguageManager.GetStringAsync("MessageTitle_CyberwareGear", token: GenericToken).ConfigureAwait(false),
-                        MessageBoxButtons.OK, MessageBoxIcon.Information, token: GenericToken).ConfigureAwait(false);
-                    return;
-                }
-
-                // Open the Gear XML file and locate the selected piece.
-                XmlDocument objXmlDocument = await CharacterObject.LoadDataAsync("gear.xml", token: GenericToken).ConfigureAwait(false);
 
                 CursorWait objCursorWait = await CursorWait.NewAsync(this, token: GenericToken).ConfigureAwait(false);
                 try
                 {
-                    string strCategories;
-                    using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
-                               out StringBuilder sbdCategories))
-                    {
-                        foreach (XmlNode objXmlCategory in objCyberware.AllowGear)
-                            sbdCategories.Append(objXmlCategory.InnerTextViaPool(GenericToken), ',');
-                        if (sbdCategories.Length > 0)
-                            --sbdCategories.Length;
-                        strCategories = sbdCategories.ToString();
-                    }
                     bool blnAddAgain;
                     do
                     {
-                        IAsyncDisposable objLocker =
-                            await CharacterObject.LockObject.EnterUpgradeableReadLockAsync(GenericToken).ConfigureAwait(false);
-                        try
-                        {
-                            GenericToken.ThrowIfCancellationRequested();
-                            using (ThreadSafeForm<SelectGear> frmPickGear
-                                   = await ThreadSafeForm<SelectGear>.GetAsync(
-                                           () => new SelectGear(CharacterObject, objGearParent: objCyberware, strAllowedCategories: strCategories), GenericToken)
-                                       .ConfigureAwait(false))
-                            {
-                                if (!string.IsNullOrEmpty(strCategories) &&
-                                    !string.IsNullOrEmpty(objCyberware.Capacity) &&
-                                    objCyberware.Capacity != "0" && (!objCyberware.Capacity.Contains('[') ||
-                                                                     objCyberware.Capacity.Contains("/[")))
-                                    frmPickGear.MyForm.ShowNegativeCapacityOnly = true;
-
-                                if (await frmPickGear.ShowDialogSafeAsync(this, GenericToken).ConfigureAwait(false)
-                                    == DialogResult.Cancel)
-                                    break;
-                                blnAddAgain = frmPickGear.MyForm.AddAgain;
-
-                                XmlNode objXmlGear
-                                    = objXmlDocument.TryGetNodeByNameOrId("/chummer/gears/gear",
-                                        frmPickGear.MyForm.SelectedGear);
-
-                                // Create the new piece of Gear.
-                                List<Weapon> lstWeapons = new List<Weapon>(1);
-
-                                Gear objNewGear = new Gear(CharacterObject);
-                                await objNewGear.CreateAsync(objXmlGear, frmPickGear.MyForm.SelectedRating, lstWeapons,
-                                    string.Empty,
-                                    false, token: GenericToken).ConfigureAwait(false);
-                                await objNewGear.SetQuantityAsync(frmPickGear.MyForm.SelectedQty, GenericToken).ConfigureAwait(false);
-
-                                objNewGear.DiscountCost = frmPickGear.MyForm.BlackMarketDiscount;
-
-                                if (objNewGear.InternalId.IsEmptyGuid())
-                                    continue;
-
-                                // Reduce the cost for Do It Yourself components.
-                                if (frmPickGear.MyForm.DoItYourself)
-                                    objNewGear.Cost = "(" + objNewGear.Cost + ") * 0.5";
-                                // If the item was marked as free, change its cost.
-                                if (frmPickGear.MyForm.FreeCost)
-                                {
-                                    objNewGear.Cost = "0";
-                                }
-
-                                // Create any Weapons that came with this Gear.
-                                foreach (Weapon objWeapon in lstWeapons)
-                                {
-                                    await CharacterObject.Weapons.AddAsync(objWeapon, GenericToken)
-                                        .ConfigureAwait(false);
-                                }
-
-                                await objCyberware.GearChildren.AddAsync(objNewGear, GenericToken)
-                                    .ConfigureAwait(false);
-                            }
-                        }
-                        finally
-                        {
-                            await objLocker.DisposeAsync().ConfigureAwait(false);
-                        }
+                        blnAddAgain = await AddDrugToCyberwareAsync(
+                            objCyberware,
+                            false,
+                            string.Empty,
+                            NuyenExpenseType.AddDrug,
+                            GenericToken).ConfigureAwait(false);
                     } while (blnAddAgain);
                 }
                 finally
@@ -9631,7 +8686,89 @@ namespace Chummer
             }
         }
 
-        private async void tsCyberwareGearMenuAddAsPlugin_Click(object sender, EventArgs e)
+        private async void tsVehicleCyberwareAddGear_Click(object _, EventArgs e)
+        {
+            try
+            {
+                Cyberware objCyberware = await TryGetSelectedCyberwareAllowingGearFromTreeAsync(
+                    treVehicles,
+                    "Message_SelectCyberware",
+                    "MessageTitle_SelectCyberware",
+                    "Message_CyberwareGear",
+                    "MessageTitle_CyberwareGear",
+                    GenericToken).ConfigureAwait(false);
+                if (objCyberware == null)
+                    return;
+
+                CursorWait objCursorWait = await CursorWait.NewAsync(this, token: GenericToken).ConfigureAwait(false);
+                try
+                {
+                    bool blnAddAgain;
+                    do
+                    {
+                        blnAddAgain = await AddGearToCyberwareAsync(
+                            objCyberware,
+                            false,
+                            true,
+                            true,
+                            false,
+                            false,
+                            string.Empty,
+                            NuyenExpenseType.AddCyberwareGear,
+                            GenericToken).ConfigureAwait(false);
+                    } while (blnAddAgain);
+                }
+                finally
+                {
+                    await objCursorWait.DisposeAsync().ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+        }
+
+        private async void tsVehicleCyberwareAddDrug_Click(object _, EventArgs e)
+        {
+            try
+            {
+                Cyberware objCyberware = await TryGetSelectedCyberwareAllowingDrugFromTreeAsync(
+                    treVehicles,
+                    "Message_SelectCyberware",
+                    "MessageTitle_SelectCyberware",
+                    "Message_CyberwareDrug",
+                    "MessageTitle_CyberwareDrug",
+                    GenericToken).ConfigureAwait(false);
+                if (objCyberware == null)
+                    return;
+
+                CursorWait objCursorWait = await CursorWait.NewAsync(this, token: GenericToken).ConfigureAwait(false);
+                try
+                {
+                    bool blnAddAgain;
+                    do
+                    {
+                        blnAddAgain = await AddDrugToCyberwareAsync(
+                            objCyberware,
+                            false,
+                            string.Empty,
+                            NuyenExpenseType.AddDrug,
+                            GenericToken).ConfigureAwait(false);
+                    } while (blnAddAgain);
+                }
+                finally
+                {
+                    await objCursorWait.DisposeAsync().ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+        }
+
+        private async void tsCyberwareGearMenuAddAsPlugin_Click(object _, EventArgs e)
         {
             try
             {
@@ -9716,7 +8853,7 @@ namespace Chummer
                                     (objSensor.Parent as Gear)?.Equipped
                                     ?? objCyberware != null && await objCyberware
                                         .GetIsModularCurrentlyEquippedAsync(GenericToken).ConfigureAwait(false),
-                                    token: GenericToken).ConfigureAwait(false);
+                                    objParent: objSensor, token: GenericToken).ConfigureAwait(false);
 
                                 if (objGear.InternalId.IsEmptyGuid())
                                     continue;
@@ -9760,7 +8897,7 @@ namespace Chummer
             }
         }
 
-        private async void tsVehicleCyberwareGearMenuAddAsPlugin_Click(object sender, EventArgs e)
+        private async void tsVehicleCyberwareGearMenuAddAsPlugin_Click(object _, EventArgs e)
         {
             try
             {
@@ -9840,7 +8977,7 @@ namespace Chummer
                                 Gear objGear = new Gear(CharacterObject);
                                 await objGear.CreateAsync(objXmlGear, frmPickGear.MyForm.SelectedRating, lstWeapons,
                                     string.Empty,
-                                    false, token: GenericToken).ConfigureAwait(false);
+                                    false, objParent: objSensor, token: GenericToken).ConfigureAwait(false);
 
                                 if (objGear.InternalId.IsEmptyGuid())
                                     continue;
@@ -9884,7 +9021,7 @@ namespace Chummer
             }
         }
 
-        private async void tsWeaponAccessoryAddGear_Click(object sender, EventArgs e)
+        private async void tsWeaponAccessoryAddGear_Click(object _, EventArgs e)
         {
             try
             {
@@ -9945,7 +9082,7 @@ namespace Chummer
                                 Gear objGear = new Gear(CharacterObject);
                                 await objGear.CreateAsync(objXmlGear, frmPickGear.MyForm.SelectedRating, lstWeapons,
                                     string.Empty,
-                                    objAccessory.Equipped, token: GenericToken).ConfigureAwait(false);
+                                    objAccessory.Equipped, objParent: objAccessory, token: GenericToken).ConfigureAwait(false);
 
                                 if (objGear.InternalId.IsEmptyGuid())
                                     continue;
@@ -9990,7 +9127,7 @@ namespace Chummer
             }
         }
 
-        private async void tsWeaponAccessoryGearMenuAddAsPlugin_Click(object sender, EventArgs e)
+        private async void tsWeaponAccessoryGearMenuAddAsPlugin_Click(object _, EventArgs e)
         {
             try
             {
@@ -10065,7 +9202,7 @@ namespace Chummer
                                 await objGear.CreateAsync(objXmlGear, frmPickGear.MyForm.SelectedRating, lstWeapons,
                                     string.Empty,
                                     (objSensor.Parent as Gear)?.Equipped ?? objAccessory?.Equipped == true,
-                                    token: GenericToken).ConfigureAwait(false);
+                                    objParent: objSensor, token: GenericToken).ConfigureAwait(false);
 
                                 if (objGear.InternalId.IsEmptyGuid())
                                     continue;
@@ -10110,7 +9247,7 @@ namespace Chummer
             }
         }
 
-        private async void tsVehicleRenameLocation_Click(object sender, EventArgs e)
+        private async void tsVehicleRenameLocation_Click(object _, EventArgs e)
         {
             try
             {
@@ -10147,30 +9284,38 @@ namespace Chummer
             }
         }
 
-        private async void tsCreateNaturalWeapon_Click(object sender, EventArgs e)
+        private async void tsCreateNaturalWeapon_Click(object _, EventArgs e)
         {
             try
             {
-                IAsyncDisposable objLocker =
-                    await CharacterObject.LockObject.EnterUpgradeableReadLockAsync(GenericToken).ConfigureAwait(false);
+                CursorWait objCursorWait = await CursorWait.NewAsync(this, token: GenericToken).ConfigureAwait(false);
                 try
                 {
-                    GenericToken.ThrowIfCancellationRequested();
-                    using (ThreadSafeForm<CreateNaturalWeapon> frmCreateNaturalWeapon
-                           = await ThreadSafeForm<CreateNaturalWeapon>.GetAsync(
-                               () => new CreateNaturalWeapon(CharacterObject), GenericToken).ConfigureAwait(false))
+                    IAsyncDisposable objLocker =
+                    await CharacterObject.LockObject.EnterUpgradeableReadLockAsync(GenericToken).ConfigureAwait(false);
+                    try
                     {
-                        if (await frmCreateNaturalWeapon.ShowDialogSafeAsync(this, GenericToken).ConfigureAwait(false)
-                            == DialogResult.Cancel)
-                            return;
+                        GenericToken.ThrowIfCancellationRequested();
+                        using (ThreadSafeForm<CreateNaturalWeapon> frmCreateNaturalWeapon
+                               = await ThreadSafeForm<CreateNaturalWeapon>.GetAsync(
+                                   () => new CreateNaturalWeapon(CharacterObject), GenericToken).ConfigureAwait(false))
+                        {
+                            if (await frmCreateNaturalWeapon.ShowDialogSafeAsync(this, GenericToken).ConfigureAwait(false)
+                                == DialogResult.Cancel)
+                                return;
 
-                        Weapon objWeapon = frmCreateNaturalWeapon.MyForm.SelectedWeapon;
-                        await CharacterObject.Weapons.AddAsync(objWeapon, GenericToken).ConfigureAwait(false);
+                            Weapon objWeapon = frmCreateNaturalWeapon.MyForm.SelectedWeapon;
+                            await CharacterObject.Weapons.AddAsync(objWeapon, GenericToken).ConfigureAwait(false);
+                        }
+                    }
+                    finally
+                    {
+                        await objLocker.DisposeAsync().ConfigureAwait(false);
                     }
                 }
                 finally
                 {
-                    await objLocker.DisposeAsync().ConfigureAwait(false);
+                    await objCursorWait.DisposeAsync().ConfigureAwait(false);
                 }
             }
             catch (OperationCanceledException)
@@ -10179,7 +9324,7 @@ namespace Chummer
             }
         }
 
-        private async void tsVehicleWeaponAccessoryGearMenuAddAsPlugin_Click(object sender, EventArgs e)
+        private async void tsVehicleWeaponAccessoryGearMenuAddAsPlugin_Click(object _, EventArgs e)
         {
             try
             {
@@ -10249,7 +9394,7 @@ namespace Chummer
                                 Gear objGear = new Gear(CharacterObject);
                                 await objGear.CreateAsync(objXmlGear, frmPickGear.MyForm.SelectedRating, lstWeapons,
                                     string.Empty,
-                                    false, token: GenericToken).ConfigureAwait(false);
+                                    false, objParent: objSensor, token: GenericToken).ConfigureAwait(false);
 
                                 if (objGear.InternalId.IsEmptyGuid())
                                     continue;
@@ -10300,7 +9445,7 @@ namespace Chummer
             }
         }
 
-        private async void tsVehicleWeaponAccessoryAddGear_Click(object sender, EventArgs e)
+        private async void tsVehicleWeaponAccessoryAddGear_Click(object _, EventArgs e)
         {
             try
             {
@@ -10357,7 +9502,7 @@ namespace Chummer
 
                             Gear objNewGear = new Gear(CharacterObject);
                             await objNewGear.CreateAsync(objXmlGear, frmPickGear.MyForm.SelectedRating, lstWeapons, string.Empty,
-                                false, token: GenericToken).ConfigureAwait(false);
+                                false, objParent: objAccessory, token: GenericToken).ConfigureAwait(false);
 
                             if (objNewGear.InternalId.IsEmptyGuid())
                                 continue;
@@ -10573,7 +9718,7 @@ namespace Chummer
 
         private int _intSkipQualityLevelChanged;
 
-        private async void nudQualityLevel_ValueChanged(object sender, EventArgs e)
+        private async void nudQualityLevel_ValueChanged(object _, EventArgs e)
         {
             if (_intSkipQualityLevelChanged > 0)
                 return;
@@ -10584,199 +9729,206 @@ namespace Chummer
                                         .ConfigureAwait(false) is Quality objSelectedQuality))
                     return;
                 bool blnDoRemoveQuality = false;
-                IAsyncDisposable objLocker = await objSelectedQuality.LockObject.EnterUpgradeableReadLockAsync(GenericToken).ConfigureAwait(false);
+                CursorWait objCursorWait = await CursorWait.NewAsync(this, token: GenericToken).ConfigureAwait(false);
                 try
                 {
-                    GenericToken.ThrowIfCancellationRequested();
-                    int intCurrentLevels = await objSelectedQuality.GetLevelsAsync(GenericToken).ConfigureAwait(false);
-                    int intSelectedLevels = await nudQualityLevel.DoThreadSafeFuncAsync(x => x.ValueAsInt, GenericToken)
-                        .ConfigureAwait(false);
-                    // Helps to capture a write lock here for performance purposes
-                    IAsyncDisposable objLocker2 = await CharacterObject.LockObject.EnterWriteLockAsync(GenericToken)
-                        .ConfigureAwait(false);
+                    IAsyncDisposable objLocker = await objSelectedQuality.LockObject.EnterUpgradeableReadLockAsync(GenericToken).ConfigureAwait(false);
                     try
                     {
                         GenericToken.ThrowIfCancellationRequested();
-                        // Adding new levels
-                        for (; intSelectedLevels > intCurrentLevels; ++intCurrentLevels)
+                        int intCurrentLevels = await objSelectedQuality.GetLevelsAsync(GenericToken).ConfigureAwait(false);
+                        int intSelectedLevels = await nudQualityLevel.DoThreadSafeFuncAsync(x => x.ValueAsInt, GenericToken)
+                            .ConfigureAwait(false);
+                        // Helps to capture a write lock here for performance purposes
+                        IAsyncDisposable objLocker2 = await CharacterObject.LockObject.EnterWriteLockAsync(GenericToken)
+                            .ConfigureAwait(false);
+                        try
                         {
-                            if (!await (await objSelectedQuality.GetNodeXPathAsync(GenericToken).ConfigureAwait(false))
-                                    .RequirementsMetAsync(CharacterObject,
-                                        strLocalName: await LanguageManager.GetStringAsync("String_Quality", token: GenericToken)
-                                            .ConfigureAwait(false), token: GenericToken).ConfigureAwait(false))
+                            GenericToken.ThrowIfCancellationRequested();
+                            // Adding new levels
+                            for (; intSelectedLevels > intCurrentLevels; ++intCurrentLevels)
                             {
-                                await UpdateQualityLevelValue(objSelectedQuality, GenericToken).ConfigureAwait(false);
-                                break;
-                            }
-
-                            List<Weapon> lstWeapons = new List<Weapon>(1);
-                            Quality objQuality = new Quality(CharacterObject);
-                            try
-                            {
-                                await objQuality.CreateAsync(await objSelectedQuality.GetNodeAsync(GenericToken).ConfigureAwait(false),
-                                    QualitySource.Selected, lstWeapons, objSelectedQuality.Extra, token: GenericToken).ConfigureAwait(false);
-                                if (objQuality.InternalId.IsEmptyGuid())
+                                if (!await (await objSelectedQuality.GetNodeXPathAsync(GenericToken).ConfigureAwait(false))
+                                        .RequirementsMetAsync(CharacterObject,
+                                            strLocalName: await LanguageManager.GetStringAsync("String_Quality", token: GenericToken)
+                                                .ConfigureAwait(false), token: GenericToken).ConfigureAwait(false))
                                 {
-                                    await objQuality.DeleteQualityAsync(token: GenericToken).ConfigureAwait(false);
                                     await UpdateQualityLevelValue(objSelectedQuality, GenericToken).ConfigureAwait(false);
                                     break;
                                 }
 
-                                await objQuality.SetBPAsync(await objSelectedQuality.GetBPAsync(GenericToken).ConfigureAwait(false), GenericToken).ConfigureAwait(false);
-                                await objQuality.SetContributeToLimitAsync(await objSelectedQuality.GetContributeToLimitAsync(GenericToken).ConfigureAwait(false), GenericToken).ConfigureAwait(false);
-
-                                // Make sure that adding the Quality would not cause the character to exceed their BP limits.
-                                bool blnAddItem = true;
-                                if (await objQuality.GetContributeToLimitAsync(GenericToken).ConfigureAwait(false) && !await CharacterObject.GetIgnoreRulesAsync(GenericToken).ConfigureAwait(false))
+                                List<Weapon> lstWeapons = new List<Weapon>(1);
+                                Quality objQuality = new Quality(CharacterObject);
+                                try
                                 {
-                                    int intMaxQualityAmount = await CharacterObjectSettings.GetQualityKarmaLimitAsync(GenericToken).ConfigureAwait(false);
-                                    // If the item being checked would cause the limit of 25 BP spent on Positive Qualities to be exceed, do not let it be checked and display a message.
-                                    string strAmount
-                                        = intMaxQualityAmount.ToString(GlobalSettings.CultureInfo)
-                                          + await LanguageManager.GetStringAsync("String_Space", token: GenericToken)
-                                              .ConfigureAwait(false)
-                                          + await LanguageManager.GetStringAsync("String_Karma", token: GenericToken)
-                                              .ConfigureAwait(false);
-
-                                    // Add the cost of the Quality that is being added.
-                                    int intBP = await objQuality.GetBPAsync(GenericToken).ConfigureAwait(false);
-
-                                    if (await objQuality.GetTypeAsync(GenericToken).ConfigureAwait(false) == QualityType.Negative)
+                                    await objQuality.CreateAsync(await objSelectedQuality.GetNodeAsync(GenericToken).ConfigureAwait(false),
+                                        QualitySource.Selected, lstWeapons, objSelectedQuality.Extra, token: GenericToken).ConfigureAwait(false);
+                                    if (objQuality.InternalId.IsEmptyGuid())
                                     {
+                                        await objQuality.DeleteQualityAsync(token: GenericToken).ConfigureAwait(false);
+                                        await UpdateQualityLevelValue(objSelectedQuality, GenericToken).ConfigureAwait(false);
+                                        break;
+                                    }
+
+                                    await objQuality.SetBPAsync(await objSelectedQuality.GetBPAsync(GenericToken).ConfigureAwait(false), GenericToken).ConfigureAwait(false);
+                                    await objQuality.SetContributeToLimitAsync(await objSelectedQuality.GetContributeToLimitAsync(GenericToken).ConfigureAwait(false), GenericToken).ConfigureAwait(false);
+
+                                    // Make sure that adding the Quality would not cause the character to exceed their BP limits.
+                                    bool blnAddItem = true;
+                                    if (await objQuality.GetContributeToLimitAsync(GenericToken).ConfigureAwait(false) && !await CharacterObject.GetIgnoreRulesAsync(GenericToken).ConfigureAwait(false))
+                                    {
+                                        int intMaxQualityAmount = await CharacterObjectSettings.GetQualityKarmaLimitAsync(GenericToken).ConfigureAwait(false);
+                                        // If the item being checked would cause the limit of 25 BP spent on Positive Qualities to be exceed, do not let it be checked and display a message.
+                                        string strAmount
+                                            = intMaxQualityAmount.ToString(GlobalSettings.CultureInfo)
+                                              + await LanguageManager.GetStringAsync("String_Space", token: GenericToken)
+                                                  .ConfigureAwait(false)
+                                              + await LanguageManager.GetStringAsync("String_Karma", token: GenericToken)
+                                                  .ConfigureAwait(false);
+
+                                        // Add the cost of the Quality that is being added.
+                                        int intBP = await objQuality.GetBPAsync(GenericToken).ConfigureAwait(false);
+
+                                        if (await objQuality.GetTypeAsync(GenericToken).ConfigureAwait(false) == QualityType.Negative)
+                                        {
+                                            // Check if adding this Quality would put the character over their limit.
+                                            if (!await CharacterObjectSettings.GetExceedNegativeQualitiesAsync(GenericToken).ConfigureAwait(false))
+                                            {
+                                                intBP += await CharacterObject.GetNegativeQualityLimitKarmaAsync(GenericToken).ConfigureAwait(false);
+                                                if (intBP < intMaxQualityAmount * -1)
+                                                {
+                                                    await Program.ShowScrollableMessageBoxAsync(
+                                                        this,
+                                                        StringExtensions.FastFormat(
+                                                            await LanguageManager
+                                                                .GetStringAsync("Message_NegativeQualityLimit",
+                                                                    token: GenericToken)
+                                                                .ConfigureAwait(false), strAmount),
+                                                        await LanguageManager
+                                                            .GetStringAsync("MessageTitle_NegativeQualityLimit",
+                                                                token: GenericToken)
+                                                            .ConfigureAwait(false), MessageBoxButtons.OK,
+                                                        MessageBoxIcon.Information, token: GenericToken).ConfigureAwait(false);
+                                                    blnAddItem = false;
+                                                }
+                                                else if (await CharacterObject.GetMetatypeBPAsync(GenericToken).ConfigureAwait(false) < 0
+                                                         && intBP + await CharacterObject.GetMetatypeBPAsync(GenericToken).ConfigureAwait(false) < intMaxQualityAmount * -1)
+                                                {
+                                                    await Program.ShowScrollableMessageBoxAsync(
+                                                        this,
+                                                        StringExtensions.FastFormat(
+                                                            await LanguageManager
+                                                                .GetStringAsync(
+                                                                    "Message_NegativeQualityAndMetatypeLimit",
+                                                                    token: GenericToken)
+                                                                .ConfigureAwait(false), strAmount),
+                                                        await LanguageManager
+                                                            .GetStringAsync("MessageTitle_NegativeQualityLimit",
+                                                                token: GenericToken)
+                                                            .ConfigureAwait(false), MessageBoxButtons.OK,
+                                                        MessageBoxIcon.Information, token: GenericToken).ConfigureAwait(false);
+                                                    blnAddItem = false;
+                                                }
+                                            }
+                                        }
                                         // Check if adding this Quality would put the character over their limit.
-                                        if (!await CharacterObjectSettings.GetExceedNegativeQualitiesAsync(GenericToken).ConfigureAwait(false))
+                                        else if (!await CharacterObjectSettings.GetExceedPositiveQualitiesAsync(GenericToken).ConfigureAwait(false))
                                         {
-                                            intBP += await CharacterObject.GetNegativeQualityLimitKarmaAsync(GenericToken).ConfigureAwait(false);
-                                            if (intBP < intMaxQualityAmount * -1)
+                                            intBP += await CharacterObject.GetPositiveQualityLimitKarmaAsync(GenericToken).ConfigureAwait(false);
+                                            if (intBP > intMaxQualityAmount)
                                             {
-                                                await Program.ShowScrollableMessageBoxAsync(
-                                                    this,
-                                                    string.Format(GlobalSettings.CultureInfo,
+                                                await Program.ShowScrollableMessageBoxAsync(this,
+                                                    StringExtensions.FastFormat(
                                                         await LanguageManager
-                                                            .GetStringAsync("Message_NegativeQualityLimit",
-                                                                token: GenericToken)
+                                                            .GetStringAsync("Message_PositiveQualityLimit", token: GenericToken)
                                                             .ConfigureAwait(false), strAmount),
                                                     await LanguageManager
-                                                        .GetStringAsync("MessageTitle_NegativeQualityLimit",
-                                                            token: GenericToken)
-                                                        .ConfigureAwait(false), MessageBoxButtons.OK,
-                                                    MessageBoxIcon.Information, token: GenericToken).ConfigureAwait(false);
-                                                blnAddItem = false;
-                                            }
-                                            else if (await CharacterObject.GetMetatypeBPAsync(GenericToken).ConfigureAwait(false) < 0
-                                                     && intBP + await CharacterObject.GetMetatypeBPAsync(GenericToken).ConfigureAwait(false) < intMaxQualityAmount * -1)
-                                            {
-                                                await Program.ShowScrollableMessageBoxAsync(
-                                                    this,
-                                                    string.Format(GlobalSettings.CultureInfo,
-                                                        await LanguageManager
-                                                            .GetStringAsync(
-                                                                "Message_NegativeQualityAndMetatypeLimit",
-                                                                token: GenericToken)
-                                                            .ConfigureAwait(false), strAmount),
-                                                    await LanguageManager
-                                                        .GetStringAsync("MessageTitle_NegativeQualityLimit",
-                                                            token: GenericToken)
-                                                        .ConfigureAwait(false), MessageBoxButtons.OK,
-                                                    MessageBoxIcon.Information, token: GenericToken).ConfigureAwait(false);
+                                                        .GetStringAsync(
+                                                            "MessageTitle_PositiveQualityLimit", token: GenericToken)
+                                                        .ConfigureAwait(false),
+                                                    MessageBoxButtons.OK, MessageBoxIcon.Information, token: GenericToken).ConfigureAwait(false);
                                                 blnAddItem = false;
                                             }
                                         }
                                     }
-                                    // Check if adding this Quality would put the character over their limit.
-                                    else if (!await CharacterObjectSettings.GetExceedPositiveQualitiesAsync(GenericToken).ConfigureAwait(false))
+
+                                    if (blnAddItem)
                                     {
-                                        intBP += await CharacterObject.GetPositiveQualityLimitKarmaAsync(GenericToken).ConfigureAwait(false);
-                                        if (intBP > intMaxQualityAmount)
+                                        //to avoid an System.InvalidOperationException: Cannot change ObservableCollection during a CollectionChanged event.
+                                        Interlocked.Increment(ref _intSkipQualityLevelChanged);
+                                        try
                                         {
-                                            await Program.ShowScrollableMessageBoxAsync(this,
-                                                string.Format(
-                                                    GlobalSettings.CultureInfo,
-                                                    await LanguageManager
-                                                        .GetStringAsync("Message_PositiveQualityLimit", token: GenericToken)
-                                                        .ConfigureAwait(false), strAmount),
-                                                await LanguageManager
-                                                    .GetStringAsync(
-                                                        "MessageTitle_PositiveQualityLimit", token: GenericToken)
-                                                    .ConfigureAwait(false),
-                                                MessageBoxButtons.OK, MessageBoxIcon.Information, token: GenericToken).ConfigureAwait(false);
-                                            blnAddItem = false;
+                                            await CharacterObject.Qualities.AddAsync(objQuality, GenericToken)
+                                                .ConfigureAwait(false);
+                                        }
+                                        finally
+                                        {
+                                            Interlocked.Decrement(ref _intSkipQualityLevelChanged);
+                                        }
+
+                                        // Add any created Weapons to the character.
+                                        foreach (Weapon objWeapon in lstWeapons)
+                                        {
+                                            await CharacterObject.Weapons.AddAsync(objWeapon, GenericToken)
+                                                .ConfigureAwait(false);
                                         }
                                     }
-                                }
-
-                                if (blnAddItem)
-                                {
-                                    //to avoid an System.InvalidOperationException: Cannot change ObservableCollection during a CollectionChanged event.
-                                    Interlocked.Increment(ref _intSkipQualityLevelChanged);
-                                    try
+                                    else
                                     {
-                                        await CharacterObject.Qualities.AddAsync(objQuality, GenericToken)
-                                            .ConfigureAwait(false);
-                                    }
-                                    finally
-                                    {
-                                        Interlocked.Decrement(ref _intSkipQualityLevelChanged);
-                                    }
-
-                                    // Add any created Weapons to the character.
-                                    foreach (Weapon objWeapon in lstWeapons)
-                                    {
-                                        await CharacterObject.Weapons.AddAsync(objWeapon, GenericToken)
-                                            .ConfigureAwait(false);
+                                        await objQuality.DeleteQualityAsync(token: GenericToken).ConfigureAwait(false);
+                                        await UpdateQualityLevelValue(objSelectedQuality, GenericToken).ConfigureAwait(false);
+                                        break;
                                     }
                                 }
-                                else
+                                catch
                                 {
-                                    await objQuality.DeleteQualityAsync(token: GenericToken).ConfigureAwait(false);
-                                    await UpdateQualityLevelValue(objSelectedQuality, GenericToken).ConfigureAwait(false);
-                                    break;
+                                    await objQuality.DeleteQualityAsync(token: CancellationToken.None).ConfigureAwait(false);
+                                    throw;
                                 }
                             }
-                            catch
+
+                            // Removing levels
+                            Guid guiSourceID = objSelectedQuality.SourceID;
+                            string strExtra = await objSelectedQuality.GetExtraAsync(GenericToken).ConfigureAwait(false);
+                            string strSourceName = await objSelectedQuality.GetSourceNameAsync(GenericToken).ConfigureAwait(false);
+                            string strInternalId = objSelectedQuality.InternalId;
+                            for (; intSelectedLevels < intCurrentLevels; --intCurrentLevels)
                             {
-                                await objQuality.DeleteQualityAsync(token: CancellationToken.None).ConfigureAwait(false);
-                                throw;
+                                Quality objInvisibleQuality = await CharacterObject.Qualities.FirstOrDefaultAsync(
+                                    async (x, t) => x.SourceID == guiSourceID
+                                         && await x.GetExtraAsync(t).ConfigureAwait(false) == strExtra
+                                         && await x.GetSourceNameAsync(t).ConfigureAwait(false) == strSourceName
+                                         && x.InternalId != strInternalId
+                                         && !ReferenceEquals(x, objSelectedQuality), GenericToken).ConfigureAwait(false);
+                                if (objInvisibleQuality == null
+                                    || !await RemoveQuality(objInvisibleQuality, false, false, GenericToken)
+                                        .ConfigureAwait(false))
+                                {
+                                    blnDoRemoveQuality = true;
+                                    break;
+                                }
                             }
                         }
-
-                        // Removing levels
-                        Guid guiSourceID = objSelectedQuality.SourceID;
-                        string strExtra = await objSelectedQuality.GetExtraAsync(GenericToken).ConfigureAwait(false);
-                        string strSourceName = await objSelectedQuality.GetSourceNameAsync(GenericToken).ConfigureAwait(false);
-                        string strInternalId = objSelectedQuality.InternalId;
-                        for (; intSelectedLevels < intCurrentLevels; --intCurrentLevels)
+                        finally
                         {
-                            Quality objInvisibleQuality = await CharacterObject.Qualities.FirstOrDefaultAsync(
-                                async x => x.SourceID == guiSourceID
-                                     && await x.GetExtraAsync(GenericToken).ConfigureAwait(false) == strExtra
-                                     && await x.GetSourceNameAsync(GenericToken).ConfigureAwait(false) == strSourceName
-                                     && x.InternalId != strInternalId
-                                     && !ReferenceEquals(x, objSelectedQuality), GenericToken).ConfigureAwait(false);
-                            if (objInvisibleQuality == null
-                                || !await RemoveQuality(objInvisibleQuality, false, false, GenericToken)
-                                    .ConfigureAwait(false))
-                            {
-                                blnDoRemoveQuality = true;
-                                break;
-                            }
+                            await objLocker2.DisposeAsync().ConfigureAwait(false);
                         }
                     }
                     finally
                     {
-                        await objLocker2.DisposeAsync().ConfigureAwait(false);
+                        await objLocker.DisposeAsync().ConfigureAwait(false);
+                    }
+
+                    if (blnDoRemoveQuality && !await RemoveQuality(objSelectedQuality, false, false, GenericToken)
+                            .ConfigureAwait(false))
+                    {
+                        await UpdateQualityLevelValue(objSelectedQuality, GenericToken)
+                            .ConfigureAwait(false);
                     }
                 }
                 finally
                 {
-                    await objLocker.DisposeAsync().ConfigureAwait(false);
-                }
-
-                if (blnDoRemoveQuality && !await RemoveQuality(objSelectedQuality, false, false, GenericToken)
-                        .ConfigureAwait(false))
-                {
-                    await UpdateQualityLevelValue(objSelectedQuality, GenericToken)
-                        .ConfigureAwait(false);
+                    await objCursorWait.DisposeAsync().ConfigureAwait(false);
                 }
             }
             catch (OperationCanceledException)
@@ -10804,7 +9956,7 @@ namespace Chummer
             }
         }
 
-        private async void cboCyberwareGrade_SelectedIndexChanged(object sender, EventArgs e)
+        private async void cboCyberwareGrade_SelectedIndexChanged(object _, EventArgs e)
         {
             if (IsRefreshing || IsLoading)
                 return;
@@ -10831,7 +9983,7 @@ namespace Chummer
             }
         }
 
-        private async void chkPrototypeTranshuman_CheckedChanged(object sender, EventArgs e)
+        private async void chkPrototypeTranshuman_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -10852,7 +10004,7 @@ namespace Chummer
             }
         }
 
-        private async void nudCyberwareRating_ValueChanged(object sender, EventArgs e)
+        private async void nudCyberwareRating_ValueChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -10860,191 +10012,199 @@ namespace Chummer
             {
                 TreeNode objSelectedNode = await treCyberware.DoThreadSafeFuncAsync(x => x.SelectedNode, GenericToken)
                                                              .ConfigureAwait(false);
-                switch (objSelectedNode?.Tag)
+                CursorWait objCursorWait = await CursorWait.NewAsync(this, token: GenericToken).ConfigureAwait(false);
+                try
                 {
-                    // Locate the selected piece of Cyberware.
-                    case Cyberware objCyberware:
+                    switch (objSelectedNode?.Tag)
                     {
-                        IAsyncDisposable objLocker =
-                            await objCyberware.LockObject.EnterUpgradeableReadLockAsync(GenericToken).ConfigureAwait(false);
-                        try
-                        {
-                            GenericToken.ThrowIfCancellationRequested();
-                            // Update the selected Cyberware Rating.
-                            await objCyberware.SetRatingAsync(await nudCyberwareRating
-                                .DoThreadSafeFuncAsync(x => x.ValueAsInt, GenericToken)
-                                .ConfigureAwait(false), GenericToken).ConfigureAwait(false);
-
-                            // See if a Bonus node exists.
-                            if (objCyberware.Bonus?.InnerXmlContentContains("Rating", GenericToken) == true
-                                || objCyberware.PairBonus?.InnerXmlContentContains("Rating", GenericToken) == true ||
-                                objCyberware.WirelessOn
-                                && objCyberware.WirelessBonus?.InnerXmlContentContains("Rating", GenericToken) == true)
+                        // Locate the selected piece of Cyberware.
+                        case Cyberware objCyberware:
                             {
-                                // If the Bonus contains "Rating", remove the existing Improvements and create new ones.
-                                await ImprovementManager
-                                    .RemoveImprovementsAsync(CharacterObject, objCyberware.SourceType,
-                                        objCyberware.InternalId, token: GenericToken).ConfigureAwait(false);
-                                if (objCyberware.Bonus != null)
-                                    await ImprovementManager.CreateImprovementsAsync(
-                                        CharacterObject, objCyberware.SourceType, objCyberware.InternalId,
-                                        objCyberware.Bonus,
-                                        await objCyberware.GetRatingAsync(GenericToken).ConfigureAwait(false),
-                                        await objCyberware.GetCurrentDisplayNameShortAsync(GenericToken)
-                                            .ConfigureAwait(false), token: GenericToken).ConfigureAwait(false);
-                                if (objCyberware.WirelessOn && objCyberware.WirelessBonus != null)
-                                    await ImprovementManager.CreateImprovementsAsync(
-                                        CharacterObject, objCyberware.SourceType, objCyberware.InternalId,
-                                        objCyberware.WirelessBonus,
-                                        await objCyberware.GetRatingAsync(GenericToken).ConfigureAwait(false),
-                                        await objCyberware.GetCurrentDisplayNameShortAsync(GenericToken)
-                                            .ConfigureAwait(false), token: GenericToken).ConfigureAwait(false);
-
-                                if (objCyberware.PairBonus != null)
-                                {
-                                    List<Cyberware> lstPairableCyberwares = await CharacterObject.Cyberware
-                                        .DeepWhereAsync(x => x.GetChildrenAsync(GenericToken),
-                                            async x => objCyberware.IncludePair.Contains(x.Name)
-                                                       && x.Extra == objCyberware.Extra &&
-                                                       await x.GetIsModularCurrentlyEquippedAsync(GenericToken)
-                                                           .ConfigureAwait(false),
-                                            GenericToken).ConfigureAwait(false);
-                                    int intCyberwaresCount = lstPairableCyberwares.Count;
-                                    // Need to use slightly different logic if this cyberware has a location (Left or Right) and only pairs with itself because Lefts can only be paired with Rights and Rights only with Lefts
-                                    if (!string.IsNullOrEmpty(objCyberware.Location)
-                                        && objCyberware.IncludePair.All(x => x == objCyberware.Name))
-                                    {
-                                        int intMatchLocationCount = 0;
-                                        int intNotMatchLocationCount = 0;
-                                        foreach (Cyberware objPairableCyberware in lstPairableCyberwares)
-                                        {
-                                            if (objPairableCyberware.Location != objCyberware.Location)
-                                                ++intNotMatchLocationCount;
-                                            else
-                                                ++intMatchLocationCount;
-                                        }
-
-                                        // Set the count to the total number of cyberwares in matching pairs, which would mean 2x the number of whichever location contains the fewest members (since every single one of theirs would have a pair)
-                                        intCyberwaresCount = Math.Min(intNotMatchLocationCount, intMatchLocationCount) *
-                                                             2;
-                                    }
-
-                                    foreach (Cyberware objLoopCyberware in lstPairableCyberwares)
-                                    {
-                                        await ImprovementManager
-                                            .RemoveImprovementsAsync(CharacterObject, objLoopCyberware.SourceType,
-                                                objLoopCyberware.InternalId + "Pair", token: GenericToken)
-                                            .ConfigureAwait(false);
-                                        // Go down the list and create pair bonuses for every second item
-                                        if (intCyberwaresCount > 0 && (intCyberwaresCount & 1) == 0)
-                                        {
-                                            await ImprovementManager.CreateImprovementsAsync(
-                                                CharacterObject, objLoopCyberware.SourceType,
-                                                objLoopCyberware.InternalId + "Pair", objLoopCyberware.PairBonus,
-                                                await objLoopCyberware.GetRatingAsync(GenericToken)
-                                                    .ConfigureAwait(false),
-                                                await objLoopCyberware.GetCurrentDisplayNameShortAsync(GenericToken)
-                                                    .ConfigureAwait(false), token: GenericToken).ConfigureAwait(false);
-                                        }
-
-                                        --intCyberwaresCount;
-                                    }
-                                }
-
-                                if (!await objCyberware.GetIsModularCurrentlyEquippedAsync(GenericToken)
-                                        .ConfigureAwait(false))
-                                    await objCyberware.ChangeModularEquipAsync(false, token: GenericToken)
-                                        .ConfigureAwait(false);
-                            }
-
-                            string strText = await objCyberware.GetCurrentDisplayNameAsync(GenericToken)
-                                .ConfigureAwait(false);
-                            await treCyberware.DoThreadSafeAsync(() => objSelectedNode.Text = strText, GenericToken)
-                                .ConfigureAwait(false);
-                        }
-                        finally
-                        {
-                            await objLocker.DisposeAsync().ConfigureAwait(false);
-                        }
-
-                        break;
-                    }
-                    case Gear objGear:
-                    {
-                        // Find the selected piece of Gear.
-                        if (objGear.Category == "Foci" || objGear.Category == "Metamagic Foci"
-                                                       || objGear.Category == "Stacked Focus")
-                        {
-                            if (!await objGear
-                                    .RefreshSingleFocusRating(
-                                        treFoci,
-                                        await nudCyberwareRating
-                                            .DoThreadSafeFuncAsync(x => x.ValueAsInt, GenericToken)
-                                            .ConfigureAwait(false), GenericToken).ConfigureAwait(false))
-                            {
-                                int intRating = await objGear.GetRatingAsync(GenericToken).ConfigureAwait(false);
-                                IsRefreshing = true;
+                                IAsyncDisposable objLocker =
+                                    await objCyberware.LockObject.EnterUpgradeableReadLockAsync(GenericToken).ConfigureAwait(false);
                                 try
                                 {
-                                    await nudCyberwareRating
-                                        .DoThreadSafeAsync(x => x.Value = intRating, GenericToken)
+                                    GenericToken.ThrowIfCancellationRequested();
+                                    // Update the selected Cyberware Rating.
+                                    await objCyberware.SetRatingAsync(await nudCyberwareRating
+                                        .DoThreadSafeFuncAsync(x => x.ValueAsInt, GenericToken)
+                                        .ConfigureAwait(false), GenericToken).ConfigureAwait(false);
+
+                                    // See if a Bonus node exists.
+                                    if (objCyberware.Bonus?.InnerXmlContentContains("Rating", GenericToken) == true
+                                        || objCyberware.PairBonus?.InnerXmlContentContains("Rating", GenericToken) == true ||
+                                        objCyberware.WirelessOn
+                                        && objCyberware.WirelessBonus?.InnerXmlContentContains("Rating", GenericToken) == true)
+                                    {
+                                        // If the Bonus contains "Rating", remove the existing Improvements and create new ones.
+                                        await ImprovementManager
+                                            .RemoveImprovementsAsync(CharacterObject, objCyberware.SourceType,
+                                                objCyberware.InternalId, token: GenericToken).ConfigureAwait(false);
+                                        if (objCyberware.Bonus != null)
+                                            await ImprovementManager.CreateImprovementsAsync(
+                                                CharacterObject, objCyberware.SourceType, objCyberware.InternalId,
+                                                objCyberware.Bonus,
+                                                await objCyberware.GetRatingAsync(GenericToken).ConfigureAwait(false),
+                                                await objCyberware.GetCurrentDisplayNameShortAsync(GenericToken)
+                                                    .ConfigureAwait(false), token: GenericToken).ConfigureAwait(false);
+                                        if (objCyberware.WirelessOn && objCyberware.WirelessBonus != null)
+                                            await ImprovementManager.CreateImprovementsAsync(
+                                                CharacterObject, objCyberware.SourceType, objCyberware.InternalId,
+                                                objCyberware.WirelessBonus,
+                                                await objCyberware.GetRatingAsync(GenericToken).ConfigureAwait(false),
+                                                await objCyberware.GetCurrentDisplayNameShortAsync(GenericToken)
+                                                    .ConfigureAwait(false), token: GenericToken).ConfigureAwait(false);
+
+                                        if (objCyberware.PairBonus != null)
+                                        {
+                                            List<Cyberware> lstPairableCyberwares = await CharacterObject.Cyberware
+                                                .DeepWhereAsync((x, t) => x.GetChildrenAsync(t),
+                                                    async (x, t) => objCyberware.IncludePair.Contains(x.Name)
+                                                               && x.Extra == objCyberware.Extra &&
+                                                               await x.GetIsModularCurrentlyEquippedAsync(t)
+                                                                   .ConfigureAwait(false),
+                                                    GenericToken).ConfigureAwait(false);
+                                            int intCyberwaresCount = lstPairableCyberwares.Count;
+                                            // Need to use slightly different logic if this cyberware has a location (Left or Right) and only pairs with itself because Lefts can only be paired with Rights and Rights only with Lefts
+                                            if (!string.IsNullOrEmpty(objCyberware.Location)
+                                                && objCyberware.IncludePair.All(x => x == objCyberware.Name))
+                                            {
+                                                int intMatchLocationCount = 0;
+                                                int intNotMatchLocationCount = 0;
+                                                foreach (Cyberware objPairableCyberware in lstPairableCyberwares)
+                                                {
+                                                    if (objPairableCyberware.Location != objCyberware.Location)
+                                                        ++intNotMatchLocationCount;
+                                                    else
+                                                        ++intMatchLocationCount;
+                                                }
+
+                                                // Set the count to the total number of cyberwares in matching pairs, which would mean 2x the number of whichever location contains the fewest members (since every single one of theirs would have a pair)
+                                                intCyberwaresCount = Math.Min(intNotMatchLocationCount, intMatchLocationCount) *
+                                                                     2;
+                                            }
+
+                                            foreach (Cyberware objLoopCyberware in lstPairableCyberwares)
+                                            {
+                                                await ImprovementManager
+                                                    .RemoveImprovementsAsync(CharacterObject, objLoopCyberware.SourceType,
+                                                        objLoopCyberware.InternalId + "Pair", token: GenericToken)
+                                                    .ConfigureAwait(false);
+                                                // Go down the list and create pair bonuses for every second item
+                                                if (intCyberwaresCount > 0 && (intCyberwaresCount & 1) == 0)
+                                                {
+                                                    await ImprovementManager.CreateImprovementsAsync(
+                                                        CharacterObject, objLoopCyberware.SourceType,
+                                                        objLoopCyberware.InternalId + "Pair", objLoopCyberware.PairBonus,
+                                                        await objLoopCyberware.GetRatingAsync(GenericToken)
+                                                            .ConfigureAwait(false),
+                                                        await objLoopCyberware.GetCurrentDisplayNameShortAsync(GenericToken)
+                                                            .ConfigureAwait(false), token: GenericToken).ConfigureAwait(false);
+                                                }
+
+                                                --intCyberwaresCount;
+                                            }
+                                        }
+
+                                        if (!await objCyberware.GetIsModularCurrentlyEquippedAsync(GenericToken)
+                                                .ConfigureAwait(false))
+                                            await objCyberware.ChangeModularEquipAsync(false, token: GenericToken)
+                                                .ConfigureAwait(false);
+                                    }
+
+                                    string strText = await objCyberware.GetCurrentDisplayNameAsync(GenericToken)
+                                        .ConfigureAwait(false);
+                                    await treCyberware.DoThreadSafeAsync(() => objSelectedNode.Text = strText, GenericToken)
                                         .ConfigureAwait(false);
                                 }
                                 finally
                                 {
-                                    IsRefreshing = false;
+                                    await objLocker.DisposeAsync().ConfigureAwait(false);
                                 }
 
-                                return;
+                                break;
                             }
-                        }
-                        else
-                            await objGear.SetRatingAsync(await nudCyberwareRating
-                                .DoThreadSafeFuncAsync(x => x.ValueAsInt, GenericToken)
-                                .ConfigureAwait(false), GenericToken).ConfigureAwait(false);
-
-                        // See if a Bonus node exists.
-                        if (objGear.Bonus != null || objGear.WirelessOn && objGear.WirelessBonus != null)
-                        {
-                            await ImprovementManager.RemoveImprovementsAsync(
-                                                        CharacterObject, Improvement.ImprovementSource.Gear,
-                                                        objGear.InternalId, token: GenericToken)
-                                                    .ConfigureAwait(false);
-                            if (!string.IsNullOrEmpty(objGear.Extra))
+                        case Gear objGear:
                             {
-                                ImprovementManager.SetForcedValue(objGear.Extra.TrimEndOnce(", Hacked"), CharacterObject);
+                                // Find the selected piece of Gear.
+                                if (objGear.Category == "Foci" || objGear.Category == "Metamagic Foci"
+                                                               || objGear.Category == "Stacked Focus")
+                                {
+                                    if (!await objGear
+                                            .RefreshSingleFocusRating(
+                                                treFoci,
+                                                await nudCyberwareRating
+                                                    .DoThreadSafeFuncAsync(x => x.ValueAsInt, GenericToken)
+                                                    .ConfigureAwait(false), GenericToken).ConfigureAwait(false))
+                                    {
+                                        int intRating = await objGear.GetRatingAsync(GenericToken).ConfigureAwait(false);
+                                        IsRefreshing = true;
+                                        try
+                                        {
+                                            await nudCyberwareRating
+                                                .DoThreadSafeAsync(x => x.Value = intRating, GenericToken)
+                                                .ConfigureAwait(false);
+                                        }
+                                        finally
+                                        {
+                                            IsRefreshing = false;
+                                        }
+
+                                        return;
+                                    }
+                                }
+                                else
+                                    await objGear.SetRatingAsync(await nudCyberwareRating
+                                        .DoThreadSafeFuncAsync(x => x.ValueAsInt, GenericToken)
+                                        .ConfigureAwait(false), GenericToken).ConfigureAwait(false);
+
+                                // See if a Bonus node exists.
+                                if (objGear.Bonus != null || objGear.WirelessOn && objGear.WirelessBonus != null)
+                                {
+                                    await ImprovementManager.RemoveImprovementsAsync(
+                                                                CharacterObject, Improvement.ImprovementSource.Gear,
+                                                                objGear.InternalId, token: GenericToken)
+                                                            .ConfigureAwait(false);
+                                    if (!string.IsNullOrEmpty(objGear.Extra))
+                                    {
+                                        ImprovementManager.SetForcedValue(objGear.Extra.TrimEndOnce(", Hacked"), CharacterObject);
+                                    }
+
+                                    if (objGear.Bonus != null)
+                                        await ImprovementManager.CreateImprovementsAsync(
+                                                                    CharacterObject, Improvement.ImprovementSource.Gear,
+                                                                    objGear.InternalId,
+                                                                    objGear.Bonus, await objGear.GetRatingAsync(GenericToken).ConfigureAwait(false),
+                                                                    await objGear.GetCurrentDisplayNameShortAsync(GenericToken)
+                                                                                 .ConfigureAwait(false), token: GenericToken)
+                                                                .ConfigureAwait(false);
+                                    if (objGear.WirelessOn && objGear.WirelessBonus != null)
+                                        await ImprovementManager.CreateImprovementsAsync(
+                                                                    CharacterObject, Improvement.ImprovementSource.Gear,
+                                                                    objGear.InternalId,
+                                                                    objGear.WirelessBonus, await objGear.GetRatingAsync(GenericToken).ConfigureAwait(false),
+                                                                    await objGear.GetCurrentDisplayNameShortAsync(GenericToken)
+                                                                                 .ConfigureAwait(false), token: GenericToken)
+                                                                .ConfigureAwait(false);
+
+                                    if (!objGear.Equipped)
+                                        await objGear.ChangeEquippedStatusAsync(false, token: GenericToken)
+                                                     .ConfigureAwait(false);
+                                }
+
+                                string strName = await objGear.GetCurrentDisplayNameAsync(GenericToken).ConfigureAwait(false);
+                                await treCyberware.DoThreadSafeAsync(() => objSelectedNode.Text = strName, GenericToken)
+                                                  .ConfigureAwait(false);
+                                break;
                             }
-
-                            if (objGear.Bonus != null)
-                                await ImprovementManager.CreateImprovementsAsync(
-                                                            CharacterObject, Improvement.ImprovementSource.Gear,
-                                                            objGear.InternalId,
-                                                            objGear.Bonus, await objGear.GetRatingAsync(GenericToken).ConfigureAwait(false),
-                                                            await objGear.GetCurrentDisplayNameShortAsync(GenericToken)
-                                                                         .ConfigureAwait(false), token: GenericToken)
-                                                        .ConfigureAwait(false);
-                            if (objGear.WirelessOn && objGear.WirelessBonus != null)
-                                await ImprovementManager.CreateImprovementsAsync(
-                                                            CharacterObject, Improvement.ImprovementSource.Gear,
-                                                            objGear.InternalId,
-                                                            objGear.WirelessBonus, await objGear.GetRatingAsync(GenericToken).ConfigureAwait(false),
-                                                            await objGear.GetCurrentDisplayNameShortAsync(GenericToken)
-                                                                         .ConfigureAwait(false), token: GenericToken)
-                                                        .ConfigureAwait(false);
-
-                            if (!objGear.Equipped)
-                                await objGear.ChangeEquippedStatusAsync(false, token: GenericToken)
-                                             .ConfigureAwait(false);
-                        }
-
-                        string strName = await objGear.GetCurrentDisplayNameAsync(GenericToken).ConfigureAwait(false);
-                        await treCyberware.DoThreadSafeAsync(() => objSelectedNode.Text = strName, GenericToken)
-                                          .ConfigureAwait(false);
-                        break;
                     }
-                }
 
-                await MakeDirtyWithCharacterUpdate(GenericToken).ConfigureAwait(false);
+                    await MakeDirtyWithCharacterUpdate(GenericToken).ConfigureAwait(false);
+                }
+                finally
+                {
+                    await objCursorWait.DisposeAsync().ConfigureAwait(false);
+                }
             }
             catch (OperationCanceledException)
             {
@@ -11101,7 +10261,7 @@ namespace Chummer
             }
         }
 
-        private async void treLifestyles_DoubleClick(object sender, EventArgs e)
+        private async void treLifestyles_DoubleClick(object _, EventArgs e)
         {
             try
             {
@@ -11173,7 +10333,7 @@ namespace Chummer
             }
         }
 
-        private async void nudLifestyleMonths_ValueChanged(object sender, EventArgs e)
+        private async void nudLifestyleMonths_ValueChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -11219,7 +10379,7 @@ namespace Chummer
             }
         }
 
-        private async void nudGearRating_ValueChanged(object sender, EventArgs e)
+        private async void nudGearRating_ValueChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -11302,7 +10462,7 @@ namespace Chummer
             }
         }
 
-        private async void nudGearQty_ValueChanged(object sender, EventArgs e)
+        private async void nudGearQty_ValueChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -11323,7 +10483,7 @@ namespace Chummer
             }
         }
 
-        private async void nudDrugQty_ValueChanged(object sender, EventArgs e)
+        private async void nudDrugQty_ValueChanged(object _, EventArgs e)
         {
             // Don't attempt to do anything while the data is still being populated.
             if (IsLoading || IsRefreshing)
@@ -11403,7 +10563,7 @@ namespace Chummer
             }
         }
 
-        private async void nudWeaponRating_ValueChanged(object sender, EventArgs e)
+        private async void nudWeaponRating_ValueChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -11481,7 +10641,7 @@ namespace Chummer
             }
         }
 
-        private async void chkWeaponEquipped_CheckedChanged(object sender, EventArgs e)
+        private async void chkWeaponEquipped_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -11525,7 +10685,7 @@ namespace Chummer
             }
         }
 
-        private async void chkIncludedInWeapon_CheckedChanged(object sender, EventArgs e)
+        private async void chkIncludedInWeapon_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -11547,7 +10707,7 @@ namespace Chummer
             }
         }
 
-        private async void chkGearEquipped_CheckedChanged(object sender, EventArgs e)
+        private async void chkGearEquipped_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -11570,7 +10730,7 @@ namespace Chummer
             }
         }
 
-        private async void chkGearHomeNode_CheckedChanged(object sender, EventArgs e)
+        private async void chkGearHomeNode_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -11591,7 +10751,7 @@ namespace Chummer
             }
         }
 
-        private async void chkArmorHomeNode_CheckedChanged(object sender, EventArgs e)
+        private async void chkArmorHomeNode_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -11612,7 +10772,7 @@ namespace Chummer
             }
         }
 
-        private async void chkWeaponHomeNode_CheckedChanged(object sender, EventArgs e)
+        private async void chkWeaponHomeNode_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -11633,7 +10793,7 @@ namespace Chummer
             }
         }
 
-        private async void chkCyberwareHomeNode_CheckedChanged(object sender, EventArgs e)
+        private async void chkCyberwareHomeNode_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -11654,7 +10814,7 @@ namespace Chummer
             }
         }
 
-        private async void chkVehicleHomeNode_CheckedChanged(object sender, EventArgs e)
+        private async void chkVehicleHomeNode_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -11675,7 +10835,7 @@ namespace Chummer
             }
         }
 
-        private async void chkCommlinks_CheckedChanged(object sender, EventArgs e)
+        private async void chkCommlinks_CheckedChanged(object _, EventArgs e)
         {
             try
             {
@@ -11689,7 +10849,7 @@ namespace Chummer
             }
         }
 
-        private async void chkGearActiveCommlink_CheckedChanged(object sender, EventArgs e)
+        private async void chkGearActiveCommlink_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -11712,7 +10872,7 @@ namespace Chummer
             }
         }
 
-        private async void chkArmorActiveCommlink_CheckedChanged(object sender, EventArgs e)
+        private async void chkArmorActiveCommlink_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -11735,7 +10895,7 @@ namespace Chummer
             }
         }
 
-        private async void chkWeaponActiveCommlink_CheckedChanged(object sender, EventArgs e)
+        private async void chkWeaponActiveCommlink_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -11758,7 +10918,7 @@ namespace Chummer
             }
         }
 
-        private async void chkCyberwareActiveCommlink_CheckedChanged(object sender, EventArgs e)
+        private async void chkCyberwareActiveCommlink_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -11781,7 +10941,7 @@ namespace Chummer
             }
         }
 
-        private async void chkVehicleActiveCommlink_CheckedChanged(object sender, EventArgs e)
+        private async void chkVehicleActiveCommlink_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -11804,7 +10964,7 @@ namespace Chummer
             }
         }
 
-        private async void cboGearAttack_SelectedIndexChanged(object sender, EventArgs e)
+        private async void cboGearAttack_SelectedIndexChanged(object _, EventArgs e)
         {
             try
             {
@@ -11838,7 +10998,7 @@ namespace Chummer
             }
         }
 
-        private async void cboGearSleaze_SelectedIndexChanged(object sender, EventArgs e)
+        private async void cboGearSleaze_SelectedIndexChanged(object _, EventArgs e)
         {
             try
             {
@@ -11872,7 +11032,7 @@ namespace Chummer
             }
         }
 
-        private async void cboGearDataProcessing_SelectedIndexChanged(object sender, EventArgs e)
+        private async void cboGearDataProcessing_SelectedIndexChanged(object _, EventArgs e)
         {
             try
             {
@@ -11906,7 +11066,7 @@ namespace Chummer
             }
         }
 
-        private async void cboGearFirewall_SelectedIndexChanged(object sender, EventArgs e)
+        private async void cboGearFirewall_SelectedIndexChanged(object _, EventArgs e)
         {
             try
             {
@@ -11940,7 +11100,7 @@ namespace Chummer
             }
         }
 
-        private async void cboVehicleAttack_SelectedIndexChanged(object sender, EventArgs e)
+        private async void cboVehicleAttack_SelectedIndexChanged(object _, EventArgs e)
         {
             try
             {
@@ -11975,7 +11135,7 @@ namespace Chummer
             }
         }
 
-        private async void cboVehicleSleaze_SelectedIndexChanged(object sender, EventArgs e)
+        private async void cboVehicleSleaze_SelectedIndexChanged(object _, EventArgs e)
         {
             try
             {
@@ -12010,7 +11170,7 @@ namespace Chummer
             }
         }
 
-        private async void cboVehicleFirewall_SelectedIndexChanged(object sender, EventArgs e)
+        private async void cboVehicleFirewall_SelectedIndexChanged(object _, EventArgs e)
         {
             try
             {
@@ -12045,7 +11205,7 @@ namespace Chummer
             }
         }
 
-        private async void cboVehicleDataProcessing_SelectedIndexChanged(object sender, EventArgs e)
+        private async void cboVehicleDataProcessing_SelectedIndexChanged(object _, EventArgs e)
         {
             try
             {
@@ -12080,7 +11240,7 @@ namespace Chummer
             }
         }
 
-        private async void cboCyberwareAttack_SelectedIndexChanged(object sender, EventArgs e)
+        private async void cboCyberwareAttack_SelectedIndexChanged(object _, EventArgs e)
         {
             try
             {
@@ -12116,7 +11276,7 @@ namespace Chummer
             }
         }
 
-        private async void cboCyberwareSleaze_SelectedIndexChanged(object sender, EventArgs e)
+        private async void cboCyberwareSleaze_SelectedIndexChanged(object _, EventArgs e)
         {
             try
             {
@@ -12152,7 +11312,7 @@ namespace Chummer
             }
         }
 
-        private async void cboCyberwareDataProcessing_SelectedIndexChanged(object sender, EventArgs e)
+        private async void cboCyberwareDataProcessing_SelectedIndexChanged(object _, EventArgs e)
         {
             try
             {
@@ -12189,7 +11349,7 @@ namespace Chummer
             }
         }
 
-        private async void cboCyberwareFirewall_SelectedIndexChanged(object sender, EventArgs e)
+        private async void cboCyberwareFirewall_SelectedIndexChanged(object _, EventArgs e)
         {
             try
             {
@@ -12263,7 +11423,7 @@ namespace Chummer
             }
         }
 
-        private async void nudVehicleRating_ValueChanged(object sender, EventArgs e)
+        private async void nudVehicleRating_ValueChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -12352,7 +11512,7 @@ namespace Chummer
             }
         }
 
-        private async void chkVehicleWeaponAccessoryInstalled_CheckedChanged(object sender, EventArgs e)
+        private async void chkVehicleWeaponAccessoryInstalled_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -12374,7 +11534,7 @@ namespace Chummer
             }
         }
 
-        private async void nudVehicleGearQty_ValueChanged(object sender, EventArgs e)
+        private async void nudVehicleGearQty_ValueChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -12409,6 +11569,360 @@ namespace Chummer
             try
             {
                 await RefreshSelectedSpell(GenericToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+        }
+
+        private async void treSpirits_AfterSelect(object sender, TreeViewEventArgs e)
+        {
+            if (IsRefreshing || SkipUpdate)
+                return;
+            try
+            {
+                await RefreshSelectedSpirit(GenericToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+        }
+
+        private async void tsSpiritNotes_Click(object _, EventArgs e)
+        {
+            try
+            {
+                await WriteNotes(
+                    await treSpirits.DoThreadSafeFuncAsync(x => x.SelectedNode, GenericToken).ConfigureAwait(false),
+                    GenericToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+        }
+
+        private async void cboSpiritType_SelectedIndexChanged(object _, EventArgs e)
+        {
+            if (IsRefreshing || SkipUpdate)
+                return;
+            try
+            {
+                object objSelectedNodeTag = null;
+                Spirit objSpirit = null;
+                for (TreeNode objSelectedNode = await treSpirits.DoThreadSafeFuncAsync(x => x.SelectedNode, GenericToken)
+                                                          .ConfigureAwait(false);
+                                                          objSelectedNode != null;
+                                                          objSelectedNode = objSelectedNode.Parent)
+                {
+                    objSelectedNodeTag = objSelectedNode?.Tag;
+                    if (objSelectedNodeTag is Spirit objSelectedSpirit)
+                    {
+                        objSpirit = objSelectedSpirit;
+                        break;
+                    }
+                }
+                if (objSpirit != null)
+                {
+                    await objSpirit.SetNameAsync(await cboSpiritType.DoThreadSafeFuncAsync(x => x.SelectedValue?.ToString(), GenericToken).ConfigureAwait(false),
+                        GenericToken).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+        }
+
+        private async void nudSpiritForce_ValueChanged(object _, EventArgs e)
+        {
+            if (IsRefreshing || SkipUpdate)
+                return;
+            try
+            {
+                object objSelectedNodeTag = null;
+                Spirit objSpirit = null;
+                for (TreeNode objSelectedNode = await treSpirits.DoThreadSafeFuncAsync(x => x.SelectedNode, GenericToken)
+                                                          .ConfigureAwait(false);
+                                                          objSelectedNode != null;
+                                                          objSelectedNode = objSelectedNode.Parent)
+                {
+                    objSelectedNodeTag = objSelectedNode?.Tag;
+                    if (objSelectedNodeTag is Spirit objSelectedSpirit)
+                    {
+                        objSpirit = objSelectedSpirit;
+                        break;
+                    }
+                }
+                if (objSpirit != null)
+                {
+                    await objSpirit.SetForceAsync(await nudSpiritForce.DoThreadSafeFuncAsync(x => x.ValueAsInt, GenericToken).ConfigureAwait(false),
+                        GenericToken).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+        }
+
+        private async void chkSpiritBound_CheckedChanged(object _, EventArgs e)
+        {
+            if (IsRefreshing || SkipUpdate)
+                return;
+            try
+            {
+                object objSelectedNodeTag = null;
+                Spirit objSpirit = null;
+                for (TreeNode objSelectedNode = await treSpirits.DoThreadSafeFuncAsync(x => x.SelectedNode, GenericToken)
+                                                          .ConfigureAwait(false);
+                                                          objSelectedNode != null;
+                                                          objSelectedNode = objSelectedNode.Parent)
+                {
+                    objSelectedNodeTag = objSelectedNode?.Tag;
+                    if (objSelectedNodeTag is Spirit objSelectedSpirit)
+                    {
+                        objSpirit = objSelectedSpirit;
+                        break;
+                    }
+                }
+                if (objSpirit != null)
+                {
+                    await objSpirit.SetBoundAsync(await chkSpiritBound.DoThreadSafeFuncAsync(x => x.Checked, GenericToken).ConfigureAwait(false),
+                        GenericToken).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+        }
+
+        private async void chkSpiritFettered_CheckedChanged(object _, EventArgs e)
+        {
+            if (IsRefreshing || SkipUpdate)
+                return;
+            try
+            {
+                object objSelectedNodeTag = null;
+                Spirit objSpirit = null;
+                for (TreeNode objSelectedNode = await treSpirits.DoThreadSafeFuncAsync(x => x.SelectedNode, GenericToken)
+                                                          .ConfigureAwait(false);
+                                                          objSelectedNode != null;
+                                                          objSelectedNode = objSelectedNode.Parent)
+                {
+                    objSelectedNodeTag = objSelectedNode?.Tag;
+                    if (objSelectedNodeTag is Spirit objSelectedSpirit)
+                    {
+                        objSpirit = objSelectedSpirit;
+                        break;
+                    }
+                }
+                if (objSpirit != null)
+                {
+                    await objSpirit.SetFetteredAsync(await chkSpiritFettered.DoThreadSafeFuncAsync(x => x.Checked, GenericToken).ConfigureAwait(false),
+                        GenericToken).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+        }
+
+        private void txtSpiritName_TextChanged(object _, EventArgs e)
+        {
+            if (_tmrSpiritName.Enabled)
+                _tmrSpiritName.Stop();
+            if (IsRefreshing || SkipUpdate)
+                return;
+            _tmrSpiritName.Start();
+        }
+
+        private async void UpdateSpiritName(object _, EventArgs e)
+        {
+            if (IsRefreshing || SkipUpdate)
+                return;
+            _tmrSpiritName.Stop();
+            try
+            {
+                object objSelectedNodeTag = null;
+                Spirit objSpirit = null;
+                for (TreeNode objSelectedNode = await treSpirits.DoThreadSafeFuncAsync(x => x.SelectedNode, GenericToken)
+                                                          .ConfigureAwait(false);
+                                                          objSelectedNode != null;
+                                                          objSelectedNode = objSelectedNode.Parent)
+                {
+                    objSelectedNodeTag = objSelectedNode?.Tag;
+                    if (objSelectedNodeTag is Spirit objSelectedSpirit)
+                    {
+                        objSpirit = objSelectedSpirit;
+                        break;
+                    }
+                }
+                if (objSpirit != null)
+                {
+                    await objSpirit.SetCritterNameAsync(await txtSpiritName.DoThreadSafeFuncAsync(x => x.Text, GenericToken).ConfigureAwait(false),
+                        GenericToken).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+        }
+
+        private async void nudSpiritServicesOwed_ValueChanged(object _, EventArgs e)
+        {
+            if (IsRefreshing || SkipUpdate)
+                return;
+            try
+            {
+                object objSelectedNodeTag = null;
+                Spirit objSpirit = null;
+                for (TreeNode objSelectedNode = await treSpirits.DoThreadSafeFuncAsync(x => x.SelectedNode, GenericToken)
+                                                          .ConfigureAwait(false);
+                                                          objSelectedNode != null;
+                                                          objSelectedNode = objSelectedNode.Parent)
+                {
+                    objSelectedNodeTag = objSelectedNode?.Tag;
+                    if (objSelectedNodeTag is Spirit objSelectedSpirit)
+                    {
+                        objSpirit = objSelectedSpirit;
+                        break;
+                    }
+                }
+                if (objSpirit != null)
+                {
+                    await objSpirit.SetServicesOwedAsync(await nudSpiritServicesOwed.DoThreadSafeFuncAsync(x => x.ValueAsInt, GenericToken).ConfigureAwait(false),
+                        GenericToken).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+        }
+
+        private async void cmdSpiritLinkToFile_Click(object _, EventArgs e)
+        {
+            if (IsRefreshing || SkipUpdate)
+                return;
+            try
+            {
+                object objSelectedNodeTag = null;
+                Spirit objSpirit = null;
+                for (TreeNode objSelectedNode = await treSpirits.DoThreadSafeFuncAsync(x => x.SelectedNode, GenericToken)
+                                                          .ConfigureAwait(false);
+                                                          objSelectedNode != null;
+                                                          objSelectedNode = objSelectedNode.Parent)
+                {
+                    objSelectedNodeTag = objSelectedNode?.Tag;
+                    if (objSelectedNodeTag is Spirit objSelectedSpirit)
+                    {
+                        objSpirit = objSelectedSpirit;
+                        break;
+                    }
+                }
+                if (objSpirit != null)
+                {
+                    await LinkSpiritToFile(objSpirit, GenericToken).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+        }
+
+        private async void cmdSpiritOpenLinkedFile_Click(object _, EventArgs e)
+        {
+            if (IsRefreshing || SkipUpdate)
+                return;
+            try
+            {
+                object objSelectedNodeTag = null;
+                Spirit objSpirit = null;
+                for (TreeNode objSelectedNode = await treSpirits.DoThreadSafeFuncAsync(x => x.SelectedNode, GenericToken)
+                                                          .ConfigureAwait(false);
+                                                          objSelectedNode != null;
+                                                          objSelectedNode = objSelectedNode.Parent)
+                {
+                    objSelectedNodeTag = objSelectedNode?.Tag;
+                    if (objSelectedNodeTag is Spirit objSelectedSpirit)
+                    {
+                        objSpirit = objSelectedSpirit;
+                        break;
+                    }
+                }
+                if (objSpirit != null)
+                {
+                    await OpenSpiritLinkedFile(objSpirit, GenericToken).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+        }
+
+        private async void cmdSpiritRemoveLinkedFile_Click(object _, EventArgs e)
+        {
+            if (IsRefreshing || SkipUpdate)
+                return;
+            try
+            {
+                object objSelectedNodeTag = null;
+                Spirit objSpirit = null;
+                for (TreeNode objSelectedNode = await treSpirits.DoThreadSafeFuncAsync(x => x.SelectedNode, GenericToken)
+                                                          .ConfigureAwait(false);
+                                                          objSelectedNode != null;
+                                                          objSelectedNode = objSelectedNode.Parent)
+                {
+                    objSelectedNodeTag = objSelectedNode?.Tag;
+                    if (objSelectedNodeTag is Spirit objSelectedSpirit)
+                    {
+                        objSpirit = objSelectedSpirit;
+                        break;
+                    }
+                }
+                if (objSpirit != null)
+                {
+                    await RemoveSpiritLinkedFile(objSpirit, GenericToken).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+        }
+
+        private async void cmdDeleteSpirit_Click(object _, EventArgs e)
+        {
+            if (IsRefreshing || SkipUpdate)
+                return;
+            try
+            {
+                object objSelectedNodeTag = null;
+                Spirit objSpirit = null;
+                for (TreeNode objSelectedNode = await treSpirits.DoThreadSafeFuncAsync(x => x.SelectedNode, GenericToken)
+                                                          .ConfigureAwait(false);
+                                                          objSelectedNode != null;
+                                                          objSelectedNode = objSelectedNode.Parent)
+                {
+                    objSelectedNodeTag = objSelectedNode?.Tag;
+                    if (objSelectedNodeTag is Spirit objSelectedSpirit)
+                    {
+                        objSpirit = objSelectedSpirit;
+                        break;
+                    }
+                }
+                if (objSpirit != null)
+                {
+                    await DeleteSpirit(objSpirit, GenericToken).ConfigureAwait(false);
+                }
             }
             catch (OperationCanceledException)
             {
@@ -12472,14 +11986,12 @@ namespace Chummer
                 return;
 
             TreeView treViewToUse = e.Node.TreeView;
-
             try
             {
-                IAsyncDisposable objLocker = await CharacterObject.LockObject.EnterUpgradeableReadLockAsync(GenericToken).ConfigureAwait(false);
+                CursorWait objCursorWait = await CursorWait.NewAsync(this, token: GenericToken).ConfigureAwait(false);
                 try
                 {
-                    CursorWait objCursorWait =
-                        await CursorWait.NewAsync(this, token: GenericToken).ConfigureAwait(false);
+                    IAsyncDisposable objLocker = await CharacterObject.LockObject.EnterUpgradeableReadLockAsync(GenericToken).ConfigureAwait(false);
                     try
                     {
                         // Don't bother to do anything since a node is being unchecked.
@@ -12512,7 +12024,7 @@ namespace Chummer
 
                         List<string> lstActiveIds = await treViewToUse.DoThreadSafeFuncAsync(y =>
                         {
-                            List<string> lstInnerReturn = new List<string>(y.Nodes.Count);
+                            List<string> lstInnerReturn = new List<string>(y.GetNodeCount(false));
                             // Run through the list of items. Count the number of Foci the character would have bonded including this one, plus the total Force of all checked Foci.
                             foreach (TreeNode objNode in y.Nodes)
                             {
@@ -12673,7 +12185,7 @@ namespace Chummer
                                     Gear objStackGear = await CharacterObject.Gear.DeepFindByIdAsync(objStack.GearId, GenericToken).ConfigureAwait(false);
                                     if (objStackGear.Equipped)
                                     {
-                                        await objStack.Gear.ForEachWithSideEffectsWithBreakAsync(async objGear =>
+                                        await objStack.Gear.ForEachWithSideEffectsWithBreakAsync(async (objGear, t) =>
                                         {
                                             if (objGear.Bonus == null &&
                                                 (!objGear.WirelessOn || objGear.WirelessBonus == null))
@@ -12685,18 +12197,18 @@ namespace Chummer
                                                 if (!await ImprovementManager.CreateImprovementsAsync(
                                                             CharacterObject, Improvement.ImprovementSource.StackedFocus,
                                                             objStack.InternalId, objGear.Bonus,
-                                                            await objGear.GetRatingAsync(GenericToken)
+                                                            await objGear.GetRatingAsync(t)
                                                                 .ConfigureAwait(false),
-                                                            await objGear.GetCurrentDisplayNameShortAsync(GenericToken)
-                                                                .ConfigureAwait(false), token: GenericToken)
+                                                            await objGear.GetCurrentDisplayNameShortAsync(t)
+                                                                .ConfigureAwait(false), token: t)
                                                         .ConfigureAwait(false))
                                                 {
                                                     // Clear created improvements
                                                     await objStackGear
-                                                        .ChangeEquippedStatusAsync(false, token: GenericToken)
+                                                        .ChangeEquippedStatusAsync(false, token: t)
                                                         .ConfigureAwait(false);
                                                     await objStackGear
-                                                        .ChangeEquippedStatusAsync(true, token: GenericToken)
+                                                        .ChangeEquippedStatusAsync(true, token: t)
                                                         .ConfigureAwait(false);
                                                     e.Cancel = true;
                                                     return false;
@@ -12710,16 +12222,16 @@ namespace Chummer
                                                 && !await ImprovementManager.CreateImprovementsAsync(
                                                         CharacterObject, Improvement.ImprovementSource.StackedFocus,
                                                         objStack.InternalId, objGear.WirelessBonus,
-                                                        await objGear.GetRatingAsync(GenericToken)
+                                                        await objGear.GetRatingAsync(t)
                                                             .ConfigureAwait(false),
-                                                        await objGear.GetCurrentDisplayNameShortAsync(GenericToken)
-                                                            .ConfigureAwait(false), token: GenericToken)
+                                                        await objGear.GetCurrentDisplayNameShortAsync(t)
+                                                            .ConfigureAwait(false), token: t)
                                                     .ConfigureAwait(false))
                                             {
                                                 // Clear created improvements
-                                                await objStackGear.ChangeEquippedStatusAsync(false, token: GenericToken)
+                                                await objStackGear.ChangeEquippedStatusAsync(false, token: t)
                                                     .ConfigureAwait(false);
-                                                await objStackGear.ChangeEquippedStatusAsync(true, token: GenericToken)
+                                                await objStackGear.ChangeEquippedStatusAsync(true, token: t)
                                                     .ConfigureAwait(false);
                                                 e.Cancel = true;
                                                 return false;
@@ -12747,12 +12259,12 @@ namespace Chummer
                     }
                     finally
                     {
-                        await objCursorWait.DisposeAsync().ConfigureAwait(false);
+                        await objLocker.DisposeAsync().ConfigureAwait(false);
                     }
                 }
                 finally
                 {
-                    await objLocker.DisposeAsync().ConfigureAwait(false);
+                    await objCursorWait.DisposeAsync().ConfigureAwait(false);
                 }
             }
             catch (OperationCanceledException)
@@ -12761,7 +12273,7 @@ namespace Chummer
             }
         }
 
-        private async void nudArmorRating_ValueChanged(object sender, EventArgs e)
+        private async void nudArmorRating_ValueChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -12894,7 +12406,328 @@ namespace Chummer
             }
         }
 
-        private async void cboTradition_SelectedIndexChanged(object sender, EventArgs e)
+        private async Task RegenerateTraditionsBlock(CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            SkipUpdate = true;
+            try
+            {
+                // Fetch current values at the top just in case us messing with controls later changes any of these current values
+                Tradition objCurrentTradition = await CharacterObject.GetMagicTraditionAsync(token).ConfigureAwait(false);
+                string strTraditionSourceIdString = objCurrentTradition != null
+                                ? await objCurrentTradition.GetSourceIDStringAsync(token)
+                                    .ConfigureAwait(false)
+                                : string.Empty;
+                string strCurrentDrainExpression = objCurrentTradition != null
+                            ? await objCurrentTradition.GetDrainExpressionAsync(token).ConfigureAwait(false)
+                            : string.Empty;
+                string strCurrentSpiritCombat = objCurrentTradition != null
+                                ? await objCurrentTradition.GetSpiritCombatAsync(token).ConfigureAwait(false)
+                                : string.Empty;
+                string strCurrentSpiritDetection = objCurrentTradition != null
+                    ? await objCurrentTradition.GetSpiritDetectionAsync(token).ConfigureAwait(false)
+                    : string.Empty;
+                string strCurrentSpiritHealth = objCurrentTradition != null
+                    ? await objCurrentTradition.GetSpiritHealthAsync(token).ConfigureAwait(false)
+                    : string.Empty;
+                string strCurrentSpiritIllusion = objCurrentTradition != null
+                    ? await objCurrentTradition.GetSpiritIllusionAsync(token).ConfigureAwait(false)
+                    : string.Empty;
+                string strCurrentSpiritManipulation = objCurrentTradition != null
+                    ? await objCurrentTradition.GetSpiritManipulationAsync(token).ConfigureAwait(false)
+                    : string.Empty;
+
+                XPathNavigator xmlTraditionsBaseChummerNode =
+                                    (await CharacterObject.LoadDataXPathAsync(
+                                        await CharacterObject.GetRESEnabledAsync(GenericToken).ConfigureAwait(false)
+                                            ? "streams.xml"
+                                            : "traditions.xml", token: token).ConfigureAwait(false))
+                                    .SelectSingleNodeAndCacheExpression("/chummer", token);
+                using (new FetchSafelyFromSafeObjectPool<HashSet<string>>(
+                           Utils.StringHashSetPool, out HashSet<string> setAlwaysIncludeSpirits))
+                {
+                    using (new FetchSafelyFromSafeObjectPool<List<ListItem>>(
+                               Utils.ListItemListPool, out List<ListItem> lstTraditions))
+                    {
+                        if (xmlTraditionsBaseChummerNode != null)
+                        {
+                            foreach (XPathNavigator xmlTradition in xmlTraditionsBaseChummerNode.Select(
+                                            "traditions/tradition["
+                                            + await CharacterObjectSettings.BookXPathAsync(token: token)
+                                                .ConfigureAwait(false)
+                                            + "]"))
+                            {
+                                string strName
+                                    = xmlTradition
+                                        .SelectSingleNodeAndCacheExpression("name", token)
+                                        ?.Value;
+                                if (!string.IsNullOrEmpty(strName))
+                                {
+                                    lstTraditions.Add(new ListItem(
+                                        xmlTradition
+                                            .SelectSingleNodeAndCacheExpression(
+                                                "id", token)
+                                            ?.Value ?? strName,
+                                        xmlTradition
+                                            .SelectSingleNodeAndCacheExpression(
+                                                "translate", token)
+                                            ?.Value ?? strName));
+                                    string strTemp = xmlTradition
+                                        .SelectSingleNodeAndCacheExpression("spirits/spiritcombat", token)
+                                        ?.Value;
+                                    if (!string.IsNullOrEmpty(strTemp))
+                                        setAlwaysIncludeSpirits.Add(strTemp);
+                                    strTemp = xmlTradition
+                                        .SelectSingleNodeAndCacheExpression("spirits/spiritdetection", token)
+                                        ?.Value;
+                                    if (!string.IsNullOrEmpty(strTemp))
+                                        setAlwaysIncludeSpirits.Add(strTemp);
+                                    strTemp = xmlTradition
+                                        .SelectSingleNodeAndCacheExpression("spirits/spirithealth", token)
+                                        ?.Value;
+                                    if (!string.IsNullOrEmpty(strTemp))
+                                        setAlwaysIncludeSpirits.Add(strTemp);
+                                    strTemp = xmlTradition
+                                        .SelectSingleNodeAndCacheExpression("spirits/spiritillusion", token)
+                                        ?.Value;
+                                    if (!string.IsNullOrEmpty(strTemp))
+                                        setAlwaysIncludeSpirits.Add(strTemp);
+                                    strTemp = xmlTradition
+                                        .SelectSingleNodeAndCacheExpression("spirits/spiritmanipulation", token)
+                                        ?.Value;
+                                    if (!string.IsNullOrEmpty(strTemp))
+                                        setAlwaysIncludeSpirits.Add(strTemp);
+                                }
+                            }
+                        }
+
+                        if (lstTraditions.Count > 1)
+                        {
+                            lstTraditions.Sort(CompareListItems.CompareNames);
+                            lstTraditions.Insert(
+                                0,
+                                new ListItem(
+                                    "None",
+                                    await LanguageManager.GetStringAsync("String_None", token: token)
+                                        .ConfigureAwait(false)));
+                            if (!lstTraditions.SequenceEqual(
+                                    await cboTradition.DoThreadSafeFuncAsync(
+                                        x => x.Items.Cast<ListItem>(), token).ConfigureAwait(false)))
+                            {
+                                await cboTradition.PopulateWithListItemsAsync(lstTraditions, token)
+                                    .ConfigureAwait(false);
+                                await cboTradition.DoThreadSafeAsync(x =>
+                                {
+                                    if (!string.IsNullOrEmpty(strTraditionSourceIdString))
+                                        x.SelectedValue = strTraditionSourceIdString;
+                                    if (x.SelectedIndex == -1 && x.Items.Count > 0)
+                                        x.SelectedIndex = 0;
+                                }, token).ConfigureAwait(false);
+                            }
+                        }
+                        else
+                        {
+                            await this.DoThreadSafeAsync(() =>
+                            {
+                                cboTradition.Visible = false;
+                                lblTraditionLabel.Visible = false;
+                            }, token).ConfigureAwait(false);
+                        }
+                    }
+
+                    using (new FetchSafelyFromSafeObjectPool<List<ListItem>>(
+                                Utils.ListItemListPool, out List<ListItem> lstDrainAttributes))
+                    {
+                        if (xmlTraditionsBaseChummerNode != null)
+                        {
+                            foreach (XPathNavigator xmlDrain in xmlTraditionsBaseChummerNode
+                                            .SelectAndCacheExpression(
+                                                "drainattributes/drainattribute", token))
+                            {
+                                string strName
+                                    = xmlDrain
+                                        .SelectSingleNodeAndCacheExpression("name", token)
+                                        ?.Value;
+                                if (!string.IsNullOrEmpty(strName)
+                                    && (lstDrainAttributes.Count == 0 || lstDrainAttributes.TrueForAll(x =>
+                                                    x.Value?.ToString() != strName)))
+                                {
+                                    string strTranslatedName = xmlDrain
+                                        .SelectSingleNodeAndCacheExpression(
+                                            "translate",
+                                            token)?.Value ?? strName;
+                                    lstDrainAttributes.Add(new ListItem(strName, strTranslatedName));
+                                }
+                            }
+                        }
+
+                        lstDrainAttributes.Sort(CompareListItems.CompareNames);
+                        lstDrainAttributes.Insert(0, ListItem.Blank);
+                        if (!lstDrainAttributes.SequenceEqual(
+                                    await cboDrain.DoThreadSafeFuncAsync(
+                                        x => x.Items.Cast<ListItem>(), token).ConfigureAwait(false)))
+                        {
+                            await cboDrain.PopulateWithListItemsAsync(lstDrainAttributes, token)
+                                .ConfigureAwait(false);
+                            await cboDrain.DoThreadSafeAsync(x =>
+                            {
+                                if (!string.IsNullOrEmpty(strCurrentDrainExpression))
+                                    x.SelectedValue = strCurrentDrainExpression;
+                                if (x.SelectedIndex == -1 && x.Items.Count > 0)
+                                    x.SelectedIndex = 0;
+                            }, token).ConfigureAwait(false);
+                        }
+                    }
+
+                    using (new FetchSafelyFromSafeObjectPool<HashSet<string>>(Utils.StringHashSetPool,
+                                out HashSet<string> limit))
+                    {
+                        foreach (Improvement improvement in await ImprovementManager
+                                        .GetCachedImprovementListForValueOfAsync(
+                                            CharacterObject,
+                                            Improvement.ImprovementType
+                                                .LimitSpiritCategory, token: token)
+                                        .ConfigureAwait(false))
+                        {
+                            limit.Add(improvement.ImprovedName);
+                        }
+
+                        using (new FetchSafelyFromSafeObjectPool<List<ListItem>>(
+                                    Utils.ListItemListPool, out List<ListItem> lstSpirit))
+                        {
+                            if (xmlTraditionsBaseChummerNode != null)
+                            {
+                                string strSpiritsFilter;
+                                // This part is needed because of weird edge cases like someone having FA enabled but not SG, which means traditions will reference spirits that are from a non-enabled book
+                                if (setAlwaysIncludeSpirits.Count > 0)
+                                {
+                                    using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdSpiritsFilter))
+                                    {
+                                        sbdSpiritsFilter.Append("spirits/spirit[(",
+                                            await CharacterObjectSettings.BookXPathAsync(token: token).ConfigureAwait(false), ") or (");
+                                        bool blnAddConjunction = false;
+                                        foreach (string strLoopSpirit in setAlwaysIncludeSpirits)
+                                        {
+                                            if (blnAddConjunction)
+                                                sbdSpiritsFilter.Append(" or name = ");
+                                            else
+                                            {
+                                                sbdSpiritsFilter.Append("name = ");
+                                                blnAddConjunction = true;
+                                            }
+                                            sbdSpiritsFilter.Append(strLoopSpirit.CleanXPath());
+                                        }
+                                        sbdSpiritsFilter.Append(")]");
+                                        strSpiritsFilter = sbdSpiritsFilter.ToString();
+                                    }
+                                }
+                                else
+                                    strSpiritsFilter = "spirits/spirit[("
+                                        + await CharacterObjectSettings.BookXPathAsync(token: token).ConfigureAwait(false)
+                                        + ")]";
+
+                                foreach (XPathNavigator xmlSpirit in xmlTraditionsBaseChummerNode
+                                                .Select(strSpiritsFilter))
+                                {
+                                    string strSpiritName
+                                        = xmlSpirit
+                                            .SelectSingleNodeAndCacheExpression("name", token)
+                                            ?.Value;
+                                    if (!string.IsNullOrEmpty(strSpiritName)
+                                        && (limit.Count == 0 || limit.Contains(strSpiritName)))
+                                    {
+                                        lstSpirit.Add(new ListItem(strSpiritName,
+                                            xmlSpirit
+                                                .SelectSingleNodeAndCacheExpression(
+                                                    "translate", token)?.Value
+                                            ?? strSpiritName));
+                                    }
+                                }
+                            }
+
+                            lstSpirit.Sort(CompareListItems.CompareNames);
+                            lstSpirit.Insert(0, ListItem.Blank);
+                            if (!lstSpirit.SequenceEqual(
+                                    await cboSpiritCombat.DoThreadSafeFuncAsync(
+                                        x => x.Items.Cast<ListItem>(), token).ConfigureAwait(false)))
+                            {
+                                await cboSpiritCombat.PopulateWithListItemsAsync(lstSpirit, token)
+                                    .ConfigureAwait(false);
+                                await cboSpiritCombat.DoThreadSafeAsync(x =>
+                                {
+                                    if (!string.IsNullOrEmpty(strCurrentSpiritCombat))
+                                        x.SelectedValue = strCurrentSpiritCombat;
+                                    if (x.SelectedIndex == -1 && x.Items.Count > 0)
+                                        x.SelectedIndex = 0;
+                                }, token).ConfigureAwait(false);
+                            }
+                            if (!lstSpirit.SequenceEqual(
+                                    await cboSpiritDetection.DoThreadSafeFuncAsync(
+                                        x => x.Items.Cast<ListItem>(), token).ConfigureAwait(false)))
+                            {
+                                await cboSpiritDetection.PopulateWithListItemsAsync(lstSpirit, token)
+                                    .ConfigureAwait(false);
+                                await cboSpiritDetection.DoThreadSafeAsync(x =>
+                                {
+                                    if (!string.IsNullOrEmpty(strCurrentSpiritDetection))
+                                        x.SelectedValue = strCurrentSpiritDetection;
+                                    if (x.SelectedIndex == -1 && x.Items.Count > 0)
+                                        x.SelectedIndex = 0;
+                                }, token).ConfigureAwait(false);
+                            }
+                            if (!lstSpirit.SequenceEqual(
+                                    await cboSpiritHealth.DoThreadSafeFuncAsync(
+                                        x => x.Items.Cast<ListItem>(), token).ConfigureAwait(false)))
+                            {
+                                await cboSpiritHealth.PopulateWithListItemsAsync(lstSpirit, token)
+                                    .ConfigureAwait(false);
+                                await cboSpiritHealth.DoThreadSafeAsync(x =>
+                                {
+                                    if (!string.IsNullOrEmpty(strCurrentSpiritHealth))
+                                        x.SelectedValue = strCurrentSpiritHealth;
+                                    if (x.SelectedIndex == -1 && x.Items.Count > 0)
+                                        x.SelectedIndex = 0;
+                                }, token).ConfigureAwait(false);
+                            }
+                            if (!lstSpirit.SequenceEqual(
+                                    await cboSpiritIllusion.DoThreadSafeFuncAsync(
+                                        x => x.Items.Cast<ListItem>(), token).ConfigureAwait(false)))
+                            {
+                                await cboSpiritIllusion.PopulateWithListItemsAsync(lstSpirit, token)
+                                    .ConfigureAwait(false);
+                                await cboSpiritIllusion.DoThreadSafeAsync(x =>
+                                {
+                                    if (!string.IsNullOrEmpty(strCurrentSpiritIllusion))
+                                        x.SelectedValue = strCurrentSpiritIllusion;
+                                    if (x.SelectedIndex == -1 && x.Items.Count > 0)
+                                        x.SelectedIndex = 0;
+                                }, token).ConfigureAwait(false);
+                            }
+                            if (!lstSpirit.SequenceEqual(
+                                    await cboSpiritManipulation.DoThreadSafeFuncAsync(
+                                        x => x.Items.Cast<ListItem>(), token).ConfigureAwait(false)))
+                            {
+                                await cboSpiritManipulation.PopulateWithListItemsAsync(lstSpirit, token)
+                                    .ConfigureAwait(false);
+                                await cboSpiritManipulation.DoThreadSafeAsync(x =>
+                                {
+                                    if (!string.IsNullOrEmpty(strCurrentSpiritManipulation))
+                                        x.SelectedValue = strCurrentSpiritManipulation;
+                                    if (x.SelectedIndex == -1 && x.Items.Count > 0)
+                                        x.SelectedIndex = 0;
+                                }, token).ConfigureAwait(false);
+                            }
+                        }
+                    }
+                }
+            }
+            finally
+            {
+                SkipUpdate = false;
+            }
+        }
+
+        private async void cboTradition_SelectedIndexChanged(object _, EventArgs e)
         {
             if (IsLoading || IsRefreshing || IsDisposed)
                 return;
@@ -12907,7 +12740,11 @@ namespace Chummer
                 if (string.IsNullOrEmpty(strSelectedId))
                     return;
 
-                XmlNode xmlTradition = (await CharacterObject.LoadDataAsync("traditions.xml", token: GenericToken)
+                bool blnUseTechnoTraditions = await CharacterObject.GetRESEnabledAsync(GenericToken).ConfigureAwait(false);
+                XmlNode xmlTradition = (await CharacterObject.LoadDataAsync(
+                    blnUseTechnoTraditions
+                                                    ? "streams.xml"
+                                                    : "traditions.xml", token: GenericToken)
                                                              .ConfigureAwait(false))
                     .TryGetNodeByNameOrId("/chummer/traditions/tradition", strSelectedId);
 
@@ -12940,7 +12777,7 @@ namespace Chummer
                     await cboSpiritManipulation.DoThreadSafeAsync(x => x.Visible = false, GenericToken)
                                                .ConfigureAwait(false);
 
-                    if (await objTradition.GetTypeAsync(GenericToken).ConfigureAwait(false) == TraditionType.MAG)
+                    if (await objTradition.GetTypeAsync(GenericToken).ConfigureAwait(false) != TraditionType.None)
                     {
                         await objTradition.ResetTraditionAsync(GenericToken).ConfigureAwait(false);
                         await MakeDirtyWithCharacterUpdate(GenericToken).ConfigureAwait(false);
@@ -13010,44 +12847,44 @@ namespace Chummer
                                 .ConfigureAwait(false);
                     }
                 }
-                else if (await objTradition.CreateAsync(xmlTradition, token: GenericToken).ConfigureAwait(false))
+                else if (await objTradition.CreateAsync(xmlTradition, blnUseTechnoTraditions, token: GenericToken).ConfigureAwait(false))
                 {
                     await lblTraditionName.DoThreadSafeAsync(x => x.Visible = false, GenericToken)
                                           .ConfigureAwait(false);
                     await txtTraditionName.DoThreadSafeAsync(x => x.Visible = false, GenericToken)
                                           .ConfigureAwait(false);
-                    await lblSpiritCombat.DoThreadSafeAsync(x => x.Visible = true, GenericToken).ConfigureAwait(false);
-                    await lblSpiritDetection.DoThreadSafeAsync(x => x.Visible = true, GenericToken)
+                    await lblSpiritCombat.DoThreadSafeAsync(x => x.Visible = !blnUseTechnoTraditions, GenericToken).ConfigureAwait(false);
+                    await lblSpiritDetection.DoThreadSafeAsync(x => x.Visible = !blnUseTechnoTraditions, GenericToken)
                                             .ConfigureAwait(false);
-                    await lblSpiritHealth.DoThreadSafeAsync(x => x.Visible = true, GenericToken).ConfigureAwait(false);
-                    await lblSpiritIllusion.DoThreadSafeAsync(x => x.Visible = true, GenericToken)
+                    await lblSpiritHealth.DoThreadSafeAsync(x => x.Visible = !blnUseTechnoTraditions, GenericToken).ConfigureAwait(false);
+                    await lblSpiritIllusion.DoThreadSafeAsync(x => x.Visible = !blnUseTechnoTraditions, GenericToken)
                                            .ConfigureAwait(false);
-                    await lblSpiritManipulation.DoThreadSafeAsync(x => x.Visible = true, GenericToken)
+                    await lblSpiritManipulation.DoThreadSafeAsync(x => x.Visible = !blnUseTechnoTraditions, GenericToken)
                                                .ConfigureAwait(false);
                     await cboSpiritCombat.DoThreadSafeAsync(x =>
                     {
                         x.Enabled = false;
-                        x.Visible = true;
+                        x.Visible = !blnUseTechnoTraditions;
                     }, GenericToken).ConfigureAwait(false);
                     await cboSpiritDetection.DoThreadSafeAsync(x =>
                     {
                         x.Enabled = false;
-                        x.Visible = true;
+                        x.Visible = !blnUseTechnoTraditions;
                     }, GenericToken).ConfigureAwait(false);
                     await cboSpiritHealth.DoThreadSafeAsync(x =>
                     {
                         x.Enabled = false;
-                        x.Visible = true;
+                        x.Visible = !blnUseTechnoTraditions;
                     }, GenericToken).ConfigureAwait(false);
                     await cboSpiritIllusion.DoThreadSafeAsync(x =>
                     {
                         x.Enabled = false;
-                        x.Visible = true;
+                        x.Visible = !blnUseTechnoTraditions;
                     }, GenericToken).ConfigureAwait(false);
                     await cboSpiritManipulation.DoThreadSafeAsync(x =>
                     {
                         x.Enabled = false;
-                        x.Visible = true;
+                        x.Visible = !blnUseTechnoTraditions;
                     }, GenericToken).ConfigureAwait(false);
 
                     await lblTraditionSource.DoThreadSafeAsync(x => x.Visible = true, GenericToken)
@@ -13100,55 +12937,352 @@ namespace Chummer
             }
         }
 
-        private async void cboStream_SelectedIndexChanged(object sender, EventArgs e)
+        private async void treSprites_AfterSelect(object sender, TreeViewEventArgs e)
         {
-            if (IsLoading || IsRefreshing)
+            if (IsRefreshing || SkipUpdate)
                 return;
             try
             {
-                string strSelectedId = await cboStream
-                                             .DoThreadSafeFuncAsync(x => x.SelectedValue?.ToString(), GenericToken)
-                                             .ConfigureAwait(false);
-                if (string.IsNullOrEmpty(strSelectedId))
-                    return;
+                await RefreshSelectedSprite(GenericToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+        }
 
-                XmlNode xmlNewStreamNode = (await CharacterObject.LoadDataAsync("streams.xml", token: GenericToken)
-                        .ConfigureAwait(false))
-                    .TryGetNodeByNameOrId("/chummer/traditions/tradition", strSelectedId);
+        private async void tsSpriteNotes_Click(object _, EventArgs e)
+        {
+            try
+            {
+                await WriteNotes(
+                    await treSprites.DoThreadSafeFuncAsync(x => x.SelectedNode, GenericToken).ConfigureAwait(false),
+                    GenericToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+        }
 
-                Tradition objTradition =
-                    await CharacterObject.GetMagicTraditionAsync(GenericToken).ConfigureAwait(false);
-                if (strSelectedId == await objTradition.GetSourceIDStringAsync(GenericToken).ConfigureAwait(false))
-                    return;
-                if (xmlNewStreamNode == null)
+        private async void cboSpriteType_SelectedIndexChanged(object _, EventArgs e)
+        {
+            if (IsRefreshing || SkipUpdate)
+                return;
+            try
+            {
+                object objSelectedNodeTag = null;
+                Spirit objSprite = null;
+                for (TreeNode objSelectedNode = await treSprites.DoThreadSafeFuncAsync(x => x.SelectedNode, GenericToken)
+                                                          .ConfigureAwait(false);
+                                                          objSelectedNode != null;
+                                                          objSelectedNode = objSelectedNode.Parent)
                 {
-                    if (await objTradition.GetTypeAsync(GenericToken).ConfigureAwait(false) == TraditionType.RES)
+                    objSelectedNodeTag = objSelectedNode?.Tag;
+                    if (objSelectedNodeTag is Spirit objSelectedSprite)
                     {
-                        await objTradition.ResetTraditionAsync(GenericToken).ConfigureAwait(false);
-                        await MakeDirtyWithCharacterUpdate(GenericToken).ConfigureAwait(false);
+                        objSprite = objSelectedSprite;
+                        break;
                     }
+                }
+                if (objSprite != null)
+                {
+                    await objSprite.SetNameAsync(await cboSpriteType.DoThreadSafeFuncAsync(x => x.SelectedValue?.ToString(), GenericToken).ConfigureAwait(false),
+                        GenericToken).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+        }
 
-                    string strSourceIDString =
-                        await objTradition.GetSourceIDStringAsync(GenericToken).ConfigureAwait(false);
-                    if (!string.IsNullOrEmpty(strSourceIDString))
-                        await cboStream
-                            .DoThreadSafeAsync(x => x.SelectedValue = strSourceIDString,
-                                GenericToken).ConfigureAwait(false);
-                }
-                else if (await objTradition.CreateAsync(xmlNewStreamNode, true, token: GenericToken)
-                             .ConfigureAwait(false))
+        private async void nudSpriteLevel_ValueChanged(object _, EventArgs e)
+        {
+            if (IsRefreshing || SkipUpdate)
+                return;
+            try
+            {
+                object objSelectedNodeTag = null;
+                Spirit objSprite = null;
+                for (TreeNode objSelectedNode = await treSprites.DoThreadSafeFuncAsync(x => x.SelectedNode, GenericToken)
+                                                          .ConfigureAwait(false);
+                                                          objSelectedNode != null;
+                                                          objSelectedNode = objSelectedNode.Parent)
                 {
-                    await MakeDirtyWithCharacterUpdate(GenericToken).ConfigureAwait(false);
+                    objSelectedNodeTag = objSelectedNode?.Tag;
+                    if (objSelectedNodeTag is Spirit objSelectedSprite)
+                    {
+                        objSprite = objSelectedSprite;
+                        break;
+                    }
                 }
-                else
+                if (objSprite != null)
                 {
-                    await objTradition.ResetTraditionAsync(GenericToken).ConfigureAwait(false);
-                    string strSourceIDString =
-                        await objTradition.GetSourceIDStringAsync(GenericToken).ConfigureAwait(false);
-                    if (!string.IsNullOrEmpty(strSourceIDString))
-                        await cboStream
-                            .DoThreadSafeAsync(x => x.SelectedValue = strSourceIDString,
-                                GenericToken).ConfigureAwait(false);
+                    await objSprite.SetForceAsync(await nudSpriteLevel.DoThreadSafeFuncAsync(x => x.ValueAsInt, GenericToken).ConfigureAwait(false),
+                        GenericToken).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+        }
+
+        private async void chkSpriteRegistered_CheckedChanged(object _, EventArgs e)
+        {
+            if (IsRefreshing || SkipUpdate)
+                return;
+            try
+            {
+                object objSelectedNodeTag = null;
+                Spirit objSprite = null;
+                for (TreeNode objSelectedNode = await treSprites.DoThreadSafeFuncAsync(x => x.SelectedNode, GenericToken)
+                                                          .ConfigureAwait(false);
+                                                          objSelectedNode != null;
+                                                          objSelectedNode = objSelectedNode.Parent)
+                {
+                    objSelectedNodeTag = objSelectedNode?.Tag;
+                    if (objSelectedNodeTag is Spirit objSelectedSprite)
+                    {
+                        objSprite = objSelectedSprite;
+                        break;
+                    }
+                }
+                if (objSprite != null)
+                {
+                    await objSprite.SetBoundAsync(await chkSpriteRegistered.DoThreadSafeFuncAsync(x => x.Checked, GenericToken).ConfigureAwait(false),
+                        GenericToken).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+        }
+
+        private async void chkSpritePet_CheckedChanged(object _, EventArgs e)
+        {
+            if (IsRefreshing || SkipUpdate)
+                return;
+            try
+            {
+                object objSelectedNodeTag = null;
+                Spirit objSprite = null;
+                for (TreeNode objSelectedNode = await treSprites.DoThreadSafeFuncAsync(x => x.SelectedNode, GenericToken)
+                                                          .ConfigureAwait(false);
+                                                          objSelectedNode != null;
+                                                          objSelectedNode = objSelectedNode.Parent)
+                {
+                    objSelectedNodeTag = objSelectedNode?.Tag;
+                    if (objSelectedNodeTag is Spirit objSelectedSprite)
+                    {
+                        objSprite = objSelectedSprite;
+                        break;
+                    }
+                }
+                if (objSprite != null)
+                {
+                    await objSprite.SetFetteredAsync(await chkSpritePet.DoThreadSafeFuncAsync(x => x.Checked, GenericToken).ConfigureAwait(false),
+                        GenericToken).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+        }
+
+        private void txtSpriteName_TextChanged(object _, EventArgs e)
+        {
+            if (_tmrSpriteName.Enabled)
+                _tmrSpriteName.Stop();
+            if (IsRefreshing || SkipUpdate)
+                return;
+            _tmrSpriteName.Start();
+        }
+
+        private async void UpdateSpriteName(object _, EventArgs e)
+        {
+            if (IsRefreshing || SkipUpdate)
+                return;
+            _tmrSpriteName.Stop();
+            try
+            {
+                object objSelectedNodeTag = null;
+                Spirit objSprite = null;
+                for (TreeNode objSelectedNode = await treSprites.DoThreadSafeFuncAsync(x => x.SelectedNode, GenericToken)
+                                                          .ConfigureAwait(false);
+                                                          objSelectedNode != null;
+                                                          objSelectedNode = objSelectedNode.Parent)
+                {
+                    objSelectedNodeTag = objSelectedNode?.Tag;
+                    if (objSelectedNodeTag is Spirit objSelectedSprite)
+                    {
+                        objSprite = objSelectedSprite;
+                        break;
+                    }
+                }
+                if (objSprite != null)
+                {
+                    await objSprite.SetCritterNameAsync(await txtSpriteName.DoThreadSafeFuncAsync(x => x.Text, GenericToken).ConfigureAwait(false),
+                        GenericToken).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+        }
+
+        private async void nudSpriteTasksOwed_ValueChanged(object _, EventArgs e)
+        {
+            if (IsRefreshing || SkipUpdate)
+                return;
+            try
+            {
+                object objSelectedNodeTag = null;
+                Spirit objSprite = null;
+                for (TreeNode objSelectedNode = await treSprites.DoThreadSafeFuncAsync(x => x.SelectedNode, GenericToken)
+                                                          .ConfigureAwait(false);
+                                                          objSelectedNode != null;
+                                                          objSelectedNode = objSelectedNode.Parent)
+                {
+                    objSelectedNodeTag = objSelectedNode?.Tag;
+                    if (objSelectedNodeTag is Spirit objSelectedSprite)
+                    {
+                        objSprite = objSelectedSprite;
+                        break;
+                    }
+                }
+                if (objSprite != null)
+                {
+                    await objSprite.SetServicesOwedAsync(await nudSpriteTasksOwed.DoThreadSafeFuncAsync(x => x.ValueAsInt, GenericToken).ConfigureAwait(false),
+                        GenericToken).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+        }
+
+        private async void cmdSpriteLinkToFile_Click(object _, EventArgs e)
+        {
+            if (IsRefreshing || SkipUpdate)
+                return;
+            try
+            {
+                object objSelectedNodeTag = null;
+                Spirit objSprite = null;
+                for (TreeNode objSelectedNode = await treSprites.DoThreadSafeFuncAsync(x => x.SelectedNode, GenericToken)
+                                                          .ConfigureAwait(false);
+                                                          objSelectedNode != null;
+                                                          objSelectedNode = objSelectedNode.Parent)
+                {
+                    objSelectedNodeTag = objSelectedNode?.Tag;
+                    if (objSelectedNodeTag is Spirit objSelectedSprite)
+                    {
+                        objSprite = objSelectedSprite;
+                        break;
+                    }
+                }
+                if (objSprite != null)
+                {
+                    await LinkSpiritToFile(objSprite, GenericToken).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+        }
+
+        private async void cmdSpriteOpenLinkedFile_Click(object _, EventArgs e)
+        {
+            if (IsRefreshing || SkipUpdate)
+                return;
+            try
+            {
+                object objSelectedNodeTag = null;
+                Spirit objSprite = null;
+                for (TreeNode objSelectedNode = await treSprites.DoThreadSafeFuncAsync(x => x.SelectedNode, GenericToken)
+                                                          .ConfigureAwait(false);
+                                                          objSelectedNode != null;
+                                                          objSelectedNode = objSelectedNode.Parent)
+                {
+                    objSelectedNodeTag = objSelectedNode?.Tag;
+                    if (objSelectedNodeTag is Spirit objSelectedSprite)
+                    {
+                        objSprite = objSelectedSprite;
+                        break;
+                    }
+                }
+                if (objSprite != null)
+                {
+                    await OpenSpiritLinkedFile(objSprite, GenericToken).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+        }
+
+        private async void cmdSpriteRemoveLinkedFile_Click(object _, EventArgs e)
+        {
+            if (IsRefreshing || SkipUpdate)
+                return;
+            try
+            {
+                object objSelectedNodeTag = null;
+                Spirit objSprite = null;
+                for (TreeNode objSelectedNode = await treSprites.DoThreadSafeFuncAsync(x => x.SelectedNode, GenericToken)
+                                                          .ConfigureAwait(false);
+                                                          objSelectedNode != null;
+                                                          objSelectedNode = objSelectedNode.Parent)
+                {
+                    objSelectedNodeTag = objSelectedNode?.Tag;
+                    if (objSelectedNodeTag is Spirit objSelectedSprite)
+                    {
+                        objSprite = objSelectedSprite;
+                        break;
+                    }
+                }
+                if (objSprite != null)
+                {
+                    await RemoveSpiritLinkedFile(objSprite, GenericToken).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+        }
+
+        private async void cmdDeleteSprite_Click(object _, EventArgs e)
+        {
+            if (IsRefreshing || SkipUpdate)
+                return;
+            try
+            {
+                object objSelectedNodeTag = null;
+                Spirit objSprite = null;
+                for (TreeNode objSelectedNode = await treSprites.DoThreadSafeFuncAsync(x => x.SelectedNode, GenericToken)
+                                                          .ConfigureAwait(false);
+                                                          objSelectedNode != null;
+                                                          objSelectedNode = objSelectedNode.Parent)
+                {
+                    objSelectedNodeTag = objSelectedNode?.Tag;
+                    if (objSelectedNodeTag is Spirit objSelectedSprite)
+                    {
+                        objSprite = objSelectedSprite;
+                        break;
+                    }
+                }
+                if (objSprite != null)
+                {
+                    await DeleteSpirit(objSprite, GenericToken).ConfigureAwait(false);
                 }
             }
             catch (OperationCanceledException)
@@ -13207,7 +13341,7 @@ namespace Chummer
 
         #region Additional Initiation Tab Control Events
 
-        private void chkInitiationGroup_EnabledChanged(object sender, EventArgs e)
+        private void chkInitiationGroup_EnabledChanged(object _, EventArgs e)
         {
             if (!chkInitiationGroup.Enabled)
             {
@@ -13215,7 +13349,7 @@ namespace Chummer
             }
         }
 
-        private async void chkInitiationSchooling_CheckedChanged(object sender, EventArgs e)
+        private async void chkInitiationSchooling_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -13230,7 +13364,7 @@ namespace Chummer
             }
         }
 
-        private void chkInitiationSchooling_EnabledChanged(object sender, EventArgs e)
+        private void chkInitiationSchooling_EnabledChanged(object _, EventArgs e)
         {
             if (!chkInitiationSchooling.Enabled)
             {
@@ -13482,7 +13616,7 @@ namespace Chummer
             }
         }
 
-        private async void chkCritterPowerCount_CheckedChanged(object sender, EventArgs e)
+        private async void chkCritterPowerCount_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -13506,6 +13640,1203 @@ namespace Chummer
 
         #endregion Additional Critter Powers Tab Control Events
 
+        #region Additional Relationships Tab Control Events
+
+        private async void treContacts_AfterSelect(object sender, TreeViewEventArgs e)
+        {
+            if (IsRefreshing || SkipUpdate)
+                return;
+            try
+            {
+                await RefreshSelectedContact(GenericToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+        }
+
+        /// <summary>
+        /// Refresh the information for the currently selected Contact or Enemy
+        /// </summary>
+        private async Task RefreshSelectedContact(CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            IsRefreshing = true;
+            try
+            {
+                await tlpContactsRight.DoThreadSafeAsync(x => x.SuspendLayout(), token).ConfigureAwait(false);
+                try
+                {
+                    object objSelectedNodeTag = null;
+                    Contact objContact = null;
+                    for (TreeNode objSelectedNode = await treContacts.DoThreadSafeFuncAsync(x => x.SelectedNode, token)
+                                                              .ConfigureAwait(false);
+                                                              objSelectedNode != null;
+                                                              objSelectedNode = objSelectedNode.Parent)
+                    {
+                        objSelectedNodeTag = objSelectedNode?.Tag;
+                        if (objSelectedNodeTag is Contact objSelectedContact)
+                        {
+                            objContact = objSelectedContact;
+                            break;
+                        }
+                    }
+                    if (objContact != null)
+                    {
+                        await tlpContactsRight.DoThreadSafeAsync(x => x.Visible = true, token).ConfigureAwait(false);
+                        await cmdDeleteRelationship.DoThreadSafeAsync(x => x.Enabled = true, token)
+                                            .ConfigureAwait(false);
+
+                        bool blnNoCharacterLinked = await objContact.GetNoLinkedCharacterAsync(token).ConfigureAwait(false);
+                        string strMetatype = await objContact.GetDisplayMetatypeAsync(token).ConfigureAwait(false);
+                        ContactType eType = await objContact.GetEntityTypeAsync(token).ConfigureAwait(false);
+                        if (eType == ContactType.Pet)
+                        {
+                            await tlpContactStats.DoThreadSafeAsync(x => x.Visible = false, token).ConfigureAwait(false);
+                            await lblContactArchtypeLabel.DoThreadSafeAsync(x => x.Visible = false, token).ConfigureAwait(false);
+                            await lblContactPersonalLifeLabel.DoThreadSafeAsync(x => x.Visible = false, token).ConfigureAwait(false);
+                            await lblContactPreferredPaymentLabel.DoThreadSafeAsync(x => x.Visible = false, token).ConfigureAwait(false);
+                            await lblContactTypeLabel.DoThreadSafeAsync(x => x.Visible = false, token).ConfigureAwait(false);
+                            await lblContactHobbiesViceLabel.DoThreadSafeAsync(x => x.Visible = false, token).ConfigureAwait(false);
+                            await cboContactRole.DoThreadSafeAsync(x => x.Visible = false, token).ConfigureAwait(false);
+                            await cboContactPersonalLife.DoThreadSafeAsync(x => x.Visible = false, token).ConfigureAwait(false);
+                            await cboContactPreferredPayment.DoThreadSafeAsync(x => x.Visible = false, token).ConfigureAwait(false);
+                            await cboContactType.DoThreadSafeAsync(x => x.Visible = false, token).ConfigureAwait(false);
+                            await cboContactHobbiesVice.DoThreadSafeAsync(x => x.Visible = false, token).ConfigureAwait(false);
+
+                            await cboContactMetatype.DoThreadSafeAsync(x => x.Visible = false, token).ConfigureAwait(false);
+                            await cboPetMetatype.DoThreadSafeAsync(x =>
+                            {
+                                x.Text = strMetatype;
+                                x.Enabled = blnNoCharacterLinked;
+                                x.Visible = true;
+                            }, token).ConfigureAwait(false);
+                        }
+                        else
+                        {
+                            int intConnection = await objContact.GetConnectionAsync(token).ConfigureAwait(false);
+                            await nudContactConnection.DoThreadSafeAsync(x => x.ValueAsInt = intConnection, token).ConfigureAwait(false);
+
+                            int intLoyalty = await objContact.GetLoyaltyAsync(token).ConfigureAwait(false);
+                            bool blnLoyaltyEnabled = await objContact.GetLoyaltyEnabledAsync(token).ConfigureAwait(false);
+                            await nudContactLoyalty.DoThreadSafeAsync(x =>
+                            {
+                                x.ValueAsInt = intLoyalty;
+                                x.Enabled = blnLoyaltyEnabled;
+                            }, token).ConfigureAwait(false);
+
+                            bool blnFree = await objContact.GetFreeAsync(token).ConfigureAwait(false);
+                            bool blnFreeEnabled = await objContact.GetFreeEnabledAsync(token).ConfigureAwait(false);
+                            await chkContactFree.DoThreadSafeAsync(x =>
+                            {
+                                x.Checked = blnFree;
+                                x.Enabled = blnFreeEnabled;
+                            }, token).ConfigureAwait(false);
+
+                            bool blnGroup = await objContact.GetIsGroupAsync(token).ConfigureAwait(false);
+                            bool blnGroupEnabled = await objContact.GetGroupEnabledAsync(token).ConfigureAwait(false);
+                            await chkContactGroup.DoThreadSafeAsync(x =>
+                            {
+                                x.Checked = blnGroup;
+                                x.Enabled = blnGroupEnabled;
+                            }, token).ConfigureAwait(false);
+
+                            if (eType == ContactType.Enemy || !await CharacterObjectSettings.BookEnabledAsync("RF", token).ConfigureAwait(false))
+                            {
+                                await chkContactBlackmail.DoThreadSafeAsync(x => x.Visible = false, token).ConfigureAwait(false);
+                                await chkContactFamily.DoThreadSafeAsync(x => x.Visible = false, token).ConfigureAwait(false);
+                            }
+                            else
+                            {
+                                bool blnBlackmail = await objContact.GetBlackmailAsync(token).ConfigureAwait(false);
+                                await chkContactBlackmail.DoThreadSafeAsync(x =>
+                                {
+                                    x.Visible = true;
+                                    x.Checked = blnBlackmail;
+                                }, token).ConfigureAwait(false);
+
+                                bool blnFamily = await objContact.GetFamilyAsync(token).ConfigureAwait(false);
+                                await chkContactFamily.DoThreadSafeAsync(x =>
+                                {
+                                    x.Visible = true;
+                                    x.Checked = blnFamily;
+                                }, token).ConfigureAwait(false);
+                            }
+
+                            string strRole = await objContact.GetDisplayRoleAsync(token).ConfigureAwait(false);
+                            string strType = await objContact.GetDisplayTypeAsync(token).ConfigureAwait(false);
+                            string strPersonalLife = await objContact.GetDisplayPersonalLifeAsync(token).ConfigureAwait(false);
+                            string strPreferredPayment = await objContact.GetDisplayPreferredPaymentAsync(token).ConfigureAwait(false);
+                            string strHobbiesVice = await objContact.GetDisplayHobbiesViceAsync(token).ConfigureAwait(false);
+
+                            await tlpContactStats.DoThreadSafeAsync(x => x.Visible = true, token).ConfigureAwait(false);
+                            await lblContactArchtypeLabel.DoThreadSafeAsync(x => x.Visible = true, token).ConfigureAwait(false);
+                            await lblContactPersonalLifeLabel.DoThreadSafeAsync(x => x.Visible = true, token).ConfigureAwait(false);
+                            await lblContactPreferredPaymentLabel.DoThreadSafeAsync(x => x.Visible = true, token).ConfigureAwait(false);
+                            await lblContactTypeLabel.DoThreadSafeAsync(x => x.Visible = true, token).ConfigureAwait(false);
+                            await lblContactHobbiesViceLabel.DoThreadSafeAsync(x => x.Visible = true, token).ConfigureAwait(false);
+                            await cboContactRole.DoThreadSafeAsync(x =>
+                            {
+                                x.Visible = true;
+                                x.Text = strRole;
+                            }, token).ConfigureAwait(false);
+                            await cboContactPersonalLife.DoThreadSafeAsync(x =>
+                            {
+                                x.Visible = true;
+                                x.Text = strPersonalLife;
+                            }, token).ConfigureAwait(false);
+                            await cboContactPreferredPayment.DoThreadSafeAsync(x =>
+                            {
+                                x.Visible = true;
+                                x.Text = strPreferredPayment;
+                            }, token).ConfigureAwait(false);
+                            await cboContactType.DoThreadSafeAsync(x =>
+                            {
+                                x.Visible = true;
+                                x.Text = strType;
+                            }, token).ConfigureAwait(false);
+                            await cboContactHobbiesVice.DoThreadSafeAsync(x =>
+                            {
+                                x.Visible = true;
+                                x.Text = strHobbiesVice;
+                            }, token).ConfigureAwait(false);
+
+                            await cboPetMetatype.DoThreadSafeAsync(x => x.Visible = false, token).ConfigureAwait(false);
+                            await cboContactMetatype.DoThreadSafeAsync(x =>
+                            {
+                                x.Text = strMetatype;
+                                x.Enabled = blnNoCharacterLinked;
+                                x.Visible = true;
+                            }, token).ConfigureAwait(false);
+                        }
+
+                        string strName = await objContact.GetCurrentDisplayNameAsync(token).ConfigureAwait(false);
+                        await txtContactName.DoThreadSafeAsync(x =>
+                        {
+                            x.Text = strName;
+                            x.Enabled = blnNoCharacterLinked;
+                        }, token).ConfigureAwait(false);
+
+                        string strLocation = await objContact.GetLocationAsync(token).ConfigureAwait(false);
+                        await txtContactLocation.DoThreadSafeAsync(x => x.Text = strLocation, token).ConfigureAwait(false);
+
+                        string strGender = await objContact.GetDisplayGenderAsync(token).ConfigureAwait(false);
+                        await cboContactGender.DoThreadSafeAsync(x =>
+                        {
+                            x.Text = strGender;
+                            x.Enabled = blnNoCharacterLinked;
+                        }, token).ConfigureAwait(false);
+
+                        string strAge = await objContact.GetDisplayAgeAsync(token).ConfigureAwait(false);
+                        await cboContactAge.DoThreadSafeAsync(x =>
+                        {
+                            x.Text = strAge;
+                            x.Enabled = blnNoCharacterLinked;
+                        }, token).ConfigureAwait(false);
+
+                        string strFile = await objContact.GetDisplayFileNameAsync(token).ConfigureAwait(false);
+                        await txtContactLinkedFile.DoThreadSafeAsync(x => x.Text = strFile, token).ConfigureAwait(false);
+                        if (string.IsNullOrEmpty(strFile))
+                        {
+                            await cmdContactOpenLinkedFile.DoThreadSafeAsync(x => x.Enabled = false, token).ConfigureAwait(false);
+                            await cmdContactRemoveLinkedFile.DoThreadSafeAsync(x => x.Enabled = false, token).ConfigureAwait(false);
+                        }
+                        else
+                        {
+                            await cmdContactOpenLinkedFile.DoThreadSafeAsync(x => x.Enabled = true, token).ConfigureAwait(false);
+                            await cmdContactRemoveLinkedFile.DoThreadSafeAsync(x => x.Enabled = true, token).ConfigureAwait(false);
+                        }
+
+                        Image imgMugshot = await objContact.GetMainMugshotAsync(token).ConfigureAwait(false);
+                        if (imgMugshot != null)
+                        {
+                            await picContactMugshot.DoThreadSafeAsync(x =>
+                            {
+                                x.Visible = true;
+                                try
+                                {
+                                    x.SizeMode = x.Height >= imgMugshot.Height && x.Width >= imgMugshot.Width
+                                        ? PictureBoxSizeMode.CenterImage
+                                        : PictureBoxSizeMode.Zoom;
+                                }
+                                catch (ArgumentException) // No other way to catch when the Image is not null, but is disposed
+                                {
+                                    x.SizeMode = PictureBoxSizeMode.Zoom;
+                                }
+                                x.Image = imgMugshot;
+                            }, token).ConfigureAwait(false);
+                        }
+                        else
+                        {
+                            await picContactMugshot.DoThreadSafeAsync(x => x.Visible = false, token).ConfigureAwait(false);
+                        }
+
+                        Character objLinkedCharacter = await objContact.GetLinkedCharacterAsync(token).ConfigureAwait(false);
+                        if (objLinkedCharacter != null)
+                        {
+                            string strContactDescription = await objLinkedCharacter.GetDescriptionAsync(token).ConfigureAwait(false);
+                            string strContactConcept = await objLinkedCharacter.GetConceptAsync(token).ConfigureAwait(false);
+                            string strContactBackground = await objLinkedCharacter.GetBackgroundAsync(token).ConfigureAwait(false);
+                            string strContactNotes = await objLinkedCharacter.GetNotesAsync(token).ConfigureAwait(false);
+                            string strContactGameNotes = await objLinkedCharacter.GetGameNotesAsync(token).ConfigureAwait(false);
+                            await txtContactDescription.DoThreadSafeAsync(x => x.Text = strContactDescription, token).ConfigureAwait(false);
+                            await txtContactConcept.DoThreadSafeAsync(x => x.Text = strContactConcept, token).ConfigureAwait(false);
+                            await txtContactBackground.DoThreadSafeAsync(x => x.Text = strContactBackground, token).ConfigureAwait(false);
+                            await txtContactNotes.DoThreadSafeAsync(x => x.Text = strContactNotes, token).ConfigureAwait(false);
+                            await txtContactGameNotes.DoThreadSafeAsync(x => x.Text = strContactGameNotes, token).ConfigureAwait(false);
+                            await tabContactTexts.DoThreadSafeAsync(x => x.Visible = true, token).ConfigureAwait(false);
+                        }
+                        else
+                        {
+                            await tabContactTexts.DoThreadSafeAsync(x => x.Visible = false, token).ConfigureAwait(false);
+                        }
+                    }
+                    else
+                    {
+                        await tlpContactsRight.DoThreadSafeAsync(x => x.Visible = false, token).ConfigureAwait(false);
+                        await cmdDeleteRelationship.DoThreadSafeAsync(x => x.Enabled = objSelectedNodeTag is ICanRemove, token)
+                                            .ConfigureAwait(false);
+                    }
+                }
+                finally
+                {
+                    await tlpContactsRight.DoThreadSafeAsync(x => x.ResumeLayout(), GenericToken).ConfigureAwait(false);
+                }
+            }
+            finally
+            {
+                IsRefreshing = false;
+            }
+        }
+
+        private async void tsContactNotes_Click(object _, EventArgs e)
+        {
+            try
+            {
+                await WriteNotes(
+                    await treContacts.DoThreadSafeFuncAsync(x => x.SelectedNode, GenericToken).ConfigureAwait(false),
+                    GenericToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+        }
+
+        private async void tsAddContactFromFile_Click(object _, EventArgs e)
+        {
+            try
+            {
+                await AddContactFromFile(ContactType.Contact, GenericToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+        }
+
+        private async void tsAddEnemyFromFile_Click(object _, EventArgs e)
+        {
+            try
+            {
+                await AddContactFromFile(ContactType.Enemy, GenericToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+        }
+
+        private async void tsAddPetFromFile_Click(object _, EventArgs e)
+        {
+            try
+            {
+                await AddContactFromFile(ContactType.Pet, GenericToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+        }
+
+        private async void cmdDeleteRelationship_Click(object _, EventArgs e)
+        {
+            if (IsRefreshing || SkipUpdate)
+                return;
+            try
+            {
+                object objSelectedNodeTag = null;
+                Contact objContact = null;
+                for (TreeNode objSelectedNode = await treContacts.DoThreadSafeFuncAsync(x => x.SelectedNode, GenericToken)
+                                                          .ConfigureAwait(false);
+                                                          objSelectedNode != null;
+                                                          objSelectedNode = objSelectedNode.Parent)
+                {
+                    objSelectedNodeTag = objSelectedNode?.Tag;
+                    if (objSelectedNodeTag is Contact objSelectedContact)
+                    {
+                        objContact = objSelectedContact;
+                        break;
+                    }
+                }
+                if (objContact != null)
+                {
+                    await DeleteContact(objContact, GenericToken).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+        }
+
+        private async void nudContactConnection_ValueChanged(object _, EventArgs e)
+        {
+            if (IsRefreshing || SkipUpdate)
+                return;
+            try
+            {
+                object objSelectedNodeTag = null;
+                Contact objContact = null;
+                for (TreeNode objSelectedNode = await treContacts.DoThreadSafeFuncAsync(x => x.SelectedNode, GenericToken)
+                                                          .ConfigureAwait(false);
+                                                          objSelectedNode != null;
+                                                          objSelectedNode = objSelectedNode.Parent)
+                {
+                    objSelectedNodeTag = objSelectedNode?.Tag;
+                    if (objSelectedNodeTag is Contact objSelectedContact)
+                    {
+                        objContact = objSelectedContact;
+                        break;
+                    }
+                }
+                if (objContact != null)
+                {
+                    await objContact.SetConnectionAsync(await nudContactConnection.DoThreadSafeFuncAsync(x => x.ValueAsInt, GenericToken).ConfigureAwait(false), GenericToken).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+        }
+
+        private async void nudContactLoyalty_ValueChanged(object _, EventArgs e)
+        {
+            if (IsRefreshing || SkipUpdate)
+                return;
+            try
+            {
+                object objSelectedNodeTag = null;
+                Contact objContact = null;
+                for (TreeNode objSelectedNode = await treContacts.DoThreadSafeFuncAsync(x => x.SelectedNode, GenericToken)
+                                                          .ConfigureAwait(false);
+                                                          objSelectedNode != null;
+                                                          objSelectedNode = objSelectedNode.Parent)
+                {
+                    objSelectedNodeTag = objSelectedNode?.Tag;
+                    if (objSelectedNodeTag is Contact objSelectedContact)
+                    {
+                        objContact = objSelectedContact;
+                        break;
+                    }
+                }
+                if (objContact != null)
+                {
+                    await objContact.SetLoyaltyAsync(await nudContactLoyalty.DoThreadSafeFuncAsync(x => x.ValueAsInt, GenericToken).ConfigureAwait(false), GenericToken).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+        }
+
+        private async void chkContactFree_CheckedChanged(object _, EventArgs e)
+        {
+            if (IsRefreshing || SkipUpdate)
+                return;
+            try
+            {
+                object objSelectedNodeTag = null;
+                Contact objContact = null;
+                for (TreeNode objSelectedNode = await treContacts.DoThreadSafeFuncAsync(x => x.SelectedNode, GenericToken)
+                                                          .ConfigureAwait(false);
+                                                          objSelectedNode != null;
+                                                          objSelectedNode = objSelectedNode.Parent)
+                {
+                    objSelectedNodeTag = objSelectedNode?.Tag;
+                    if (objSelectedNodeTag is Contact objSelectedContact)
+                    {
+                        objContact = objSelectedContact;
+                        break;
+                    }
+                }
+                if (objContact != null)
+                {
+                    await objContact.SetFreeAsync(await chkContactFree.DoThreadSafeFuncAsync(x => x.Checked, GenericToken).ConfigureAwait(false), GenericToken).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+        }
+
+        private async void chkContactGroup_CheckedChanged(object _, EventArgs e)
+        {
+            if (IsRefreshing || SkipUpdate)
+                return;
+            try
+            {
+                object objSelectedNodeTag = null;
+                Contact objContact = null;
+                for (TreeNode objSelectedNode = await treContacts.DoThreadSafeFuncAsync(x => x.SelectedNode, GenericToken)
+                                                          .ConfigureAwait(false);
+                                                          objSelectedNode != null;
+                                                          objSelectedNode = objSelectedNode.Parent)
+                {
+                    objSelectedNodeTag = objSelectedNode?.Tag;
+                    if (objSelectedNodeTag is Contact objSelectedContact)
+                    {
+                        objContact = objSelectedContact;
+                        break;
+                    }
+                }
+                if (objContact != null)
+                {
+                    await objContact.SetIsGroupAsync(await chkContactGroup.DoThreadSafeFuncAsync(x => x.Checked, GenericToken).ConfigureAwait(false), GenericToken).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+        }
+
+        private async void chkContactBlackmail_CheckedChanged(object _, EventArgs e)
+        {
+            if (IsRefreshing || SkipUpdate)
+                return;
+            try
+            {
+                object objSelectedNodeTag = null;
+                Contact objContact = null;
+                for (TreeNode objSelectedNode = await treContacts.DoThreadSafeFuncAsync(x => x.SelectedNode, GenericToken)
+                                                          .ConfigureAwait(false);
+                                                          objSelectedNode != null;
+                                                          objSelectedNode = objSelectedNode.Parent)
+                {
+                    objSelectedNodeTag = objSelectedNode?.Tag;
+                    if (objSelectedNodeTag is Contact objSelectedContact)
+                    {
+                        objContact = objSelectedContact;
+                        break;
+                    }
+                }
+                if (objContact != null)
+                {
+                    await objContact.SetBlackmailAsync(await chkContactBlackmail.DoThreadSafeFuncAsync(x => x.Checked, GenericToken).ConfigureAwait(false), GenericToken).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+        }
+
+        private async void chkContactFamily_CheckedChanged(object _, EventArgs e)
+        {
+            if (IsRefreshing || SkipUpdate)
+                return;
+            try
+            {
+                object objSelectedNodeTag = null;
+                Contact objContact = null;
+                for (TreeNode objSelectedNode = await treContacts.DoThreadSafeFuncAsync(x => x.SelectedNode, GenericToken)
+                                                          .ConfigureAwait(false);
+                                                          objSelectedNode != null;
+                                                          objSelectedNode = objSelectedNode.Parent)
+                {
+                    objSelectedNodeTag = objSelectedNode?.Tag;
+                    if (objSelectedNodeTag is Contact objSelectedContact)
+                    {
+                        objContact = objSelectedContact;
+                        break;
+                    }
+                }
+                if (objContact != null)
+                {
+                    await objContact.SetFamilyAsync(await chkContactFamily.DoThreadSafeFuncAsync(x => x.Checked, GenericToken).ConfigureAwait(false), GenericToken).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+        }
+
+        private async void cmdContactLinkToFile_Click(object _, EventArgs e)
+        {
+            if (IsRefreshing || SkipUpdate)
+                return;
+            try
+            {
+                object objSelectedNodeTag = null;
+                Contact objContact = null;
+                for (TreeNode objSelectedNode = await treContacts.DoThreadSafeFuncAsync(x => x.SelectedNode, GenericToken)
+                                                          .ConfigureAwait(false);
+                                                          objSelectedNode != null;
+                                                          objSelectedNode = objSelectedNode.Parent)
+                {
+                    objSelectedNodeTag = objSelectedNode?.Tag;
+                    if (objSelectedNodeTag is Contact objSelectedContact)
+                    {
+                        objContact = objSelectedContact;
+                        break;
+                    }
+                }
+                if (objContact != null)
+                {
+                    await LinkContactToFile(objContact, GenericToken).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+        }
+
+        private async void cmdContactOpenLinkedFile_Click(object _, EventArgs e)
+        {
+            if (IsRefreshing || SkipUpdate)
+                return;
+            try
+            {
+                object objSelectedNodeTag = null;
+                Contact objContact = null;
+                for (TreeNode objSelectedNode = await treContacts.DoThreadSafeFuncAsync(x => x.SelectedNode, GenericToken)
+                                                          .ConfigureAwait(false);
+                                                          objSelectedNode != null;
+                                                          objSelectedNode = objSelectedNode.Parent)
+                {
+                    objSelectedNodeTag = objSelectedNode?.Tag;
+                    if (objSelectedNodeTag is Contact objSelectedContact)
+                    {
+                        objContact = objSelectedContact;
+                        break;
+                    }
+                }
+                if (objContact != null)
+                {
+                    await OpenContactLinkedFile(objContact, GenericToken).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+        }
+
+        private async void cmdContactRemoveLinkedFile_Click(object _, EventArgs e)
+        {
+            if (IsRefreshing || SkipUpdate)
+                return;
+            try
+            {
+                object objSelectedNodeTag = null;
+                Contact objContact = null;
+                for (TreeNode objSelectedNode = await treContacts.DoThreadSafeFuncAsync(x => x.SelectedNode, GenericToken)
+                                                          .ConfigureAwait(false);
+                                                          objSelectedNode != null;
+                                                          objSelectedNode = objSelectedNode.Parent)
+                {
+                    objSelectedNodeTag = objSelectedNode?.Tag;
+                    if (objSelectedNodeTag is Contact objSelectedContact)
+                    {
+                        objContact = objSelectedContact;
+                        break;
+                    }
+                }
+                if (objContact != null)
+                {
+                    await RemoveContactLinkedFile(objContact, GenericToken).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+        }
+
+        private void txtContactName_TextChanged(object _, EventArgs e)
+        {
+            if (_tmrContactName.Enabled)
+                _tmrContactName.Stop();
+            if (IsRefreshing || SkipUpdate)
+                return;
+            _tmrContactName.Start();
+        }
+
+        private async void UpdateContactName(object _, EventArgs e)
+        {
+            if (IsRefreshing || SkipUpdate)
+                return;
+            _tmrContactName.Stop();
+            try
+            {
+                object objSelectedNodeTag = null;
+                Contact objContact = null;
+                for (TreeNode objSelectedNode = await treContacts.DoThreadSafeFuncAsync(x => x.SelectedNode, GenericToken)
+                                                          .ConfigureAwait(false);
+                                                          objSelectedNode != null;
+                                                          objSelectedNode = objSelectedNode.Parent)
+                {
+                    objSelectedNodeTag = objSelectedNode?.Tag;
+                    if (objSelectedNodeTag is Contact objSelectedContact)
+                    {
+                        objContact = objSelectedContact;
+                        break;
+                    }
+                }
+                if (objContact != null)
+                {
+                    await objContact.SetNameAsync(await txtContactName.DoThreadSafeFuncAsync(x => x.Text, GenericToken).ConfigureAwait(false),
+                        GenericToken).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+        }
+
+        private void txtContactLocation_TextChanged(object _, EventArgs e)
+        {
+            if (_tmrContactLocation.Enabled)
+                _tmrContactLocation.Stop();
+            if (IsRefreshing || SkipUpdate)
+                return;
+            _tmrContactLocation.Start();
+        }
+
+        private async void UpdateContactLocation(object _, EventArgs e)
+        {
+            if (IsRefreshing || SkipUpdate)
+                return;
+            _tmrContactLocation.Stop();
+            try
+            {
+                object objSelectedNodeTag = null;
+                Contact objContact = null;
+                for (TreeNode objSelectedNode = await treContacts.DoThreadSafeFuncAsync(x => x.SelectedNode, GenericToken)
+                                                          .ConfigureAwait(false);
+                                                          objSelectedNode != null;
+                                                          objSelectedNode = objSelectedNode.Parent)
+                {
+                    objSelectedNodeTag = objSelectedNode?.Tag;
+                    if (objSelectedNodeTag is Contact objSelectedContact)
+                    {
+                        objContact = objSelectedContact;
+                        break;
+                    }
+                }
+                if (objContact != null)
+                {
+                    await objContact.SetLocationAsync(await txtContactLocation.DoThreadSafeFuncAsync(x => x.Text, GenericToken).ConfigureAwait(false),
+                        GenericToken).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+        }
+
+        private void cboContactMetatype_TextChanged(object _, EventArgs e)
+        {
+            if (_tmrContactMetatype.Enabled)
+                _tmrContactMetatype.Stop();
+            if (IsRefreshing || SkipUpdate)
+                return;
+            _tmrContactMetatype.Start();
+        }
+
+        private async void UpdateContactMetatype(object _, EventArgs e)
+        {
+            if (IsRefreshing || SkipUpdate)
+                return;
+            _tmrContactMetatype.Stop();
+            try
+            {
+                object objSelectedNodeTag = null;
+                Contact objContact = null;
+                for (TreeNode objSelectedNode = await treContacts.DoThreadSafeFuncAsync(x => x.SelectedNode, GenericToken)
+                                                          .ConfigureAwait(false);
+                                                          objSelectedNode != null;
+                                                          objSelectedNode = objSelectedNode.Parent)
+                {
+                    objSelectedNodeTag = objSelectedNode?.Tag;
+                    if (objSelectedNodeTag is Contact objSelectedContact)
+                    {
+                        objContact = objSelectedContact;
+                        break;
+                    }
+                }
+                if (objContact != null)
+                {
+                    ElasticComboBox cboToProcess = await objContact.GetEntityTypeAsync(GenericToken).ConfigureAwait(false) == ContactType.Pet
+                        ? cboPetMetatype
+                        : cboContactMetatype;
+                    string strNew = await cboToProcess.DoThreadSafeFuncAsync(x => x.Text, token: GenericToken)
+                        .ConfigureAwait(false);
+                    string strOld = await objContact.GetDisplayMetatypeAsync(GenericToken).ConfigureAwait(false);
+                    if (strOld == strNew)
+                        return;
+                    await objContact.SetDisplayMetatypeAsync(strNew, GenericToken).ConfigureAwait(false);
+                    strOld = await objContact.GetDisplayMetatypeAsync(GenericToken).ConfigureAwait(false);
+                    if (strOld != strNew)
+                    {
+                        IsRefreshing = true;
+                        try
+                        {
+                            await cboToProcess.DoThreadSafeAsync(x => x.Text = strOld, token: GenericToken)
+                                .ConfigureAwait(false);
+                        }
+                        finally
+                        {
+                            IsRefreshing = false;
+                        }
+                    }
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // swallow this
+            }
+        }
+
+        private void cboContactGender_TextChanged(object _, EventArgs e)
+        {
+            if (_tmrContactGender.Enabled)
+                _tmrContactGender.Stop();
+            if (IsRefreshing || SkipUpdate)
+                return;
+            _tmrContactGender.Start();
+        }
+
+        private async void UpdateContactGender(object _, EventArgs e)
+        {
+            if (IsRefreshing || SkipUpdate)
+                return;
+            _tmrContactGender.Stop();
+            try
+            {
+                object objSelectedNodeTag = null;
+                Contact objContact = null;
+                for (TreeNode objSelectedNode = await treContacts.DoThreadSafeFuncAsync(x => x.SelectedNode, GenericToken)
+                                                          .ConfigureAwait(false);
+                                                          objSelectedNode != null;
+                                                          objSelectedNode = objSelectedNode.Parent)
+                {
+                    objSelectedNodeTag = objSelectedNode?.Tag;
+                    if (objSelectedNodeTag is Contact objSelectedContact)
+                    {
+                        objContact = objSelectedContact;
+                        break;
+                    }
+                }
+                if (objContact != null)
+                {
+                    string strNew = await cboContactGender.DoThreadSafeFuncAsync(x => x.Text, token: GenericToken)
+                        .ConfigureAwait(false);
+                    string strOld = await objContact.GetDisplayGenderAsync(GenericToken).ConfigureAwait(false);
+                    if (strOld == strNew)
+                        return;
+                    await objContact.SetDisplayGenderAsync(strNew, GenericToken).ConfigureAwait(false);
+                    strOld = await objContact.GetDisplayGenderAsync(GenericToken).ConfigureAwait(false);
+                    if (strOld != strNew)
+                    {
+                        IsRefreshing = true;
+                        try
+                        {
+                            await cboContactGender.DoThreadSafeAsync(x => x.Text = strOld, token: GenericToken)
+                                .ConfigureAwait(false);
+                        }
+                        finally
+                        {
+                            IsRefreshing = false;
+                        }
+                    }
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // swallow this
+            }
+        }
+
+        private void cboContactAge_TextChanged(object _, EventArgs e)
+        {
+            if (_tmrContactAge.Enabled)
+                _tmrContactAge.Stop();
+            if (IsRefreshing || SkipUpdate)
+                return;
+            _tmrContactAge.Start();
+        }
+
+        private async void UpdateContactAge(object _, EventArgs e)
+        {
+            if (IsRefreshing || SkipUpdate)
+                return;
+            _tmrContactAge.Stop();
+            try
+            {
+                object objSelectedNodeTag = null;
+                Contact objContact = null;
+                for (TreeNode objSelectedNode = await treContacts.DoThreadSafeFuncAsync(x => x.SelectedNode, GenericToken)
+                                                          .ConfigureAwait(false);
+                                                          objSelectedNode != null;
+                                                          objSelectedNode = objSelectedNode.Parent)
+                {
+                    objSelectedNodeTag = objSelectedNode?.Tag;
+                    if (objSelectedNodeTag is Contact objSelectedContact)
+                    {
+                        objContact = objSelectedContact;
+                        break;
+                    }
+                }
+                if (objContact != null)
+                {
+                    string strNew = await cboContactAge.DoThreadSafeFuncAsync(x => x.Text, token: GenericToken)
+                        .ConfigureAwait(false);
+                    string strOld = await objContact.GetDisplayAgeAsync(GenericToken).ConfigureAwait(false);
+                    if (strOld == strNew)
+                        return;
+                    await objContact.SetDisplayAgeAsync(strNew, GenericToken).ConfigureAwait(false);
+                    strOld = await objContact.GetDisplayAgeAsync(GenericToken).ConfigureAwait(false);
+                    if (strOld != strNew)
+                    {
+                        IsRefreshing = true;
+                        try
+                        {
+                            await cboContactAge.DoThreadSafeAsync(x => x.Text = strOld, token: GenericToken).ConfigureAwait(false);
+                        }
+                        finally
+                        {
+                            IsRefreshing = false;
+                        }
+                    }
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // swallow this
+            }
+        }
+
+        private void cboContactPersonalLife_TextChanged(object _, EventArgs e)
+        {
+            if (_tmrContactPersonalLife.Enabled)
+                _tmrContactPersonalLife.Stop();
+            if (IsRefreshing || SkipUpdate)
+                return;
+            _tmrContactPersonalLife.Start();
+        }
+
+        private async void UpdateContactPersonalLife(object _, EventArgs e)
+        {
+            if (IsRefreshing || SkipUpdate)
+                return;
+            _tmrContactPersonalLife.Stop();
+            try
+            {
+                object objSelectedNodeTag = null;
+                Contact objContact = null;
+                for (TreeNode objSelectedNode = await treContacts.DoThreadSafeFuncAsync(x => x.SelectedNode, GenericToken)
+                                                          .ConfigureAwait(false);
+                                                          objSelectedNode != null;
+                                                          objSelectedNode = objSelectedNode.Parent)
+                {
+                    objSelectedNodeTag = objSelectedNode?.Tag;
+                    if (objSelectedNodeTag is Contact objSelectedContact)
+                    {
+                        objContact = objSelectedContact;
+                        break;
+                    }
+                }
+                if (objContact != null)
+                {
+                    string strNew = await cboContactPersonalLife.DoThreadSafeFuncAsync(x => x.Text, token: GenericToken)
+                        .ConfigureAwait(false);
+                    string strOld = await objContact.GetDisplayPersonalLifeAsync(GenericToken).ConfigureAwait(false);
+                    if (strOld == strNew)
+                        return;
+                    await objContact.SetDisplayPersonalLifeAsync(strNew, GenericToken).ConfigureAwait(false);
+                    strOld = await objContact.GetDisplayPersonalLifeAsync(GenericToken).ConfigureAwait(false);
+                    if (strOld != strNew)
+                    {
+                        IsRefreshing = true;
+                        try
+                        {
+                            await cboContactPersonalLife.DoThreadSafeAsync(x => x.Text = strOld, token: GenericToken)
+                                .ConfigureAwait(false);
+                        }
+                        finally
+                        {
+                            IsRefreshing = false;
+                        }
+                    }
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // swallow this
+            }
+        }
+
+        private void cboContactType_TextChanged(object _, EventArgs e)
+        {
+            if (_tmrContactType.Enabled)
+                _tmrContactType.Stop();
+            if (IsRefreshing || SkipUpdate)
+                return;
+            _tmrContactType.Start();
+        }
+
+        private async void UpdateContactType(object _, EventArgs e)
+        {
+            if (IsRefreshing || SkipUpdate)
+                return;
+            _tmrContactType.Stop();
+            try
+            {
+                object objSelectedNodeTag = null;
+                Contact objContact = null;
+                for (TreeNode objSelectedNode = await treContacts.DoThreadSafeFuncAsync(x => x.SelectedNode, GenericToken)
+                                                          .ConfigureAwait(false);
+                                                          objSelectedNode != null;
+                                                          objSelectedNode = objSelectedNode.Parent)
+                {
+                    objSelectedNodeTag = objSelectedNode?.Tag;
+                    if (objSelectedNodeTag is Contact objSelectedContact)
+                    {
+                        objContact = objSelectedContact;
+                        break;
+                    }
+                }
+                if (objContact != null)
+                {
+                    string strNew = await cboContactType.DoThreadSafeFuncAsync(x => x.Text, token: GenericToken)
+                        .ConfigureAwait(false);
+                    string strOld = await objContact.GetDisplayTypeAsync(GenericToken).ConfigureAwait(false);
+                    if (strOld == strNew)
+                        return;
+                    await objContact.SetDisplayTypeAsync(strNew, GenericToken).ConfigureAwait(false);
+                    strOld = await objContact.GetDisplayTypeAsync(GenericToken).ConfigureAwait(false);
+                    if (strOld != strNew)
+                    {
+                        IsRefreshing = true;
+                        try
+                        {
+                            await cboContactType.DoThreadSafeAsync(x => x.Text = strOld, token: GenericToken).ConfigureAwait(false);
+                        }
+                        finally
+                        {
+                            IsRefreshing = false;
+                        }
+                    }
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // swallow this
+            }
+        }
+
+        private void cboContactPreferredPayment_TextChanged(object _, EventArgs e)
+        {
+            if (_tmrContactPreferredPayment.Enabled)
+                _tmrContactPreferredPayment.Stop();
+            if (IsRefreshing || SkipUpdate)
+                return;
+            _tmrContactPreferredPayment.Start();
+        }
+
+        private async void UpdateContactPreferredPayment(object _, EventArgs e)
+        {
+            if (IsRefreshing || SkipUpdate)
+                return;
+            _tmrContactPreferredPayment.Stop();
+            try
+            {
+                object objSelectedNodeTag = null;
+                Contact objContact = null;
+                for (TreeNode objSelectedNode = await treContacts.DoThreadSafeFuncAsync(x => x.SelectedNode, GenericToken)
+                                                          .ConfigureAwait(false);
+                                                          objSelectedNode != null;
+                                                          objSelectedNode = objSelectedNode.Parent)
+                {
+                    objSelectedNodeTag = objSelectedNode?.Tag;
+                    if (objSelectedNodeTag is Contact objSelectedContact)
+                    {
+                        objContact = objSelectedContact;
+                        break;
+                    }
+                }
+                if (objContact != null)
+                {
+                    string strNew = await cboContactPreferredPayment.DoThreadSafeFuncAsync(x => x.Text, token: GenericToken)
+                        .ConfigureAwait(false);
+                    string strOld = await objContact.GetDisplayPreferredPaymentAsync(GenericToken).ConfigureAwait(false);
+                    if (strOld == strNew)
+                        return;
+                    await objContact.SetDisplayPreferredPaymentAsync(strNew, GenericToken).ConfigureAwait(false);
+                    strOld = await objContact.GetDisplayPreferredPaymentAsync(GenericToken).ConfigureAwait(false);
+                    if (strOld != strNew)
+                    {
+                        IsRefreshing = true;
+                        try
+                        {
+                            await cboContactPreferredPayment.DoThreadSafeAsync(x => x.Text = strOld, token: GenericToken)
+                                .ConfigureAwait(false);
+                        }
+                        finally
+                        {
+                            IsRefreshing = false;
+                        }
+                    }
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // swallow this
+            }
+        }
+
+        private void cboContactHobbiesVice_TextChanged(object _, EventArgs e)
+        {
+            if (_tmrContactHobbiesVice.Enabled)
+                _tmrContactHobbiesVice.Stop();
+            if (IsRefreshing || SkipUpdate)
+                return;
+            _tmrContactHobbiesVice.Start();
+        }
+
+        private async void UpdateContactHobbiesVice(object _, EventArgs e)
+        {
+            if (IsRefreshing || SkipUpdate)
+                return;
+            _tmrContactHobbiesVice.Stop();
+            try
+            {
+                object objSelectedNodeTag = null;
+                Contact objContact = null;
+                for (TreeNode objSelectedNode = await treContacts.DoThreadSafeFuncAsync(x => x.SelectedNode, GenericToken)
+                                                          .ConfigureAwait(false);
+                                                          objSelectedNode != null;
+                                                          objSelectedNode = objSelectedNode.Parent)
+                {
+                    objSelectedNodeTag = objSelectedNode?.Tag;
+                    if (objSelectedNodeTag is Contact objSelectedContact)
+                    {
+                        objContact = objSelectedContact;
+                        break;
+                    }
+                }
+                if (objContact != null)
+                {
+                    string strNew = await cboContactHobbiesVice.DoThreadSafeFuncAsync(x => x.Text, token: GenericToken)
+                        .ConfigureAwait(false);
+                    string strOld = await objContact.GetDisplayHobbiesViceAsync(GenericToken).ConfigureAwait(false);
+                    if (strOld == strNew)
+                        return;
+                    await objContact.SetDisplayHobbiesViceAsync(strNew, GenericToken).ConfigureAwait(false);
+                    strOld = await objContact.GetDisplayHobbiesViceAsync(GenericToken).ConfigureAwait(false);
+                    if (strOld != strNew)
+                    {
+                        IsRefreshing = true;
+                        try
+                        {
+                            await cboContactHobbiesVice.DoThreadSafeAsync(x => x.Text = strOld, token: GenericToken)
+                                .ConfigureAwait(false);
+                        }
+                        finally
+                        {
+                            IsRefreshing = false;
+                        }
+                    }
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // swallow this
+            }
+        }
+
+        private void cboContactRole_TextChanged(object _, EventArgs e)
+        {
+            if (_tmrContactRole.Enabled)
+                _tmrContactRole.Stop();
+            if (IsRefreshing || SkipUpdate)
+                return;
+            _tmrContactRole.Start();
+        }
+
+        private async void UpdateContactRole(object _, EventArgs e)
+        {
+            if (IsRefreshing || SkipUpdate)
+                return;
+            _tmrContactRole.Stop();
+            try
+            {
+                object objSelectedNodeTag = null;
+                Contact objContact = null;
+                for (TreeNode objSelectedNode = await treContacts.DoThreadSafeFuncAsync(x => x.SelectedNode, GenericToken)
+                                                          .ConfigureAwait(false);
+                                                          objSelectedNode != null;
+                                                          objSelectedNode = objSelectedNode.Parent)
+                {
+                    objSelectedNodeTag = objSelectedNode?.Tag;
+                    if (objSelectedNodeTag is Contact objSelectedContact)
+                    {
+                        objContact = objSelectedContact;
+                        break;
+                    }
+                }
+                if (objContact != null)
+                {
+                    string strNew = await cboContactRole.DoThreadSafeFuncAsync(x => x.Text, token: GenericToken)
+                        .ConfigureAwait(false);
+                    string strOld = await objContact.GetDisplayRoleAsync(GenericToken).ConfigureAwait(false);
+                    if (strOld == strNew)
+                        return;
+                    await objContact.SetDisplayRoleAsync(strNew, GenericToken).ConfigureAwait(false);
+                    strOld = await objContact.GetDisplayRoleAsync(GenericToken).ConfigureAwait(false);
+                    if (strOld != strNew)
+                    {
+                        IsRefreshing = true;
+                        try
+                        {
+                            await cboContactRole.DoThreadSafeAsync(x => x.Text = strOld, token: GenericToken)
+                                .ConfigureAwait(false);
+                        }
+                        finally
+                        {
+                            IsRefreshing = false;
+                        }
+                    }
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // swallow this
+            }
+        }
+
+        #endregion
+
         #region Tree KeyDown Events
 
         private async void treQualities_KeyDown(object sender, KeyEventArgs e)
@@ -13527,7 +14858,7 @@ namespace Chummer
 
         #region Other Control Events
 
-        private async void OnTabsIndexChanged(object sender, EventArgs e)
+        private async void OnTabsIndexChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -13629,7 +14960,7 @@ namespace Chummer
 
             try
             {
-                Utils.SafelyRunSynchronously(() => MoveTreeNode(objSelectedNode, intNewIndex, requireParentSortable, GenericToken),
+                Utils.SafelyRunSynchronously(t => MoveTreeNode(objSelectedNode, intNewIndex, requireParentSortable, t),
                                              GenericToken);
             }
             catch (OperationCanceledException)
@@ -13656,10 +14987,10 @@ namespace Chummer
         {
             // Primary and Special Attributes are calculated separately since you can only spend a maximum of 1/2 your BP allotment on Primary Attributes.
             // Special Attributes are not subject to the 1/2 of max BP rule.
-            int intBP = await attribs.SumAsync(att => att.GetTotalKarmaCostAsync(token), token).ConfigureAwait(false);
+            int intBP = await attribs.SumAsync((att, t) => att.GetTotalKarmaCostAsync(t), token).ConfigureAwait(false);
             if (extraAttribs != null)
             {
-                intBP += await extraAttribs.SumAsync(att => att.GetTotalKarmaCostAsync(token), token)
+                intBP += await extraAttribs.SumAsync((att, t) => att.GetTotalKarmaCostAsync(t), token)
                                            .ConfigureAwait(false);
             }
 
@@ -13674,12 +15005,12 @@ namespace Chummer
             if (await CharacterObject.GetEffectiveBuildMethodUsesPriorityTablesAsync(token).ConfigureAwait(false))
             {
                 // Get the total of "free points" spent
-                intAtt += await attribs.SumAsync(att => att.GetSpentPriorityPointsAsync(token), token: token)
+                intAtt += await attribs.SumAsync((att, t) => att.GetSpentPriorityPointsAsync(t), token: token)
                                        .ConfigureAwait(false);
                 if (extraAttribs != null)
                 {
                     // Get the total of "free points" spent
-                    intAtt += await extraAttribs.SumAsync(att => att.GetSpentPriorityPointsAsync(token), token: token)
+                    intAtt += await extraAttribs.SumAsync((att, t) => att.GetSpentPriorityPointsAsync(t), token: token)
                                                 .ConfigureAwait(false);
                 }
             }
@@ -13703,7 +15034,7 @@ namespace Chummer
                     : await CharacterObject.GetTotalAttributesAsync(token).ConfigureAwait(false);
                 if (bp > 0)
                 {
-                    s = string.Format(GlobalSettings.CultureInfo,
+                    s = StringExtensions.FastFormat(GlobalSettings.CultureInfo,
                                       await LanguageManager.GetStringAsync("String_OverPriorityPoints", token: token)
                                                            .ConfigureAwait(false),
                                       total - att, total, bp);
@@ -13730,987 +15061,994 @@ namespace Chummer
             const int intFreestyleBPMin = 0;
             int intFreestyleBP = 0;
             string strSpace = await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false);
+            string strLeftPar = await LanguageManager.GetStringAsync("String_LeftPar", token: token)
+                                                               .ConfigureAwait(false);
+            string strRightPar = await LanguageManager.GetStringAsync("String_RightPar", token: token)
+                                                   .ConfigureAwait(false);
             string strPoints = blnDoUIUpdate
                 ? await LanguageManager.GetStringAsync("String_Karma", token: token).ConfigureAwait(false)
                 : string.Empty;
 
-            IAsyncDisposable objLocker = await CharacterObject.LockObject.EnterReadLockAsync(token)
-                .ConfigureAwait(false);
+            CursorWait objCursorWait = await CursorWait.NewAsync(this, true, token: token).ConfigureAwait(false);
             try
             {
-                token.ThrowIfCancellationRequested();
-                // ------------------------------------------------------------------------------
-                // Metatype/Metavariant only cost points when working with BP (or when the Metatype Costs Karma option is enabled when working with Karma).
-                int intMetatypeBP;
-                if (!await CharacterObject.GetEffectiveBuildMethodUsesPriorityTablesAsync(token).ConfigureAwait(false))
+                IAsyncDisposable objLocker = await CharacterObject.LockObject.EnterReadLockAsync(token)
+                .ConfigureAwait(false);
+                try
                 {
-                    // Subtract the BP used for Metatype.
-                    intMetatypeBP = await CharacterObject.GetMetatypeBPAsync(token).ConfigureAwait(false)
-                                    * await CharacterObjectSettings.GetMetatypeCostsKarmaMultiplierAsync(token)
-                                        .ConfigureAwait(false);
-                }
-                else
-                {
-                    intMetatypeBP = await CharacterObject.GetMetatypeBPAsync(token).ConfigureAwait(false);
-                }
-
-                intKarmaPointsRemain -= intMetatypeBP;
-
-                token.ThrowIfCancellationRequested();
-
-                // ------------------------------------------------------------------------------
-                // Calculate the points used by Contacts.
-                bool blnFriendsInHighPlaces
-                    = await CharacterObject.GetFriendsInHighPlacesAsync(token).ConfigureAwait(false);
-                int intContactPoints = await CharacterObject.GetContactPointsAsync(token).ConfigureAwait(false);
-                int intFriendsInHighPlacesPoints = blnFriendsInHighPlaces
-                    ? await (await CharacterObject.GetAttributeAsync("CHA", token: token).ConfigureAwait(false))
-                        .GetValueAsync(token).ConfigureAwait(false) * 4
-                    : 0;
-                (int intPointsInContacts, int intHighPlacesFriends) =
-                    await CharacterObject.GetContactPointsUsedAsync(token).ConfigureAwait(false);
-
-                intKarmaPointsRemain -= Math.Max(0, intPointsInContacts - intContactPoints) +
-                                        Math.Max(0, intHighPlacesFriends - intFriendsInHighPlacesPoints);
-
-                token.ThrowIfCancellationRequested();
-                // ------------------------------------------------------------------------------
-                // Calculate the BP used by Qualities.
-                int intLifeModuleQualities = 0;
-                int intKarmaQuality = await CharacterObjectSettings.GetKarmaQualityAsync(token).ConfigureAwait(false);
-                ThreadSafeObservableCollection<Quality> lstQualities
-                    = await CharacterObject.GetQualitiesAsync(token).ConfigureAwait(false);
-                HashSet<Quality> setVisibleQualities = new HashSet<Quality>();
-                await treQualities.DoThreadSafeAsync(x =>
-                {
-                    foreach (TreeNode objCategoryNode in x.Nodes)
+                    token.ThrowIfCancellationRequested();
+                    // ------------------------------------------------------------------------------
+                    // Metatype/Metavariant only cost points when working with BP (or when the Metatype Costs Karma option is enabled when working with Karma).
+                    int intMetatypeBP;
+                    if (!await CharacterObject.GetEffectiveBuildMethodUsesPriorityTablesAsync(token).ConfigureAwait(false))
                     {
-                        foreach (TreeNode objQualityNode in objCategoryNode.Nodes)
-                        {
-                            if (objQualityNode.Tag is Quality objLoop)
-                                setVisibleQualities.Add(objLoop);
-                        }
-                    }
-                }, token).ConfigureAwait(false);
-                using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
-                           out StringBuilder sbdPositiveQualityTooltip))
-                using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
-                           out StringBuilder sbdNegativeQualityTooltip))
-                {
-                    await lstQualities.ForEachAsync(async objLoopQuality =>
-                    {
-                        if (!setVisibleQualities.Contains(objLoopQuality))
-                            return;
-                        if (!await objLoopQuality.GetContributeToBPAsync(token).ConfigureAwait(false))
-                            return;
-                        QualityType eType = await objLoopQuality.GetTypeAsync(token).ConfigureAwait(false);
-                        int intLoopCost = await objLoopQuality.GetBPAsync(token).ConfigureAwait(false) *
-                                          await objLoopQuality.GetLevelsAsync(token).ConfigureAwait(false) *
-                                          intKarmaQuality;
-                        if (await objLoopQuality.GetTypeAsync(token).ConfigureAwait(false) == QualityType.LifeModule)
-                        {
-                            intLifeModuleQualities += intLoopCost;
-                            if (blnDoUIUpdate)
-                            {
-                                sbdPositiveQualityTooltip.AppendFormat(
-                                    GlobalSettings.CultureInfo, "{0}{1}({2})",
-                                    await objLoopQuality.GetCurrentDisplayNameAsync(token).ConfigureAwait(false),
-                                    strSpace, intLoopCost).AppendLine();
-                            }
-                        }
-                        else if (blnDoUIUpdate)
-                        {
-                            switch (eType)
-                            {
-                                case QualityType.Positive:
-                                    sbdPositiveQualityTooltip.AppendFormat(
-                                        GlobalSettings.CultureInfo, "{0}{1}({2})",
-                                        await objLoopQuality.GetCurrentDisplayNameAsync(token).ConfigureAwait(false),
-                                        strSpace, intLoopCost).AppendLine();
-                                    break;
-
-                                case QualityType.Negative:
-                                    sbdNegativeQualityTooltip.AppendFormat(
-                                        GlobalSettings.CultureInfo, "{0}{1}({2})",
-                                        await objLoopQuality.GetCurrentDisplayNameAsync(token).ConfigureAwait(false),
-                                        strSpace, intLoopCost).AppendLine();
-                                    break;
-                            }
-                        }
-                    }, token: token).ConfigureAwait(false);
-
-                    if (blnDoUIUpdate)
-                    {
-                        token.ThrowIfCancellationRequested();
-                        ThreadSafeObservableCollection<Contact> lstContacts
-                            = await CharacterObject.GetContactsAsync(token).ConfigureAwait(false);
-                        if (await lstContacts
-                                .AnyAsync(async x => await x.GetEntityTypeAsync(token).ConfigureAwait(false) == ContactType.Contact && await x.GetIsGroupAsync(token).ConfigureAwait(false) && !await x.GetFreeAsync(token).ConfigureAwait(false), token)
-                                .ConfigureAwait(false))
-                        {
-                            sbdPositiveQualityTooltip.AppendLine(
-                                await LanguageManager.GetStringAsync("Label_GroupContacts", token: token)
-                                    .ConfigureAwait(false));
-                            await lstContacts.ForEachAsync(async objGroupContact =>
-                            {
-                                if (await objGroupContact.GetEntityTypeAsync(token).ConfigureAwait(false) != ContactType.Contact
-                                    || !await objGroupContact.GetIsGroupAsync(token).ConfigureAwait(false)
-                                    || await objGroupContact.GetFreeAsync(token).ConfigureAwait(false))
-                                    return;
-                                string strName = await objGroupContact.GetNameAsync(token).ConfigureAwait(false);
-                                string strNameToUse = objGroupContact.GroupName;
-                                if (string.IsNullOrEmpty(strNameToUse))
-                                {
-                                    strNameToUse = strName;
-                                    if (string.IsNullOrEmpty(strNameToUse))
-                                        strNameToUse = await LanguageManager
-                                            .GetStringAsync("String_Unknown", token: token)
+                        // Subtract the BP used for Metatype.
+                        intMetatypeBP = await CharacterObject.GetMetatypeBPAsync(token).ConfigureAwait(false)
+                                        * await CharacterObjectSettings.GetMetatypeCostsKarmaMultiplierAsync(token)
                                             .ConfigureAwait(false);
-                                }
-                                else if (!string.IsNullOrWhiteSpace(strName))
-                                    strNameToUse += "/" + strName;
-
-                                sbdPositiveQualityTooltip.AppendFormat(GlobalSettings.CultureInfo, "{0}{1}({2})",
-                                    strNameToUse,
-                                    strSpace,
-                                    await objGroupContact.GetContactPointsAsync(token).ConfigureAwait(false)
-                                    * await CharacterObjectSettings.GetKarmaContactAsync(token).ConfigureAwait(false)).AppendLine();
-                            }, token).ConfigureAwait(false);
-                        }
-
-                        await lblPositiveQualitiesBP.SetToolTipTextAsync(sbdPositiveQualityTooltip.ToString(), token)
-                            .ConfigureAwait(false);
-                        await lblNegativeQualitiesBP.SetToolTipTextAsync(sbdNegativeQualityTooltip.ToString(), token)
-                            .ConfigureAwait(false);
                     }
-                }
+                    else
+                    {
+                        intMetatypeBP = await CharacterObject.GetMetatypeBPAsync(token).ConfigureAwait(false);
+                    }
 
-                int intQualityPointsUsed = intLifeModuleQualities
-                                           - await CharacterObject.GetNegativeQualityKarmaAsync(token: token)
-                                               .ConfigureAwait(false)
-                                           + await CharacterObject.GetPositiveQualityKarmaAsync(token)
-                                               .ConfigureAwait(false);
-
-                intKarmaPointsRemain -= intQualityPointsUsed;
-                intFreestyleBP += intQualityPointsUsed;
-                // Changelings must either have a balanced negative and positive number of metagenic qualities, or have 1 more point of positive than negative.
-                // If the latter, karma is used to balance them out.
-                if (await CharacterObject.GetMetagenicPositiveQualityKarmaAsync(token).ConfigureAwait(false)
-                    + await CharacterObject.GetMetagenicNegativeQualityKarmaAsync(token).ConfigureAwait(false) == 1)
-                    intKarmaPointsRemain--;
-
-                token.ThrowIfCancellationRequested();
-
-                // ------------------------------------------------------------------------------
-                // Update Primary Attributes and Special Attributes values.
-                int intAttributePointsUsed
-                    = await CalculateAttributeBP(
-                        await (await CharacterObject.GetAttributeSectionAsync(token).ConfigureAwait(false))
-                            .GetAttributeListAsync(token).ConfigureAwait(false), token: token).ConfigureAwait(false);
-                intAttributePointsUsed
-                    += await CalculateAttributeBP(
-                            await (await CharacterObject.GetAttributeSectionAsync(token).ConfigureAwait(false))
-                                .GetSpecialAttributeListAsync(token).ConfigureAwait(false), token: token)
-                        .ConfigureAwait(false);
-                intKarmaPointsRemain -= intAttributePointsUsed;
-
-                token.ThrowIfCancellationRequested();
-
-                // ------------------------------------------------------------------------------
-                // Include the BP used by Martial Arts.
-                int intMartialArtsPoints = 0;
-                string strColon = await LanguageManager.GetStringAsync("String_Colon", token: token)
-                    .ConfigureAwait(false);
-                string strOf = await LanguageManager.GetStringAsync("String_Of", token: token).ConfigureAwait(false);
-                using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
-                           out StringBuilder sbdMartialArtsBPToolTip))
-                {
-                    int intKarmaTechnique
-                        = await CharacterObjectSettings.GetKarmaTechniqueAsync(token).ConfigureAwait(false);
-                    await (await CharacterObject.GetMartialArtsAsync(token).ConfigureAwait(false)).ForEachAsync(
-                        async objMartialArt =>
-                        {
-                            token.ThrowIfCancellationRequested();
-                            if (objMartialArt.IsQuality)
-                                return;
-                            int intLoopCost = objMartialArt.Cost;
-                            intMartialArtsPoints += intLoopCost;
-
-                            if (blnDoUIUpdate)
-                            {
-                                if (sbdMartialArtsBPToolTip.Length > 0)
-                                    sbdMartialArtsBPToolTip.AppendLine().Append(strSpace, '+', strSpace);
-                                sbdMartialArtsBPToolTip
-                                    .Append(await objMartialArt.GetCurrentDisplayNameAsync(token).ConfigureAwait(false))
-                                    .Append(strSpace, '(')
-                                    .Append(intLoopCost.ToString(GlobalSettings.CultureInfo), ')');
-
-                                bool blnIsFirst = true;
-                                await objMartialArt.Techniques.ForEachAsync(async objTechnique =>
-                                {
-                                    token.ThrowIfCancellationRequested();
-                                    if (blnIsFirst)
-                                    {
-                                        blnIsFirst = false;
-                                        return;
-                                    }
-
-                                    intLoopCost = intKarmaTechnique;
-                                    intMartialArtsPoints += intLoopCost;
-
-                                    sbdMartialArtsBPToolTip.AppendLine().Append(strSpace, '+', strSpace)
-                                        .Append(await objTechnique.GetCurrentDisplayNameAsync(token)
-                                            .ConfigureAwait(false), strSpace)
-                                        .Append('(', intLoopCost.ToString(GlobalSettings.CultureInfo), ')');
-                                }, token: token).ConfigureAwait(false);
-                            }
-                            else
-                                // Add in the Techniques
-                                intMartialArtsPoints += Math.Max(await objMartialArt.Techniques.GetCountAsync(token).ConfigureAwait(false) - 1, 0)
-                                                        * intKarmaTechnique;
-                        }, token).ConfigureAwait(false);
+                    intKarmaPointsRemain -= intMetatypeBP;
 
                     token.ThrowIfCancellationRequested();
 
-                    if (blnDoUIUpdate)
-                        await lblBuildMartialArts.SetToolTipTextAsync(sbdMartialArtsBPToolTip.ToString(), token)
+                    // ------------------------------------------------------------------------------
+                    // Calculate the points used by Contacts.
+                    bool blnFriendsInHighPlaces
+                        = await CharacterObject.GetFriendsInHighPlacesAsync(token).ConfigureAwait(false);
+                    int intContactPoints = await CharacterObject.GetContactPointsAsync(token).ConfigureAwait(false);
+                    int intFriendsInHighPlacesPoints = blnFriendsInHighPlaces
+                        ? await (await CharacterObject.GetAttributeAsync("CHA", token: token).ConfigureAwait(false))
+                            .GetValueAsync(token).ConfigureAwait(false) * 4
+                        : 0;
+                    (int intPointsInContacts, int intHighPlacesFriends) =
+                        await CharacterObject.GetContactPointsUsedAsync(token).ConfigureAwait(false);
+
+                    intKarmaPointsRemain -= Math.Max(0, intPointsInContacts - intContactPoints) +
+                                            Math.Max(0, intHighPlacesFriends - intFriendsInHighPlacesPoints);
+
+                    token.ThrowIfCancellationRequested();
+                    // ------------------------------------------------------------------------------
+                    // Calculate the BP used by Qualities.
+                    int intLifeModuleQualities = 0;
+                    int intKarmaQuality = await CharacterObjectSettings.GetKarmaQualityAsync(token).ConfigureAwait(false);
+                    ThreadSafeObservableCollection<Quality> lstQualities
+                        = await CharacterObject.GetQualitiesAsync(token).ConfigureAwait(false);
+                    HashSet<Quality> setVisibleQualities = new HashSet<Quality>();
+                    await treQualities.DoThreadSafeAsync(x =>
+                    {
+                        foreach (TreeNode objCategoryNode in x.Nodes)
+                        {
+                            foreach (TreeNode objQualityNode in objCategoryNode.Nodes)
+                            {
+                                if (objQualityNode.Tag is Quality objLoop)
+                                    setVisibleQualities.Add(objLoop);
+                            }
+                        }
+                    }, token).ConfigureAwait(false);
+                    using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
+                               out StringBuilder sbdPositiveQualityTooltip))
+                    using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
+                               out StringBuilder sbdNegativeQualityTooltip))
+                    {
+                        await lstQualities.ForEachAsync(async (objLoopQuality, t) =>
+                        {
+                            if (!setVisibleQualities.Contains(objLoopQuality))
+                                return;
+                            if (!await objLoopQuality.GetContributeToBPAsync(t).ConfigureAwait(false))
+                                return;
+                            QualityType eType = await objLoopQuality.GetTypeAsync(t).ConfigureAwait(false);
+                            int intLoopCost = await objLoopQuality.GetBPAsync(t).ConfigureAwait(false) *
+                                              await objLoopQuality.GetLevelsAsync(t).ConfigureAwait(false) *
+                                              intKarmaQuality;
+                            if (await objLoopQuality.GetTypeAsync(t).ConfigureAwait(false) == QualityType.LifeModule)
+                            {
+                                intLifeModuleQualities += intLoopCost;
+                                if (blnDoUIUpdate)
+                                {
+                                    sbdPositiveQualityTooltip.Append(
+                                            await objLoopQuality.GetCurrentDisplayNameAsync(t).ConfigureAwait(false),
+                                            strSpace, strLeftPar).Append(intLoopCost.ToString(GlobalSettings.CultureInfo)).AppendLine(strRightPar);
+                                }
+                            }
+                            else if (blnDoUIUpdate)
+                            {
+                                switch (eType)
+                                {
+                                    case QualityType.Positive:
+                                        sbdPositiveQualityTooltip.Append(
+                                            await objLoopQuality.GetCurrentDisplayNameAsync(t).ConfigureAwait(false),
+                                            strSpace, strLeftPar).Append(intLoopCost.ToString(GlobalSettings.CultureInfo)).AppendLine(strRightPar);
+                                        break;
+
+                                    case QualityType.Negative:
+                                        sbdNegativeQualityTooltip.Append(
+                                            await objLoopQuality.GetCurrentDisplayNameAsync(t).ConfigureAwait(false),
+                                            strSpace, strLeftPar).Append(intLoopCost.ToString(GlobalSettings.CultureInfo)).AppendLine(strRightPar);
+                                        break;
+                                }
+                            }
+                        }, token: token).ConfigureAwait(false);
+
+                        if (blnDoUIUpdate)
+                        {
+                            token.ThrowIfCancellationRequested();
+                            ThreadSafeObservableCollection<Contact> lstContacts
+                                = await CharacterObject.GetContactsAsync(token).ConfigureAwait(false);
+                            if (await lstContacts
+                                    .AnyAsync(async (x, t) => await x.GetEntityTypeAsync(t).ConfigureAwait(false) == ContactType.Contact && await x.GetIsGroupAsync(t).ConfigureAwait(false) && !await x.GetFreeAsync(t).ConfigureAwait(false), token)
+                                    .ConfigureAwait(false))
+                            {
+                                sbdPositiveQualityTooltip.AppendLine(
+                                    await LanguageManager.GetStringAsync("Label_GroupContacts", token: token)
+                                        .ConfigureAwait(false));
+                                await lstContacts.ForEachAsync(async (objGroupContact, t) =>
+                                {
+                                    if (await objGroupContact.GetEntityTypeAsync(t).ConfigureAwait(false) != ContactType.Contact
+                                        || !await objGroupContact.GetIsGroupAsync(t).ConfigureAwait(false)
+                                        || await objGroupContact.GetFreeAsync(t).ConfigureAwait(false))
+                                        return;
+                                    string strName = await objGroupContact.GetNameAsync(t).ConfigureAwait(false);
+                                    string strNameToUse = objGroupContact.GroupName;
+                                    if (string.IsNullOrEmpty(strNameToUse))
+                                    {
+                                        strNameToUse = strName;
+                                        if (string.IsNullOrEmpty(strNameToUse))
+                                            strNameToUse = await LanguageManager
+                                                .GetStringAsync("String_Unknown", token: t)
+                                                .ConfigureAwait(false);
+                                        sbdPositiveQualityTooltip.Append(strNameToUse);
+                                    }
+                                    else if (!string.IsNullOrWhiteSpace(strName))
+                                        sbdPositiveQualityTooltip.Append(strNameToUse, '/', strName);
+
+                                    sbdPositiveQualityTooltip.Append(strSpace, strLeftPar,
+                                        (await objGroupContact.GetContactPointsAsync(t).ConfigureAwait(false)
+                                        * await CharacterObjectSettings.GetKarmaContactAsync(t).ConfigureAwait(false)).ToString(GlobalSettings.CultureInfo))
+                                        .AppendLine(strRightPar);
+                                }, token).ConfigureAwait(false);
+                            }
+
+                            await lblPositiveQualitiesBP.SetToolTipTextAsync(sbdPositiveQualityTooltip.ToString(), token)
+                                .ConfigureAwait(false);
+                            await lblNegativeQualitiesBP.SetToolTipTextAsync(sbdNegativeQualityTooltip.ToString(), token)
+                                .ConfigureAwait(false);
+                        }
+                    }
+
+                    int intQualityPointsUsed = intLifeModuleQualities
+                                               - await CharacterObject.GetNegativeQualityKarmaAsync(token: token)
+                                                   .ConfigureAwait(false)
+                                               + await CharacterObject.GetPositiveQualityKarmaAsync(token)
+                                                   .ConfigureAwait(false);
+
+                    intKarmaPointsRemain -= intQualityPointsUsed;
+                    intFreestyleBP += intQualityPointsUsed;
+                    // Changelings must either have a balanced negative and positive number of metagenic qualities, or have 1 more point of positive than negative.
+                    // If the latter, karma is used to balance them out.
+                    if (await CharacterObject.GetMetagenicPositiveQualityKarmaAsync(token).ConfigureAwait(false)
+                        + await CharacterObject.GetMetagenicNegativeQualityKarmaAsync(token).ConfigureAwait(false) == 1)
+                        intKarmaPointsRemain--;
+
+                    token.ThrowIfCancellationRequested();
+
+                    // ------------------------------------------------------------------------------
+                    // Update Primary Attributes and Special Attributes values.
+                    int intAttributePointsUsed
+                        = await CalculateAttributeBP(
+                            await (await CharacterObject.GetAttributeSectionAsync(token).ConfigureAwait(false))
+                                .GetAttributeListAsync(token).ConfigureAwait(false), token: token).ConfigureAwait(false);
+                    intAttributePointsUsed
+                        += await CalculateAttributeBP(
+                                await (await CharacterObject.GetAttributeSectionAsync(token).ConfigureAwait(false))
+                                    .GetSpecialAttributeListAsync(token).ConfigureAwait(false), token: token)
                             .ConfigureAwait(false);
-                }
+                    intKarmaPointsRemain -= intAttributePointsUsed;
 
-                intKarmaPointsRemain -= intMartialArtsPoints;
+                    token.ThrowIfCancellationRequested();
 
-                SkillsSection objSkillSection =
-                    await CharacterObject.GetSkillsSectionAsync(token).ConfigureAwait(false);
-
-                token.ThrowIfCancellationRequested();
-                // ------------------------------------------------------------------------------
-                // Calculate the BP used by Skill Groups.
-                int intSkillGroupsPoints = await objSkillSection.SkillGroups
-                    .SumAsync(x => x.GetCurrentKarmaCostAsync(token),
-                        token: token).ConfigureAwait(false);
-                intKarmaPointsRemain -= intSkillGroupsPoints;
-
-                token.ThrowIfCancellationRequested();
-                // ------------------------------------------------------------------------------
-                // Calculate the BP used by Active Skills.
-                int skillPointsKarma = await objSkillSection.Skills
-                    .SumAsync(x => x.GetCurrentKarmaCostAsync(token),
-                        token: token).ConfigureAwait(false);
-                intKarmaPointsRemain -= skillPointsKarma;
-
-                token.ThrowIfCancellationRequested();
-                // ------------------------------------------------------------------------------
-                // Calculate the points used by Knowledge Skills.
-                int knowledgeKarmaUsed = await objSkillSection.KnowledgeSkills
-                    .SumAsync(x => x.GetCurrentKarmaCostAsync(token),
-                        token: token).ConfigureAwait(false);
-
-                token.ThrowIfCancellationRequested();
-                //TODO: Remaining is named USED?
-                intKarmaPointsRemain -= knowledgeKarmaUsed;
-
-                intFreestyleBP += knowledgeKarmaUsed;
-
-                token.ThrowIfCancellationRequested();
-                // ------------------------------------------------------------------------------
-                // Calculate the BP used by Resources/Nuyen.
-                int intNuyenBP = (await CharacterObject.GetNuyenBPAsync(token).ConfigureAwait(false)).StandardRound();
-
-                intKarmaPointsRemain -= intNuyenBP;
-
-                intFreestyleBP += intNuyenBP;
-
-                token.ThrowIfCancellationRequested();
-                // ------------------------------------------------------------------------------
-                // Calculate the BP used by Spells.
-                int intSpellPointsUsed = 0;
-                int intRitualPointsUsed = 0;
-                int intPrepPointsUsed = 0;
-                if (await CharacterObject.GetMagicianEnabledAsync(token).ConfigureAwait(false)
-                    || await CharacterObject.GetAdeptEnabledAsync(token).ConfigureAwait(false)
-                    || (await ImprovementManager
-                        .GetCachedImprovementListForValueOfAsync(CharacterObject,
-                            Improvement.ImprovementType.FreeSpells, token: token)
-                        .ConfigureAwait(false)).Count > 0
-                    || (await ImprovementManager
-                        .GetCachedImprovementListForValueOfAsync(CharacterObject,
-                            Improvement.ImprovementType.FreeSpellsATT,
-                            token: token).ConfigureAwait(false)).Count > 0
-                    || (await ImprovementManager
-                        .GetCachedImprovementListForValueOfAsync(CharacterObject,
-                            Improvement.ImprovementType.FreeSpellsSkill,
-                            token: token).ConfigureAwait(false)).Count > 0)
-                {
-                    ThreadSafeObservableCollection<Spell> lstSpells
-                        = await CharacterObject.GetSpellsAsync(token).ConfigureAwait(false);
-                    // Count the number of Spells the character currently has and make sure they do not try to select more Spells than they are allowed.
-                    int spells = await lstSpells
-                        .CountAsync(
-                            spell => spell.Grade == 0 && !spell.Alchemical && spell.Category != "Rituals"
-                                     && !spell.FreeBonus, token: token).ConfigureAwait(false);
-                    int intTouchOnlySpells = await lstSpells
-                        .CountAsync(
-                            spell => spell.Grade == 0 && !spell.Alchemical
-                                                      && spell.Category != "Rituals"
-                                                      && (spell.Range == "T (A)"
-                                                          || spell.Range == "T")
-                                                      && !spell.FreeBonus, token: token)
+                    // ------------------------------------------------------------------------------
+                    // Include the BP used by Martial Arts.
+                    int intMartialArtsPoints = 0;
+                    string strColon = await LanguageManager.GetStringAsync("String_Colon", token: token)
                         .ConfigureAwait(false);
-                    int rituals = await lstSpells
-                        .CountAsync(
-                            spell => spell.Grade == 0 && !spell.Alchemical && spell.Category == "Rituals"
-                                     && !spell.FreeBonus, token: token).ConfigureAwait(false);
-                    int preps = await lstSpells
-                        .CountAsync(spell => spell.Grade == 0 && spell.Alchemical && !spell.FreeBonus,
+                    string strOf = await LanguageManager.GetStringAsync("String_Of", token: token).ConfigureAwait(false);
+                    using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
+                               out StringBuilder sbdMartialArtsBPToolTip))
+                    {
+                        int intKarmaTechnique
+                            = await CharacterObjectSettings.GetKarmaTechniqueAsync(token).ConfigureAwait(false);
+                        await (await CharacterObject.GetMartialArtsAsync(token).ConfigureAwait(false)).ForEachAsync(
+                            async (objMartialArt, t1) =>
+                            {
+                                t1.ThrowIfCancellationRequested();
+                                if (objMartialArt.IsQuality)
+                                    return;
+                                int intLoopCost = objMartialArt.Cost;
+                                intMartialArtsPoints += intLoopCost;
+
+                                if (blnDoUIUpdate)
+                                {
+                                    if (sbdMartialArtsBPToolTip.Length > 0)
+                                        sbdMartialArtsBPToolTip.AppendLine().Append(strSpace, '+', strSpace);
+                                    sbdMartialArtsBPToolTip
+                                        .Append(await objMartialArt.GetCurrentDisplayNameAsync(t1).ConfigureAwait(false))
+                                        .Append(strSpace, strLeftPar, intLoopCost.ToString(GlobalSettings.CultureInfo), strRightPar);
+
+                                    bool blnIsFirst = true;
+                                    await objMartialArt.Techniques.ForEachAsync(async (objTechnique, t2) =>
+                                    {
+                                        t2.ThrowIfCancellationRequested();
+                                        if (blnIsFirst)
+                                        {
+                                            blnIsFirst = false;
+                                            return;
+                                        }
+
+                                        intLoopCost = intKarmaTechnique;
+                                        intMartialArtsPoints += intLoopCost;
+
+                                        sbdMartialArtsBPToolTip.AppendLine().Append(strSpace, '+', strSpace)
+                                            .Append(await objTechnique.GetCurrentDisplayNameAsync(t2)
+                                                .ConfigureAwait(false), strSpace)
+                                            .Append(strLeftPar, intLoopCost.ToString(GlobalSettings.CultureInfo), strRightPar);
+                                    }, token: t1).ConfigureAwait(false);
+                                }
+                                else
+                                    // Add in the Techniques
+                                    intMartialArtsPoints += Math.Max(await objMartialArt.Techniques.GetCountAsync(t1).ConfigureAwait(false) - 1, 0)
+                                                            * intKarmaTechnique;
+                            }, token).ConfigureAwait(false);
+
+                        token.ThrowIfCancellationRequested();
+
+                        if (blnDoUIUpdate)
+                            await lblBuildMartialArts.SetToolTipTextAsync(sbdMartialArtsBPToolTip.ToString(), token)
+                                .ConfigureAwait(false);
+                    }
+
+                    intKarmaPointsRemain -= intMartialArtsPoints;
+
+                    SkillsSection objSkillSection =
+                        await CharacterObject.GetSkillsSectionAsync(token).ConfigureAwait(false);
+
+                    token.ThrowIfCancellationRequested();
+                    // ------------------------------------------------------------------------------
+                    // Calculate the BP used by Skill Groups.
+                    int intSkillGroupsPoints = await objSkillSection.SkillGroups
+                        .SumAsync((x, t) => x.GetCurrentKarmaCostAsync(t),
+                            token: token).ConfigureAwait(false);
+                    intKarmaPointsRemain -= intSkillGroupsPoints;
+
+                    token.ThrowIfCancellationRequested();
+                    // ------------------------------------------------------------------------------
+                    // Calculate the BP used by Active Skills.
+                    int skillPointsKarma = await objSkillSection.Skills
+                        .SumAsync((x, t) => x.GetCurrentKarmaCostAsync(t),
+                            token: token).ConfigureAwait(false);
+                    intKarmaPointsRemain -= skillPointsKarma;
+
+                    token.ThrowIfCancellationRequested();
+                    // ------------------------------------------------------------------------------
+                    // Calculate the points used by Knowledge Skills.
+                    int knowledgeKarmaUsed = await objSkillSection.KnowledgeSkills
+                        .SumAsync((x, t) => x.GetCurrentKarmaCostAsync(t),
                             token: token).ConfigureAwait(false);
 
                     token.ThrowIfCancellationRequested();
+                    //TODO: Remaining is named USED?
+                    intKarmaPointsRemain -= knowledgeKarmaUsed;
 
-                    // Each spell costs KarmaSpell.
-                    int spellCost = await CharacterObject.SpellKarmaCostAsync("Spells", token).ConfigureAwait(false);
-                    int ritualCost = await CharacterObject.SpellKarmaCostAsync("Rituals", token).ConfigureAwait(false);
-                    int prepCost = await CharacterObject.SpellKarmaCostAsync("Preparations", token)
-                        .ConfigureAwait(false);
-                    int intFreeSpells = await CharacterObject.GetFreeSpellsAsync(token).ConfigureAwait(false);
-                    int intQualityKarmaToSpellPoints = 0;
+                    intFreestyleBP += knowledgeKarmaUsed;
 
                     token.ThrowIfCancellationRequested();
+                    // ------------------------------------------------------------------------------
+                    // Calculate the BP used by Resources/Nuyen.
+                    int intNuyenBP = (await CharacterObject.GetNuyenBPAsync(token).ConfigureAwait(false)).StandardRound();
 
-                    // Factor in any qualities that can be bought with spell points.
-                    // It is only karma-efficient to use spell points for Mastery qualities if real spell karma cost is not greater than unmodified spell karma cost
-                    int intKarmaSpell = await CharacterObjectSettings.GetKarmaSpellAsync(token).ConfigureAwait(false);
-                    if (spellCost <= intKarmaSpell && intFreeSpells > 0 && intKarmaSpell != 0)
+                    intKarmaPointsRemain -= intNuyenBP;
+
+                    intFreestyleBP += intNuyenBP;
+
+                    token.ThrowIfCancellationRequested();
+                    // ------------------------------------------------------------------------------
+                    // Calculate the BP used by Spells.
+                    int intSpellPointsUsed = 0;
+                    int intRitualPointsUsed = 0;
+                    int intPrepPointsUsed = 0;
+                    if (await CharacterObject.GetMagicianEnabledAsync(token).ConfigureAwait(false)
+                        || await CharacterObject.GetAdeptEnabledAsync(token).ConfigureAwait(false)
+                        || (await ImprovementManager
+                            .GetCachedImprovementListForValueOfAsync(CharacterObject,
+                                Improvement.ImprovementType.FreeSpells, token: token)
+                            .ConfigureAwait(false)).Count > 0
+                        || (await ImprovementManager
+                            .GetCachedImprovementListForValueOfAsync(CharacterObject,
+                                Improvement.ImprovementType.FreeSpellsATT,
+                                token: token).ConfigureAwait(false)).Count > 0
+                        || (await ImprovementManager
+                            .GetCachedImprovementListForValueOfAsync(CharacterObject,
+                                Improvement.ImprovementType.FreeSpellsSkill,
+                                token: token).ConfigureAwait(false)).Count > 0)
                     {
-                        // Assume that every [spell cost] karma spent on a Mastery quality is paid for with a priority-given spell point instead, as that is the most karma-efficient.
-                        int intMasteryQualityKarmaUsed = await lstQualities.SumAsync(
-                                objQuality =>
-                                    objQuality.CanBuyWithSpellPoints,
-                                objQuality => objQuality.GetBPAsync(token), token)
+                        ThreadSafeObservableCollection<Spell> lstSpells
+                            = await CharacterObject.GetSpellsAsync(token).ConfigureAwait(false);
+                        // Count the number of Spells the character currently has and make sure they do not try to select more Spells than they are allowed.
+                        int spells = await lstSpells
+                            .CountAsync(
+                                spell => spell.Grade == 0 && !spell.Alchemical && spell.Category != "Rituals"
+                                         && !spell.FreeBonus, token: token).ConfigureAwait(false);
+                        int intTouchOnlySpells = await lstSpells
+                            .CountAsync(
+                                spell => spell.Grade == 0 && !spell.Alchemical
+                                                          && spell.Category != "Rituals"
+                                                          && (spell.Range == "T (A)"
+                                                              || spell.Range == "T")
+                                                          && !spell.FreeBonus, token: token)
                             .ConfigureAwait(false);
-                        if (intMasteryQualityKarmaUsed != 0)
-                        {
-                            intQualityKarmaToSpellPoints
-                                = Math.Min(
-                                    intFreeSpells,
-                                    intMasteryQualityKarmaUsed * intKarmaQuality
-                                    / intKarmaSpell);
-                            spells += intQualityKarmaToSpellPoints;
-                        }
-                    }
+                        int rituals = await lstSpells
+                            .CountAsync(
+                                spell => spell.Grade == 0 && !spell.Alchemical && spell.Category == "Rituals"
+                                         && !spell.FreeBonus, token: token).ConfigureAwait(false);
+                        int preps = await lstSpells
+                            .CountAsync(spell => spell.Grade == 0 && spell.Alchemical && !spell.FreeBonus,
+                                token: token).ConfigureAwait(false);
 
-                    token.ThrowIfCancellationRequested();
-
-                    int intLimitMod = (await ImprovementManager
-                                           .ValueOfAsync(CharacterObject, Improvement.ImprovementType.SpellLimit,
-                                               token: token).ConfigureAwait(false)
-                                       + await ImprovementManager
-                                           .ValueOfAsync(CharacterObject, Improvement.ImprovementType.FreeSpells,
-                                               token: token).ConfigureAwait(false)).StandardRound();
-                    int intLimitModTouchOnly = 0;
-                    foreach (Improvement imp in await ImprovementManager
-                                 .GetCachedImprovementListForValueOfAsync(
-                                     CharacterObject, Improvement.ImprovementType.FreeSpellsATT,
-                                     token: token).ConfigureAwait(false))
-                    {
                         token.ThrowIfCancellationRequested();
-                        int intAttValue
-                            = await (await CharacterObject.GetAttributeAsync(imp.ImprovedName, token: token)
-                                    .ConfigureAwait(false)).GetTotalValueAsync(token)
+
+                        // Each spell costs KarmaSpell.
+                        int spellCost = await CharacterObject.SpellKarmaCostAsync("Spells", token).ConfigureAwait(false);
+                        int ritualCost = await CharacterObject.SpellKarmaCostAsync("Rituals", token).ConfigureAwait(false);
+                        int prepCost = await CharacterObject.SpellKarmaCostAsync("Preparations", token)
+                            .ConfigureAwait(false);
+                        int intFreeSpells = await CharacterObject.GetFreeSpellsAsync(token).ConfigureAwait(false);
+                        int intQualityKarmaToSpellPoints = 0;
+
+                        token.ThrowIfCancellationRequested();
+
+                        // Factor in any qualities that can be bought with spell points.
+                        // It is only karma-efficient to use spell points for Mastery qualities if real spell karma cost is not greater than unmodified spell karma cost
+                        int intKarmaSpell = await CharacterObjectSettings.GetKarmaSpellAsync(token).ConfigureAwait(false);
+                        if (spellCost <= intKarmaSpell && intFreeSpells > 0 && intKarmaSpell != 0)
+                        {
+                            // Assume that every [spell cost] karma spent on a Mastery quality is paid for with a priority-given spell point instead, as that is the most karma-efficient.
+                            int intMasteryQualityKarmaUsed = await lstQualities.SumAsync(
+                                    objQuality =>
+                                        objQuality.CanBuyWithSpellPoints,
+                                    (objQuality, t) => objQuality.GetBPAsync(t), token)
                                 .ConfigureAwait(false);
-                        if (imp.UniqueName.Contains("half"))
-                            intAttValue = intAttValue.DivAwayFromZero(2);
-                        if (imp.UniqueName.Contains("touchonly"))
-                            intLimitModTouchOnly += intAttValue;
-                        else
-                            intLimitMod += intAttValue;
-                    }
-
-                    foreach (Improvement imp in await ImprovementManager
-                                 .GetCachedImprovementListForValueOfAsync(
-                                     CharacterObject, Improvement.ImprovementType.FreeSpellsSkill,
-                                     token: token).ConfigureAwait(false))
-                    {
-                        token.ThrowIfCancellationRequested();
-                        Skill skill = await objSkillSection.GetActiveSkillAsync(imp.ImprovedName, token)
-                            .ConfigureAwait(false);
-                        if (skill == null)
-                            continue;
-                        int intSkillValue = await skill.GetTotalBaseRatingAsync(token).ConfigureAwait(false);
-
-                        if (imp.UniqueName.Contains("half"))
-                            intSkillValue = intSkillValue.DivAwayFromZero(2);
-                        if (imp.UniqueName.Contains("touchonly"))
-                            intLimitModTouchOnly += intSkillValue;
-                        else
-                            intLimitMod += intSkillValue;
-                        //TODO: I don't like this being hardcoded, even though I know full well CGL are never going to reuse this.
-                        spells -= await skill.Specializations.CountAsync(
-                                async spec =>
-                                    await (await CharacterObject.GetSpellsAsync(token)
-                                            .ConfigureAwait(false)).AnyAsync(
-                                            async spell =>
-                                                spell.Category ==
-                                                await spec.GetNameAsync(token).ConfigureAwait(false) &&
-                                                !spell.FreeBonus,
-                                            token)
-                                        .ConfigureAwait(false),
-                                token)
-                            .ConfigureAwait(false);
-                    }
-
-                    token.ThrowIfCancellationRequested();
-
-                    int intPPBought = await nudMysticAdeptMAGMagician.DoThreadSafeFuncAsync(x => x.ValueAsInt, token)
-                        .ConfigureAwait(false);
-                    if (intPPBought > 0)
-                    {
-                        if (await CharacterObjectSettings.GetPrioritySpellsAsAdeptPowersAsync(token)
-                                .ConfigureAwait(false))
-                        {
-                            spells += Math.Min(intFreeSpells, intPPBought);
-                            intPPBought = Math.Max(0, intPPBought - intFreeSpells);
-                        }
-
-                        intAttributePointsUsed = intPPBought * await CharacterObjectSettings
-                            .GetKarmaMysticAdeptPowerPointAsync(token)
-                            .ConfigureAwait(false);
-                        intKarmaPointsRemain -= intAttributePointsUsed;
-                    }
-
-                    spells -= intTouchOnlySpells - Math.Max(0, intTouchOnlySpells - intLimitModTouchOnly);
-
-                    int spellPoints = intFreeSpells + intLimitMod;
-                    int ritualPoints = intFreeSpells + intLimitMod;
-                    int prepPoints = intFreeSpells + intLimitMod;
-                    for (int i = intFreeSpells + intLimitMod; i > 0; i--)
-                    {
-                        token.ThrowIfCancellationRequested();
-                        if (spells > 0)
-                        {
-                            spells--;
-                            spellPoints--;
-                        }
-                        else if (rituals > 0)
-                        {
-                            rituals--;
-                            ritualPoints--;
-                        }
-                        else if (preps > 0)
-                        {
-                            preps--;
-                            prepPoints--;
-                        }
-                        else
-                        {
-                            break;
-                        }
-                    }
-
-                    intKarmaPointsRemain -= Math.Max(0, spells) * spellCost;
-                    intKarmaPointsRemain -= Math.Max(0, rituals) * ritualCost;
-                    intKarmaPointsRemain -= Math.Max(0, preps) * prepCost;
-
-                    intSpellPointsUsed += Math.Max(Math.Max(0, spells) * spellCost, 0);
-                    intRitualPointsUsed += Math.Max(Math.Max(0, rituals) * ritualCost, 0);
-                    intPrepPointsUsed += Math.Max(Math.Max(0, preps) * prepCost, 0);
-                    if (blnDoUIUpdate
-                        && (lblBuildPrepsBP != null
-                            || lblSpellsBP != null
-                            || lblBuildRitualsBP != null))
-                    {
-                        token.ThrowIfCancellationRequested();
-                        string strFormat = "{0}" + strSpace + "×" + strSpace + "{1}" + strSpace
-                                           + await LanguageManager.GetStringAsync("String_Karma", token: token)
-                                               .ConfigureAwait(false)
-                                           + strSpace + "=" + strSpace + "{2}" + strSpace + await LanguageManager
-                                               .GetStringAsync("String_Karma", token: token).ConfigureAwait(false);
-                        if (lblSpellsBP != null)
-                        {
-                            string strTooltip = string.Format(GlobalSettings.CultureInfo, strFormat, spells, spellCost,
-                                intSpellPointsUsed);
-                            if (intQualityKarmaToSpellPoints != 0)
-                                strTooltip += Environment.NewLine + await LanguageManager
-                                    .GetStringAsync(
-                                        "Tip_SelectSpell_MasteryQuality",
-                                        token: token).ConfigureAwait(false);
-                            await lblSpellsBP.SetToolTipTextAsync(strTooltip, token).ConfigureAwait(false);
-                        }
-
-                        if (lblBuildRitualsBP != null)
-                            await lblBuildRitualsBP
-                                .SetToolTipTextAsync(
-                                    string.Format(GlobalSettings.CultureInfo, strFormat, rituals, spellCost,
-                                        intRitualPointsUsed), token).ConfigureAwait(false);
-                        if (lblBuildPrepsBP != null)
-                            await lblBuildPrepsBP
-                                .SetToolTipTextAsync(
-                                    string.Format(GlobalSettings.CultureInfo, strFormat, preps, spellCost,
-                                        intPrepPointsUsed), token).ConfigureAwait(false);
-                        if (intFreeSpells + intLimitMod > 0)
-                        {
-                            if (lblBuildPrepsBP != null)
+                            if (intMasteryQualityKarmaUsed != 0)
                             {
-                                string strText = string.Format(GlobalSettings.CultureInfo, "{0}{1}{2}",
-                                    prepPoints + spellPoints + ritualPoints
-                                    - 2 * (intFreeSpells + intLimitMod), strOf,
-                                    spellPoints + ritualPoints - (intFreeSpells + intLimitMod));
-                                if (intPrepPointsUsed > 0)
-                                    strText += string.Format(GlobalSettings.CultureInfo, "{0}{1}{2}{1}{3}", strColon,
-                                        strSpace, intPrepPointsUsed, strPoints);
-                                await lblBuildPrepsBP.DoThreadSafeAsync(x => x.Text = strText, token)
+                                intQualityKarmaToSpellPoints
+                                    = Math.Min(
+                                        intFreeSpells,
+                                        intMasteryQualityKarmaUsed * intKarmaQuality
+                                        / intKarmaSpell);
+                                spells += intQualityKarmaToSpellPoints;
+                            }
+                        }
+
+                        token.ThrowIfCancellationRequested();
+
+                        int intLimitMod = (await ImprovementManager
+                                               .ValueOfAsync(CharacterObject, Improvement.ImprovementType.SpellLimit,
+                                                   token: token).ConfigureAwait(false)
+                                           + await ImprovementManager
+                                               .ValueOfAsync(CharacterObject, Improvement.ImprovementType.FreeSpells,
+                                                   token: token).ConfigureAwait(false)).StandardRound();
+                        int intLimitModTouchOnly = 0;
+                        foreach (Improvement imp in await ImprovementManager
+                                     .GetCachedImprovementListForValueOfAsync(
+                                         CharacterObject, Improvement.ImprovementType.FreeSpellsATT,
+                                         token: token).ConfigureAwait(false))
+                        {
+                            token.ThrowIfCancellationRequested();
+                            int intAttValue
+                                = await (await CharacterObject.GetAttributeAsync(imp.ImprovedName, token: token)
+                                        .ConfigureAwait(false)).GetTotalValueAsync(token)
                                     .ConfigureAwait(false);
+                            if (imp.UniqueName.Contains("half"))
+                                intAttValue = intAttValue.DivAwayFromZero(2);
+                            if (imp.UniqueName.Contains("touchonly"))
+                                intLimitModTouchOnly += intAttValue;
+                            else
+                                intLimitMod += intAttValue;
+                        }
+
+                        foreach (Improvement imp in await ImprovementManager
+                                     .GetCachedImprovementListForValueOfAsync(
+                                         CharacterObject, Improvement.ImprovementType.FreeSpellsSkill,
+                                         token: token).ConfigureAwait(false))
+                        {
+                            token.ThrowIfCancellationRequested();
+                            Skill skill = await objSkillSection.GetActiveSkillAsync(imp.ImprovedName, token)
+                                .ConfigureAwait(false);
+                            if (skill == null)
+                                continue;
+                            int intSkillValue = await skill.GetTotalBaseRatingAsync(token).ConfigureAwait(false);
+
+                            if (imp.UniqueName.Contains("half"))
+                                intSkillValue = intSkillValue.DivAwayFromZero(2);
+                            if (imp.UniqueName.Contains("touchonly"))
+                                intLimitModTouchOnly += intSkillValue;
+                            else
+                                intLimitMod += intSkillValue;
+                            //TODO: I don't like this being hardcoded, even though I know full well CGL are never going to reuse this.
+                            spells -= await skill.Specializations.CountAsync(
+                                    async (spec, t1) =>
+                                        await (await CharacterObject.GetSpellsAsync(t1)
+                                                .ConfigureAwait(false)).AnyAsync(
+                                                async (spell, t2) =>
+                                                    spell.Category ==
+                                                    await spec.GetNameAsync(t2).ConfigureAwait(false) &&
+                                                    !spell.FreeBonus,
+                                                t1)
+                                            .ConfigureAwait(false),
+                                    token)
+                                .ConfigureAwait(false);
+                        }
+
+                        token.ThrowIfCancellationRequested();
+
+                        int intPPBought = await nudMysticAdeptMAGMagician.DoThreadSafeFuncAsync(x => x.ValueAsInt, token)
+                            .ConfigureAwait(false);
+                        if (intPPBought > 0)
+                        {
+                            if (await CharacterObjectSettings.GetPrioritySpellsAsAdeptPowersAsync(token)
+                                    .ConfigureAwait(false))
+                            {
+                                spells += Math.Min(intFreeSpells, intPPBought);
+                                intPPBought = Math.Max(0, intPPBought - intFreeSpells);
                             }
 
+                            intAttributePointsUsed = intPPBought * await CharacterObjectSettings
+                                .GetKarmaMysticAdeptPowerPointAsync(token)
+                                .ConfigureAwait(false);
+                            intKarmaPointsRemain -= intAttributePointsUsed;
+                        }
+
+                        spells -= intTouchOnlySpells - Math.Max(0, intTouchOnlySpells - intLimitModTouchOnly);
+
+                        int spellPoints = intFreeSpells + intLimitMod;
+                        int ritualPoints = intFreeSpells + intLimitMod;
+                        int prepPoints = intFreeSpells + intLimitMod;
+                        for (int i = intFreeSpells + intLimitMod; i > 0; i--)
+                        {
+                            token.ThrowIfCancellationRequested();
+                            if (spells > 0)
+                            {
+                                spells--;
+                                spellPoints--;
+                            }
+                            else if (rituals > 0)
+                            {
+                                rituals--;
+                                ritualPoints--;
+                            }
+                            else if (preps > 0)
+                            {
+                                preps--;
+                                prepPoints--;
+                            }
+                            else
+                            {
+                                break;
+                            }
+                        }
+
+                        intKarmaPointsRemain -= Math.Max(0, spells) * spellCost;
+                        intKarmaPointsRemain -= Math.Max(0, rituals) * ritualCost;
+                        intKarmaPointsRemain -= Math.Max(0, preps) * prepCost;
+
+                        intSpellPointsUsed += Math.Max(Math.Max(0, spells) * spellCost, 0);
+                        intRitualPointsUsed += Math.Max(Math.Max(0, rituals) * ritualCost, 0);
+                        intPrepPointsUsed += Math.Max(Math.Max(0, preps) * prepCost, 0);
+                        if (blnDoUIUpdate
+                            && (lblBuildPrepsBP != null
+                                || lblSpellsBP != null
+                                || lblBuildRitualsBP != null))
+                        {
+                            token.ThrowIfCancellationRequested();
+                            string strFormat = "{0}" + strSpace + "×" + strSpace + "{1}" + strSpace
+                                               + await LanguageManager.GetStringAsync("String_Karma", token: token)
+                                                   .ConfigureAwait(false)
+                                               + strSpace + "=" + strSpace + "{2}" + strSpace + await LanguageManager
+                                                   .GetStringAsync("String_Karma", token: token).ConfigureAwait(false);
                             if (lblSpellsBP != null)
                             {
-                                string strText;
+                                string strTooltip = StringExtensions.FastFormat(GlobalSettings.CultureInfo, strFormat, spells, spellCost,
+                                    intSpellPointsUsed);
                                 if (intQualityKarmaToSpellPoints != 0)
-                                    strText = string.Format(GlobalSettings.CultureInfo, "{0}{1}{2}({3})",
-                                        prepPoints + spellPoints + ritualPoints
-                                        - 2 * (intFreeSpells + intLimitMod), strOf,
-                                        prepPoints + ritualPoints - (intFreeSpells + intLimitMod),
-                                        string.Format(GlobalSettings.CultureInfo, await LanguageManager
-                                            .GetStringAsync(
-                                                "String_MasteryPointsAcronym", token: token)
-                                            .ConfigureAwait(false), intQualityKarmaToSpellPoints));
-                                else
-                                    strText = string.Format(GlobalSettings.CultureInfo, "{0}{1}{2}",
-                                        prepPoints + spellPoints + ritualPoints
-                                        - 2 * (intFreeSpells + intLimitMod), strOf,
-                                        prepPoints + ritualPoints - (intFreeSpells + intLimitMod));
-                                if (intSpellPointsUsed > 0)
-                                    strText += string.Format(GlobalSettings.CultureInfo, "{0}{1}{2}{1}{3}", strColon,
-                                        strSpace, intSpellPointsUsed, strPoints);
-                                await lblSpellsBP.DoThreadSafeAsync(x => x.Text = strText, token).ConfigureAwait(false);
+                                    strTooltip += Environment.NewLine + await LanguageManager
+                                        .GetStringAsync(
+                                            "Tip_SelectSpell_MasteryQuality",
+                                            token: token).ConfigureAwait(false);
+                                await lblSpellsBP.SetToolTipTextAsync(strTooltip, token).ConfigureAwait(false);
                             }
 
                             if (lblBuildRitualsBP != null)
-                            {
-                                string strText = string.Format(GlobalSettings.CultureInfo, "{0}{1}{2}",
-                                    prepPoints + spellPoints + ritualPoints
-                                    - 2 * (intFreeSpells + intLimitMod), strOf,
-                                    prepPoints + spellPoints - (intFreeSpells + intLimitMod));
-                                if (intRitualPointsUsed > 0)
-                                    strText += string.Format(GlobalSettings.CultureInfo, "{0}{1}{2}{1}{3}", strColon,
-                                        strSpace, intRitualPointsUsed, strPoints);
-                                await lblBuildRitualsBP.DoThreadSafeAsync(x => x.Text = strText, token)
-                                    .ConfigureAwait(false);
-                            }
-                        }
-                        else if (intLimitMod == 0)
-                        {
+                                await lblBuildRitualsBP
+                                    .SetToolTipTextAsync(
+                                        StringExtensions.FastFormat(GlobalSettings.CultureInfo, strFormat, rituals, spellCost,
+                                            intRitualPointsUsed), token).ConfigureAwait(false);
                             if (lblBuildPrepsBP != null)
+                                await lblBuildPrepsBP
+                                    .SetToolTipTextAsync(
+                                        StringExtensions.FastFormat(GlobalSettings.CultureInfo, strFormat, preps, spellCost,
+                                            intPrepPointsUsed), token).ConfigureAwait(false);
+                            if (intFreeSpells + intLimitMod > 0)
                             {
-                                await lblBuildPrepsBP.DoThreadSafeAsync(x => x.Text =
-                                    intPrepPointsUsed.ToString(
-                                        GlobalSettings.CultureInfo) + strSpace
-                                                                    + strPoints, token).ConfigureAwait(false);
-                            }
-
-                            if (lblSpellsBP != null)
-                            {
-                                await lblSpellsBP.DoThreadSafeAsync(x => x.Text =
-                                    intSpellPointsUsed.ToString(
-                                        GlobalSettings.CultureInfo) + strSpace
-                                                                    + strPoints, token).ConfigureAwait(false);
-                            }
-
-                            if (lblBuildRitualsBP != null)
-                            {
-                                await lblBuildRitualsBP.DoThreadSafeAsync(x => x.Text =
-                                    intRitualPointsUsed.ToString(
-                                        GlobalSettings.CultureInfo) + strSpace
-                                                                    + strPoints, token).ConfigureAwait(false);
-                            }
-                        }
-                        else
-                        {
-                            //TODO: Make the costs render better, currently looks wrong as hell
-                            strFormat = "{0}" + strOf + "{1}" + strColon + strSpace + "{2}" + strSpace + strPoints;
-                            if (lblBuildPrepsBP != null)
-                            {
-                                await lblBuildPrepsBP.DoThreadSafeAsync(x => x.Text =
-                                        string.Format(
-                                            GlobalSettings.CultureInfo, strFormat,
-                                            prepPoints + spellPoints + ritualPoints
-                                            - 2 * intLimitMod,
-                                            spellPoints + ritualPoints - intLimitMod,
-                                            intPrepPointsUsed), token)
-                                    .ConfigureAwait(false);
-                            }
-
-                            if (lblSpellsBP != null)
-                            {
-                                await lblSpellsBP.DoThreadSafeAsync(x => x.Text =
-                                        string.Format(GlobalSettings.CultureInfo, strFormat,
-                                            prepPoints + spellPoints + ritualPoints
-                                            - 2 * intLimitMod,
-                                            prepPoints + ritualPoints - intLimitMod,
-                                            intSpellPointsUsed), token)
-                                    .ConfigureAwait(false);
-                            }
-
-                            if (lblBuildRitualsBP != null)
-                            {
-                                await lblBuildRitualsBP.DoThreadSafeAsync(x => x.Text =
-                                        string.Format(
-                                            GlobalSettings.CultureInfo, strFormat,
-                                            prepPoints + spellPoints + ritualPoints
-                                            - 2 * intLimitMod,
-                                            prepPoints + spellPoints - intLimitMod,
-                                            intRitualPointsUsed), token)
-                                    .ConfigureAwait(false);
-                            }
-                        }
-                    }
-                }
-
-                intFreestyleBP += intSpellPointsUsed + intRitualPointsUsed + intPrepPointsUsed;
-
-                token.ThrowIfCancellationRequested();
-                // ------------------------------------------------------------------------------
-                // Calculate the BP used by Foci.
-                int intFociPointsUsed = 0;
-                using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
-                           out StringBuilder sbdFociPointsTooltip))
-                {
-                    await (await CharacterObject.GetFociAsync(token).ConfigureAwait(false)).ForEachWithBreakAsync(
-                        async objFocus =>
-                        {
-                            token.ThrowIfCancellationRequested();
-                            int intBindingCost = await objFocus.BindingKarmaCostAsync(token).ConfigureAwait(false);
-                            intFociPointsUsed += intBindingCost;
-
-                            if (!blnDoUIUpdate)
-                                return true;
-                            if (sbdFociPointsTooltip.Length > 0)
-                                sbdFociPointsTooltip.AppendLine().Append(strSpace, '+', strSpace);
-                            if (objFocus.GearObject != null)
-                                sbdFociPointsTooltip
-                                    .Append(await objFocus.GearObject.GetCurrentDisplayNameAsync(token)
-                                        .ConfigureAwait(false), strSpace);
-                            sbdFociPointsTooltip
-                                .Append('(', intBindingCost.ToString(GlobalSettings.CultureInfo), ')');
-                            return true;
-                        }, token).ConfigureAwait(false);
-
-                    intKarmaPointsRemain -= intFociPointsUsed;
-
-                    // Calculate the BP used by Stacked Foci.
-                    intKarmaPointsRemain -=
-                        await (await CharacterObject.GetStackedFociAsync(token).ConfigureAwait(false))
-                            .SumAsync(
-                                async objFocus =>
+                                if (lblBuildPrepsBP != null || lblSpellsBP != null || lblBuildRitualsBP != null)
                                 {
-                                    token.ThrowIfCancellationRequested();
-                                    if (!objFocus.Bonded)
-                                        return 0;
-                                    int intBindingCost = await objFocus.GetBindingCostAsync(token)
-                                        .ConfigureAwait(false);
-                                    intFociPointsUsed += intBindingCost;
+                                    string strCommonPreamble =
+                                        string.Concat((prepPoints + spellPoints + ritualPoints - 2 * (intFreeSpells + intLimitMod)).ToString(GlobalSettings.CultureInfo),
+                                            strOf, (spellPoints + ritualPoints - (intFreeSpells + intLimitMod)).ToString(GlobalSettings.CultureInfo));
+                                    if (lblBuildPrepsBP != null)
+                                    {
+                                        string strText;
+                                        if (intPrepPointsUsed > 0)
+                                            strText = strCommonPreamble + strColon + strSpace + intPrepPointsUsed.ToString(GlobalSettings.CultureInfo) + strSpace + strPoints;
+                                        else
+                                            strText = strCommonPreamble;
+                                        await lblBuildPrepsBP.DoThreadSafeAsync(x => x.Text = strText, token)
+                                            .ConfigureAwait(false);
+                                    }
 
-                                    if (!blnDoUIUpdate)
-                                        return intBindingCost;
-                                    if (sbdFociPointsTooltip.Length > 0)
-                                        sbdFociPointsTooltip.AppendLine().Append(strSpace, '+', strSpace);
-                                    sbdFociPointsTooltip
-                                        .Append(await objFocus.GetCurrentDisplayNameAsync(token)
-                                            .ConfigureAwait(false), strSpace)
-                                        .Append('(', intBindingCost.ToString(GlobalSettings.CultureInfo), ')');
-                                    return intBindingCost;
-                                }, token).ConfigureAwait(false);
+                                    if (lblSpellsBP != null)
+                                    {
+                                        string strText;
+                                        if (intQualityKarmaToSpellPoints != 0)
+                                        {
+                                            string strMasteryPointsFormat = await LanguageManager
+                                                    .GetStringAsync(
+                                                        "String_MasteryPointsAcronym", token: token)
+                                                    .ConfigureAwait(false);
+                                            if (intSpellPointsUsed > 0)
+                                                strText = strCommonPreamble.ConcatFast(await LanguageManager.GetStringAsync("String_LeftPar", token: token).ConfigureAwait(false), StringExtensions.FastFormat(GlobalSettings.CultureInfo, strMasteryPointsFormat, intQualityKarmaToSpellPoints), await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false), strColon, strSpace, intSpellPointsUsed.ToString(GlobalSettings.CultureInfo), strSpace, strPoints);
+                                            else
+                                                strText = string.Concat(strCommonPreamble, await LanguageManager.GetStringAsync("String_LeftPar", token: token).ConfigureAwait(false), StringExtensions.FastFormat(GlobalSettings.CultureInfo, strMasteryPointsFormat, intQualityKarmaToSpellPoints), await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false));
+                                        }
+                                        else if (intSpellPointsUsed > 0)
+                                            strText = strCommonPreamble + strColon + strSpace + intSpellPointsUsed.ToString(GlobalSettings.CultureInfo) + strSpace + strPoints;
+                                        else
+                                            strText = strCommonPreamble;
+                                        await lblSpellsBP.DoThreadSafeAsync(x => x.Text = strText, token).ConfigureAwait(false);
+                                    }
 
-                    intFreestyleBP += intFociPointsUsed;
-
-                    if (blnDoUIUpdate)
-                    {
-                        await lblBuildFoci.SetToolTipTextAsync(sbdFociPointsTooltip.ToString(), token)
-                            .ConfigureAwait(false);
-                    }
-                }
-
-                token.ThrowIfCancellationRequested();
-                // ------------------------------------------------------------------------------
-                // Calculate the BP used by Spirits and Sprites.
-                int intSpiritPointsUsed = 0;
-                int intSpritePointsUsed = 0;
-                intKarmaPointsRemain -= await (await CharacterObject.GetSpiritsAsync(token).ConfigureAwait(false))
-                    .SumAsync(
-                        async objSpirit =>
-                        {
-                            token.ThrowIfCancellationRequested();
-                            int intLoopKarma = await objSpirit.GetServicesOwedAsync(token).ConfigureAwait(false)
-                                               * await CharacterObjectSettings.GetKarmaSpiritAsync(token)
-                                                   .ConfigureAwait(false);
-                            // Each Sprite costs KarmaSpirit x Services Owed.
-                            int intReturn = intLoopKarma;
-                            if (await objSpirit.GetEntityTypeAsync(token).ConfigureAwait(false) == SpiritType.Spirit)
+                                    if (lblBuildRitualsBP != null)
+                                    {
+                                        string strText;
+                                        if (intRitualPointsUsed > 0)
+                                            strText = strCommonPreamble + strColon + strSpace + intRitualPointsUsed.ToString(GlobalSettings.CultureInfo) + strSpace + strPoints;
+                                        else
+                                            strText = strCommonPreamble;
+                                        await lblBuildRitualsBP.DoThreadSafeAsync(x => x.Text = strText, token)
+                                            .ConfigureAwait(false);
+                                    }
+                                }
+                            }
+                            else if (intLimitMod == 0)
                             {
-                                intSpiritPointsUsed += intLoopKarma;
-                                // Each Fettered Spirit costs 3 x Force.
-                                if (await objSpirit.GetFetteredAsync(token).ConfigureAwait(false))
+                                if (lblBuildPrepsBP != null)
                                 {
-                                    int intTemp = await objSpirit.GetForceAsync(token).ConfigureAwait(false)
-                                                  * await CharacterObjectSettings.GetKarmaSpiritFetteringAsync(token)
-                                                      .ConfigureAwait(false);
-                                    intReturn += intTemp;
-                                    intSpiritPointsUsed += intTemp;
+                                    await lblBuildPrepsBP.DoThreadSafeAsync(x => x.Text =
+                                        intPrepPointsUsed.ToString(
+                                            GlobalSettings.CultureInfo) + strSpace
+                                                                        + strPoints, token).ConfigureAwait(false);
+                                }
+
+                                if (lblSpellsBP != null)
+                                {
+                                    await lblSpellsBP.DoThreadSafeAsync(x => x.Text =
+                                        intSpellPointsUsed.ToString(
+                                            GlobalSettings.CultureInfo) + strSpace
+                                                                        + strPoints, token).ConfigureAwait(false);
+                                }
+
+                                if (lblBuildRitualsBP != null)
+                                {
+                                    await lblBuildRitualsBP.DoThreadSafeAsync(x => x.Text =
+                                        intRitualPointsUsed.ToString(
+                                            GlobalSettings.CultureInfo) + strSpace
+                                                                        + strPoints, token).ConfigureAwait(false);
                                 }
                             }
                             else
                             {
-                                intSpritePointsUsed += intLoopKarma;
+                                //TODO: Make the costs render better, currently looks wrong as hell
+                                strFormat = "{0}" + strOf + "{1}" + strColon + strSpace + "{2}" + strSpace + strPoints;
+                                if (lblBuildPrepsBP != null)
+                                {
+                                    string strText = StringExtensions.FastFormat(
+                                                GlobalSettings.CultureInfo, strFormat,
+                                                prepPoints + spellPoints + ritualPoints
+                                                - 2 * intLimitMod,
+                                                spellPoints + ritualPoints - intLimitMod,
+                                                intPrepPointsUsed);
+                                    await lblBuildPrepsBP.DoThreadSafeAsync(x => x.Text = strText, token)
+                                        .ConfigureAwait(false);
+                                }
+
+                                if (lblSpellsBP != null)
+                                {
+                                    string strText = StringExtensions.FastFormat(GlobalSettings.CultureInfo, strFormat,
+                                                prepPoints + spellPoints + ritualPoints
+                                                - 2 * intLimitMod,
+                                                prepPoints + ritualPoints - intLimitMod,
+                                                intSpellPointsUsed);
+                                    await lblSpellsBP.DoThreadSafeAsync(x => x.Text = strText, token)
+                                        .ConfigureAwait(false);
+                                }
+
+                                if (lblBuildRitualsBP != null)
+                                {
+                                    string strText = StringExtensions.FastFormat(
+                                                GlobalSettings.CultureInfo, strFormat,
+                                                prepPoints + spellPoints + ritualPoints
+                                                - 2 * intLimitMod,
+                                                prepPoints + spellPoints - intLimitMod,
+                                                intRitualPointsUsed);
+                                    await lblBuildRitualsBP.DoThreadSafeAsync(x => x.Text = strText, token)
+                                        .ConfigureAwait(false);
+                                }
                             }
-
-                            return intReturn;
-                        }, token: token).ConfigureAwait(false);
-                intFreestyleBP += intSpiritPointsUsed + intSpritePointsUsed;
-
-                token.ThrowIfCancellationRequested();
-                // ------------------------------------------------------------------------------
-                // Calculate the BP used by Complex Forms.
-                int intFormsPointsUsed = await (await CharacterObject.GetComplexFormsAsync(token).ConfigureAwait(false))
-                    .CountAsync(x => x.Grade == 0, token).ConfigureAwait(false);
-                int intCfpLimit = await CharacterObject.GetCFPLimitAsync(token).ConfigureAwait(false);
-                if (intFormsPointsUsed > intCfpLimit)
-                    intKarmaPointsRemain -= (intFormsPointsUsed - intCfpLimit)
-                                            * await CharacterObject.GetComplexFormKarmaCostAsync(token)
-                                                .ConfigureAwait(false);
-                intFreestyleBP += intFormsPointsUsed;
-
-                token.ThrowIfCancellationRequested();
-                // ------------------------------------------------------------------------------
-                // Calculate the BP used by Programs and Advanced Programs.
-                int intAIAdvancedProgramPointsUsed = 0;
-                int intAINormalProgramPointsUsed
-                    = await (await CharacterObject.GetAIProgramsAsync(token).ConfigureAwait(false)).SumAsync(
-                        objProgram =>
-                        {
-                            token.ThrowIfCancellationRequested();
-                            if (!objProgram.CanDelete)
-                                return 0;
-                            if (objProgram.IsAdvancedProgram)
-                                ++intAIAdvancedProgramPointsUsed;
-                            else
-                                return 1;
-                            return 0;
-                        }, token).ConfigureAwait(false);
-                int intKarmaCost = 0;
-                int intNumAdvancedProgramPointsAsNormalPrograms = 0;
-                int intAiNormalProgramLimit
-                    = await CharacterObject.GetAINormalProgramLimitAsync(token).ConfigureAwait(false);
-                int intAiAdvancedProgramLimit
-                    = await CharacterObject.GetAIAdvancedProgramLimitAsync(token).ConfigureAwait(false);
-                int intAiNormalProgramKarmaCost
-                    = await CharacterObject.GetAIProgramKarmaCostAsync(token).ConfigureAwait(false);
-                int intAiAdvancedProgramKarmaCost
-                    = await CharacterObject.GetAIAdvancedProgramKarmaCostAsync(token).ConfigureAwait(false);
-                if (intAINormalProgramPointsUsed > intAiNormalProgramLimit)
-                {
-                    if (intAIAdvancedProgramPointsUsed < intAiAdvancedProgramLimit)
-                    {
-                        intNumAdvancedProgramPointsAsNormalPrograms = Math.Min(
-                            intAINormalProgramPointsUsed - intAiNormalProgramLimit,
-                            intAiAdvancedProgramLimit - intAIAdvancedProgramPointsUsed);
-                        intAINormalProgramPointsUsed -= intNumAdvancedProgramPointsAsNormalPrograms;
-                    }
-
-                    if (intAINormalProgramPointsUsed > intAiNormalProgramLimit)
-                        intKarmaCost += (intAINormalProgramPointsUsed - intAiNormalProgramLimit)
-                                        * intAiNormalProgramKarmaCost;
-                }
-
-                if (intAIAdvancedProgramPointsUsed > intAiAdvancedProgramLimit)
-                {
-                    intKarmaCost += (intAIAdvancedProgramPointsUsed - intAiAdvancedProgramLimit)
-                                    * intAiAdvancedProgramKarmaCost;
-                }
-
-                intKarmaPointsRemain -= intKarmaCost;
-                intFreestyleBP += intAIAdvancedProgramPointsUsed + intAINormalProgramPointsUsed
-                                                                 + intNumAdvancedProgramPointsAsNormalPrograms;
-
-                token.ThrowIfCancellationRequested();
-                // ------------------------------------------------------------------------------
-                // Calculate the BP used by Initiation.
-                int intInitiationPoints
-                    = await (await CharacterObject.GetInitiationGradesAsync(token).ConfigureAwait(false)).SumAsync(
-                        async objGrade =>
-                        {
-                            int intLoop = await objGrade.GetKarmaCostAsync(token).ConfigureAwait(false);
-                            // Add the Karma cost of extra Metamagic/Echoes to the Initiation cost.
-                            int metamagicKarma
-                                = Math.Max(
-                                    await (await CharacterObject.GetMetamagicsAsync(token).ConfigureAwait(false))
-                                        .CountAsync(x => x.Grade == objGrade.Grade, token: token).ConfigureAwait(false)
-                                    - 1,
-                                    0);
-                            intLoop
-                                += await CharacterObjectSettings.GetKarmaMetamagicAsync(token).ConfigureAwait(false)
-                                   * metamagicKarma;
-                            return intLoop;
-                        }, token).ConfigureAwait(false);
-
-                // Add the Karma cost of extra Metamagic/Echoes to the Initiation cost.
-                intInitiationPoints += await (await CharacterObject.GetEnhancementsAsync(token).ConfigureAwait(false))
-                    .GetCountAsync(token).ConfigureAwait(false) * 2;
-                intInitiationPoints += await (await CharacterObject.GetPowersAsync(token).ConfigureAwait(false))
-                    .SumAsync(objPower => objPower.Enhancements.GetCountAsync(token),
-                        token).ConfigureAwait(false) * 2;
-
-                // Joining a Network does not cost Karma for Technomancers, so this only applies to Magicians/Adepts.
-                // Check to see if the character is a member of a Group.
-                if (await CharacterObject.GetGroupMemberAsync(token).ConfigureAwait(false)
-                    && await CharacterObject.GetMAGEnabledAsync(token).ConfigureAwait(false))
-                    intInitiationPoints
-                        += await CharacterObjectSettings.GetKarmaJoinGroupAsync(token).ConfigureAwait(false);
-
-                intKarmaPointsRemain -= intInitiationPoints;
-                intFreestyleBP += intInitiationPoints;
-
-                // Add the Karma cost of any Critter Powers.
-                intKarmaPointsRemain -= await (await CharacterObject.GetCritterPowersAsync(token).ConfigureAwait(false))
-                    .SumAsync(
-                        objPower => objPower.Karma, token).ConfigureAwait(false);
-
-                if (!blnDoUIUpdate)
-                    return intKarmaPointsRemain;
-                token.ThrowIfCancellationRequested();
-                await lblKarmaMetatypeBP.DoThreadSafeAsync(
-                        x => x.Text = intMetatypeBP.ToString(GlobalSettings.CultureInfo) + strSpace
-                            + strPoints, token: token)
-                    .ConfigureAwait(false);
-                using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
-                           out StringBuilder sbdContactPoints))
-                {
-                    sbdContactPoints.Append(Math.Max(0, intContactPoints - intPointsInContacts).ToString(GlobalSettings.CultureInfo));
-                    if (blnFriendsInHighPlaces)
-                    {
-                        sbdContactPoints.Append('/', Math.Max(0, intFriendsInHighPlacesPoints - intHighPlacesFriends)
-                                .ToString(GlobalSettings.CultureInfo));
-                    }
-
-                    sbdContactPoints.Append(strOf).Append(intContactPoints.ToString(GlobalSettings.CultureInfo));
-                    if (blnFriendsInHighPlaces)
-                    {
-                        sbdContactPoints.Append('/', intFriendsInHighPlacesPoints.ToString(GlobalSettings.CultureInfo));
-                    }
-
-                    if (intPointsInContacts > intContactPoints || intHighPlacesFriends > intFriendsInHighPlacesPoints)
-                    {
-                        int intKarmaUsed = Math.Max(0, intPointsInContacts - intContactPoints) +
-                                           Math.Max(0, intHighPlacesFriends - intFriendsInHighPlacesPoints);
-                        sbdContactPoints.Append(strSpace, '(', intKarmaUsed.ToString(GlobalSettings.CultureInfo))
-                            .Append(strSpace, strPoints, ')');
-                    }
-
-                    string strContactPoints = sbdContactPoints.ToString();
-                    await lblContactsBP.DoThreadSafeAsync(x => x.Text = strContactPoints, token).ConfigureAwait(false);
-                    await lblContactPoints.DoThreadSafeAsync(x => x.Text = strContactPoints, token)
-                        .ConfigureAwait(false);
-                }
-
-                string strTemp
-                    = await BuildAttributes(
-                        await (await CharacterObject.GetAttributeSectionAsync(token).ConfigureAwait(false))
-                            .GetAttributeListAsync(token).ConfigureAwait(false), token: token).ConfigureAwait(false);
-                token.ThrowIfCancellationRequested();
-                await lblAttributesBP.DoThreadSafeAsync(x => x.Text = strTemp, token).ConfigureAwait(false);
-                string strTemp2
-                    = await BuildAttributes(
-                            await (await CharacterObject.GetAttributeSectionAsync(token).ConfigureAwait(false))
-                                .GetSpecialAttributeListAsync(token).ConfigureAwait(false), null, true, token)
-                        .ConfigureAwait(false);
-                token.ThrowIfCancellationRequested();
-                await lblPBuildSpecial.DoThreadSafeAsync(x => x.Text = strTemp2, token).ConfigureAwait(false);
-                await lblMartialArtsBP
-                    .DoThreadSafeAsync(
-                        x => x.Text = intMartialArtsPoints.ToString(GlobalSettings.CultureInfo) + strSpace + strPoints,
-                        token).ConfigureAwait(false);
-                await lblNuyenBP
-                    .DoThreadSafeAsync(
-                        x => x.Text = intNuyenBP.ToString(GlobalSettings.CultureInfo) + strSpace + strPoints, token)
-                    .ConfigureAwait(false);
-                await lblFociBP
-                    .DoThreadSafeAsync(
-                        x => x.Text = intFociPointsUsed.ToString(GlobalSettings.CultureInfo) + strSpace + strPoints,
-                        token).ConfigureAwait(false);
-                await lblSpiritsBP
-                    .DoThreadSafeAsync(
-                        x => x.Text = intSpiritPointsUsed.ToString(GlobalSettings.CultureInfo) + strSpace + strPoints,
-                        token).ConfigureAwait(false);
-                await lblSpritesBP
-                    .DoThreadSafeAsync(
-                        x => x.Text = intSpritePointsUsed.ToString(GlobalSettings.CultureInfo) + strSpace + strPoints,
-                        token).ConfigureAwait(false);
-                using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
-                           out StringBuilder sbdComplexFormsBP))
-                {
-                    if (intCfpLimit > 0)
-                    {
-                        sbdComplexFormsBP.Append(intFormsPointsUsed.ToString(GlobalSettings.CultureInfo)).Append(strOf)
-                            .Append(intCfpLimit.ToString(GlobalSettings.CultureInfo));
-                        if (intFormsPointsUsed > intCfpLimit)
-                        {
-                            sbdComplexFormsBP.Append(strColon).Append(strSpace)
-                                .Append(((intFormsPointsUsed - intCfpLimit)
-                                         * await CharacterObject.GetComplexFormKarmaCostAsync(token)
-                                             .ConfigureAwait(false))
-                                    .ToString(GlobalSettings.CultureInfo)).Append(strSpace)
-                                .Append(strPoints);
                         }
                     }
-                    else
+
+                    intFreestyleBP += intSpellPointsUsed + intRitualPointsUsed + intPrepPointsUsed;
+
+                    token.ThrowIfCancellationRequested();
+                    // ------------------------------------------------------------------------------
+                    // Calculate the BP used by Foci.
+                    int intFociPointsUsed = 0;
+                    using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
+                               out StringBuilder sbdFociPointsTooltip))
                     {
-                        sbdComplexFormsBP
-                            .Append(((intFormsPointsUsed - intCfpLimit)
-                                     * await CharacterObject.GetComplexFormKarmaCostAsync(token).ConfigureAwait(false))
-                                .ToString(GlobalSettings.CultureInfo)).Append(strSpace).Append(strPoints);
+                        await (await CharacterObject.GetFociAsync(token).ConfigureAwait(false)).ForEachWithBreakAsync(
+                            async (objFocus, t) =>
+                            {
+                                t.ThrowIfCancellationRequested();
+                                int intBindingCost = await objFocus.BindingKarmaCostAsync(t).ConfigureAwait(false);
+                                intFociPointsUsed += intBindingCost;
+
+                                if (!blnDoUIUpdate)
+                                    return true;
+                                if (sbdFociPointsTooltip.Length > 0)
+                                    sbdFociPointsTooltip.AppendLine().Append(strSpace, '+', strSpace);
+                                if (objFocus.GearObject != null)
+                                    sbdFociPointsTooltip
+                                        .Append(await objFocus.GearObject.GetCurrentDisplayNameAsync(t)
+                                            .ConfigureAwait(false), strSpace);
+                                sbdFociPointsTooltip
+                                    .Append(strLeftPar, intBindingCost.ToString(GlobalSettings.CultureInfo), strRightPar);
+                                return true;
+                            }, token).ConfigureAwait(false);
+
+                        intKarmaPointsRemain -= intFociPointsUsed;
+
+                        // Calculate the BP used by Stacked Foci.
+                        intKarmaPointsRemain -=
+                            await (await CharacterObject.GetStackedFociAsync(token).ConfigureAwait(false))
+                                .SumAsync(
+                                    async (objFocus, t) =>
+                                    {
+                                        t.ThrowIfCancellationRequested();
+                                        if (!objFocus.Bonded)
+                                            return 0;
+                                        int intBindingCost = await objFocus.GetBindingCostAsync(t)
+                                            .ConfigureAwait(false);
+                                        intFociPointsUsed += intBindingCost;
+
+                                        if (!blnDoUIUpdate)
+                                            return intBindingCost;
+                                        if (sbdFociPointsTooltip.Length > 0)
+                                            sbdFociPointsTooltip.AppendLine().Append(strSpace, '+', strSpace);
+                                        sbdFociPointsTooltip
+                                            .Append(await objFocus.GetCurrentDisplayNameAsync(t)
+                                                .ConfigureAwait(false), strSpace)
+                                            .Append(strLeftPar, intBindingCost.ToString(GlobalSettings.CultureInfo), strRightPar);
+                                        return intBindingCost;
+                                    }, token).ConfigureAwait(false);
+
+                        intFreestyleBP += intFociPointsUsed;
+
+                        if (blnDoUIUpdate)
+                        {
+                            await lblBuildFoci.SetToolTipTextAsync(sbdFociPointsTooltip.ToString(), token)
+                                .ConfigureAwait(false);
+                        }
                     }
 
-                    await lblComplexFormsBP.DoThreadSafeAsync(x => x.Text = sbdComplexFormsBP.ToString(), token)
+                    token.ThrowIfCancellationRequested();
+                    // ------------------------------------------------------------------------------
+                    // Calculate the BP used by Spirits and Sprites.
+                    int intSpiritPointsUsed = 0;
+                    int intSpritePointsUsed = 0;
+                    intKarmaPointsRemain -= await (await CharacterObject.GetSpiritsAsync(token).ConfigureAwait(false))
+                        .SumAsync(
+                            async (objSpirit, t) =>
+                            {
+                                int intLoopKarma = await objSpirit.GetServicesOwedAsync(t).ConfigureAwait(false)
+                                                   * await CharacterObjectSettings.GetKarmaSpiritAsync(t)
+                                                       .ConfigureAwait(false);
+                                // Each Sprite costs KarmaSpirit x Services Owed.
+                                int intReturn = intLoopKarma;
+                                if (await objSpirit.GetEntityTypeAsync(t).ConfigureAwait(false) == SpiritType.Spirit)
+                                {
+                                    intSpiritPointsUsed += intLoopKarma;
+                                    // Each Fettered Spirit costs 3 x Force.
+                                    if (await objSpirit.GetFetteredAsync(t).ConfigureAwait(false))
+                                    {
+                                        int intTemp = await objSpirit.GetForceAsync(t).ConfigureAwait(false)
+                                                      * await CharacterObjectSettings.GetKarmaSpiritFetteringAsync(t)
+                                                          .ConfigureAwait(false);
+                                        intReturn += intTemp;
+                                        intSpiritPointsUsed += intTemp;
+                                    }
+                                }
+                                else
+                                {
+                                    intSpritePointsUsed += intLoopKarma;
+                                }
+
+                                return intReturn;
+                            }, token).ConfigureAwait(false);
+                    intFreestyleBP += intSpiritPointsUsed + intSpritePointsUsed;
+
+                    token.ThrowIfCancellationRequested();
+                    // ------------------------------------------------------------------------------
+                    // Calculate the BP used by Complex Forms.
+                    int intFormsPointsUsed = await (await CharacterObject.GetComplexFormsAsync(token).ConfigureAwait(false))
+                        .CountAsync(x => x.Grade == 0, token).ConfigureAwait(false);
+                    int intCfpLimit = await CharacterObject.GetCFPLimitAsync(token).ConfigureAwait(false);
+                    if (intFormsPointsUsed > intCfpLimit)
+                        intKarmaPointsRemain -= (intFormsPointsUsed - intCfpLimit)
+                                                * await CharacterObject.GetComplexFormKarmaCostAsync(token)
+                                                    .ConfigureAwait(false);
+                    intFreestyleBP += intFormsPointsUsed;
+
+                    token.ThrowIfCancellationRequested();
+                    // ------------------------------------------------------------------------------
+                    // Calculate the BP used by Programs and Advanced Programs.
+                    int intAIAdvancedProgramPointsUsed = 0;
+                    int intAINormalProgramPointsUsed
+                        = await (await CharacterObject.GetAIProgramsAsync(token).ConfigureAwait(false)).SumAsync(
+                            (objProgram, t) =>
+                            {
+                                t.ThrowIfCancellationRequested();
+                                if (!objProgram.CanDelete)
+                                    return 0;
+                                if (objProgram.IsAdvancedProgram)
+                                    ++intAIAdvancedProgramPointsUsed;
+                                else
+                                    return 1;
+                                return 0;
+                            }, token).ConfigureAwait(false);
+                    int intKarmaCost = 0;
+                    int intNumAdvancedProgramPointsAsNormalPrograms = 0;
+                    int intAiNormalProgramLimit
+                        = await CharacterObject.GetAINormalProgramLimitAsync(token).ConfigureAwait(false);
+                    int intAiAdvancedProgramLimit
+                        = await CharacterObject.GetAIAdvancedProgramLimitAsync(token).ConfigureAwait(false);
+                    int intAiNormalProgramKarmaCost
+                        = await CharacterObject.GetAIProgramKarmaCostAsync(token).ConfigureAwait(false);
+                    int intAiAdvancedProgramKarmaCost
+                        = await CharacterObject.GetAIAdvancedProgramKarmaCostAsync(token).ConfigureAwait(false);
+                    if (intAINormalProgramPointsUsed > intAiNormalProgramLimit)
+                    {
+                        if (intAIAdvancedProgramPointsUsed < intAiAdvancedProgramLimit)
+                        {
+                            intNumAdvancedProgramPointsAsNormalPrograms = Math.Min(
+                                intAINormalProgramPointsUsed - intAiNormalProgramLimit,
+                                intAiAdvancedProgramLimit - intAIAdvancedProgramPointsUsed);
+                            intAINormalProgramPointsUsed -= intNumAdvancedProgramPointsAsNormalPrograms;
+                        }
+
+                        if (intAINormalProgramPointsUsed > intAiNormalProgramLimit)
+                            intKarmaCost += (intAINormalProgramPointsUsed - intAiNormalProgramLimit)
+                                            * intAiNormalProgramKarmaCost;
+                    }
+
+                    if (intAIAdvancedProgramPointsUsed > intAiAdvancedProgramLimit)
+                    {
+                        intKarmaCost += (intAIAdvancedProgramPointsUsed - intAiAdvancedProgramLimit)
+                                        * intAiAdvancedProgramKarmaCost;
+                    }
+
+                    intKarmaPointsRemain -= intKarmaCost;
+                    intFreestyleBP += intAIAdvancedProgramPointsUsed + intAINormalProgramPointsUsed
+                                                                     + intNumAdvancedProgramPointsAsNormalPrograms;
+
+                    token.ThrowIfCancellationRequested();
+                    // ------------------------------------------------------------------------------
+                    // Calculate the BP used by Initiation.
+                    int intInitiationPoints
+                        = await (await CharacterObject.GetInitiationGradesAsync(token).ConfigureAwait(false)).SumAsync(
+                            async (objGrade, t) =>
+                            {
+                                int intLoop = await objGrade.GetKarmaCostAsync(t).ConfigureAwait(false);
+                                // Add the Karma cost of extra Metamagic/Echoes to the Initiation cost.
+                                int metamagicKarma
+                                    = Math.Max(
+                                        await (await CharacterObject.GetMetamagicsAsync(t).ConfigureAwait(false))
+                                            .CountAsync(x => x.Grade == objGrade.Grade, token: t).ConfigureAwait(false)
+                                        - 1,
+                                        0);
+                                intLoop
+                                    += await CharacterObjectSettings.GetKarmaMetamagicAsync(t).ConfigureAwait(false)
+                                       * metamagicKarma;
+                                return intLoop;
+                            }, token).ConfigureAwait(false);
+
+                    // Add the Karma cost of extra Metamagic/Echoes to the Initiation cost.
+                    intInitiationPoints += await (await CharacterObject.GetEnhancementsAsync(token).ConfigureAwait(false))
+                        .GetCountAsync(token).ConfigureAwait(false) * 2;
+                    intInitiationPoints += await (await CharacterObject.GetPowersAsync(token).ConfigureAwait(false))
+                        .SumAsync((objPower, t) => objPower.Enhancements.GetCountAsync(t),
+                            token).ConfigureAwait(false) * 2;
+
+                    // Joining a Network does not cost Karma for Technomancers, so this only applies to Magicians/Adepts.
+                    // Check to see if the character is a member of a Group.
+                    if (await CharacterObject.GetGroupMemberAsync(token).ConfigureAwait(false)
+                        && await CharacterObject.GetMAGEnabledAsync(token).ConfigureAwait(false))
+                        intInitiationPoints
+                            += await CharacterObjectSettings.GetKarmaJoinGroupAsync(token).ConfigureAwait(false);
+
+                    intKarmaPointsRemain -= intInitiationPoints;
+                    intFreestyleBP += intInitiationPoints;
+
+                    // Add the Karma cost of any Critter Powers.
+                    intKarmaPointsRemain -= await (await CharacterObject.GetCritterPowersAsync(token).ConfigureAwait(false))
+                        .SumAsync(
+                            objPower => objPower.Karma, token).ConfigureAwait(false);
+
+                    if (!blnDoUIUpdate)
+                        return intKarmaPointsRemain;
+                    token.ThrowIfCancellationRequested();
+                    await lblKarmaMetatypeBP.DoThreadSafeAsync(
+                            x => x.Text = intMetatypeBP.ToString(GlobalSettings.CultureInfo) + strSpace
+                                + strPoints, token: token)
                         .ConfigureAwait(false);
+                    using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
+                               out StringBuilder sbdContactPoints))
+                    {
+                        sbdContactPoints.Append(Math.Max(0, intContactPoints - intPointsInContacts).ToString(GlobalSettings.CultureInfo));
+                        if (blnFriendsInHighPlaces)
+                        {
+                            sbdContactPoints.Append('/', Math.Max(0, intFriendsInHighPlacesPoints - intHighPlacesFriends)
+                                    .ToString(GlobalSettings.CultureInfo));
+                        }
+
+                        sbdContactPoints.Append(strOf).Append(intContactPoints.ToString(GlobalSettings.CultureInfo));
+                        if (blnFriendsInHighPlaces)
+                        {
+                            sbdContactPoints.Append('/', intFriendsInHighPlacesPoints.ToString(GlobalSettings.CultureInfo));
+                        }
+
+                        if (intPointsInContacts > intContactPoints || intHighPlacesFriends > intFriendsInHighPlacesPoints)
+                        {
+                            int intKarmaUsed = Math.Max(0, intPointsInContacts - intContactPoints) +
+                                               Math.Max(0, intHighPlacesFriends - intFriendsInHighPlacesPoints);
+                            sbdContactPoints.Append(strSpace, strLeftPar, intKarmaUsed.ToString(GlobalSettings.CultureInfo))
+                                .Append(strSpace, strPoints, strRightPar);
+                        }
+
+                        string strContactPoints = sbdContactPoints.ToString();
+                        await lblContactsBP.DoThreadSafeAsync(x => x.Text = strContactPoints, token).ConfigureAwait(false);
+                        await lblContactPointsRemaining.DoThreadSafeAsync(x => x.Text = strContactPoints, token)
+                            .ConfigureAwait(false);
+                    }
+
+                    string strTemp
+                        = await BuildAttributes(
+                            await (await CharacterObject.GetAttributeSectionAsync(token).ConfigureAwait(false))
+                                .GetAttributeListAsync(token).ConfigureAwait(false), token: token).ConfigureAwait(false);
+                    token.ThrowIfCancellationRequested();
+                    await lblAttributesBP.DoThreadSafeAsync(x => x.Text = strTemp, token).ConfigureAwait(false);
+                    string strTemp2
+                        = await BuildAttributes(
+                                await (await CharacterObject.GetAttributeSectionAsync(token).ConfigureAwait(false))
+                                    .GetSpecialAttributeListAsync(token).ConfigureAwait(false), null, true, token)
+                            .ConfigureAwait(false);
+                    token.ThrowIfCancellationRequested();
+                    await lblPBuildSpecial.DoThreadSafeAsync(x => x.Text = strTemp2, token).ConfigureAwait(false);
+                    await lblMartialArtsBP
+                        .DoThreadSafeAsync(
+                            x => x.Text = intMartialArtsPoints.ToString(GlobalSettings.CultureInfo) + strSpace + strPoints,
+                            token).ConfigureAwait(false);
+                    await lblNuyenBP
+                        .DoThreadSafeAsync(
+                            x => x.Text = intNuyenBP.ToString(GlobalSettings.CultureInfo) + strSpace + strPoints, token)
+                        .ConfigureAwait(false);
+                    await lblFociBP
+                        .DoThreadSafeAsync(
+                            x => x.Text = intFociPointsUsed.ToString(GlobalSettings.CultureInfo) + strSpace + strPoints,
+                            token).ConfigureAwait(false);
+                    await lblSpiritsBP
+                        .DoThreadSafeAsync(
+                            x => x.Text = intSpiritPointsUsed.ToString(GlobalSettings.CultureInfo) + strSpace + strPoints,
+                            token).ConfigureAwait(false);
+                    await lblSpritesBP
+                        .DoThreadSafeAsync(
+                            x => x.Text = intSpritePointsUsed.ToString(GlobalSettings.CultureInfo) + strSpace + strPoints,
+                            token).ConfigureAwait(false);
+                    using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
+                               out StringBuilder sbdComplexFormsBP))
+                    {
+                        if (intCfpLimit > 0)
+                        {
+                            sbdComplexFormsBP.Append(intFormsPointsUsed.ToString(GlobalSettings.CultureInfo)).Append(strOf)
+                                .Append(intCfpLimit.ToString(GlobalSettings.CultureInfo));
+                            if (intFormsPointsUsed > intCfpLimit)
+                            {
+                                sbdComplexFormsBP.Append(strColon).Append(strSpace)
+                                    .Append(((intFormsPointsUsed - intCfpLimit)
+                                             * await CharacterObject.GetComplexFormKarmaCostAsync(token)
+                                                 .ConfigureAwait(false))
+                                        .ToString(GlobalSettings.CultureInfo)).Append(strSpace)
+                                    .Append(strPoints);
+                            }
+                        }
+                        else
+                        {
+                            sbdComplexFormsBP
+                                .Append(((intFormsPointsUsed - intCfpLimit)
+                                         * await CharacterObject.GetComplexFormKarmaCostAsync(token).ConfigureAwait(false))
+                                    .ToString(GlobalSettings.CultureInfo)).Append(strSpace).Append(strPoints);
+                        }
+
+                        await lblComplexFormsBP.DoThreadSafeAsync(x => x.Text = sbdComplexFormsBP.ToString(), token)
+                            .ConfigureAwait(false);
+                    }
+
+                    await lblAINormalProgramsBP.DoThreadSafeAsync(
+                        x => x.Text = ((intAINormalProgramPointsUsed - intAiNormalProgramLimit)
+                                       * intAiNormalProgramKarmaCost).ToString(GlobalSettings.CultureInfo) + strSpace
+                            + strPoints, token).ConfigureAwait(false);
+                    await lblAIAdvancedProgramsBP.DoThreadSafeAsync(
+                        x => x.Text = ((intAIAdvancedProgramPointsUsed - intAiAdvancedProgramLimit)
+                                       * intAiAdvancedProgramKarmaCost).ToString(GlobalSettings.CultureInfo)
+                                      + strSpace + strPoints, token).ConfigureAwait(false);
+                    await lblInitiationBP.DoThreadSafeAsync(
+                        x => x.Text = intInitiationPoints.ToString(GlobalSettings.CultureInfo)
+                                      + strSpace + strPoints, token).ConfigureAwait(false);
+                    // ------------------------------------------------------------------------------
+                    // Update the number of BP remaining in the StatusBar.
+                    int intBuildKarma = _blnFreestyle
+                        ? 0
+                        : await CharacterObjectSettings.GetBuildKarmaAsync(token).ConfigureAwait(false);
+                    await tsMain.DoThreadSafeAsync(() =>
+                    {
+                        tslKarmaRemaining.Text = intKarmaPointsRemain.ToString(GlobalSettings.CultureInfo);
+                        if (_blnFreestyle)
+                        {
+                            tslKarma.Text = Math.Max(intFreestyleBP, intFreestyleBPMin)
+                                .ToString(GlobalSettings.CultureInfo);
+                            tslKarma.ForeColor = intFreestyleBP < intFreestyleBPMin
+                                ? ColorManager.ErrorColor
+                                : ColorManager.ControlText;
+                        }
+                        else
+                        {
+                            tslKarma.Text = intBuildKarma.ToString(GlobalSettings.CultureInfo);
+                            tslKarma.ForeColor = ColorManager.ControlText;
+                        }
+                    }, token).ConfigureAwait(false);
+
+                    return intKarmaPointsRemain;
                 }
-
-                await lblAINormalProgramsBP.DoThreadSafeAsync(
-                    x => x.Text = ((intAINormalProgramPointsUsed - intAiNormalProgramLimit)
-                                   * intAiNormalProgramKarmaCost).ToString(GlobalSettings.CultureInfo) + strSpace
-                        + strPoints, token).ConfigureAwait(false);
-                await lblAIAdvancedProgramsBP.DoThreadSafeAsync(
-                    x => x.Text = ((intAIAdvancedProgramPointsUsed - intAiAdvancedProgramLimit)
-                                   * intAiAdvancedProgramKarmaCost).ToString(GlobalSettings.CultureInfo)
-                                  + strSpace + strPoints, token).ConfigureAwait(false);
-                await lblInitiationBP.DoThreadSafeAsync(
-                    x => x.Text = intInitiationPoints.ToString(GlobalSettings.CultureInfo)
-                                  + strSpace + strPoints, token).ConfigureAwait(false);
-                // ------------------------------------------------------------------------------
-                // Update the number of BP remaining in the StatusBar.
-                int intBuildKarma = _blnFreestyle
-                    ? 0
-                    : await CharacterObjectSettings.GetBuildKarmaAsync(token).ConfigureAwait(false);
-                await tsMain.DoThreadSafeAsync(() =>
+                finally
                 {
-                    tslKarmaRemaining.Text = intKarmaPointsRemain.ToString(GlobalSettings.CultureInfo);
-                    if (_blnFreestyle)
-                    {
-                        tslKarma.Text = Math.Max(intFreestyleBP, intFreestyleBPMin)
-                            .ToString(GlobalSettings.CultureInfo);
-                        tslKarma.ForeColor = intFreestyleBP < intFreestyleBPMin
-                            ? ColorManager.ErrorColor
-                            : ColorManager.ControlText;
-                    }
-                    else
-                    {
-                        tslKarma.Text = intBuildKarma.ToString(GlobalSettings.CultureInfo);
-                        tslKarma.ForeColor = ColorManager.ControlText;
-                    }
-                }, token).ConfigureAwait(false);
-
-                return intKarmaPointsRemain;
+                    await objLocker.DisposeAsync().ConfigureAwait(false);
+                }
             }
             finally
             {
-                await objLocker.DisposeAsync().ConfigureAwait(false);
+                await objCursorWait.DisposeAsync().ConfigureAwait(false);
             }
         }
 
@@ -14736,7 +16074,7 @@ namespace Chummer
 
             int intActiveSkillsTotalCostKarma = await CharacterObject.SkillsSection.Skills
                                                                      .SumAsync(
-                                                                         x => x.GetCurrentKarmaCostAsync(token)
+                                                                         (x, t) => x.GetCurrentKarmaCostAsync(t)
                                                                                , token: token)
                                                                      .ConfigureAwait(false);
             if (intActiveSkillsTotalCostKarma > 0)
@@ -14767,7 +16105,7 @@ namespace Chummer
 
             int intKnowledgeSkillsTotalCostKarma
                 = await CharacterObject.SkillsSection.KnowledgeSkills
-                                       .SumAsync(x => x.GetCurrentKarmaCostAsync(token), token: token)
+                                       .SumAsync((x, t) => x.GetCurrentKarmaCostAsync(t), token: token)
                                        .ConfigureAwait(false);
             if (intKnowledgeSkillsTotalCostKarma > 0)
             {
@@ -14799,7 +16137,7 @@ namespace Chummer
 
             int intSkillGroupsTotalCostKarma = await CharacterObject.SkillsSection.SkillGroups
                                                                     .SumAsync(
-                                                                        x => x.GetCurrentKarmaCostAsync(token),
+                                                                        (x, t) => x.GetCurrentKarmaCostAsync(t),
                                                                         token: token).ConfigureAwait(false);
             if (intSkillGroupsTotalCostKarma > 0)
             {
@@ -14819,7 +16157,7 @@ namespace Chummer
 
         private int _intFileUpdateQueued;
 
-        protected override async void LiveUpdateFromCharacterFile(object sender, FileSystemEventArgs e)
+        protected override async void LiveUpdateFromCharacterFile(object _, FileSystemEventArgs e)
         {
             if (Interlocked.Increment(ref _intFileUpdateQueued) > 1)
             {
@@ -14868,23 +16206,12 @@ namespace Chummer
 
                                     Tradition objTradition = await CharacterObject.GetMagicTraditionAsync(GenericToken)
                                         .ConfigureAwait(false);
-                                    TraditionType eTraditionType = await objTradition.GetTypeAsync(GenericToken)
-                                        .ConfigureAwait(false);
                                     string strTraditionSourceIdString =
                                         await objTradition.GetSourceIDStringAsync(GenericToken)
                                             .ConfigureAwait(false);
                                     await cboTradition.DoThreadSafeAsync(x =>
                                     {
-                                        if (eTraditionType == TraditionType.MAG &&
-                                            !string.IsNullOrEmpty(strTraditionSourceIdString))
-                                            x.SelectedValue = strTraditionSourceIdString;
-                                        if (x.SelectedIndex == -1 && x.Items.Count > 0)
-                                            x.SelectedIndex = 0;
-                                    }, GenericToken).ConfigureAwait(false);
-                                    await cboStream.DoThreadSafeAsync(x =>
-                                    {
-                                        if (eTraditionType == TraditionType.RES &&
-                                            !string.IsNullOrEmpty(strTraditionSourceIdString))
+                                        if (!string.IsNullOrEmpty(strTraditionSourceIdString))
                                             x.SelectedValue = strTraditionSourceIdString;
                                         if (x.SelectedIndex == -1 && x.Items.Count > 0)
                                             x.SelectedIndex = 0;
@@ -15046,17 +16373,18 @@ namespace Chummer
                             }
 
                             await Task.WhenAll(RefreshSelectedQuality(token), RefreshSelectedCyberware(token),
-                                    RefreshSelectedArmor(token),
-                                    RefreshSelectedGear(token), RefreshSelectedDrug(token),
-                                    RefreshSelectedLifestyle(token),
-                                    RefreshSelectedVehicle(token), RefreshSelectedWeapon(token),
-                                    RefreshSelectedSpell(token),
-                                    RefreshSelectedComplexForm(token), RefreshSelectedCritterPower(token),
-                                    RefreshSelectedAIProgram(token), RefreshSelectedMetamagic(token),
-                                    RefreshSelectedMartialArt(token), UpdateInitiationCost(token),
-                                    UpdateSkillRelatedInfo(token), RefreshNuyenDisplays(token),
-                                    CalculateBPandRefreshBPDisplays(true, token), RefreshPasteStatus(token))
-                                .ConfigureAwait(false);
+                                RefreshSelectedArmor(token),
+                                RefreshSelectedGear(token), RefreshSelectedDrug(token),
+                                RefreshSelectedLifestyle(token),
+                                RefreshSelectedVehicle(token), RefreshSelectedWeapon(token),
+                                RefreshSelectedSpell(token),
+                                RefreshSelectedSpirit(token), RefreshSelectedSprite(token),
+                                RefreshSelectedComplexForm(token), RefreshSelectedCritterPower(token),
+                                RefreshSelectedAIProgram(token), RefreshSelectedMetamagic(token),
+                                RefreshSelectedMartialArt(token), UpdateInitiationCost(token),
+                                RefreshSelectedContact(token),
+                                UpdateSkillRelatedInfo(token), RefreshNuyenDisplays(token),
+                                CalculateBPandRefreshBPDisplays(true, token), RefreshPasteStatus(token)).ConfigureAwait(false);
                             await tskAutosave.ConfigureAwait(false);
                         }
                         finally
@@ -15109,8 +16437,7 @@ namespace Chummer
 
                     if (objSelectedNodeTag is IHasRating objHasRating)
                     {
-                        string strText = string.Format(
-                            GlobalSettings.CultureInfo,
+                        string strText = StringExtensions.FastFormat(
                             await LanguageManager.GetStringAsync(
                                 "Label_RatingFormat", token: token).ConfigureAwait(false),
                             await LanguageManager.GetStringAsync(
@@ -15614,6 +16941,10 @@ namespace Chummer
 
                     string strSpace = await LanguageManager.GetStringAsync("String_Space", token: token)
                                                            .ConfigureAwait(false);
+                    string strLeftPar = await LanguageManager.GetStringAsync("String_LeftPar", token: token)
+                                                               .ConfigureAwait(false);
+                    string strRightPar = await LanguageManager.GetStringAsync("String_RightPar", token: token)
+                                                           .ConfigureAwait(false);
                     if (objSelectedNodeTag is IHasSource objSelected)
                     {
                         await lblWeaponSourceLabel.DoThreadSafeAsync(x => x.Visible = true, token)
@@ -15630,8 +16961,7 @@ namespace Chummer
 
                     if (objSelectedNodeTag is IHasRating objHasRating)
                     {
-                        string strText = string.Format(
-                            GlobalSettings.CultureInfo,
+                        string strText = StringExtensions.FastFormat(
                             await LanguageManager.GetStringAsync(
                                 "Label_RatingFormat", token: token).ConfigureAwait(false),
                             await LanguageManager.GetStringAsync(
@@ -16135,10 +17465,10 @@ namespace Chummer
 
                                 if (!string.IsNullOrEmpty(objSelectedAccessory.AddMount))
                                 {
-                                    sbdSlotsText.Append(strSpace, "(++", strSpace).Append(await LanguageManager.GetStringAsync(
+                                    sbdSlotsText.Append(strSpace, strLeftPar, "++", strSpace).Append(await LanguageManager.GetStringAsync(
                                                                                 "String_Mount" + objSelectedAccessory.AddMount,
                                                                                 token: token)
-                                                                            .ConfigureAwait(false), ')');
+                                                                            .ConfigureAwait(false), strRightPar);
                                 }
 
                                 strSlotsText = sbdSlotsText.ToString();
@@ -16607,8 +17937,7 @@ namespace Chummer
                     token.ThrowIfCancellationRequested();
                     if (objSelectedNodeTag is IHasRating objHasRating)
                     {
-                        string strText = string.Format(
-                            GlobalSettings.CultureInfo,
+                        string strText = StringExtensions.FastFormat(
                             await LanguageManager.GetStringAsync(
                                 "Label_RatingFormat", token: token).ConfigureAwait(false),
                             await LanguageManager.GetStringAsync(
@@ -16737,6 +18066,10 @@ namespace Chummer
                     {
                         string strSpace = await LanguageManager.GetStringAsync("String_Space", token: token)
                                                                .ConfigureAwait(false);
+                        string strLeftPar = await LanguageManager.GetStringAsync("String_LeftPar", token: token)
+                                                               .ConfigureAwait(false);
+                        string strRightPar = await LanguageManager.GetStringAsync("String_RightPar", token: token)
+                                                               .ConfigureAwait(false);
                         if (objSelectedNodeTag is ArmorMod objArmorMod)
                         {
                             await gpbArmorCommon.DoThreadSafeAsync(x => x.Visible = true, token).ConfigureAwait(false);
@@ -16777,11 +18110,12 @@ namespace Chummer
                                 x => x.Text = strCapacity, token).ConfigureAwait(false);
                             if (!string.IsNullOrEmpty(objArmorMod.GearCapacity))
                             {
-                                string strText = objArmorMod.GearCapacity + "/" + strCapacity + strSpace + "(" +
+                                string strText = objArmorMod.GearCapacity + "/" + strCapacity + strSpace
+                                    + await LanguageManager.GetStringAsync("String_LeftPar", token: token).ConfigureAwait(false) +
                                                  (await objArmorMod.GetGearCapacityRemainingAsync(token).ConfigureAwait(false)).ToString(
                                                      "#,0.##", GlobalSettings.CultureInfo) + strSpace +
                                                  await LanguageManager.GetStringAsync("String_Remaining", token: token)
-                                                     .ConfigureAwait(false) + ")";
+                                                     .ConfigureAwait(false) + await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false);
                                 await lblArmorCapacity.DoThreadSafeAsync(x => x.Text = strText, token)
                                                       .ConfigureAwait(false);
                             }
@@ -17053,15 +18387,14 @@ namespace Chummer
                                     using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
                                                out StringBuilder sbdArmorEquipped))
                                     {
-                                        await CharacterObject.Armor.ForEachAsync(async objLoopArmor =>
+                                        await CharacterObject.Armor.ForEachAsync(async (objLoopArmor, t) =>
                                         {
                                             if (objLoopArmor.Equipped && objLoopArmor.Location == objLocation)
                                             {
                                                 sbdArmorEquipped
-                                                    .Append(await objLoopArmor.GetCurrentDisplayNameAsync(token)
+                                                    .Append(await objLoopArmor.GetCurrentDisplayNameAsync(t)
                                                                               .ConfigureAwait(false), strSpace)
-                                                    .Append('(', await objLoopArmor.GetDisplayArmorValueAsync(token).ConfigureAwait(false))
-                                                    .AppendLine(')');
+                                                    .AppendLine(strLeftPar, await objLoopArmor.GetDisplayArmorValueAsync(t).ConfigureAwait(false), strRightPar);
                                             }
                                         }, token).ConfigureAwait(false);
 
@@ -17102,15 +18435,14 @@ namespace Chummer
                                         using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
                                                    out StringBuilder sbdArmorEquipped))
                                         {
-                                            await CharacterObject.Armor.ForEachAsync(async objLoopArmor =>
+                                            await CharacterObject.Armor.ForEachAsync(async (objLoopArmor, t) =>
                                             {
                                                 if (objLoopArmor.Equipped && objLoopArmor.Location == null)
                                                 {
                                                     sbdArmorEquipped
-                                                        .Append(await objLoopArmor.GetCurrentDisplayNameAsync(token)
+                                                        .Append(await objLoopArmor.GetCurrentDisplayNameAsync(t)
                                                                     .ConfigureAwait(false), strSpace)
-                                                        .Append('(', await objLoopArmor.GetDisplayArmorValueAsync(token).ConfigureAwait(false))
-                                                        .AppendLine(')');
+                                                        .AppendLine(strLeftPar, await objLoopArmor.GetDisplayArmorValueAsync(t).ConfigureAwait(false), strRightPar);
                                                 }
                                             }, token).ConfigureAwait(false);
 
@@ -17222,8 +18554,7 @@ namespace Chummer
                     token.ThrowIfCancellationRequested();
                     if (objSelectedNodeTag is IHasRating objHasRating)
                     {
-                        string strText = string.Format(
-                            GlobalSettings.CultureInfo,
+                        string strText = StringExtensions.FastFormat(
                             await LanguageManager.GetStringAsync(
                                 "Label_RatingFormat", token: token).ConfigureAwait(false),
                             await LanguageManager.GetStringAsync(
@@ -17567,7 +18898,7 @@ namespace Chummer
                                 await objAttributeSection.GetAttributeListAsync(token).ConfigureAwait(false);
                             try
                             {
-                                await lstAttributeList.ForEachWithSideEffectsAsync(async objOldAttribute =>
+                                await lstAttributeList.ForEachWithSideEffectsAsync(async (objOldAttribute, t) =>
                                 {
                                     CharacterAttrib objNewAttribute = new CharacterAttrib(
                                         CharacterObject, objOldAttribute.Abbrev,
@@ -17576,7 +18907,7 @@ namespace Chummer
                                     {
                                         await AttributeSection.CopyAttributeAsync(objOldAttribute, objNewAttribute,
                                             strMetavariantXPath,
-                                            xmlDoc, token).ConfigureAwait(false);
+                                            xmlDoc, t).ConfigureAwait(false);
                                         lstAttributesToAdd.Add(objNewAttribute);
                                     }
                                     catch
@@ -17617,31 +18948,31 @@ namespace Chummer
                         objNuyenUndo.CreateNuyen(NuyenExpenseType.ManualAdd, string.Empty);
                         objNuyen.Undo = objNuyenUndo;
 
-                        await CharacterObject.SetCreatedAsync(true, false, token: token).ConfigureAwait(false);
-
                         // Save all essence modifiers for all Cyberware.
                         await (await (await CharacterObject.GetCyberwareAsync(token).ConfigureAwait(false))
                                 .GetAllDescendantsAsync(x => x.Children, token)
                                 .ConfigureAwait(false))
-                            .ForEachAsync(x => x.SaveNonRetroactiveEssenceModifiersAsync(token), token)
+                            .ForEachAsync((x, t) => x.SaveNonRetroactiveEssenceModifiersAsync(t), token)
                             .ConfigureAwait(false);
-                        await CharacterObject.Vehicles.ForEachWithSideEffectsAsync(async objVehicle =>
+                        await CharacterObject.Vehicles.ForEachWithSideEffectsAsync(async (objVehicle, t1) =>
                         {
                             await objVehicle.Mods.SelectMany(objMod => objMod.Cyberware)
                                 .GetAllDescendants(x => x.Children)
-                                .ForEachAsync(x => x.SaveNonRetroactiveEssenceModifiersAsync(token), token)
+                                .ForEachAsync((x, t2) => x.SaveNonRetroactiveEssenceModifiersAsync(t2), t1)
                                 .ConfigureAwait(false);
                             await objVehicle.WeaponMounts
                                 .SelectMany(objMount => objMount.Mods.SelectMany(objMod => objMod.Cyberware))
                                 .GetAllDescendants(x => x.Children)
-                                .ForEachAsync(x => x.SaveNonRetroactiveEssenceModifiersAsync(token), token)
+                                .ForEachAsync((x, t2) => x.SaveNonRetroactiveEssenceModifiersAsync(t2), t1)
                                 .ConfigureAwait(false);
                         }, token).ConfigureAwait(false);
+
+                        await CharacterObject.SetCreatedAsync(true, false, token: token).ConfigureAwait(false);
 
                         using (ThreadSafeForm<LoadingBar> frmLoadingBar
                                = await Program.CreateAndShowProgressBarAsync(token: token).ConfigureAwait(false))
                         {
-                            await frmLoadingBar.MyForm.PerformStepAsync(CharacterObject.CharacterName,
+                            await frmLoadingBar.MyForm.PerformStepAsync(await CharacterObject.GetCharacterNameAsync(token).ConfigureAwait(false),
                                     LoadingBar.ProgressBarTextPatterns.Saving, token)
                                 .ConfigureAwait(false);
                             Interlocked.Increment(ref _intFileUpdateQueued);
@@ -17937,9 +19268,9 @@ namespace Chummer
                             string strSelectedLocation =
                                 await objSelectedCyberware.GetLocationAsync(token).ConfigureAwait(false);
                             foreach (Cyberware objLoopCyberware in await (await objSelectedCyberware.GetChildrenAsync(token).ConfigureAwait(false)).DeepWhereAsync(
-                                             x => x.GetChildrenAsync(token),
-                                             async x => string.IsNullOrEmpty(await x
-                                                 .GetPlugsIntoModularMountAsync(token).ConfigureAwait(false)), token)
+                                             (x, t) => x.GetChildrenAsync(t),
+                                             async (x, t) => string.IsNullOrEmpty(await x
+                                                 .GetPlugsIntoModularMountAsync(t).ConfigureAwait(false)), token)
                                          .ConfigureAwait(false))
                             {
                                 string strLoopLocation =
@@ -17970,7 +19301,7 @@ namespace Chummer
                             using (new FetchSafelyFromSafeObjectPool<HashSet<string>>(Utils.StringHashSetPool,
                                        out HashSet<string> setLoopHasModularMount))
                             {
-                                await (await CharacterObject.GetCyberwareAsync(token).ConfigureAwait(false)).ForEachAsync(async objLoopCyberware =>
+                                await (await CharacterObject.GetCyberwareAsync(token).ConfigureAwait(false)).ForEachAsync(async (objLoopCyberware, t1) =>
                                 {
                                     setLoopDisallowedMounts.Clear();
                                     setLoopDisallowedMounts.AddRange(
@@ -17978,23 +19309,23 @@ namespace Chummer
                                             StringSplitOptions.RemoveEmptyEntries));
                                     setLoopHasModularMount.Clear();
                                     string strLoopHasModularMount = await objLoopCyberware
-                                        .GetHasModularMountAsync(token).ConfigureAwait(false);
+                                        .GetHasModularMountAsync(t1).ConfigureAwait(false);
                                     if (!string.IsNullOrEmpty(strLoopHasModularMount))
                                         setLoopHasModularMount.Add(strLoopHasModularMount);
                                     foreach (Cyberware objInnerLoopCyberware in await
-                                                 (await objLoopCyberware.GetChildrenAsync(token).ConfigureAwait(false))
+                                                 (await objLoopCyberware.GetChildrenAsync(t1).ConfigureAwait(false))
                                                  .DeepWhereAsync(
-                                                     x => x.GetChildrenAsync(token),
-                                                     async x => string.IsNullOrEmpty(
-                                                         await x.GetPlugsIntoModularMountAsync(token)
+                                                     (x, t2) => x.GetChildrenAsync(t2),
+                                                     async (x, t2) => string.IsNullOrEmpty(
+                                                         await x.GetPlugsIntoModularMountAsync(t2)
                                                              .ConfigureAwait(false)),
-                                                     token).ConfigureAwait(false))
+                                                     t1).ConfigureAwait(false))
                                     {
                                         foreach (string strLoop in objInnerLoopCyberware.BlocksMounts.SplitNoAlloc(
                                                      ',', StringSplitOptions.RemoveEmptyEntries))
                                             setLoopDisallowedMounts.Add(strLoop);
                                         strLoopHasModularMount = await objInnerLoopCyberware
-                                            .GetHasModularMountAsync(token).ConfigureAwait(false);
+                                            .GetHasModularMountAsync(t1).ConfigureAwait(false);
                                         if (!string.IsNullOrEmpty(strLoopHasModularMount))
                                             setLoopHasModularMount.Add(strLoopHasModularMount);
                                     }
@@ -18004,11 +19335,11 @@ namespace Chummer
                                         string strKey = strLoop + objLoopCyberware.Location;
                                         if (!dicDisallowedMounts.ContainsKey(strKey))
                                             dicDisallowedMounts.Add(strKey,
-                                                await objLoopCyberware.GetLimbSlotCountAsync(token)
+                                                await objLoopCyberware.GetLimbSlotCountAsync(t1)
                                                     .ConfigureAwait(false));
                                         else
                                             dicDisallowedMounts[strKey] += await objLoopCyberware
-                                                .GetLimbSlotCountAsync(token).ConfigureAwait(false);
+                                                .GetLimbSlotCountAsync(t1).ConfigureAwait(false);
                                     }
 
                                     foreach (string strLoop in setLoopHasModularMount)
@@ -18016,10 +19347,10 @@ namespace Chummer
                                         string strKey = strLoop + objLoopCyberware.Location;
                                         if (!dicHasMounts.ContainsKey(strKey))
                                             dicHasMounts.Add(strKey,
-                                                await objLoopCyberware.GetLimbSlotCountAsync(token)
+                                                await objLoopCyberware.GetLimbSlotCountAsync(t1)
                                                     .ConfigureAwait(false));
                                         else
-                                            dicHasMounts[strKey] += await objLoopCyberware.GetLimbSlotCountAsync(token)
+                                            dicHasMounts[strKey] += await objLoopCyberware.GetLimbSlotCountAsync(t1)
                                                 .ConfigureAwait(false);
                                     }
                                 }, token).ConfigureAwait(false);
@@ -18125,6 +19456,8 @@ namespace Chummer
                                     frmPickCyberware.MyForm.BlackMarketDiscount,
                                     objParent: objSelectedCyberware, token: token).ConfigureAwait(false))
                                 await objCyberware.DeleteCyberwareAsync(token: token).ConfigureAwait(false);
+                            else
+                                await PromptAttachBaseWeaponToCyberwareIfNeededAsync(objCyberware, token).ConfigureAwait(false);
 
                             return frmPickCyberware.MyForm.AddAgain;
                         }
@@ -18232,7 +19565,7 @@ namespace Chummer
                         Gear objGear = new Gear(CharacterObject);
                         await objGear.CreateAsync(objXmlGear, frmPickGear.MyForm.SelectedRating, lstWeapons,
                             string.Empty,
-                            objSelectedGear?.Equipped != false, token: token).ConfigureAwait(false);
+                            objSelectedGear?.Equipped != false, objParent: objSelectedGear, token: token).ConfigureAwait(false);
                         if (objGear.InternalId.IsEmptyGuid())
                             return frmPickGear.MyForm.AddAgain;
                         await objGear.SetQuantityAsync(frmPickGear.MyForm.SelectedQty, GenericToken).ConfigureAwait(false);
@@ -18264,30 +19597,30 @@ namespace Chummer
                         ThreadSafeObservableCollection<Gear> destinationGear =
                             blnNullParent ? CharacterObject.Gear : objSelectedGear.Children;
                         bool blnMatchFound = false;
-                        await destinationGear.ForEachWithBreakAsync(async objExistingGear =>
+                        await destinationGear.ForEachWithBreakAsync(async (objExistingGear, t) =>
                         {
                             if (objExistingGear.Location == objLocation
                                 && objGear.IsIdenticalToOtherGear(objExistingGear, true)
                                 && await Program.ShowScrollableMessageBoxAsync(this,
-                                        string.Format(GlobalSettings.CultureInfo,
+                                        StringExtensions.FastFormat(
                                             await LanguageManager.GetStringAsync(
                                                     "Message_MergeIdentical",
-                                                    token: token)
+                                                    token: t)
                                                 .ConfigureAwait(false),
                                             await objGear
                                                 .GetCurrentDisplayNameShortAsync(
-                                                    token)
+                                                    t)
                                                 .ConfigureAwait(false)),
                                         await LanguageManager.GetStringAsync(
                                                 "MessageTitle_MergeIdentical",
-                                                token: token)
+                                                token: t)
                                             .ConfigureAwait(false),
-                                        MessageBoxButtons.YesNo, MessageBoxIcon.Question, token: token)
+                                        MessageBoxButtons.YesNo, MessageBoxIcon.Question, token: t)
                                     .ConfigureAwait(false)
                                 == DialogResult.Yes)
                             {
                                 // A match was found, so increase the quantity instead.
-                                await objExistingGear.SetQuantityAsync(objExistingGear.Quantity + objGear.Quantity, token).ConfigureAwait(false);
+                                await objExistingGear.SetQuantityAsync(objExistingGear.Quantity + objGear.Quantity, t).ConfigureAwait(false);
                                 blnMatchFound = true;
                                 return false;
                             }
@@ -18414,18 +19747,13 @@ namespace Chummer
                         await objGear.CreateAsync(objXmlGear, frmPickGear.MyForm.SelectedRating, lstWeapons,
                             string.Empty,
                             objSelectedGear?.Equipped ?? objSelectedMod?.Equipped ?? objSelectedArmor.Equipped,
-                            token: token).ConfigureAwait(false);
+                            objParent: objSelectedGear ?? (IHasName)objSelectedMod ?? objSelectedArmor, token: token).ConfigureAwait(false);
 
                         if (objGear.InternalId.IsEmptyGuid())
                             return frmPickGear.MyForm.AddAgain;
 
                         await objGear.SetQuantityAsync(frmPickGear.MyForm.SelectedQty, GenericToken).ConfigureAwait(false);
                         objGear.DiscountCost = frmPickGear.MyForm.BlackMarketDiscount;
-
-                        if (objSelectedGear != null)
-                        {
-                            await objGear.SetParentAsync(objSelectedGear, token).ConfigureAwait(false);
-                        }
 
                         // Reduce the cost for Do It Yourself components.
                         if (frmPickGear.MyForm.DoItYourself)
@@ -18577,22 +19905,25 @@ namespace Chummer
 
                     await lblLifestyleCostLabel.DoThreadSafeAsync(x => x.Text = strCostLabelString, token)
                                                .ConfigureAwait(false);
-                    string strMonthsLabel = strIncrementString + string.Format(
+                    string strMonthsLabel = strIncrementString + StringExtensions.FastFormat(
                         GlobalSettings.CultureInfo,
                         await LanguageManager.GetStringAsync("Label_LifestylePermanent", token: token)
                                              .ConfigureAwait(false),
-                        (await objLifestyle.GetIncrementsRequiredForPermanentAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.CultureInfo));
+                        await objLifestyle.GetIncrementsRequiredForPermanentAsync(token).ConfigureAwait(false));
                     await lblLifestyleMonthsLabel.DoThreadSafeAsync(x => x.Text = strMonthsLabel, token)
                                                  .ConfigureAwait(false);
                     token.ThrowIfCancellationRequested();
                     if (!string.IsNullOrEmpty(await objLifestyle.GetBaseLifestyleAsync(token).ConfigureAwait(false)))
                     {
+                        string strComma = await LanguageManager.GetStringAsync(
+                            "String_Comma", token: token).ConfigureAwait(false);
+                        string strQualities;
                         using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
                                                                       out StringBuilder sbdQualities))
                         {
-                            await sbdQualities.AppendJoinAsync("," + Environment.NewLine,
+                            await sbdQualities.AppendJoinAsync(strComma + Environment.NewLine,
                                                                objLifestyle.LifestyleQualities.Select(
-                                                                   r => r.GetCurrentFormattedDisplayNameAsync(token)),
+                                                                   (r, t) => r.GetCurrentFormattedDisplayNameAsync(t), token),
                                                                token).ConfigureAwait(false);
                             foreach (Improvement objImprovement in await ImprovementManager
                                                                          .GetCachedImprovementListForValueOfAsync(
@@ -18601,7 +19932,7 @@ namespace Chummer
                                                                              token: token).ConfigureAwait(false))
                             {
                                 if (sbdQualities.Length > 0)
-                                    sbdQualities.AppendLine(',');
+                                    sbdQualities.AppendLine(strComma);
 
                                 sbdQualities.Append(await CharacterObject
                                                           .GetObjectNameAsync(objImprovement, token: token)
@@ -18622,7 +19953,7 @@ namespace Chummer
                                                  token: token).ConfigureAwait(false))
                                 {
                                     if (sbdQualities.Length > 0)
-                                        sbdQualities.AppendLine(',');
+                                        sbdQualities.AppendLine(strComma);
 
                                     sbdQualities.Append(await CharacterObject
                                             .GetObjectNameAsync(objImprovement, token: token)
@@ -18634,13 +19965,15 @@ namespace Chummer
                                 }
                             }
 
-                            await lblLifestyleQualities.DoThreadSafeAsync(x => x.Text = sbdQualities.ToString(), token)
-                                                       .ConfigureAwait(false);
+                            strQualities = sbdQualities.ToString();
                         }
+                        await lblLifestyleQualities.DoThreadSafeAsync(x => x.Text = strQualities, token)
+                                                       .ConfigureAwait(false);
 
                         string strName = await objLifestyle.GetCurrentDisplayNameAsync(token).ConfigureAwait(false);
                         await lblBaseLifestyle.DoThreadSafeAsync(x => x.Text = strName, token)
                                               .ConfigureAwait(false);
+                        await RefreshLifestyleRatingLabelsAsync(objLifestyle, token).ConfigureAwait(false);
                         await lblLifestyleQualitiesLabel.DoThreadSafeAsync(x => x.Visible = true, token)
                                                         .ConfigureAwait(false);
                         await lblLifestyleQualities.DoThreadSafeAsync(x => x.Visible = true, token)
@@ -18651,6 +19984,7 @@ namespace Chummer
                         string strError = await LanguageManager.GetStringAsync("String_Error", token: token)
                                                                .ConfigureAwait(false);
                         await lblBaseLifestyle.DoThreadSafeAsync(x => x.Text = strError, token).ConfigureAwait(false);
+                        await RefreshLifestyleRatingLabelsAsync(null, token).ConfigureAwait(false);
                         await lblLifestyleQualitiesLabel.DoThreadSafeAsync(x => x.Visible = false, token)
                                                         .ConfigureAwait(false);
                         await lblLifestyleQualities.DoThreadSafeAsync(x => x.Visible = false, token)
@@ -18716,7 +20050,7 @@ namespace Chummer
                 }
                 finally
                 {
-                    await flpLifestyleDetails.DoThreadSafeAsync(x => x.ResumeLayout(), GenericToken).ConfigureAwait(false);
+                    await flpLifestyleDetails.DoThreadSafeAsync(x => x.ResumeLayout(), token).ConfigureAwait(false);
                 }
             }
             finally
@@ -18740,7 +20074,9 @@ namespace Chummer
                     TreeNode objSelectedNode = await treVehicles.DoThreadSafeFuncAsync(x => x.SelectedNode, token)
                                                                 .ConfigureAwait(false);
                     object objSelectedNodeTag = objSelectedNode?.Tag;
-                    if (objSelectedNodeTag == null || objSelectedNode.Level <= 0 || objSelectedNodeTag is Location)
+                    if (objSelectedNodeTag == null || objSelectedNode.Level <= 0 || objSelectedNodeTag is Location
+                        || objSelectedNodeTag.ToString() == "String_WeaponMounts"
+                        || VehicleMod.IsCategoryGroupTag(objSelectedNodeTag))
                     {
                         await gpbVehiclesCommon.DoThreadSafeAsync(x => x.Visible = false, token).ConfigureAwait(false);
                         await gpbVehiclesVehicle.DoThreadSafeAsync(x => x.Visible = false, token).ConfigureAwait(false);
@@ -18754,6 +20090,10 @@ namespace Chummer
                     }
 
                     string strSpace = await LanguageManager.GetStringAsync("String_Space", token: token)
+                                                           .ConfigureAwait(false);
+                    string strLeftPar = await LanguageManager.GetStringAsync("String_LeftPar", token: token)
+                                                               .ConfigureAwait(false);
+                    string strRightPar = await LanguageManager.GetStringAsync("String_RightPar", token: token)
                                                            .ConfigureAwait(false);
                     if (objSelectedNodeTag is IHasStolenProperty selectedLoot && (await ImprovementManager
                             .GetCachedImprovementListForValueOfAsync(
@@ -18788,8 +20128,7 @@ namespace Chummer
 
                     if (objSelectedNodeTag is IHasRating objHasRating)
                     {
-                        string strText = string.Format(
-                            GlobalSettings.CultureInfo,
+                        string strText = StringExtensions.FastFormat(
                             await LanguageManager.GetStringAsync(
                                 "Label_RatingFormat", token: token).ConfigureAwait(false),
                             await LanguageManager.GetStringAsync(
@@ -18857,12 +20196,12 @@ namespace Chummer
                             {
                                 int intSlots = await objVehicle.GetSlotsAsync(token).ConfigureAwait(false);
                                 string strText = intSlots.ToString(GlobalSettings.CultureInfo) + strSpace
-                                    + "("
+                                    + await LanguageManager.GetStringAsync("String_LeftPar", token: token).ConfigureAwait(false)
                                     + (intSlots - await objVehicle.GetSlotsUsedAsync(token).ConfigureAwait(false)).ToString(
                                         GlobalSettings.CultureInfo)
                                     + strSpace + await LanguageManager.GetStringAsync("String_Remaining", token: token)
                                                                       .ConfigureAwait(false)
-                                    + ")";
+                                    + await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false);
                                 await lblVehicleSlotsLabel.DoThreadSafeAsync(x => x.Visible = true, token)
                                                           .ConfigureAwait(false);
                                 await lblVehicleSlots.DoThreadSafeAsync(x =>
@@ -19810,10 +21149,10 @@ namespace Chummer
 
                                 if (!string.IsNullOrEmpty(objAccessory.AddMount))
                                 {
-                                    sbdMount.Append(strSpace, "(++", strSpace).Append(await LanguageManager.GetStringAsync(
+                                    sbdMount.Append(strSpace, strLeftPar, "++", strSpace).Append(await LanguageManager.GetStringAsync(
                                                                                 "String_Mount" + objAccessory.AddMount,
                                                                                 token: token)
-                                                                            .ConfigureAwait(false), ')');
+                                                                            .ConfigureAwait(false), strRightPar);
                                 }
 
                                 strMountText = sbdMount.ToString();
@@ -20245,13 +21584,13 @@ namespace Chummer
                                                 .ConfigureAwait(false);
                             await lblVehicleSlotsLabel.DoThreadSafeAsync(x => x.Visible = true, token)
                                                       .ConfigureAwait(false);
-                            string strText2 = objGear.CalculatedCapacity + strSpace + "("
+                            string strText2 = objGear.CalculatedCapacity + strSpace + await LanguageManager.GetStringAsync("String_LeftPar", token: token).ConfigureAwait(false)
                                               + objGear.CapacityRemaining.ToString(
                                                   "#,0.##", GlobalSettings.CultureInfo) +
                                               strSpace + await LanguageManager
                                                                .GetStringAsync("String_Remaining", token: token)
                                                                .ConfigureAwait(false)
-                                              + ")";
+                                              + await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false);
                             await lblVehicleSlots.DoThreadSafeAsync(x =>
                             {
                                 x.Visible = true;
@@ -20404,6 +21743,40 @@ namespace Chummer
                         string strCategory = await objDrug.DisplayCategoryAsync(GlobalSettings.Language, token).ConfigureAwait(false);
                         await lblDrugCategory.DoThreadSafeAsync(x => x.Text = strCategory, token)
                                              .ConfigureAwait(false);
+                        bool blnHasDuration = await objDrug.GetHasDurationAsync(token).ConfigureAwait(false);
+                        await lblDrugDurationLabel.DoThreadSafeAsync(x => x.Visible = blnHasDuration, token)
+                                                  .ConfigureAwait(false);
+                        if (blnHasDuration)
+                        {
+                            string strDuration = await objDrug.GetCurrentDisplayDurationAsync(token).ConfigureAwait(false);
+                            await lblDrugDuration.DoThreadSafeAsync(x =>
+                            {
+                                x.Text = strDuration;
+                                x.Visible = true;
+                            }, token).ConfigureAwait(false);
+                        }
+                        else
+                        {
+                            await lblDrugDuration.DoThreadSafeAsync(x => x.Visible = false, token)
+                                                 .ConfigureAwait(false);
+                        }
+                        bool blnHasSpeed = objDrug.HasSpeed;
+                        await lblDrugSpeedLabel.DoThreadSafeAsync(x => x.Visible = blnHasSpeed, token)
+                                               .ConfigureAwait(false);
+                        if (blnHasSpeed)
+                        {
+                            string strSpeed = await objDrug.GetCurrentDisplaySpeedAsync(token).ConfigureAwait(false);
+                            await lblDrugSpeed.DoThreadSafeAsync(x =>
+                            {
+                                x.Text = strSpeed;
+                                x.Visible = true;
+                            }, token).ConfigureAwait(false);
+                        }
+                        else
+                        {
+                            await lblDrugSpeed.DoThreadSafeAsync(x => x.Visible = false, token)
+                                              .ConfigureAwait(false);
+                        }
                         string strAddictionRating = (await objDrug.GetAddictionRatingAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.CultureInfo);
                         await lblDrugAddictionRating
                               .DoThreadSafeAsync(
@@ -20414,19 +21787,42 @@ namespace Chummer
                               .DoThreadSafeAsync(
                                   x => x.Text = strAddictionThreshold, token)
                               .ConfigureAwait(false);
+                        string strAddictionType = await objDrug.DisplayAddictionTypeAsync(GlobalSettings.Language, token).ConfigureAwait(false);
+                        await lblDrugAddictionType.DoThreadSafeAsync(x => x.Text = strAddictionType, token)
+                                                  .ConfigureAwait(false);
+                        string strVectors = await objDrug.DisplayVectorsAsync(GlobalSettings.Language, token).ConfigureAwait(false);
+                        await lblDrugVectors.DoThreadSafeAsync(x => x.Text = strVectors, token)
+                                            .ConfigureAwait(false);
                         string strText = await objDrug.GetEffectDescriptionAsync(token).ConfigureAwait(false);
                         await lblDrugEffect.DoThreadSafeAsync(x => x.Text = strText, token).ConfigureAwait(false);
+                        if (!string.IsNullOrEmpty(objDrug.Source))
+                        {
+                            await lblDrugSourceLabel.DoThreadSafeAsync(x => x.Visible = true, token).ConfigureAwait(false);
+                            await lblDrugSource.DoThreadSafeAsync(x => x.Visible = true, token).ConfigureAwait(false);
+                            await objDrug.SetSourceDetailAsync(lblDrugSource, token).ConfigureAwait(false);
+                        }
+                        else
+                        {
+                            await lblDrugSourceLabel.DoThreadSafeAsync(x => x.Visible = false, token).ConfigureAwait(false);
+                            await lblDrugSource.DoThreadSafeAsync(x => x.Visible = false, token).ConfigureAwait(false);
+                        }
                         using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
                                                                       out StringBuilder sbdComponents))
                         {
-                            await objDrug.Components.ForEachAsync(async objComponent =>
+                            await objDrug.Components.ForEachAsync(async (objComponent, t) =>
                             {
                                 sbdComponents.AppendLine(
-                                    await objComponent.GetCurrentDisplayNameAsync(token).ConfigureAwait(false));
+                                    await objComponent.GetCurrentDisplayNameAsync(t).ConfigureAwait(false));
                             }, token).ConfigureAwait(false);
                             string strComponents = sbdComponents.ToString();
-                            await lblDrugComponents.DoThreadSafeAsync(x => x.Text = strComponents, token)
-                                                   .ConfigureAwait(false);
+                            bool blnHasComponents = !string.IsNullOrEmpty(strComponents);
+                            await lblDrugComponentsLabel.DoThreadSafeAsync(x => x.Visible = blnHasComponents, token)
+                                                        .ConfigureAwait(false);
+                            await lblDrugComponents.DoThreadSafeAsync(x =>
+                            {
+                                x.Text = strComponents;
+                                x.Visible = blnHasComponents;
+                            }, token).ConfigureAwait(false);
                         }
                     }
                     else
@@ -20457,7 +21853,7 @@ namespace Chummer
             IsRefreshing = true;
             try
             {
-                await gpbMagicianSpell.DoThreadSafeAsync(x => x.SuspendLayout(), token).ConfigureAwait(false);
+                await tlpMagicianSpell.DoThreadSafeAsync(x => x.SuspendLayout(), token).ConfigureAwait(false);
                 try
                 {
                     TreeNode objSelectedNode = await treSpells.DoThreadSafeFuncAsync(x => x.SelectedNode, token)
@@ -20465,7 +21861,7 @@ namespace Chummer
                     object objSelectedNodeTag = objSelectedNode?.Tag;
                     if (objSelectedNodeTag is Spell objSpell && objSelectedNode.Level > 0)
                     {
-                        await gpbMagicianSpell.DoThreadSafeAsync(x => x.Visible = true, token).ConfigureAwait(false);
+                        await tlpMagicianSpell.DoThreadSafeAsync(x => x.Visible = true, token).ConfigureAwait(false);
                         await cmdDeleteSpell.DoThreadSafeAsync(x => x.Enabled = objSpell.Grade == 0, token)
                                             .ConfigureAwait(false);
                         string strText = await objSpell.DisplayDescriptorsAsync(GlobalSettings.Language, token)
@@ -20486,6 +21882,17 @@ namespace Chummer
                         string strText5 = await objSpell.DisplayDamageAsync(GlobalSettings.Language, GlobalSettings.CultureInfo, token)
                                                         .ConfigureAwait(false);
                         await lblSpellDamage.DoThreadSafeAsync(x => x.Text = strText5, token).ConfigureAwait(false);
+                        bool blnHasElements = !string.IsNullOrWhiteSpace(objSpell.Elements);
+                        string strElements = blnHasElements
+                            ? await objSpell.DisplayElementsAsync(GlobalSettings.Language, token).ConfigureAwait(false)
+                            : string.Empty;
+                        await lblSpellElementsLabel.DoThreadSafeAsync(x => x.Visible = blnHasElements, token)
+                                                   .ConfigureAwait(false);
+                        await lblSpellElements.DoThreadSafeAsync(x =>
+                        {
+                            x.Text = strElements;
+                            x.Visible = blnHasElements;
+                        }, token).ConfigureAwait(false);
                         string strText6 = await objSpell.DisplayDurationAsync(GlobalSettings.Language, token)
                                                         .ConfigureAwait(false);
                         await lblSpellDuration.DoThreadSafeAsync(x => x.Text = strText6, token).ConfigureAwait(false);
@@ -20503,14 +21910,14 @@ namespace Chummer
                     }
                     else
                     {
-                        await gpbMagicianSpell.DoThreadSafeAsync(x => x.Visible = false, token).ConfigureAwait(false);
+                        await tlpMagicianSpell.DoThreadSafeAsync(x => x.Visible = false, token).ConfigureAwait(false);
                         await cmdDeleteSpell.DoThreadSafeAsync(x => x.Enabled = objSelectedNodeTag is ICanRemove, token)
                                             .ConfigureAwait(false);
                     }
                 }
                 finally
                 {
-                    await gpbMagicianSpell.DoThreadSafeAsync(x => x.ResumeLayout(), GenericToken).ConfigureAwait(false);
+                    await tlpMagicianSpell.DoThreadSafeAsync(x => x.ResumeLayout(), GenericToken).ConfigureAwait(false);
                 }
             }
             finally
@@ -20528,7 +21935,7 @@ namespace Chummer
             IsRefreshing = true;
             try
             {
-                await gpbTechnomancerComplexForm.DoThreadSafeAsync(x => x.SuspendLayout(), token).ConfigureAwait(false);
+                await tlpTechnomancerComplexForm.DoThreadSafeAsync(x => x.SuspendLayout(), token).ConfigureAwait(false);
                 try
                 {
                     TreeNode objSelectedNode = await treComplexForms.DoThreadSafeFuncAsync(x => x.SelectedNode, token)
@@ -20536,7 +21943,7 @@ namespace Chummer
                     object objSelectedNodeTag = objSelectedNode?.Tag;
                     if (objSelectedNodeTag is ComplexForm objComplexForm && objSelectedNode.Level > 0)
                     {
-                        await gpbTechnomancerComplexForm.DoThreadSafeAsync(x => x.Visible = true, token)
+                        await tlpTechnomancerComplexForm.DoThreadSafeAsync(x => x.Visible = true, token)
                                                         .ConfigureAwait(false);
                         await cmdDeleteComplexForm.DoThreadSafeAsync(x => x.Enabled = objComplexForm.Grade == 0, token)
                                                   .ConfigureAwait(false);
@@ -20562,7 +21969,7 @@ namespace Chummer
                     }
                     else
                     {
-                        await gpbTechnomancerComplexForm.DoThreadSafeAsync(x => x.Visible = false, token)
+                        await tlpTechnomancerComplexForm.DoThreadSafeAsync(x => x.Visible = false, token)
                                                         .ConfigureAwait(false);
                         await cmdDeleteComplexForm
                               .DoThreadSafeAsync(x => x.Enabled = objSelectedNodeTag is ICanRemove, token)
@@ -20571,8 +21978,204 @@ namespace Chummer
                 }
                 finally
                 {
-                    await gpbTechnomancerComplexForm.DoThreadSafeAsync(x => x.ResumeLayout(), GenericToken)
+                    await tlpTechnomancerComplexForm.DoThreadSafeAsync(x => x.ResumeLayout(), GenericToken)
                                                     .ConfigureAwait(false);
+                }
+            }
+            finally
+            {
+                IsRefreshing = false;
+            }
+        }
+
+        /// <summary>
+        /// Refresh the information for the currently selected Spirit
+        /// </summary>
+        private async Task RefreshSelectedSpirit(CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            IsRefreshing = true;
+            try
+            {
+                await tlpSpirit.DoThreadSafeAsync(x => x.SuspendLayout(), token).ConfigureAwait(false);
+                try
+                {
+                    object objSelectedNodeTag = null;
+                    Spirit objSpirit = null;
+                    for (TreeNode objSelectedNode = await treSpirits.DoThreadSafeFuncAsync(x => x.SelectedNode, token)
+                                                              .ConfigureAwait(false);
+                                                              objSelectedNode != null;
+                                                              objSelectedNode = objSelectedNode.Parent)
+                    {
+                        objSelectedNodeTag = objSelectedNode?.Tag;
+                        if (objSelectedNodeTag is Spirit objSelectedSpirit)
+                        {
+                            objSpirit = objSelectedSpirit;
+                            break;
+                        }
+                    }
+                    if (objSpirit != null)
+                    {
+                        await tlpSpirit.DoThreadSafeAsync(x => x.Visible = true, token).ConfigureAwait(false);
+                        await cmdDeleteSpirit.DoThreadSafeAsync(x => x.Enabled = true, token)
+                                            .ConfigureAwait(false);
+
+                        string strSelectedType = await objSpirit.GetNameAsync(token).ConfigureAwait(false);
+                        await cboSpiritType.DoThreadSafeAsync(x => x.SelectedValue = strSelectedType, token).ConfigureAwait(false);
+
+                        int intForce = await objSpirit.GetForceAsync(token).ConfigureAwait(false);
+                        int intMaxForce = await CharacterObject.GetMaxSpiritForceAsync(token).ConfigureAwait(false);
+                        await nudSpiritForce.DoThreadSafeAsync(x =>
+                        {
+                            x.MaximumAsInt = intMaxForce;
+                            x.ValueAsInt = Math.Min(intForce, intMaxForce);
+                        }, token).ConfigureAwait(false);
+
+                        bool blnBound = await objSpirit.GetBoundAsync(token).ConfigureAwait(false);
+                        await chkSpiritBound.DoThreadSafeAsync(x => x.Checked = blnBound, token).ConfigureAwait(false);
+
+                        bool blnAllowFettered = await objSpirit.GetAllowFetteringAsync(token).ConfigureAwait(false);
+                        bool blnFettered = await objSpirit.GetFetteredAsync(token).ConfigureAwait(false);
+                        await chkSpiritFettered.DoThreadSafeAsync(x =>
+                        {
+                            x.Enabled = blnAllowFettered;
+                            x.Checked = blnFettered;
+                        }, token).ConfigureAwait(false);
+
+                        int intServices = await objSpirit.GetServicesOwedAsync(token).ConfigureAwait(false);
+                        await nudSpiritServicesOwed.DoThreadSafeAsync(x => x.ValueAsInt = intServices, token).ConfigureAwait(false);
+
+                        bool blnSpiritNameEnabled = await objSpirit.GetNoLinkedCharacterAsync(token).ConfigureAwait(false);
+                        string strName = await objSpirit.GetCritterNameAsync(token).ConfigureAwait(false);
+                        await txtSpiritName.DoThreadSafeAsync(x =>
+                        {
+                            x.Text = strName;
+                            x.Enabled = blnSpiritNameEnabled;
+                        }, token).ConfigureAwait(false);
+
+                        string strFile = await objSpirit.GetDisplayFileNameAsync(token).ConfigureAwait(false);
+                        await txtSpiritLinkedFile.DoThreadSafeAsync(x => x.Text = strFile, token).ConfigureAwait(false);
+                        if (string.IsNullOrEmpty(strFile))
+                        {
+                            await cmdSpiritOpenLinkedFile.DoThreadSafeAsync(x => x.Enabled = false, token).ConfigureAwait(false);
+                            await cmdSpiritRemoveLinkedFile.DoThreadSafeAsync(x => x.Enabled = false, token).ConfigureAwait(false);
+                        }
+                        else
+                        {
+                            await cmdSpiritOpenLinkedFile.DoThreadSafeAsync(x => x.Enabled = true, token).ConfigureAwait(false);
+                            await cmdSpiritRemoveLinkedFile.DoThreadSafeAsync(x => x.Enabled = true, token).ConfigureAwait(false);
+                        }
+
+                        await objSpirit.SetSourceDetailAsync(lblSpiritSource, token).ConfigureAwait(false);
+                    }
+                    else
+                    {
+                        await tlpSpirit.DoThreadSafeAsync(x => x.Visible = false, token).ConfigureAwait(false);
+                        await cmdDeleteSpirit.DoThreadSafeAsync(x => x.Enabled = objSelectedNodeTag is ICanRemove, token)
+                                            .ConfigureAwait(false);
+                    }
+                }
+                finally
+                {
+                    await tlpSpirit.DoThreadSafeAsync(x => x.ResumeLayout(), GenericToken).ConfigureAwait(false);
+                }
+            }
+            finally
+            {
+                IsRefreshing = false;
+            }
+        }
+
+        /// <summary>
+        /// Refresh the information for the currently selected Sprite
+        /// </summary>
+        private async Task RefreshSelectedSprite(CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            IsRefreshing = true;
+            try
+            {
+                await tlpSprite.DoThreadSafeAsync(x => x.SuspendLayout(), token).ConfigureAwait(false);
+                try
+                {
+                    object objSelectedNodeTag = null;
+                    Spirit objSprite = null;
+                    for (TreeNode objSelectedNode = await treSprites.DoThreadSafeFuncAsync(x => x.SelectedNode, token)
+                                                              .ConfigureAwait(false);
+                                                              objSelectedNode != null;
+                                                              objSelectedNode = objSelectedNode.Parent)
+                    {
+                        objSelectedNodeTag = objSelectedNode?.Tag;
+                        if (objSelectedNodeTag is Spirit objSelectedSprite)
+                        {
+                            objSprite = objSelectedSprite;
+                            break;
+                        }
+                    }
+                    if (objSprite != null)
+                    {
+                        await tlpSprite.DoThreadSafeAsync(x => x.Visible = true, token).ConfigureAwait(false);
+                        await cmdDeleteSprite.DoThreadSafeAsync(x => x.Enabled = true, token)
+                                            .ConfigureAwait(false);
+
+                        string strSelectedType = await objSprite.GetNameAsync(token).ConfigureAwait(false);
+                        await cboSpriteType.DoThreadSafeAsync(x => x.SelectedValue = strSelectedType, token).ConfigureAwait(false);
+
+                        int intLevel = await objSprite.GetForceAsync(token).ConfigureAwait(false);
+                        int intMaxLevel = await CharacterObject.GetMaxSpriteLevelAsync(token).ConfigureAwait(false);
+                        await nudSpriteLevel.DoThreadSafeAsync(x =>
+                        {
+                            x.MaximumAsInt = intMaxLevel;
+                            x.ValueAsInt = Math.Min(intLevel, intMaxLevel);
+                        }, token).ConfigureAwait(false);
+
+                        bool blnRegistered = await objSprite.GetBoundAsync(token).ConfigureAwait(false);
+                        await chkSpriteRegistered.DoThreadSafeAsync(x => x.Checked = blnRegistered, token).ConfigureAwait(false);
+
+                        bool blnAllowPet = await objSprite.GetAllowFetteringAsync(token).ConfigureAwait(false);
+                        bool blnPet = await objSprite.GetFetteredAsync(token).ConfigureAwait(false);
+                        await chkSpritePet.DoThreadSafeAsync(x =>
+                        {
+                            x.Enabled = blnAllowPet;
+                            x.Checked = blnPet;
+                        }, token).ConfigureAwait(false);
+
+                        int intTasks = await objSprite.GetServicesOwedAsync(token).ConfigureAwait(false);
+                        await nudSpriteTasksOwed.DoThreadSafeAsync(x => x.ValueAsInt = intTasks, token).ConfigureAwait(false);
+
+                        bool blnSpriteNameEnabled = await objSprite.GetNoLinkedCharacterAsync(token).ConfigureAwait(false);
+                        string strName = await objSprite.GetCritterNameAsync(token).ConfigureAwait(false);
+                        await txtSpriteName.DoThreadSafeAsync(x =>
+                        {
+                            x.Text = strName;
+                            x.Enabled = blnSpriteNameEnabled;
+                        }, token).ConfigureAwait(false);
+
+                        string strFile = await objSprite.GetDisplayFileNameAsync(token).ConfigureAwait(false);
+                        await txtSpriteLinkedFile.DoThreadSafeAsync(x => x.Text = strFile, token).ConfigureAwait(false);
+                        if (string.IsNullOrEmpty(strFile))
+                        {
+                            await cmdSpriteOpenLinkedFile.DoThreadSafeAsync(x => x.Enabled = false, token).ConfigureAwait(false);
+                            await cmdSpriteRemoveLinkedFile.DoThreadSafeAsync(x => x.Enabled = false, token).ConfigureAwait(false);
+                        }
+                        else
+                        {
+                            await cmdSpriteOpenLinkedFile.DoThreadSafeAsync(x => x.Enabled = true, token).ConfigureAwait(false);
+                            await cmdSpriteRemoveLinkedFile.DoThreadSafeAsync(x => x.Enabled = true, token).ConfigureAwait(false);
+                        }
+
+                        await objSprite.SetSourceDetailAsync(lblSpriteSource, token).ConfigureAwait(false);
+                    }
+                    else
+                    {
+                        await tlpSprite.DoThreadSafeAsync(x => x.Visible = false, token).ConfigureAwait(false);
+                        await cmdDeleteSprite.DoThreadSafeAsync(x => x.Enabled = objSelectedNodeTag is ICanRemove, token)
+                                            .ConfigureAwait(false);
+                    }
+                }
+                finally
+                {
+                    await tlpSprite.DoThreadSafeAsync(x => x.ResumeLayout(), GenericToken).ConfigureAwait(false);
                 }
             }
             finally
@@ -20696,7 +22299,7 @@ namespace Chummer
                     {
                         blnValid = false;
                         sbdMessage.AppendLine().Append('\t')
-                                  .AppendFormat(GlobalSettings.CultureInfo,
+                                  .AppendFastFormat(GlobalSettings.CultureInfo,
                                                 await LanguageManager
                                                       .GetStringAsync("Message_InvalidPointExcess", token: token)
                                                       .ConfigureAwait(false),
@@ -20713,13 +22316,13 @@ namespace Chummer
                     {
                         int intTechniques
                             = await (await CharacterObject.GetMartialArtsAsync(token).ConfigureAwait(false)).SumAsync(
-                                x => x.Techniques.GetCountAsync(token), token).ConfigureAwait(false);
+                                (x, t) => x.Techniques.GetCountAsync(t), token).ConfigureAwait(false);
                         int intMaximumMartialArtsTechniques = await CharacterObjectSettings.GetMaximumMartialTechniquesAsync(token).ConfigureAwait(false);
                         if (intTechniques > intMaximumMartialArtsTechniques)
                         {
                             blnValid = false;
                             sbdMessage.AppendLine().Append('\t')
-                                      .AppendFormat(GlobalSettings.CultureInfo,
+                                      .AppendFastFormat(GlobalSettings.CultureInfo,
                                                     await LanguageManager
                                                           .GetStringAsync("Message_InvalidPointExcess", token: token)
                                                           .ConfigureAwait(false),
@@ -20737,7 +22340,7 @@ namespace Chummer
                     if (await CharacterObject.GetPositiveQualityLimitKarmaAsync(token).ConfigureAwait(false) > intQualityKarmaLimit
                         && !await CharacterObjectSettings.GetExceedPositiveQualitiesAsync(token).ConfigureAwait(false))
                     {
-                        sbdMessage.AppendLine().Append('\t').AppendFormat(
+                        sbdMessage.AppendLine().Append('\t').AppendFastFormat(
                             GlobalSettings.CultureInfo,
                             await LanguageManager.GetStringAsync("Message_PositiveQualityLimit", token: token)
                                                  .ConfigureAwait(false),
@@ -20749,7 +22352,7 @@ namespace Chummer
                     if (await CharacterObject.GetNegativeQualityLimitKarmaAsync(token).ConfigureAwait(false) > intQualityKarmaLimit
                         && !await CharacterObjectSettings.GetExceedNegativeQualitiesAsync(token).ConfigureAwait(false))
                     {
-                        sbdMessage.AppendLine().Append('\t').AppendFormat(
+                        sbdMessage.AppendLine().Append('\t').AppendFastFormat(
                             GlobalSettings.CultureInfo,
                             await LanguageManager.GetStringAsync("Message_NegativeQualityLimit", token: token)
                                                  .ConfigureAwait(false),
@@ -20762,12 +22365,12 @@ namespace Chummer
                         ThreadSafeObservableCollection<Contact> lstContacts
                             = await CharacterObject.GetContactsAsync(token).ConfigureAwait(false);
                         // If we have Friends in High Places, then we need to account for any mixture of Friends in High Places plus contact karma discounts (e.g. from Massive Network)
-                        if (await lstContacts.AnyAsync(async x => await x.GetConnectionAsync(token).ConfigureAwait(false) < 8 && await x.GetContactPointsAsync(token).ConfigureAwait(false) > 7, token)
+                        if (await lstContacts.AnyAsync(async (x, t) => await x.GetConnectionAsync(t).ConfigureAwait(false) < 8 && await x.GetContactPointsAsync(t).ConfigureAwait(false) > 7, token)
                                              .ConfigureAwait(false)
                             // With Friends in High Places, we can only have "too high contacts" if we overspend our Friends in High Places karma on eligible contacts
                             || await lstContacts
-                                     .SumAsync(async x => await x.GetConnectionAsync(token).ConfigureAwait(false) >= 8 && await x.GetContactPointsAsync(token).ConfigureAwait(false) > 7,
-                                               x => x.GetContactPointsAsync(token), token).ConfigureAwait(false)
+                                     .SumAsync(async (x, t) => await x.GetConnectionAsync(t).ConfigureAwait(false) >= 8 && await x.GetContactPointsAsync(t).ConfigureAwait(false) > 7,
+                                               (x, t) => x.GetContactPointsAsync(t), token).ConfigureAwait(false)
                             > 4 * await (await CharacterObject.GetAttributeAsync("CHA", token: token)
                                                               .ConfigureAwait(false)).GetValueAsync(token)
                                 .ConfigureAwait(false))
@@ -20779,7 +22382,7 @@ namespace Chummer
                         }
                     }
                     else if (await (await CharacterObject.GetContactsAsync(token).ConfigureAwait(false))
-                                   .AnyAsync(async x => await x.GetContactPointsAsync(token).ConfigureAwait(false) > 7, token).ConfigureAwait(false))
+                                   .AnyAsync(async (x, t) => await x.GetContactPointsAsync(t).ConfigureAwait(false) > 7, token).ConfigureAwait(false))
                     {
                         blnValid = false;
                         sbdMessage.AppendLine().Append('\t')
@@ -20792,16 +22395,16 @@ namespace Chummer
                         intBuildPoints = await CalculateBPandRefreshBPDisplays(false, token).ConfigureAwait(false);
                     int intStagedPurchaseQualityPoints
                         = await (await CharacterObject.GetQualitiesAsync(token).ConfigureAwait(false))
-                                .SumAsync(async objQuality =>
+                                .SumAsync(async (objQuality, t) =>
                                               objQuality.StagedPurchase
-                                              && await objQuality.GetTypeAsync(token).ConfigureAwait(false) == QualityType.Positive
-                                              && await objQuality.GetContributeToBPAsync(token).ConfigureAwait(false),
-                                          x => x.GetBPAsync(token), token).ConfigureAwait(false);
+                                              && await objQuality.GetTypeAsync(t).ConfigureAwait(false) == QualityType.Positive
+                                              && await objQuality.GetContributeToBPAsync(t).ConfigureAwait(false),
+                                          (x, t) => x.GetBPAsync(t), token).ConfigureAwait(false);
                     if (intBuildPoints + intStagedPurchaseQualityPoints < 0 && !_blnFreestyle)
                     {
                         blnValid = false;
                         sbdMessage.AppendLine().Append('\t')
-                                  .AppendFormat(GlobalSettings.CultureInfo,
+                                  .AppendFastFormat(GlobalSettings.CultureInfo,
                                                 await LanguageManager
                                                       .GetStringAsync("Message_InvalidPointExcess", token: token)
                                                       .ConfigureAwait(false),
@@ -20820,7 +22423,7 @@ namespace Chummer
                             await CharacterObject.GetMetagenicNegativeQualityKarmaAsync(token).ConfigureAwait(false);
                         if (-intMetagenicNegativeQualityKarma > intMetagenicLimit)
                         {
-                            sbdMessage.AppendLine().Append('\t').AppendFormat(
+                            sbdMessage.AppendLine().Append('\t').AppendFastFormat(
                                 GlobalSettings.CultureInfo,
                                 await LanguageManager
                                       .GetStringAsync("Message_OverNegativeMetagenicQualities", token: token)
@@ -20833,7 +22436,7 @@ namespace Chummer
                             await CharacterObject.GetMetagenicPositiveQualityKarmaAsync(token).ConfigureAwait(false);
                         if (intMetagenicPositiveQualityKarma > intMetagenicLimit)
                         {
-                            sbdMessage.AppendLine().Append('\t').AppendFormat(
+                            sbdMessage.AppendLine().Append('\t').AppendFastFormat(
                                 GlobalSettings.CultureInfo,
                                 await LanguageManager
                                       .GetStringAsync("Message_OverPositiveMetagenicQualities", token: token)
@@ -20845,7 +22448,7 @@ namespace Chummer
                         if (-intMetagenicNegativeQualityKarma != intMetagenicPositiveQualityKarma &&
                             -intMetagenicNegativeQualityKarma != intMetagenicPositiveQualityKarma - 1)
                         {
-                            sbdMessage.AppendLine().Append('\t').AppendFormat(
+                            sbdMessage.AppendLine().Append('\t').AppendFastFormat(
                                 GlobalSettings.CultureInfo,
                                 await LanguageManager
                                       .GetStringAsync("Message_MetagenicQualitiesUnbalanced", token: token)
@@ -20870,15 +22473,15 @@ namespace Chummer
                     {
                         int intCountAttributesAtMax
                             = await lstAttributes.CountAsync(
-                                                     async x => x.MetatypeCategory
+                                                     async (x, t) => x.MetatypeCategory
                                                                 == AttributeCategory.Standard
-                                                                && await x.GetAtMetatypeMaximumAsync(token)
+                                                                && await x.GetAtMetatypeMaximumAsync(t)
                                                                           .ConfigureAwait(false), token)
                                                  .ConfigureAwait(false);
                         if (intCountAttributesAtMax > intMaxNumberMaxAttributesCreate)
                         {
                             blnValid = false;
-                            sbdMessage.AppendLine().Append('\t').AppendFormat(GlobalSettings.CultureInfo,
+                            sbdMessage.AppendLine().Append('\t').AppendFastFormat(GlobalSettings.CultureInfo,
                                                                               await LanguageManager.GetStringAsync(
                                                                                   "Message_TooManyAttributesAtMax",
                                                                                   token: token).ConfigureAwait(false),
@@ -20894,7 +22497,7 @@ namespace Chummer
                     {
                         //TODO: ATTACH TO ATTRIBUTE SECTION
                         blnValid = false;
-                        sbdMessage.AppendLine().Append('\t').AppendFormat(GlobalSettings.CultureInfo,
+                        sbdMessage.AppendLine().Append('\t').AppendFastFormat(GlobalSettings.CultureInfo,
                                                                           await LanguageManager.GetStringAsync(
                                                                               "Message_InvalidAttributeExcess",
                                                                               token: token).ConfigureAwait(false), -i);
@@ -20910,7 +22513,7 @@ namespace Chummer
                     {
                         //TODO: ATTACH TO ATTRIBUTE SECTION
                         blnValid = false;
-                        sbdMessage.AppendLine().Append('\t').AppendFormat(GlobalSettings.CultureInfo,
+                        sbdMessage.AppendLine().Append('\t').AppendFastFormat(GlobalSettings.CultureInfo,
                                                                           await LanguageManager.GetStringAsync(
                                                                               "Message_InvalidSpecialExcess",
                                                                               token: token).ConfigureAwait(false), -i);
@@ -20924,7 +22527,7 @@ namespace Chummer
                     if (intSkillGroupPoints < 0)
                     {
                         blnValid = false;
-                        sbdMessage.AppendLine().Append('\t').AppendFormat(GlobalSettings.CultureInfo,
+                        sbdMessage.AppendLine().Append('\t').AppendFastFormat(GlobalSettings.CultureInfo,
                                                                           await LanguageManager.GetStringAsync(
                                                                               "Message_InvalidSkillGroupExcess",
                                                                               token: token).ConfigureAwait(false),
@@ -20937,7 +22540,7 @@ namespace Chummer
                     if (intSkillPoints < 0)
                     {
                         blnValid = false;
-                        sbdMessage.AppendLine().Append('\t').AppendFormat(GlobalSettings.CultureInfo,
+                        sbdMessage.AppendLine().Append('\t').AppendFastFormat(GlobalSettings.CultureInfo,
                                                                           await LanguageManager.GetStringAsync(
                                                                               "Message_InvalidActiveSkillExcess",
                                                                               token: token).ConfigureAwait(false),
@@ -20951,7 +22554,7 @@ namespace Chummer
                     if (intKnoSkillPoints < 0)
                     {
                         blnValid = false;
-                        sbdMessage.AppendLine().Append('\t').AppendFormat(GlobalSettings.CultureInfo,
+                        sbdMessage.AppendLine().Append('\t').AppendFastFormat(GlobalSettings.CultureInfo,
                                                                           await LanguageManager.GetStringAsync(
                                                                               "Message_InvalidKnowledgeSkillExcess",
                                                                               token: token).ConfigureAwait(false),
@@ -20962,32 +22565,32 @@ namespace Chummer
                         = await objSkillsSection.GetSkillsAsync(token).ConfigureAwait(false);
                     if (await lstSkills
                               .AnyAsync(
-                                  async s => await s.Specializations.GetCountAsync(token)
+                                  async (s, t) => await (await s.GetSpecializationsAsync(t).ConfigureAwait(false)).GetCountAsync(t)
                                                     .ConfigureAwait(false) > 1, token)
                               .ConfigureAwait(false))
                     {
                         blnValid = false;
+                        string strSpace = await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false);
+                        string strComma = await LanguageManager.GetStringAsync("String_Comma", token: token).ConfigureAwait(false);
+                        string strLeftPar = await LanguageManager.GetStringAsync("String_LeftPar", token: token)
+                                                               .ConfigureAwait(false);
+                        string strRightPar = await LanguageManager.GetStringAsync("String_RightPar", token: token)
+                                                               .ConfigureAwait(false);
                         sbdMessage.AppendLine().Append('\t').Append(await LanguageManager.GetStringAsync(
                                                                         "Message_InvalidActiveSkillExcessSpecializations",
                                                                         token: token).ConfigureAwait(false));
-                        await lstSkills.ForEachAsync(async objSkill =>
+                        await lstSkills.ForEachAsync(async (objSkill, t1) =>
                         {
                             ThreadSafeObservableCollection<SkillSpecialization> lstSpecs
-                                = await objSkill.GetSpecializationsAsync(token).ConfigureAwait(false);
-                            if (await lstSpecs.GetCountAsync(token).ConfigureAwait(false) < 1)
+                                = await objSkill.GetSpecializationsAsync(t1).ConfigureAwait(false);
+                            if (await lstSpecs.GetCountAsync(t1).ConfigureAwait(false) < 1)
                                 return;
-                            (await sbdMessage.AppendLine()
-                                             .Append(await objSkill.GetCurrentDisplayNameAsync(token)
-                                                                   .ConfigureAwait(false),
-                                                                   await LanguageManager.GetStringAsync("String_Space", token: token)
-                                                                          .ConfigureAwait(false), '(')
-                                             .AppendJoinAsync(
-                                                 "," + await LanguageManager.GetStringAsync(
-                                                     "String_Space", token: token).ConfigureAwait(false),
-                                                 lstSpecs.Select(
-                                                     x => x.GetCurrentDisplayNameAsync(token)), token)
-                                             .ConfigureAwait(false))
-                                .Append(')');
+                            sbdMessage.AppendLine()
+                                .Append(await objSkill.GetCurrentDisplayNameAsync(t1).ConfigureAwait(false),
+                                    strSpace, strLeftPar);
+                            await sbdMessage.AppendJoinAsync(strComma + strSpace,
+                                lstSpecs.Select((x, t2) => x.GetCurrentDisplayNameAsync(t2), t1), t1).ConfigureAwait(false);
+                            sbdMessage.Append(strRightPar);
                         }, token).ConfigureAwait(false);
                     }
 
@@ -20997,7 +22600,7 @@ namespace Chummer
                     {
                         blnValid = false;
                         sbdMessage.AppendLine().Append('\t')
-                                  .AppendFormat(GlobalSettings.CultureInfo,
+                                  .AppendFastFormat(
                                                 await LanguageManager
                                                       .GetStringAsync("Message_InvalidNuyenExcess", token: token)
                                                       .ConfigureAwait(false),
@@ -21009,7 +22612,7 @@ namespace Chummer
                     if (decStolenNuyen < 0)
                     {
                         blnValid = false;
-                        sbdMessage.AppendLine().Append('\t').AppendFormat(GlobalSettings.CultureInfo,
+                        sbdMessage.AppendLine().Append('\t').AppendFastFormat(
                                                                           await LanguageManager.GetStringAsync(
                                                                               "Message_InvalidStolenNuyenExcess",
                                                                               token: token).ConfigureAwait(false),
@@ -21046,25 +22649,43 @@ namespace Chummer
                         if (decExcessEss > 0)
                         {
                             blnValid = false;
-                            sbdMessage.AppendLine().Append('\t').AppendFormat(
-                                GlobalSettings.CultureInfo,
+                            sbdMessage.AppendLine().Append('\t').AppendFastFormat(
                                 await LanguageManager.GetStringAsync("Message_InvalidEssenceExcess", token: token)
                                                      .ConfigureAwait(false),
-                                decExcessEss);
+                                decExcessEss.ToString(await CharacterObjectSettings.GetEssenceFormatAsync(token).ConfigureAwait(false),
+                                                                     GlobalSettings.CultureInfo));
                         }
                     }
 
-                    // If the character has the Spells & Spirits Tab enabled, make sure a Tradition has been selected.
-                    if ((await CharacterObject.GetMagicianEnabledAsync(token).ConfigureAwait(false)
-                         || await CharacterObject.GetAdeptEnabledAsync(token).ConfigureAwait(false))
-                        && (await CharacterObject.GetMagicTraditionAsync(token).ConfigureAwait(false)).Type
-                        != TraditionType.MAG)
+                    if (await CharacterObject.GetShouldHaveTraditionAsync(token).ConfigureAwait(false))
                     {
-                        blnValid = false;
-                        sbdMessage.AppendLine().Append('\t')
-                                  .Append(await LanguageManager
-                                                .GetStringAsync("Message_InvalidNoTradition", token: token)
-                                                .ConfigureAwait(false));
+                        TraditionType eTraditionType = await (await CharacterObject.GetMagicTraditionAsync(token).ConfigureAwait(false)).GetTypeAsync(token).ConfigureAwait(false);
+                        if (eTraditionType == TraditionType.None)
+                        {
+                            blnValid = false;
+                            sbdMessage.AppendLine().Append('\t')
+                                .Append(await LanguageManager.GetStringAsync(await CharacterObject.GetRESEnabledAsync(token).ConfigureAwait(false)
+                                    ? "Message_InvalidNoStream"
+                                    : "Message_InvalidNoTradition", token: token)
+                                .ConfigureAwait(false));
+                        }
+                        else if (await CharacterObject.GetRESEnabledAsync(token).ConfigureAwait(false))
+                        {
+                            // If the character has the Technomancer Tab enabled, make sure a Stream has been selected.
+                            if (eTraditionType != TraditionType.RES)
+                            {
+                                blnValid = false;
+                                sbdMessage.AppendLine().Append('\t')
+                                    .Append(await LanguageManager.GetStringAsync("Message_InvalidNoStream", token: token).ConfigureAwait(false));
+                            }
+                        }
+                        // If the character has the Spells & Spirits Tab enabled, make sure a Tradition has been selected.
+                        else if (eTraditionType != TraditionType.MAG)
+                        {
+                            blnValid = false;
+                            sbdMessage.AppendLine().Append('\t')
+                                .Append(await LanguageManager.GetStringAsync("Message_InvalidNoTradition", token: token).ConfigureAwait(false));
+                        }
                     }
 
                     // If the character has the Spells & Spirits Tab enabled, make sure a Tradition has been selected.
@@ -21076,7 +22697,7 @@ namespace Chummer
                         if (decPPUsed > decPPTotal)
                         {
                             blnValid = false;
-                            sbdMessage.AppendLine().Append('\t').AppendFormat(GlobalSettings.CultureInfo,
+                            sbdMessage.AppendLine().Append('\t').AppendFastFormat(GlobalSettings.CultureInfo,
                                                                               await LanguageManager.GetStringAsync(
                                                                                   "Message_InvalidPowerPoints",
                                                                                   token: token).ConfigureAwait(false),
@@ -21084,22 +22705,11 @@ namespace Chummer
                         }
                     }
 
-                    // If the character has the Technomancer Tab enabled, make sure a Stream has been selected.
-                    if (await CharacterObject.GetTechnomancerEnabledAsync(token).ConfigureAwait(false)
-                        && (await CharacterObject.GetMagicTraditionAsync(token).ConfigureAwait(false)).Type
-                        != TraditionType.RES)
-                    {
-                        blnValid = false;
-                        sbdMessage.AppendLine().Append('\t')
-                                  .Append(await LanguageManager.GetStringAsync("Message_InvalidNoStream", token: token)
-                                                               .ConfigureAwait(false));
-                    }
-
                     // Check if the character has more than the permitted amount of native languages.
                     int intLanguages
                         = await (await objSkillsSection.GetKnowledgeSkillsAsync(token).ConfigureAwait(false))
                                 .CountAsync(
-                                    objSkill => objSkill.GetIsNativeLanguageAsync(token), token)
+                                    (objSkill, t) => objSkill.GetIsNativeLanguageAsync(t), token)
                                 .ConfigureAwait(false);
 
                     int intLanguageLimit = 1 + (await ImprovementManager
@@ -21113,21 +22723,20 @@ namespace Chummer
                         if (intLanguages > intLanguageLimit)
                         {
                             blnValid = false;
-                            sbdMessage.AppendLine().Append('\t').AppendFormat(GlobalSettings.CultureInfo,
+                            sbdMessage.AppendLine().Append('\t').AppendFastFormat(GlobalSettings.CultureInfo,
                                                                               await LanguageManager.GetStringAsync(
                                                                                   "Message_OverLanguageLimit",
                                                                                   token: token).ConfigureAwait(false),
                                                                               intLanguages, intLanguageLimit);
                         }
                         else if (await Program.ShowScrollableMessageBoxAsync(this,
-                                     string.Format(
+                                     StringExtensions.FastFormat(
                                          GlobalSettings.CultureInfo,
                                          await LanguageManager.GetStringAsync(
                                                  "Message_ExtraNativeLanguages",
                                                  token: token)
                                              .ConfigureAwait(false),
-                                         (intLanguageLimit - intLanguages).ToString(
-                                             GlobalSettings.CultureInfo)),
+                                         intLanguageLimit - intLanguages),
                                      await LanguageManager.GetStringAsync(
                                              "MessageTitle_ExtraNativeLanguages",
                                              token: token)
@@ -21178,48 +22787,48 @@ namespace Chummer
                     {
                         // Gear Availability.
                         int intRestrictedCount = await (await CharacterObject.GetGearAsync(token).ConfigureAwait(false))
-                                                       .SumAsync(objGear => objGear.CheckRestrictedGear(
+                                                       .SumAsync((objGear, t) => objGear.CheckRestrictedGear(
                                                                dicRestrictedGearLimits, sbdAvailItems,
                                                                sbdRestrictedItems,
-                                                               token), token)
+                                                               t), token)
                                                        .ConfigureAwait(false)
                                                  // Cyberware Availability.
                                                  + await (await CharacterObject.GetCyberwareAsync(token)
-                                                                               .ConfigureAwait(false)).SumAsync(objGear => objGear.CheckRestrictedGear(
+                                                                               .ConfigureAwait(false)).SumAsync((objGear, t) => objGear.CheckRestrictedGear(
                                                          dicRestrictedGearLimits, sbdAvailItems, sbdRestrictedItems,
-                                                         token), token).ConfigureAwait(false)
+                                                         t), token).ConfigureAwait(false)
                                                  // Armor Availability.
                                                  + await (await CharacterObject.GetArmorAsync(token)
-                                                                               .ConfigureAwait(false)).SumAsync(objGear => objGear.CheckRestrictedGear(
+                                                                               .ConfigureAwait(false)).SumAsync((objGear, t) => objGear.CheckRestrictedGear(
                                                          dicRestrictedGearLimits, sbdAvailItems, sbdRestrictedItems,
-                                                         token), token).ConfigureAwait(false)
+                                                         t), token).ConfigureAwait(false)
                                                  // Weapon Availability.
                                                  + await (await CharacterObject.GetWeaponsAsync(token)
-                                                                               .ConfigureAwait(false)).SumAsync(objGear => objGear.CheckRestrictedGear(
+                                                                               .ConfigureAwait(false)).SumAsync((objGear, t) => objGear.CheckRestrictedGear(
                                                          dicRestrictedGearLimits, sbdAvailItems, sbdRestrictedItems,
-                                                         token), token).ConfigureAwait(false)
+                                                         t), token).ConfigureAwait(false)
                                                  // Vehicle Availability.
                                                  + await (await CharacterObject.GetVehiclesAsync(token)
-                                                                               .ConfigureAwait(false)).SumAsync(objGear => objGear.CheckRestrictedGear(
+                                                                               .ConfigureAwait(false)).SumAsync((objGear, t) => objGear.CheckRestrictedGear(
                                                          dicRestrictedGearLimits, sbdAvailItems, sbdRestrictedItems,
-                                                         token), token).ConfigureAwait(false);
+                                                         t), token).ConfigureAwait(false);
 
                         // Make sure the character is not carrying more items over the allowed Avail than they are allowed.
                         if (intRestrictedCount > 0)
                         {
                             blnValid = false;
-                            sbdMessage.AppendLine().Append('\t').AppendFormat(GlobalSettings.CultureInfo,
+                            sbdMessage.AppendLine().Append('\t').AppendFastFormat(GlobalSettings.CultureInfo,
                                                                               await LanguageManager.GetStringAsync(
                                                                                       "Message_InvalidAvail",
                                                                                       token: token)
                                                                                   .ConfigureAwait(false),
                                                                               intRestrictedCount,
-                                                                              CharacterObjectSettings
-                                                                                  .MaximumAvailability);
+                                                                              await CharacterObjectSettings
+                                                                                  .GetMaximumAvailabilityAsync(token).ConfigureAwait(false));
                             sbdMessage.Append(sbdAvailItems);
                             if (blnHasRestrictedGearAvailable)
                             {
-                                sbdMessage.AppendLine().AppendFormat(GlobalSettings.CultureInfo,
+                                sbdMessage.AppendLine().AppendFastFormat(
                                                                      await LanguageManager.GetStringAsync(
                                                                              "Message_RestrictedGearUsed", token: token)
                                                                          .ConfigureAwait(false),
@@ -21233,24 +22842,24 @@ namespace Chummer
                                                                   out StringBuilder sbdIllegalCyberwareFromGrade))
                     {
                         await (await CharacterObject.GetCyberwareAsync(token).ConfigureAwait(false)).ForEachAsync(
-                                objCyberware =>
-                                    objCyberware.CheckBannedGradesAsync(sbdIllegalCyberwareFromGrade, token), token)
+                                (objCyberware, t) =>
+                                    objCyberware.CheckBannedGradesAsync(sbdIllegalCyberwareFromGrade, t), token)
                             .ConfigureAwait(false);
 
                         await (await CharacterObject.GetVehiclesAsync(token).ConfigureAwait(false)).ForEachAsync(
-                            async objVehicle =>
+                            async (objVehicle, t) =>
                             {
                                 foreach (Cyberware objCyberware in objVehicle.Mods.SelectMany(
                                              objMod => objMod.Cyberware))
                                 {
-                                    await objCyberware.CheckBannedGradesAsync(sbdIllegalCyberwareFromGrade, token)
+                                    await objCyberware.CheckBannedGradesAsync(sbdIllegalCyberwareFromGrade, t)
                                                       .ConfigureAwait(false);
                                 }
 
                                 foreach (Cyberware objCyberware in objVehicle.WeaponMounts.SelectMany(
                                              objMount => objMount.Mods.SelectMany(objMod => objMod.Cyberware)))
                                 {
-                                    await objCyberware.CheckBannedGradesAsync(sbdIllegalCyberwareFromGrade, token)
+                                    await objCyberware.CheckBannedGradesAsync(sbdIllegalCyberwareFromGrade, t)
                                                       .ConfigureAwait(false);
                                 }
                             }, token).ConfigureAwait(false);
@@ -21276,8 +22885,7 @@ namespace Chummer
                         {
                             blnValid = false;
                             string strEssenceFormat = await CharacterObjectSettings.GetEssenceFormatAsync(token).ConfigureAwait(false);
-                            sbdMessage.AppendLine().Append('\t').AppendFormat(
-                                GlobalSettings.CultureInfo,
+                            sbdMessage.AppendLine().Append('\t').AppendFastFormat(
                                 await LanguageManager.GetStringAsync("Message_OverPrototypeLimit", token: token)
                                                      .ConfigureAwait(false),
                                 decPrototypeTranshumanEssenceUsed.ToString(strEssenceFormat,
@@ -21301,22 +22909,22 @@ namespace Chummer
                             }
 
                             foreach (Gear objGear in await objArmor.GearChildren.DeepWhereAsync(
-                                         x => x.Children, async x => await x.GetCapacityRemainingAsync(token).ConfigureAwait(false) < 0,
+                                         x => x.Children, async (x, t) => await x.GetCapacityRemainingAsync(t).ConfigureAwait(false) < 0,
                                          token).ConfigureAwait(false))
                             {
                                 lstOverCapacity.Add(await objGear.GetCurrentDisplayNameShortAsync(token)
                                     .ConfigureAwait(false));
                             }
 
-                            await objArmor.ArmorMods.ForEachAsync(async objMod =>
+                            await objArmor.ArmorMods.ForEachAsync(async (objMod, t1) =>
                             {
                                 foreach (Gear objGear in await objMod.GearChildren.DeepWhereAsync(
                                              x => x.Children,
-                                             async x => await x.GetCapacityRemainingAsync(token).ConfigureAwait(false) <
+                                             async (x, t2) => await x.GetCapacityRemainingAsync(t2).ConfigureAwait(false) <
                                                         0,
-                                             token).ConfigureAwait(false))
+                                             t1).ConfigureAwait(false))
                                 {
-                                    lstOverCapacity.Add(await objGear.GetCurrentDisplayNameShortAsync(token)
+                                    lstOverCapacity.Add(await objGear.GetCurrentDisplayNameShortAsync(t1)
                                         .ConfigureAwait(false));
                                 }
                             }, token).ConfigureAwait(false);
@@ -21326,19 +22934,19 @@ namespace Chummer
                                  await (await CharacterObject.GetWeaponsAsync(token).ConfigureAwait(false))
                                      .DeepWhereAsync(
                                          x => x.Children,
-                                         async x =>
-                                             await x.WeaponAccessories.GetCountAsync(token).ConfigureAwait(false) > 0,
+                                         async (x, t) =>
+                                             await x.WeaponAccessories.GetCountAsync(t).ConfigureAwait(false) > 0,
                                          token).ConfigureAwait(false))
                         {
-                            await objWeapon.WeaponAccessories.ForEachAsync(async objAccessory =>
+                            await objWeapon.WeaponAccessories.ForEachAsync(async (objAccessory, t1) =>
                             {
                                 foreach (Gear objGear in await objAccessory.GearChildren.DeepWhereAsync(
                                              x => x.Children,
-                                             async x => await x.GetCapacityRemainingAsync(token).ConfigureAwait(false) <
+                                             async (x, t2) => await x.GetCapacityRemainingAsync(t2).ConfigureAwait(false) <
                                                         0,
-                                             token).ConfigureAwait(false))
+                                             t1).ConfigureAwait(false))
                                 {
-                                    lstOverCapacity.Add(await objGear.GetCurrentDisplayNameShortAsync(token)
+                                    lstOverCapacity.Add(await objGear.GetCurrentDisplayNameShortAsync(t1)
                                         .ConfigureAwait(false));
                                 }
                             }, token).ConfigureAwait(false);
@@ -21347,7 +22955,7 @@ namespace Chummer
                         // Gear Capacity.
                         foreach (Gear objGear in await (await CharacterObject.GetGearAsync(token).ConfigureAwait(false))
                                      .DeepWhereAsync(
-                                         x => x.Children, async x => await x.GetCapacityRemainingAsync(token).ConfigureAwait(false) < 0,
+                                         x => x.Children, async (x, t) => await x.GetCapacityRemainingAsync(t).ConfigureAwait(false) < 0,
                                          token).ConfigureAwait(false))
                         {
                             lstOverCapacity.Add(await objGear.GetCurrentDisplayNameShortAsync(token)
@@ -21356,7 +22964,7 @@ namespace Chummer
 
                         // Cyberware Capacity.
                         foreach (Cyberware objCyberware in await (await CharacterObject.GetCyberwareAsync(token)
-                                         .ConfigureAwait(false)).GetAllDescendantsAsync(x => x.GetChildrenAsync(token), token)
+                                         .ConfigureAwait(false)).GetAllDescendantsAsync((x, t) => x.GetChildrenAsync(t), token)
                                      .ConfigureAwait(false))
                         {
                             if (await objCyberware.GetCapacityRemainingAsync(token).ConfigureAwait(false) < 0)
@@ -21366,7 +22974,7 @@ namespace Chummer
                             }
 
                             foreach (Gear objGear in await objCyberware.GearChildren.DeepWhereAsync(
-                                         x => x.Children, async x => await x.GetCapacityRemainingAsync(token).ConfigureAwait(false) < 0,
+                                         x => x.Children, async (x, t) => await x.GetCapacityRemainingAsync(t).ConfigureAwait(false) < 0,
                                          token).ConfigureAwait(false))
                             {
                                 lstOverCapacity.Add(await objGear.GetCurrentDisplayNameShortAsync(token)
@@ -21376,123 +22984,123 @@ namespace Chummer
 
                         // Vehicle Capacity.
                         ThreadSafeObservableCollection<Vehicle> lstVehicles = await CharacterObject.GetVehiclesAsync(token).ConfigureAwait(false);
-                        await lstVehicles.ForEachAsync(async objVehicle =>
+                        await lstVehicles.ForEachAsync(async (objVehicle, t1) =>
                         {
-                            if (await CharacterObjectSettings.BookEnabledAsync("R5", token).ConfigureAwait(false))
+                            if (await CharacterObjectSettings.BookEnabledAsync("R5", t1).ConfigureAwait(false))
                             {
-                                if (objVehicle.IsDrone && await CharacterObjectSettings.GetDroneModsAsync(token)
+                                if (objVehicle.IsDrone && await CharacterObjectSettings.GetDroneModsAsync(t1)
                                         .ConfigureAwait(false))
                                 {
-                                    if (await objVehicle.GetDroneModSlotsUsedAsync(token).ConfigureAwait(false)
-                                        > await objVehicle.GetDroneModSlotsAsync(token).ConfigureAwait(false))
+                                    if (await objVehicle.GetDroneModSlotsUsedAsync(t1).ConfigureAwait(false)
+                                        > await objVehicle.GetDroneModSlotsAsync(t1).ConfigureAwait(false))
                                     {
-                                        lstOverCapacity.Add(await objVehicle.GetCurrentDisplayNameShortAsync(token)
+                                        lstOverCapacity.Add(await objVehicle.GetCurrentDisplayNameShortAsync(t1)
                                             .ConfigureAwait(false));
                                     }
                                 }
-                                else if (await objVehicle.OverR5CapacityAsync(token: token).ConfigureAwait(false))
+                                else if (await objVehicle.OverR5CapacityAsync(token: t1).ConfigureAwait(false))
                                 {
-                                    lstOverCapacity.Add(await objVehicle.GetCurrentDisplayNameShortAsync(token)
+                                    lstOverCapacity.Add(await objVehicle.GetCurrentDisplayNameShortAsync(t1)
                                         .ConfigureAwait(false));
                                 }
                             }
-                            else if (await objVehicle.GetSlotsAsync(token).ConfigureAwait(false) <
-                                     await objVehicle.GetSlotsUsedAsync(token).ConfigureAwait(false))
+                            else if (await objVehicle.GetSlotsAsync(t1).ConfigureAwait(false) <
+                                     await objVehicle.GetSlotsUsedAsync(t1).ConfigureAwait(false))
                             {
-                                lstOverCapacity.Add(await objVehicle.GetCurrentDisplayNameShortAsync(token)
+                                lstOverCapacity.Add(await objVehicle.GetCurrentDisplayNameShortAsync(t1)
                                     .ConfigureAwait(false));
                             }
 
                             foreach (Gear objGear in await objVehicle.GearChildren.DeepWhereAsync(
                                          x => x.Children,
-                                         async x => await x.GetCapacityRemainingAsync(token).ConfigureAwait(false) < 0,
-                                         token).ConfigureAwait(false))
+                                         async (x, t2) => await x.GetCapacityRemainingAsync(t2).ConfigureAwait(false) < 0,
+                                         t1).ConfigureAwait(false))
                             {
-                                lstOverCapacity.Add(await objGear.GetCurrentDisplayNameShortAsync(token)
+                                lstOverCapacity.Add(await objGear.GetCurrentDisplayNameShortAsync(t1)
                                     .ConfigureAwait(false));
                             }
 
-                            await objVehicle.Mods.ForEachAsync(async objMod =>
+                            await objVehicle.Mods.ForEachAsync(async (objMod, t2) =>
                             {
                                 foreach (Cyberware objCyberware in await objMod.Cyberware.GetAllDescendantsAsync(
-                                             x => x.GetChildrenAsync(token), token).ConfigureAwait(false))
+                                             (x, t3) => x.GetChildrenAsync(t3), t2).ConfigureAwait(false))
                                 {
-                                    if (await objCyberware.GetCapacityRemainingAsync(token).ConfigureAwait(false) < 0)
+                                    if (await objCyberware.GetCapacityRemainingAsync(t2).ConfigureAwait(false) < 0)
                                     {
                                         lstOverCapacity.Add(await objCyberware
-                                            .GetCurrentDisplayNameShortAsync(token)
+                                            .GetCurrentDisplayNameShortAsync(t2)
                                             .ConfigureAwait(false));
                                     }
 
                                     foreach (Gear objGear in await objCyberware.GearChildren.DeepWhereAsync(
                                                  x => x.Children,
-                                                 async x => await x.GetCapacityRemainingAsync(token)
-                                                     .ConfigureAwait(false) < 0, token).ConfigureAwait(false))
+                                                 async (x, t3) => await x.GetCapacityRemainingAsync(t3)
+                                                     .ConfigureAwait(false) < 0, t2).ConfigureAwait(false))
                                     {
-                                        lstOverCapacity.Add(await objGear.GetCurrentDisplayNameShortAsync(token)
+                                        lstOverCapacity.Add(await objGear.GetCurrentDisplayNameShortAsync(t2)
                                             .ConfigureAwait(false));
                                     }
                                 }
-                            }, token).ConfigureAwait(false);
+                            }, t1).ConfigureAwait(false);
 
-                            await objVehicle.WeaponMounts.ForEachAsync(async objMount =>
+                            await objVehicle.WeaponMounts.ForEachAsync(async (objMount, t2) =>
                             {
-                                if (await objMount.Weapons.GetCountAsync(token).ConfigureAwait(false) >
+                                if (await objMount.Weapons.GetCountAsync(t2).ConfigureAwait(false) >
                                     objMount.WeaponCapacity)
                                 {
-                                    lstOverCapacity.Add(await objMount.GetCurrentDisplayNameShortAsync(token)
+                                    lstOverCapacity.Add(await objMount.GetCurrentDisplayNameShortAsync(t2)
                                         .ConfigureAwait(false));
                                 }
 
                                 foreach (Weapon objWeapon in
                                          await objMount.Weapons.DeepWhereAsync(
                                              x => x.Children,
-                                             async x => await x.WeaponAccessories.GetCountAsync(token)
-                                                 .ConfigureAwait(false) > 0, token).ConfigureAwait(false))
+                                             async (x, t3) => await x.WeaponAccessories.GetCountAsync(t3)
+                                                 .ConfigureAwait(false) > 0, t2).ConfigureAwait(false))
                                 {
-                                    await objWeapon.WeaponAccessories.ForEachAsync(async objAccessory =>
+                                    await objWeapon.WeaponAccessories.ForEachAsync(async (objAccessory, t3) =>
                                     {
                                         foreach (Gear objGear in await objAccessory.GearChildren.DeepWhereAsync(
                                                      x => x.Children,
-                                                     async x => await x.GetCapacityRemainingAsync(token)
-                                                         .ConfigureAwait(false) < 0, token).ConfigureAwait(false))
+                                                     async (x, t4) => await x.GetCapacityRemainingAsync(t4)
+                                                         .ConfigureAwait(false) < 0, t3).ConfigureAwait(false))
                                         {
-                                            lstOverCapacity.Add(await objGear.GetCurrentDisplayNameShortAsync(token)
+                                            lstOverCapacity.Add(await objGear.GetCurrentDisplayNameShortAsync(t3)
                                                 .ConfigureAwait(false));
                                         }
-                                    }, token).ConfigureAwait(false);
+                                    }, t2).ConfigureAwait(false);
                                 }
 
-                                await objMount.Mods.ForEachAsync(async objMod =>
+                                await objMount.Mods.ForEachAsync(async (objMod, t3) =>
                                 {
                                     foreach (Cyberware objCyberware in await objMod.Cyberware.GetAllDescendantsAsync(
-                                                 x => x.GetChildrenAsync(token), token).ConfigureAwait(false))
+                                                 (x, t4) => x.GetChildrenAsync(t4), t3).ConfigureAwait(false))
                                     {
-                                        if (await objCyberware.GetCapacityRemainingAsync(token).ConfigureAwait(false) <
+                                        if (await objCyberware.GetCapacityRemainingAsync(t3).ConfigureAwait(false) <
                                             0)
                                         {
                                             lstOverCapacity.Add(await objCyberware
-                                                .GetCurrentDisplayNameShortAsync(token)
+                                                .GetCurrentDisplayNameShortAsync(t3)
                                                 .ConfigureAwait(false));
                                         }
 
-                                        foreach (Gear objGear in await (await objCyberware.GetGearChildrenAsync(token).ConfigureAwait(false)).DeepWhereAsync(
+                                        foreach (Gear objGear in await (await objCyberware.GetGearChildrenAsync(t3).ConfigureAwait(false)).DeepWhereAsync(
                                                      x => x.Children,
-                                                     async x => await x.GetCapacityRemainingAsync(token)
-                                                         .ConfigureAwait(false) < 0, token).ConfigureAwait(false))
+                                                     async (x, t4) => await x.GetCapacityRemainingAsync(t4)
+                                                         .ConfigureAwait(false) < 0, t3).ConfigureAwait(false))
                                         {
-                                            lstOverCapacity.Add(await objGear.GetCurrentDisplayNameShortAsync(token)
+                                            lstOverCapacity.Add(await objGear.GetCurrentDisplayNameShortAsync(t3)
                                                 .ConfigureAwait(false));
                                         }
                                     }
-                                }, token).ConfigureAwait(false);
-                            }, token).ConfigureAwait(false);
+                                }, t2).ConfigureAwait(false);
+                            }, t1).ConfigureAwait(false);
                         }, token).ConfigureAwait(false);
 
                         if (lstOverCapacity.Count > 0)
                         {
                             blnValid = false;
-                            sbdMessage.AppendLine().Append('\t').AppendFormat(
+                            sbdMessage.AppendLine().Append('\t').AppendFastFormat(
                                 GlobalSettings.CultureInfo,
                                 await LanguageManager.GetStringAsync("Message_CapacityReachedValidate", token: token)
                                     .ConfigureAwait(false),
@@ -21509,9 +23117,9 @@ namespace Chummer
                     {
                         List<string> lstDronesIllegalDowngrades = new List<string>(1);
                         bool blnIllegalDowngrades = false;
-                        int intIllegalDowngrades = await CharacterObject.Vehicles.SumAsync(async objVehicle =>
+                        int intIllegalDowngrades = await CharacterObject.Vehicles.SumAsync(async (objVehicle, t) =>
                         {
-                            if (!objVehicle.IsDrone || !await CharacterObjectSettings.GetDroneModsAsync(token)
+                            if (!objVehicle.IsDrone || !await CharacterObjectSettings.GetDroneModsAsync(t)
                                     .ConfigureAwait(false))
                                 return 0;
                             int intReturn = 0;
@@ -21523,20 +23131,20 @@ namespace Chummer
                             {
                                 //Downgrades can't reduce a attribute to less than 1 (except Speed which can go to 0)
                                 if (strModCategory == "Handling" &&
-                                    Convert.ToInt32(await objVehicle.GetTotalHandlingAsync(token).ConfigureAwait(false),
+                                    Convert.ToInt32(await objVehicle.GetTotalHandlingAsync(t).ConfigureAwait(false),
                                         GlobalSettings.InvariantCultureInfo) < 1
                                     || strModCategory == "Speed" &&
-                                    Convert.ToInt32(await objVehicle.GetTotalSpeedAsync(token).ConfigureAwait(false),
+                                    Convert.ToInt32(await objVehicle.GetTotalSpeedAsync(t).ConfigureAwait(false),
                                         GlobalSettings.InvariantCultureInfo) < 0
                                     || strModCategory == "Acceleration" &&
-                                    Convert.ToInt32(await objVehicle.GetTotalAccelAsync(token).ConfigureAwait(false),
+                                    Convert.ToInt32(await objVehicle.GetTotalAccelAsync(t).ConfigureAwait(false),
                                         GlobalSettings.InvariantCultureInfo) < 1
                                     || strModCategory == "Body" &&
-                                    await objVehicle.GetTotalBodyAsync(token).ConfigureAwait(false) < 1
+                                    await objVehicle.GetTotalBodyAsync(t).ConfigureAwait(false) < 1
                                     || strModCategory == "Armor" &&
-                                    await objVehicle.GetTotalArmorAsync(token).ConfigureAwait(false) < 1
+                                    await objVehicle.GetTotalArmorAsync(t).ConfigureAwait(false) < 1
                                     || strModCategory == "Sensor" &&
-                                    await objVehicle.GetCalculatedSensorAsync(token).ConfigureAwait(false) < 1)
+                                    await objVehicle.GetCalculatedSensorAsync(t).ConfigureAwait(false) < 1)
                                 {
                                     blnIllegalDowngrades = true;
                                     intReturn++;
@@ -21551,7 +23159,7 @@ namespace Chummer
                         if (blnIllegalDowngrades)
                         {
                             blnValid = false;
-                            sbdMessage.AppendLine().Append('\t').AppendFormat(
+                            sbdMessage.AppendLine().Append('\t').AppendFastFormat(
                                 GlobalSettings.CultureInfo,
                                 await LanguageManager.GetStringAsync("Message_DroneIllegalDowngrade", token: token)
                                                      .ConfigureAwait(false),
@@ -21568,14 +23176,13 @@ namespace Chummer
                                                                  token: token).ConfigureAwait(false);
                     // Check if the character has extra Attribute points
                     if (blnValid && i > 0 && await Program.ShowScrollableMessageBoxAsync(this,
-                            string.Format(
+                            StringExtensions.FastFormat(
                                 GlobalSettings.CultureInfo,
                                 await LanguageManager.GetStringAsync(
                                         "Message_ExtraPoints",
                                         token: token)
                                     .ConfigureAwait(false),
-                                i.ToString(
-                                    GlobalSettings.CultureInfo),
+                                i,
                                 await LanguageManager
                                     .GetStringAsync(
                                         "Label_SummaryPrimaryAttributes",
@@ -21597,14 +23204,13 @@ namespace Chummer
                             .ConfigureAwait(false);
                     // Check if the character has extra Special Attribute points
                     if (blnValid && i > 0 && await Program.ShowScrollableMessageBoxAsync(this,
-                            string.Format(
+                            StringExtensions.FastFormat(
                                 GlobalSettings.CultureInfo,
                                 await LanguageManager.GetStringAsync(
                                         "Message_ExtraPoints",
                                         token: token)
                                     .ConfigureAwait(false),
-                                i.ToString(
-                                    GlobalSettings.CultureInfo),
+                                i,
                                 await LanguageManager
                                     .GetStringAsync(
                                         "Label_SummarySpecialAttributes",
@@ -21624,13 +23230,12 @@ namespace Chummer
                     // Check if the character has extra Skill Group points
                     if (blnValid && intSkillGroupPoints > 0
                                  && await Program.ShowScrollableMessageBoxAsync(this,
-                                     string.Format(
+                                     StringExtensions.FastFormat(
                                          GlobalSettings.CultureInfo,
                                          await LanguageManager.GetStringAsync(
                                                  "Message_ExtraPoints", token: token)
                                              .ConfigureAwait(false),
-                                         intSkillGroupPoints.ToString(
-                                             GlobalSettings.CultureInfo),
+                                         intSkillGroupPoints,
                                          await LanguageManager
                                              .GetStringAsync(
                                                  "Label_SummarySkillGroups",
@@ -21647,11 +23252,10 @@ namespace Chummer
                     // Check if the character has extra Active Skill points
                     if (blnValid && intSkillPoints > 0 && await Program.ShowScrollableMessageBoxAsync(
                             this,
-                            string.Format(GlobalSettings.CultureInfo,
+                            StringExtensions.FastFormat(GlobalSettings.CultureInfo,
                                 await LanguageManager.GetStringAsync("Message_ExtraPoints", token: token)
                                     .ConfigureAwait(false),
-                                intSkillPoints.ToString(
-                                    GlobalSettings.CultureInfo),
+                                intSkillPoints,
                                 await LanguageManager
                                     .GetStringAsync("Label_SummaryActiveSkills", token: token)
                                     .ConfigureAwait(false)),
@@ -21665,13 +23269,12 @@ namespace Chummer
                     // Check if the character has extra Knowledge Skill points
                     if (blnValid && intKnoSkillPoints > 0
                                  && await Program.ShowScrollableMessageBoxAsync(this,
-                                     string.Format(
+                                     StringExtensions.FastFormat(
                                          GlobalSettings.CultureInfo,
                                          await LanguageManager.GetStringAsync(
                                                  "Message_ExtraPoints", token: token)
                                              .ConfigureAwait(false),
-                                         intKnoSkillPoints.ToString(
-                                             GlobalSettings.CultureInfo),
+                                         intKnoSkillPoints,
                                          await LanguageManager
                                              .GetStringAsync(
                                                  "Label_SummaryKnowledgeSkills",
@@ -21696,13 +23299,12 @@ namespace Chummer
                                 -= (await CharacterObject.GetContactPointsUsedAsync(token).ConfigureAwait(false)).Item1;
                             if (intContactPointsRemain > 0
                                 && await Program.ShowScrollableMessageBoxAsync(this,
-                                    string.Format(
+                                    StringExtensions.FastFormat(
                                         GlobalSettings.CultureInfo,
                                         await LanguageManager.GetStringAsync(
                                                 "Message_ExtraPoints", token: token)
                                             .ConfigureAwait(false),
-                                        intContactPointsRemain.ToString(
-                                            GlobalSettings.CultureInfo),
+                                        intContactPointsRemain,
                                         await LanguageManager
                                             .GetStringAsync(
                                                 "String_ContactPoints", token: token)
@@ -21775,7 +23377,7 @@ namespace Chummer
                                         .SumAsync(
                                             objQuality =>
                                                 objQuality.CanBuyWithSpellPoints,
-                                            objQuality => objQuality.BP, token)
+                                            (objQuality, t) => objQuality.GetBPAsync(t), token)
                                         .ConfigureAwait(false);
                                 if (intMasteryQualityKarmaUsed != 0)
                                 {
@@ -21844,13 +23446,13 @@ namespace Chummer
                             //TODO: I don't like this being hardcoded, even though I know full well CGL are never going to reuse this.
                             intUsedPoints -= await (await skill.GetSpecializationsAsync(token).ConfigureAwait(false))
                                 .CountAsync(
-                                    async spec =>
+                                    async (spec, t) =>
                                     {
-                                        string strNameInner = await spec.GetNameAsync(token).ConfigureAwait(false);
-                                        return await (await CharacterObject.GetSpellsAsync(token)
+                                        string strNameInner = await spec.GetNameAsync(t).ConfigureAwait(false);
+                                        return await (await CharacterObject.GetSpellsAsync(t)
                                                 .ConfigureAwait(false)).AnyAsync(
                                                 spell => spell.Category == strNameInner && !spell.FreeBonus,
-                                                token)
+                                                t)
                                             .ConfigureAwait(false);
                                     },
                                     token)
@@ -21872,13 +23474,12 @@ namespace Chummer
 
                         if (intPointsRemaining > 0
                             && await Program.ShowScrollableMessageBoxAsync(this,
-                                string.Format(
+                                StringExtensions.FastFormat(
                                     GlobalSettings.CultureInfo,
                                     await LanguageManager.GetStringAsync(
                                             "Message_ExtraPoints", token: token)
                                         .ConfigureAwait(false),
-                                    intPointsRemaining.ToString(
-                                        GlobalSettings.CultureInfo),
+                                    intPointsRemaining,
                                     await LanguageManager
                                         .GetStringAsync(
                                             "String_FreeSpells", token: token)
@@ -21905,13 +23506,12 @@ namespace Chummer
                                          .CountAsync(x => x.Grade == 0, token).ConfigureAwait(false);
                             if (intCFPointsRemain > 0
                                 && await Program.ShowScrollableMessageBoxAsync(this,
-                                    string.Format(
+                                    StringExtensions.FastFormat(
                                         GlobalSettings.CultureInfo,
                                         await LanguageManager.GetStringAsync(
                                                 "Message_ExtraPoints", token: token)
                                             .ConfigureAwait(false),
-                                        intCFPointsRemain.ToString(
-                                            GlobalSettings.CultureInfo),
+                                        intCFPointsRemain,
                                         await LanguageManager
                                             .GetStringAsync(
                                                 "String_FreeCFs", token: token)
@@ -21955,129 +23555,125 @@ namespace Chummer
         {
             token.ThrowIfCancellationRequested();
 
-            IAsyncDisposable objLocker =
-                await CharacterObject.LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
+            CursorWait objCursorWait = await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
             try
             {
-                token.ThrowIfCancellationRequested();
-                IAsyncDisposable objLocker2 = await CharacterObjectSettings.LockObject.EnterReadLockAsync(token)
-                    .ConfigureAwait(false);
+                IAsyncDisposable objLocker =
+                await CharacterObject.LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
                 try
                 {
                     token.ThrowIfCancellationRequested();
-                    int intBuildPoints = await CalculateBPandRefreshBPDisplays(false, token).ConfigureAwait(false);
-
-                    if (await CheckCharacterValidity(true, intBuildPoints, token).ConfigureAwait(false))
+                    IAsyncDisposable objLocker2 = await CharacterObjectSettings.LockObject.EnterReadLockAsync(token)
+                        .ConfigureAwait(false);
+                    try
                     {
-                        // See if the character has any Karma remaining.
-                        if (intBuildPoints > await CharacterObjectSettings.GetKarmaCarryoverAsync(token)
-                                .ConfigureAwait(false))
+                        token.ThrowIfCancellationRequested();
+                        int intBuildPoints = await CalculateBPandRefreshBPDisplays(false, token).ConfigureAwait(false);
+
+                        if (await CheckCharacterValidity(true, intBuildPoints, token).ConfigureAwait(false))
                         {
-                            if (!await CharacterObject.GetEffectiveBuildMethodUsesPriorityTablesAsync(token)
+                            // See if the character has any Karma remaining.
+                            if (intBuildPoints > await CharacterObjectSettings.GetKarmaCarryoverAsync(token)
                                     .ConfigureAwait(false))
                             {
-                                if (await Program.ShowScrollableMessageBoxAsync(
-                                        this,
-                                        string.Format(GlobalSettings.CultureInfo,
-                                            await LanguageManager.GetStringAsync("Message_NoExtraKarma", token: token)
-                                                .ConfigureAwait(false),
-                                            intBuildPoints.ToString(GlobalSettings.CultureInfo)),
-                                        await LanguageManager.GetStringAsync("MessageTitle_ExtraKarma", token: token)
-                                            .ConfigureAwait(false), MessageBoxButtons.YesNo,
-                                        MessageBoxIcon.Warning, token: token).ConfigureAwait(false) == DialogResult.No)
-                                    return false;
-                            }
-                            else if (await Program.ShowScrollableMessageBoxAsync(this, string.Format(GlobalSettings.CultureInfo,
+                                if (!await CharacterObject.GetEffectiveBuildMethodUsesPriorityTablesAsync(token)
+                                        .ConfigureAwait(false))
+                                {
+                                    if (await Program.ShowScrollableMessageBoxAsync(
+                                            this,
+                                            StringExtensions.FastFormat(GlobalSettings.CultureInfo,
+                                                await LanguageManager.GetStringAsync("Message_NoExtraKarma", token: token)
+                                                    .ConfigureAwait(false),
+                                                intBuildPoints),
+                                            await LanguageManager.GetStringAsync("MessageTitle_ExtraKarma", token: token)
+                                                .ConfigureAwait(false), MessageBoxButtons.YesNo,
+                                            MessageBoxIcon.Warning, token: token).ConfigureAwait(false) == DialogResult.No)
+                                        return false;
+                                }
+                                else if (await Program.ShowScrollableMessageBoxAsync(this, StringExtensions.FastFormat(GlobalSettings.CultureInfo,
+                                                 await LanguageManager
+                                                     .GetStringAsync(
+                                                         "Message_ExtraKarma", token: token)
+                                                     .ConfigureAwait(false),
+                                                 intBuildPoints,
+                                                 await CharacterObjectSettings.GetKarmaCarryoverAsync(token)
+                                                     .ConfigureAwait(false)),
                                              await LanguageManager
-                                                 .GetStringAsync(
-                                                     "Message_ExtraKarma", token: token)
-                                                 .ConfigureAwait(false),
-                                             intBuildPoints.ToString(
-                                                 GlobalSettings.CultureInfo),
-                                             (await CharacterObjectSettings.GetKarmaCarryoverAsync(token)
-                                                 .ConfigureAwait(false)).ToString(GlobalSettings.CultureInfo)),
-                                         await LanguageManager
-                                             .GetStringAsync("MessageTitle_ExtraKarma", token: token)
-                                             .ConfigureAwait(false), MessageBoxButtons.YesNo,
-                                         MessageBoxIcon.Warning, token: token).ConfigureAwait(false) == DialogResult.No)
-                            {
-                                return false;
-                            }
-                        }
-
-                        decimal decNuyen = (await CharacterObject.CalculateNuyenCreateModeAsync(token).ConfigureAwait(false)).Item1;
-                        if (decNuyen > await CharacterObjectSettings.GetNuyenCarryoverAsync(token)
-                                .ConfigureAwait(false) && await Program.ShowScrollableMessageBoxAsync(
-                                this, string.Format(GlobalSettings.CultureInfo,
-                                    await LanguageManager.GetStringAsync("Message_ExtraNuyen", token: token)
-                                        .ConfigureAwait(false),
-                                    decNuyen.ToString(
-                                        await CharacterObjectSettings.GetNuyenFormatAsync(token).ConfigureAwait(false),
-                                        GlobalSettings.CultureInfo),
-                                    (await CharacterObjectSettings.GetNuyenCarryoverAsync(token).ConfigureAwait(false))
-                                    .ToString(
-                                        await CharacterObjectSettings.GetNuyenFormatAsync(token).ConfigureAwait(false),
-                                        GlobalSettings.CultureInfo)),
-                                await LanguageManager.GetStringAsync("MessageTitle_ExtraNuyen", token: token)
-                                    .ConfigureAwait(false), MessageBoxButtons.YesNo, MessageBoxIcon.Warning, token: token).ConfigureAwait(false)
-                            == DialogResult.No)
-                            return false;
-                        if (GlobalSettings.CreateBackupOnCareer && await chkCharacterCreated
-                                .DoThreadSafeFuncAsync(x => x.Checked, token)
-                                .ConfigureAwait(false))
-                        {
-                            // Create a pre-Career Mode backup of the character.
-                            // Make sure the backup directory exists.
-                            if (!Directory.Exists(Utils.GetBackupSavesFolderPath))
-                            {
-                                try
+                                                 .GetStringAsync("MessageTitle_ExtraKarma", token: token)
+                                                 .ConfigureAwait(false), MessageBoxButtons.YesNo,
+                                             MessageBoxIcon.Warning, token: token).ConfigureAwait(false) == DialogResult.No)
                                 {
-                                    Directory.CreateDirectory(Utils.GetBackupSavesFolderPath);
-                                }
-                                catch (UnauthorizedAccessException)
-                                {
-                                    await Program.ShowScrollableMessageBoxAsync(
-                                        this,
-                                        await LanguageManager
-                                            .GetStringAsync("Message_Insufficient_Permissions_Warning", token: token)
-                                            .ConfigureAwait(false), token: token).ConfigureAwait(false);
                                     return false;
                                 }
                             }
 
-                            string strNewName = Path.GetFileNameWithoutExtension(CharacterObject.FileName);
-                            if (string.IsNullOrEmpty(strNewName))
+                            decimal decNuyen = (await CharacterObject.CalculateNuyenCreateModeAsync(token).ConfigureAwait(false)).Item1;
+                            if (decNuyen > await CharacterObjectSettings.GetNuyenCarryoverAsync(token)
+                                    .ConfigureAwait(false) && await Program.ShowScrollableMessageBoxAsync(
+                                    this, StringExtensions.FastFormat(
+                                        await LanguageManager.GetStringAsync("Message_ExtraNuyen", token: token)
+                                            .ConfigureAwait(false),
+                                        decNuyen.ToString(
+                                            await CharacterObjectSettings.GetNuyenFormatAsync(token).ConfigureAwait(false),
+                                            GlobalSettings.CultureInfo),
+                                        (await CharacterObjectSettings.GetNuyenCarryoverAsync(token).ConfigureAwait(false))
+                                        .ToString(
+                                            await CharacterObjectSettings.GetNuyenFormatAsync(token).ConfigureAwait(false),
+                                            GlobalSettings.CultureInfo)),
+                                    await LanguageManager.GetStringAsync("MessageTitle_ExtraNuyen", token: token)
+                                        .ConfigureAwait(false), MessageBoxButtons.YesNo, MessageBoxIcon.Warning, token: token).ConfigureAwait(false)
+                                == DialogResult.No)
+                                return false;
+                            if (GlobalSettings.CreateBackupOnCareer && await chkCharacterCreated
+                                    .DoThreadSafeFuncAsync(x => x.Checked, token)
+                                    .ConfigureAwait(false))
                             {
-                                strNewName = await CharacterObject.GetAliasAsync(token).ConfigureAwait(false);
+                                // Create a pre-Career Mode backup of the character.
+                                // Make sure the backup directory exists.
+                                if (!Directory.Exists(Utils.GetBackupSavesFolderPath))
+                                {
+                                    try
+                                    {
+                                        Directory.CreateDirectory(Utils.GetBackupSavesFolderPath);
+                                    }
+                                    catch (UnauthorizedAccessException)
+                                    {
+                                        await Program.ShowScrollableMessageBoxAsync(
+                                            this,
+                                            await LanguageManager
+                                                .GetStringAsync("Message_Insufficient_Permissions_Warning", token: token)
+                                                .ConfigureAwait(false), token: token).ConfigureAwait(false);
+                                        return false;
+                                    }
+                                }
+
+                                string strNewName = Path.GetFileNameWithoutExtension(await CharacterObject.GetFileNameAsync(token).ConfigureAwait(false));
                                 if (string.IsNullOrEmpty(strNewName))
                                 {
-                                    strNewName = await CharacterObject.GetNameAsync(token).ConfigureAwait(false);
+                                    strNewName = await CharacterObject.GetAliasAsync(token).ConfigureAwait(false);
                                     if (string.IsNullOrEmpty(strNewName))
-                                        strNewName = Guid.NewGuid().ToString("N", GlobalSettings.InvariantCultureInfo);
+                                    {
+                                        strNewName = await CharacterObject.GetNameAsync(token).ConfigureAwait(false);
+                                        if (string.IsNullOrEmpty(strNewName))
+                                            strNewName = Guid.NewGuid().ToString("N", GlobalSettings.InvariantCultureInfo);
+                                    }
                                 }
-                            }
 
-                            strNewName += await LanguageManager.GetStringAsync("String_Space", token: token)
-                                    .ConfigureAwait(false) + "("
-                                                           + await LanguageManager
-                                                               .GetStringAsync(
-                                                                   "Title_CreateMode", token: token)
-                                                               .ConfigureAwait(false)
-                                                           + ").chum5";
-                            if (CharacterObject.FileName?.EndsWith(".chum5lz", StringComparison.OrdinalIgnoreCase) ==
-                                true)
-                                strNewName += "lz";
-                            strNewName = Path.Combine(Utils.GetBackupSavesFolderPath, strNewName);
+                                strNewName += await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false)
+                                    + await LanguageManager.GetStringAsync("String_LeftPar", token: token).ConfigureAwait(false)
+                                    + await LanguageManager.GetStringAsync("Title_CreateMode", token: token).ConfigureAwait(false)
+                                    + await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false)
+                                    + ".chum5";
+                                string strFileName = await CharacterObject.GetFileNameAsync(token).ConfigureAwait(false);
+                                if (!string.IsNullOrEmpty(strFileName) && strFileName.EndsWith(".chum5lz", Utils.PathStringComparison))
+                                    strNewName += "lz";
+                                strNewName = Path.Combine(Utils.GetBackupSavesFolderPath, strNewName);
 
-                            CursorWait objCursorWait =
-                                await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
-                            try
-                            {
                                 using (ThreadSafeForm<LoadingBar> frmLoadingBar
-                                       = await Program.CreateAndShowProgressBarAsync(token: token)
-                                           .ConfigureAwait(false))
+                                        = await Program.CreateAndShowProgressBarAsync(token: token)
+                                            .ConfigureAwait(false))
                                 {
-                                    await frmLoadingBar.MyForm.PerformStepAsync(CharacterObject.CharacterName,
+                                    await frmLoadingBar.MyForm.PerformStepAsync(await CharacterObject.GetCharacterNameAsync(token).ConfigureAwait(false),
                                         LoadingBar.ProgressBarTextPatterns.Saving,
                                         token).ConfigureAwait(false);
                                     if (!await CharacterObject.SaveAsync(strNewName, token: token)
@@ -22085,83 +23681,83 @@ namespace Chummer
                                         return false;
                                 }
                             }
+
+                            SkipUpdate = true;
+                            try
+                            {
+                                // If the character does not have any Lifestyles, give them the Street Lifestyle.
+                                if (await CharacterObject.Lifestyles.GetCountAsync(token).ConfigureAwait(false) == 0)
+                                {
+                                    XmlDocument objXmlDocument = await CharacterObject
+                                        .LoadDataAsync("lifestyles.xml", token: token)
+                                        .ConfigureAwait(false);
+                                    XmlNode objXmlLifestyle
+                                        = objXmlDocument.SelectSingleNode(
+                                            "/chummer/lifestyles/lifestyle[name = \"Street\"]");
+
+                                    Lifestyle objLifestyle = new Lifestyle(CharacterObject);
+                                    try
+                                    {
+                                        await objLifestyle.CreateAsync(objXmlLifestyle, token).ConfigureAwait(false);
+                                        await CharacterObject.Lifestyles.AddAsync(objLifestyle, token).ConfigureAwait(false);
+                                    }
+                                    catch
+                                    {
+                                        await objLifestyle.RemoveAsync(false, CancellationToken.None).ConfigureAwait(false);
+                                        throw;
+                                    }
+                                }
+
+                                decimal decStartingNuyen;
+                                using (ThreadSafeForm<SelectLifestyleStartingNuyen> frmStartingNuyen
+                                       = await ThreadSafeForm<SelectLifestyleStartingNuyen>.GetAsync(
+                                           () => new SelectLifestyleStartingNuyen(CharacterObject),
+                                           token).ConfigureAwait(false))
+                                {
+                                    if (await frmStartingNuyen.ShowDialogSafeAsync(this, token).ConfigureAwait(false)
+                                        != DialogResult.OK)
+                                        return false;
+                                    decStartingNuyen = await frmStartingNuyen.MyForm.GetStartingNuyenAsync(token).ConfigureAwait(false);
+                                }
+
+                                // Assign starting values and overflows.
+                                //This needs to be added to Character.Nuyen to ensure that the ExpanseEntries are created accurately
+                                await CharacterObject
+                                    .SetNuyenAsync(
+                                        Math.Min(decNuyen, await CharacterObjectSettings.GetNuyenCarryoverAsync(token).ConfigureAwait(false)) +
+                                        Math.Max(decStartingNuyen, 0), token)
+                                    .ConfigureAwait(false);
+                                // See if the character has any Karma remaining.
+                                await CharacterObject
+                                    .SetKarmaAsync(
+                                        Math.Min(intBuildPoints,
+                                            await CharacterObjectSettings.GetKarmaCarryoverAsync(token).ConfigureAwait(false)), token)
+                                    .ConfigureAwait(false);
+
+                                return true;
+                            }
                             finally
                             {
-                                await objCursorWait.DisposeAsync().ConfigureAwait(false);
+                                SkipUpdate = false;
                             }
                         }
-
-                        SkipUpdate = true;
-                        try
-                        {
-                            // If the character does not have any Lifestyles, give them the Street Lifestyle.
-                            if (await CharacterObject.Lifestyles.GetCountAsync(token).ConfigureAwait(false) == 0)
-                            {
-                                XmlDocument objXmlDocument = await CharacterObject
-                                    .LoadDataAsync("lifestyles.xml", token: token)
-                                    .ConfigureAwait(false);
-                                XmlNode objXmlLifestyle
-                                    = objXmlDocument.SelectSingleNode(
-                                        "/chummer/lifestyles/lifestyle[name = \"Street\"]");
-
-                                Lifestyle objLifestyle = new Lifestyle(CharacterObject);
-                                try
-                                {
-                                    await objLifestyle.CreateAsync(objXmlLifestyle, token).ConfigureAwait(false);
-                                    await CharacterObject.Lifestyles.AddAsync(objLifestyle, token).ConfigureAwait(false);
-                                }
-                                catch
-                                {
-                                    await objLifestyle.RemoveAsync(false, CancellationToken.None).ConfigureAwait(false);
-                                    throw;
-                                }
-                            }
-
-                            decimal decStartingNuyen;
-                            using (ThreadSafeForm<SelectLifestyleStartingNuyen> frmStartingNuyen
-                                   = await ThreadSafeForm<SelectLifestyleStartingNuyen>.GetAsync(
-                                       () => new SelectLifestyleStartingNuyen(CharacterObject),
-                                       token).ConfigureAwait(false))
-                            {
-                                if (await frmStartingNuyen.ShowDialogSafeAsync(this, token).ConfigureAwait(false)
-                                    != DialogResult.OK)
-                                    return false;
-                                decStartingNuyen = await frmStartingNuyen.MyForm.GetStartingNuyenAsync(token).ConfigureAwait(false);
-                            }
-
-                            // Assign starting values and overflows.
-                            //This needs to be added to Character.Nuyen to ensure that the ExpanseEntries are created accurately
-                            await CharacterObject
-                                .SetNuyenAsync(
-                                    Math.Min(decNuyen, await CharacterObjectSettings.GetNuyenCarryoverAsync(token).ConfigureAwait(false)) +
-                                    Math.Max(decStartingNuyen, 0), token)
-                                .ConfigureAwait(false);
-                            // See if the character has any Karma remaining.
-                            await CharacterObject
-                                .SetKarmaAsync(
-                                    Math.Min(intBuildPoints,
-                                        await CharacterObjectSettings.GetKarmaCarryoverAsync(token).ConfigureAwait(false)), token)
-                                .ConfigureAwait(false);
-
-                            return true;
-                        }
-                        finally
-                        {
-                            SkipUpdate = false;
-                        }
+                    }
+                    finally
+                    {
+                        await objLocker2.DisposeAsync().ConfigureAwait(false);
                     }
                 }
                 finally
                 {
-                    await objLocker2.DisposeAsync().ConfigureAwait(false);
+                    await objLocker.DisposeAsync().ConfigureAwait(false);
                 }
+
+                return false;
             }
             finally
             {
-                await objLocker.DisposeAsync().ConfigureAwait(false);
+                await objCursorWait.DisposeAsync().ConfigureAwait(false);
             }
-
-            return false;
         }
 
         /// <summary>
@@ -22190,85 +23786,93 @@ namespace Chummer
                                                CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
-            IAsyncDisposable objLocker =
-                await CharacterObject.LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
+            CursorWait objCursorWait = await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
             try
             {
-                token.ThrowIfCancellationRequested();
-                // Create the Cyberware object.
-                List<Weapon> lstWeapons = new List<Weapon>(1);
-                List<Vehicle> lstVehicles = new List<Vehicle>(1);
-                Cyberware objCyberware = new Cyberware(CharacterObject);
+                IAsyncDisposable objLocker =
+                await CharacterObject.LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
                 try
                 {
-                    string strForced =
-                        xmlSuiteNode.SelectSingleNodeAndCacheExpressionAsNavigator("name/@select", token)?.Value ??
-                        string.Empty;
-
-                    await objCyberware.CreateAsync(xmlCyberwareNode, objGrade, eSource, intRating, lstWeapons, lstVehicles,
-                        true, true,
-                        strForced, token: token).ConfigureAwait(false);
-                    objCyberware.Suite = true;
-
-                    foreach (Weapon objWeapon in lstWeapons)
+                    token.ThrowIfCancellationRequested();
+                    // Create the Cyberware object.
+                    List<Weapon> lstWeapons = new List<Weapon>(1);
+                    List<Vehicle> lstVehicles = new List<Vehicle>(1);
+                    Cyberware objCyberware = new Cyberware(CharacterObject);
+                    try
                     {
-                        await CharacterObject.Weapons.AddAsync(objWeapon, token).ConfigureAwait(false);
-                    }
+                        string strForced =
+                            xmlSuiteNode.SelectSingleNodeAndCacheExpressionAsNavigator("name/@select", token)?.Value ??
+                            string.Empty;
 
-                    foreach (Vehicle objVehicle in lstVehicles)
-                    {
-                        await CharacterObject.Vehicles.AddAsync(objVehicle, token).ConfigureAwait(false);
-                    }
+                        await objCyberware.CreateAsync(xmlCyberwareNode, objGrade, eSource, intRating, lstWeapons, lstVehicles,
+                            true, true,
+                            strForced, token: token).ConfigureAwait(false);
+                        objCyberware.Suite = true;
 
-                    string strType = eSource == Improvement.ImprovementSource.Cyberware ? "cyberware" : "bioware";
-                    using (XmlNodeList xmlChildrenList = xmlSuiteNode.SelectNodes(strType + "s/" + strType))
-                    {
-                        if (xmlChildrenList?.Count > 0)
-                        {
-                            XmlDocument objXmlDocument = await CharacterObject.LoadDataAsync(strType + ".xml", token: token)
-                                .ConfigureAwait(false);
-                            foreach (XmlNode objXmlChild in xmlChildrenList)
-                            {
-                                string strName = objXmlChild["name"]?.InnerTextViaPool(token);
-                                if (string.IsNullOrEmpty(strName))
-                                    continue;
-                                XmlNode objXmlChildCyberware = objXmlDocument.TryGetNodeByNameOrId(
-                                    "/chummer/" + strType + "s/" + strType, strName);
-                                int.TryParse(objXmlChild["rating"]?.InnerTextViaPool(token), NumberStyles.Integer, GlobalSettings.InvariantCultureInfo, out int intChildRating);
-                                await (await objCyberware.GetChildrenAsync(token).ConfigureAwait(false)).AddAsync(await CreateSuiteCyberware(objXmlChild,
-                                    objXmlChildCyberware, objGrade,
-                                    intChildRating, eSource, token).ConfigureAwait(false), token).ConfigureAwait(false);
-                            }
-                        }
-                    }
-
-                    return objCyberware;
-                }
-                catch
-                {
-                    if (lstWeapons.Count > 0)
-                    {
                         foreach (Weapon objWeapon in lstWeapons)
                         {
-                            await objWeapon.DeleteWeaponAsync(token: CancellationToken.None).ConfigureAwait(false);
+                            await CharacterObject.Weapons.AddAsync(objWeapon, token).ConfigureAwait(false);
                         }
-                    }
 
-                    if (lstVehicles.Count > 0)
-                    {
                         foreach (Vehicle objVehicle in lstVehicles)
                         {
-                            await objVehicle.DeleteVehicleAsync(token: CancellationToken.None).ConfigureAwait(false);
+                            await CharacterObject.Vehicles.AddAsync(objVehicle, token).ConfigureAwait(false);
                         }
-                    }
 
-                    await objCyberware.DeleteCyberwareAsync(token: CancellationToken.None).ConfigureAwait(false);
-                    throw;
+                        string strType = eSource == Improvement.ImprovementSource.Cyberware ? "cyberware" : "bioware";
+                        using (XmlNodeList xmlChildrenList = xmlSuiteNode.SelectNodes(strType + "s/" + strType))
+                        {
+                            if (xmlChildrenList?.Count > 0)
+                            {
+                                XmlDocument objXmlDocument = await CharacterObject.LoadDataAsync(strType + ".xml", token: token)
+                                    .ConfigureAwait(false);
+                                foreach (XmlNode objXmlChild in xmlChildrenList)
+                                {
+                                    string strName = objXmlChild["name"]?.InnerTextViaPool(token);
+                                    if (string.IsNullOrEmpty(strName))
+                                        continue;
+                                    XmlNode objXmlChildCyberware = objXmlDocument.TryGetNodeByNameOrId(
+                                        "/chummer/" + strType + "s/" + strType, strName);
+                                    int.TryParse(objXmlChild["rating"]?.InnerTextViaPool(token), NumberStyles.Integer, GlobalSettings.InvariantCultureInfo, out int intChildRating);
+                                    await (await objCyberware.GetChildrenAsync(token).ConfigureAwait(false)).AddAsync(await CreateSuiteCyberware(objXmlChild,
+                                        objXmlChildCyberware, objGrade,
+                                        intChildRating, eSource, token).ConfigureAwait(false), token).ConfigureAwait(false);
+                                }
+                            }
+                        }
+
+                        return objCyberware;
+                    }
+                    catch
+                    {
+                        if (lstWeapons.Count > 0)
+                        {
+                            foreach (Weapon objWeapon in lstWeapons)
+                            {
+                                await objWeapon.DeleteWeaponAsync(token: CancellationToken.None).ConfigureAwait(false);
+                            }
+                        }
+
+                        if (lstVehicles.Count > 0)
+                        {
+                            foreach (Vehicle objVehicle in lstVehicles)
+                            {
+                                await objVehicle.DeleteVehicleAsync(token: CancellationToken.None).ConfigureAwait(false);
+                            }
+                        }
+
+                        await objCyberware.DeleteCyberwareAsync(token: CancellationToken.None).ConfigureAwait(false);
+                        throw;
+                    }
+                }
+                finally
+                {
+                    await objLocker.DisposeAsync().ConfigureAwait(false);
                 }
             }
             finally
             {
-                await objLocker.DisposeAsync().ConfigureAwait(false);
+                await objCursorWait.DisposeAsync().ConfigureAwait(false);
             }
         }
 
@@ -22302,559 +23906,869 @@ namespace Chummer
             if (objXmlKit == null)
                 return false;
             const bool blnCreateChildren = true;
-            IAsyncDisposable objLocker = await CharacterObject.LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
+            CursorWait objCursorWait = await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
             try
             {
-                token.ThrowIfCancellationRequested();
-                // Update Qualities.
-                XmlElement xmlQualities = objXmlKit["qualities"];
-                if (xmlQualities != null)
+                IAsyncDisposable objLocker = await CharacterObject.LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
+                try
                 {
-                    XmlDocument xmlQualityDocument = await CharacterObject.LoadDataAsync("qualities.xml", token: token)
-                        .ConfigureAwait(false);
-
-                    // Positive and Negative Qualities.
-                    using (XmlNodeList xmlQualityList = xmlQualities.SelectNodes("*/quality"))
+                    token.ThrowIfCancellationRequested();
+                    // Update Qualities.
+                    XmlElement xmlQualities = objXmlKit["qualities"];
+                    if (xmlQualities != null)
                     {
-                        if (xmlQualityList?.Count > 0)
-                        {
-                            foreach (XmlNode objXmlQuality in xmlQualityList)
-                            {
-                                XmlNode objXmlQualityNode = xmlQualityDocument.TryGetNodeByNameOrId(
-                                    "/chummer/qualities/quality", objXmlQuality.InnerTextViaPool(token),
-                                    await CharacterObjectSettings.BookXPathAsync(token: token).ConfigureAwait(false));
+                        XmlDocument xmlQualityDocument = await CharacterObject.LoadDataAsync("qualities.xml", token: token)
+                            .ConfigureAwait(false);
 
-                                if (objXmlQualityNode == null)
-                                    continue;
-                                string strForceValue =
-                                        objXmlQuality.Attributes?["select"]?.InnerTextViaPool(token) ?? string.Empty;
-                                List<Weapon> lstWeapons = new List<Weapon>(1);
-                                Quality objQuality = new Quality(CharacterObject);
+                        // Positive and Negative Qualities.
+                        using (XmlNodeList xmlQualityList = xmlQualities.SelectNodes("*/quality"))
+                        {
+                            if (xmlQualityList?.Count > 0)
+                            {
+                                foreach (XmlNode objXmlQuality in xmlQualityList)
+                                {
+                                    XmlNode objXmlQualityNode = xmlQualityDocument.TryGetNodeByNameOrId(
+                                        "/chummer/qualities/quality", objXmlQuality.InnerTextViaPool(token),
+                                        await CharacterObjectSettings.BookXPathAsync(token: token).ConfigureAwait(false));
+
+                                    if (objXmlQualityNode == null)
+                                        continue;
+                                    string strForceValue =
+                                            objXmlQuality.Attributes?["select"]?.InnerTextViaPool(token) ?? string.Empty;
+                                    List<Weapon> lstWeapons = new List<Weapon>(1);
+                                    Quality objQuality = new Quality(CharacterObject);
+                                    try
+                                    {
+                                        await objQuality.CreateAsync(objXmlQualityNode, QualitySource.Selected, lstWeapons,
+                                            strForceValue, token: token).ConfigureAwait(false);
+
+                                        await CharacterObject.Qualities.AddAsync(objQuality, token).ConfigureAwait(false);
+
+                                        // Add any created Weapons to the character.
+                                        foreach (Weapon objWeapon in lstWeapons)
+                                        {
+                                            await CharacterObject.Weapons.AddAsync(objWeapon, token).ConfigureAwait(false);
+                                        }
+                                    }
+                                    catch
+                                    {
+                                        await objQuality.DeleteQualityAsync(token: CancellationToken.None).ConfigureAwait(false);
+                                        throw;
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    //TODO: PACKS SKILLS?
+
+                    // Select a Martial Art.
+                    XmlElement xmlSelectMartialArt = objXmlKit["selectmartialart"];
+                    if (xmlSelectMartialArt != null)
+                    {
+                        string strForcedValue = xmlSelectMartialArt.Attributes["select"]?.InnerTextViaPool(token) ?? string.Empty;
+
+                        using (ThreadSafeForm<SelectMartialArt> frmPickMartialArt = await ThreadSafeForm<SelectMartialArt>
+                                   .GetAsync(() => new SelectMartialArt(CharacterObject)
+                                   {
+                                       ForcedValue = strForcedValue
+                                   }, token).ConfigureAwait(false))
+                        {
+                            if (await frmPickMartialArt.ShowDialogSafeAsync(this, token).ConfigureAwait(false)
+                                != DialogResult.Cancel)
+                            {
+                                // Open the Martial Arts XML file and locate the selected piece.
+                                XmlDocument objXmlMartialArtDocument = await CharacterObject
+                                    .LoadDataAsync("martialarts.xml", token: token)
+                                    .ConfigureAwait(false);
+
+                                XmlNode objXmlArt = objXmlMartialArtDocument.TryGetNodeByNameOrId(
+                                    "/chummer/martialarts/martialart", frmPickMartialArt.MyForm.SelectedMartialArt);
+
+                                MartialArt objMartialArt = new MartialArt(CharacterObject);
                                 try
                                 {
-                                    await objQuality.CreateAsync(objXmlQualityNode, QualitySource.Selected, lstWeapons,
-                                        strForceValue, token: token).ConfigureAwait(false);
-
-                                    await CharacterObject.Qualities.AddAsync(objQuality, token).ConfigureAwait(false);
-
-                                    // Add any created Weapons to the character.
-                                    foreach (Weapon objWeapon in lstWeapons)
-                                    {
-                                        await CharacterObject.Weapons.AddAsync(objWeapon, token).ConfigureAwait(false);
-                                    }
+                                    await objMartialArt.CreateAsync(objXmlArt, token).ConfigureAwait(false);
+                                    await CharacterObject.MartialArts.AddAsync(objMartialArt, token).ConfigureAwait(false);
                                 }
                                 catch
                                 {
-                                    await objQuality.DeleteQualityAsync(token: CancellationToken.None).ConfigureAwait(false);
+                                    await objMartialArt.RemoveAsync(false, CancellationToken.None).ConfigureAwait(false);
                                     throw;
                                 }
                             }
                         }
                     }
-                }
 
-                //TODO: PACKS SKILLS?
-
-                // Select a Martial Art.
-                XmlElement xmlSelectMartialArt = objXmlKit["selectmartialart"];
-                if (xmlSelectMartialArt != null)
-                {
-                    string strForcedValue = xmlSelectMartialArt.Attributes["select"]?.InnerTextViaPool(token) ?? string.Empty;
-
-                    using (ThreadSafeForm<SelectMartialArt> frmPickMartialArt = await ThreadSafeForm<SelectMartialArt>
-                               .GetAsync(() => new SelectMartialArt(CharacterObject)
-                               {
-                                   ForcedValue = strForcedValue
-                               }, token).ConfigureAwait(false))
+                    // Update Martial Arts.
+                    XmlElement xmlMartialArts = objXmlKit["martialarts"];
+                    if (xmlMartialArts != null)
                     {
-                        if (await frmPickMartialArt.ShowDialogSafeAsync(this, token).ConfigureAwait(false)
-                            != DialogResult.Cancel)
+                        // Open the Martial Arts XML file and locate the selected art.
+                        XmlDocument objXmlMartialArtDocument
+                            = await CharacterObject.LoadDataAsync("martialarts.xml", token: token).ConfigureAwait(false);
+
+                        using (XmlNodeList xmlMartialArtsList = xmlMartialArts.SelectNodes("martialart"))
                         {
-                            // Open the Martial Arts XML file and locate the selected piece.
-                            XmlDocument objXmlMartialArtDocument = await CharacterObject
-                                .LoadDataAsync("martialarts.xml", token: token)
-                                .ConfigureAwait(false);
+                            if (xmlMartialArtsList?.Count > 0)
+                            {
+                                foreach (XmlNode objXmlArt in xmlMartialArtsList)
+                                {
+                                    XmlNode objXmlArtNode = objXmlMartialArtDocument.TryGetNodeByNameOrId(
+                                            "/chummer/martialarts/martialart", objXmlArt["name"]?.InnerTextViaPool(token),
+                                            await CharacterObjectSettings.BookXPathAsync(token: token).ConfigureAwait(false));
+                                    if (objXmlArtNode == null)
+                                        continue;
+                                    MartialArt objArt = new MartialArt(CharacterObject);
+                                    try
+                                    {
+                                        await objArt.CreateAsync(objXmlArtNode, token).ConfigureAwait(false);
+                                        await CharacterObject.MartialArts.AddAsync(objArt, token).ConfigureAwait(false);
 
-                            XmlNode objXmlArt = objXmlMartialArtDocument.TryGetNodeByNameOrId(
-                                "/chummer/martialarts/martialart", frmPickMartialArt.MyForm.SelectedMartialArt);
+                                        // Check for Techniques.
+                                        using (XmlNodeList xmlTechniquesList = objXmlArt.SelectNodes("techniques/technique"))
+                                        {
+                                            if (xmlTechniquesList?.Count > 0)
+                                            {
+                                                foreach (XmlNode xmlTechnique in xmlTechniquesList)
+                                                {
+                                                    MartialArtTechnique objTechnique = new MartialArtTechnique(CharacterObject);
+                                                    XmlNode xmlTechniqueNode = objXmlMartialArtDocument.TryGetNodeByNameOrId(
+                                                        "/chummer/techniques/technique", xmlTechnique["name"]?.InnerTextViaPool(token),
+                                                        await CharacterObjectSettings.BookXPathAsync(token: token)
+                                                            .ConfigureAwait(false));
+                                                    await objTechnique.CreateAsync(xmlTechniqueNode, token)
+                                                        .ConfigureAwait(false);
+                                                    await objArt.Techniques.AddAsync(objTechnique, token).ConfigureAwait(false);
+                                                }
+                                            }
+                                        }
+                                    }
+                                    catch
+                                    {
+                                        await objArt.RemoveAsync(false, CancellationToken.None).ConfigureAwait(false);
+                                        throw;
+                                    }
+                                }
+                            }
+                        }
+                    }
 
-                            MartialArt objMartialArt = new MartialArt(CharacterObject);
+                    /*
+                    // Update Adept Powers.
+                    if (objXmlKit["powers"] != null)
+                    {
+                        // Open the Powers XML file and locate the selected power.
+                        XmlDocument objXmlPowerDocument = XmlManager.Load("powers.xml");
+
+                        foreach (XmlNode objXmlPower in objXmlKit.SelectNodes("powers/power"))
+                        {
+                            //TODO: Fix
+                        }
+                    }
+                    */
+
+                    // Update Complex Forms.
+                    XmlElement xmlComplexForms = objXmlKit["complexforms"];
+                    if (xmlComplexForms != null)
+                    {
+                        // Open the Programs XML file and locate the selected program.
+                        XmlDocument objXmlComplexFormDocument
+                            = await CharacterObject.LoadDataAsync("complexforms.xml", token: token).ConfigureAwait(false);
+                        using (XmlNodeList xmlComplexFormsList = xmlComplexForms.SelectNodes("complexform"))
+                        {
+                            if (xmlComplexFormsList?.Count > 0)
+                            {
+                                foreach (XmlNode objXmlComplexForm in xmlComplexFormsList)
+                                {
+                                    XmlNode objXmlComplexFormNode =
+                                        objXmlComplexFormDocument.TryGetNodeByNameOrId(
+                                            "/chummer/complexforms/complexform", objXmlComplexForm["name"]?.InnerTextViaPool(token),
+                                            await CharacterObjectSettings.BookXPathAsync(token: token)
+                                                .ConfigureAwait(false));
+                                    if (objXmlComplexFormNode != null)
+                                    {
+                                        ComplexForm objComplexForm = new ComplexForm(CharacterObject);
+                                        try
+                                        {
+                                            await objComplexForm.CreateAsync(objXmlComplexFormNode, token: token)
+                                                .ConfigureAwait(false);
+                                            if (objComplexForm.InternalId.IsEmptyGuid())
+                                            {
+                                                await objComplexForm.RemoveAsync(false, CancellationToken.None).ConfigureAwait(false);
+                                                continue;
+                                            }
+                                            await CharacterObject.ComplexForms.AddAsync(objComplexForm, token)
+                                                .ConfigureAwait(false);
+                                        }
+                                        catch
+                                        {
+                                            await objComplexForm.RemoveAsync(false, CancellationToken.None).ConfigureAwait(false);
+                                            throw;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Update AI Programs.
+                    XmlElement xmlPrograms = objXmlKit["programs"];
+                    if (xmlPrograms != null)
+                    {
+                        // Open the Programs XML file and locate the selected program.
+                        XmlDocument objXmlProgramDocument
+                            = await CharacterObject.LoadDataAsync("programs.xml", token: token).ConfigureAwait(false);
+                        using (XmlNodeList xmlProgramsList = xmlPrograms.SelectNodes("program"))
+                        {
+                            if (xmlProgramsList?.Count > 0)
+                            {
+                                foreach (XmlNode objXmlProgram in xmlProgramsList)
+                                {
+                                    XmlNode objXmlProgramNode = objXmlProgramDocument.TryGetNodeByNameOrId(
+                                        "/chummer/programs/program", objXmlProgram["name"]?.InnerTextViaPool(token),
+                                        await CharacterObjectSettings.BookXPathAsync(token: token).ConfigureAwait(false));
+                                    if (objXmlProgramNode != null)
+                                    {
+                                        AIProgram objProgram = new AIProgram(CharacterObject);
+                                        await objProgram.CreateAsync(objXmlProgramNode, token: token).ConfigureAwait(false);
+                                        await CharacterObject.AIPrograms.AddAsync(objProgram, token).ConfigureAwait(false);
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Update Spells.
+                    XmlElement xmlSpells = objXmlKit["spells"];
+                    if (xmlSpells != null)
+                    {
+                        XmlDocument objXmlSpellDocument
+                            = await CharacterObject.LoadDataAsync("spells.xml", token: token).ConfigureAwait(false);
+                        using (XmlNodeList xmlSpellsList = xmlSpells.SelectNodes("spell"))
+                        {
+                            if (xmlSpellsList?.Count > 0)
+                            {
+                                foreach (XmlNode objXmlSpell in xmlSpellsList)
+                                {
+                                    string strCategory = objXmlSpell["category"]?.InnerTextViaPool(token);
+                                    string strName = objXmlSpell["name"].InnerTextViaPool(token);
+                                    // Make sure the Spell has not already been added to the character.
+                                    if (await CharacterObject.Spells
+                                            .AnyAsync(x => x.Name == strName && x.Category == strCategory, token)
+                                            .ConfigureAwait(false))
+                                        continue;
+                                    XmlNode objXmlSpellNode = objXmlSpellDocument.TryGetNodeByNameOrId(
+                                        "/chummer/spells/spell", strName,
+                                        "category = " + strCategory.CleanXPath() + " and " + await CharacterObjectSettings
+                                            .BookXPathAsync(token: token).ConfigureAwait(false));
+
+                                    if (objXmlSpellNode == null)
+                                        continue;
+
+                                    string strForceValue = objXmlSpell.Attributes?["select"]?.InnerTextViaPool(token) ?? string.Empty;
+                                    Spell objSpell = new Spell(CharacterObject);
+                                    try
+                                    {
+                                        await objSpell.CreateAsync(objXmlSpellNode, strForceValue, token: token)
+                                            .ConfigureAwait(false);
+                                        await CharacterObject.Spells.AddAsync(objSpell, token).ConfigureAwait(false);
+                                    }
+                                    catch
+                                    {
+                                        await objSpell.RemoveAsync(false, CancellationToken.None).ConfigureAwait(false);
+                                        throw;
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Update Spirits.
+                    XmlElement xmlSpirits = objXmlKit["spirits"];
+                    if (xmlSpirits != null)
+                    {
+                        using (XmlNodeList xmlSpiritsList = xmlSpirits.SelectNodes("spirit"))
+                        {
+                            if (xmlSpiritsList?.Count > 0)
+                            {
+                                foreach (XmlNode objXmlSpirit in xmlSpiritsList)
+                                {
+                                    int.TryParse(objXmlSpirit["force"]?.InnerTextViaPool(token), NumberStyles.Integer, GlobalSettings.InvariantCultureInfo, out int intForce);
+                                    int.TryParse(objXmlSpirit["services"]?.InnerTextViaPool(token), NumberStyles.Integer, GlobalSettings.InvariantCultureInfo, out int intServices);
+                                    Spirit objSpirit = new Spirit(CharacterObject);
+                                    try
+                                    {
+                                        await objSpirit.SetEntityTypeAsync(SpiritType.Spirit, token).ConfigureAwait(false);
+                                        await objSpirit.SetNameAsync(objXmlSpirit["name"].InnerTextViaPool(token), token).ConfigureAwait(false);
+                                        await objSpirit.SetForceAsync(intForce, token).ConfigureAwait(false);
+                                        await objSpirit.SetServicesOwedAsync(intServices, token).ConfigureAwait(false);
+                                        await CharacterObject.Spirits.AddAsync(objSpirit, token).ConfigureAwait(false);
+                                    }
+                                    catch
+                                    {
+                                        try
+                                        {
+                                            await CharacterObject.Spirits.RemoveAsync(objSpirit, token: token).ConfigureAwait(false);
+                                        }
+                                        catch
+                                        {
+                                            //swallow this
+                                        }
+                                        await objSpirit.DisposeAsync().ConfigureAwait(false);
+                                        throw;
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Update Lifestyles.
+                    XmlElement xmlLifestyles = objXmlKit["lifestyles"];
+                    if (xmlLifestyles != null)
+                    {
+                        XmlDocument objXmlLifestyleDocument
+                            = await CharacterObject.LoadDataAsync("lifestyles.xml", token: token).ConfigureAwait(false);
+
+                        foreach (XmlNode objXmlLifestyle in xmlLifestyles.SelectNodes("lifestyle"))
+                        {
+                            // Create the Lifestyle.
+                            XmlNode objXmlLifestyleNode = objXmlLifestyleDocument.TryGetNodeByNameOrId(
+                                "/chummer/lifestyles/lifestyle", objXmlLifestyle["baselifestyle"].InnerTextViaPool(token));
+                            if (objXmlLifestyleNode == null)
+                                continue;
+                            Lifestyle objLifestyle = new Lifestyle(CharacterObject);
                             try
                             {
-                                await objMartialArt.CreateAsync(objXmlArt, token).ConfigureAwait(false);
-                                await CharacterObject.MartialArts.AddAsync(objMartialArt, token).ConfigureAwait(false);
+                                await objLifestyle.CreateAsync(objXmlLifestyleNode, token).ConfigureAwait(false);
+                                // This is an Advanced Lifestyle, so build it manually.
+                                objLifestyle.CustomName = objXmlLifestyle["name"]?.InnerTextViaPool(token) ?? string.Empty;
+                                int.TryParse(objXmlLifestyle["comforts"]?.InnerTextViaPool(token), NumberStyles.Integer, GlobalSettings.InvariantCultureInfo, out int intComforts);
+                                objLifestyle.Comforts = intComforts;
+                                int.TryParse(objXmlLifestyle["security"]?.InnerTextViaPool(token), NumberStyles.Integer, GlobalSettings.InvariantCultureInfo, out int intSecurity);
+                                objLifestyle.Security = intSecurity;
+                                int.TryParse(objXmlLifestyle["area"]?.InnerTextViaPool(token), NumberStyles.Integer, GlobalSettings.InvariantCultureInfo, out int intArea);
+                                objLifestyle.Area = intArea;
+
+                                foreach (XmlNode objXmlQuality in objXmlLifestyle.SelectNodes("qualities/quality"))
+                                {
+                                    LifestyleQuality lq = new LifestyleQuality(CharacterObject);
+                                    try
+                                    {
+                                        await lq.CreateAsync(objXmlQuality, objLifestyle, CharacterObject, QualitySource.Selected,
+                                            token: token).ConfigureAwait(false);
+                                        await objLifestyle.LifestyleQualities.AddAsync(lq, token).ConfigureAwait(false);
+                                    }
+                                    catch
+                                    {
+                                        await lq.RemoveAsync(false, CancellationToken.None).ConfigureAwait(false);
+                                        throw;
+                                    }
+                                }
+
+                                // Add the Lifestyle to the character and Lifestyle Tree.
+                                await CharacterObject.Lifestyles.AddAsync(objLifestyle, token).ConfigureAwait(false);
                             }
                             catch
                             {
-                                await objMartialArt.RemoveAsync(false, CancellationToken.None).ConfigureAwait(false);
+                                await objLifestyle.RemoveAsync(false, CancellationToken.None).ConfigureAwait(false);
                                 throw;
                             }
                         }
                     }
-                }
 
-                // Update Martial Arts.
-                XmlElement xmlMartialArts = objXmlKit["martialarts"];
-                if (xmlMartialArts != null)
-                {
-                    // Open the Martial Arts XML file and locate the selected art.
-                    XmlDocument objXmlMartialArtDocument
-                        = await CharacterObject.LoadDataAsync("martialarts.xml", token: token).ConfigureAwait(false);
-
-                    using (XmlNodeList xmlMartialArtsList = xmlMartialArts.SelectNodes("martialart"))
+                    // Update NuyenBP.
+                    string strNuyenBP = objXmlKit["nuyenbp"]?.InnerTextViaPool(token);
+                    if (!string.IsNullOrEmpty(strNuyenBP)
+                        && decimal.TryParse(strNuyenBP, NumberStyles.Any, GlobalSettings.InvariantCultureInfo,
+                            out decimal decAmount))
                     {
-                        if (xmlMartialArtsList?.Count > 0)
-                        {
-                            foreach (XmlNode objXmlArt in xmlMartialArtsList)
-                            {
-                                XmlNode objXmlArtNode = objXmlMartialArtDocument.TryGetNodeByNameOrId(
-                                        "/chummer/martialarts/martialart", objXmlArt["name"]?.InnerTextViaPool(token),
-                                        await CharacterObjectSettings.BookXPathAsync(token: token).ConfigureAwait(false));
-                                if (objXmlArtNode == null)
-                                    continue;
-                                MartialArt objArt = new MartialArt(CharacterObject);
-                                try
-                                {
-                                    await objArt.CreateAsync(objXmlArtNode, token).ConfigureAwait(false);
-                                    await CharacterObject.MartialArts.AddAsync(objArt, token).ConfigureAwait(false);
+                        //if (_objCharacter.BuildMethod == CharacterBuildMethod.Karma)
+                        //decAmount *= 2;
 
-                                    // Check for Techniques.
-                                    using (XmlNodeList xmlTechniquesList = objXmlArt.SelectNodes("techniques/technique"))
-                                    {
-                                        if (xmlTechniquesList?.Count > 0)
-                                        {
-                                            foreach (XmlNode xmlTechnique in xmlTechniquesList)
-                                            {
-                                                MartialArtTechnique objTechnique = new MartialArtTechnique(CharacterObject);
-                                                XmlNode xmlTechniqueNode = objXmlMartialArtDocument.TryGetNodeByNameOrId(
-                                                    "/chummer/techniques/technique", xmlTechnique["name"]?.InnerTextViaPool(token),
-                                                    await CharacterObjectSettings.BookXPathAsync(token: token)
-                                                        .ConfigureAwait(false));
-                                                await objTechnique.CreateAsync(xmlTechniqueNode, token)
-                                                    .ConfigureAwait(false);
-                                                await objArt.Techniques.AddAsync(objTechnique, token).ConfigureAwait(false);
-                                            }
-                                        }
-                                    }
-                                }
-                                catch
-                                {
-                                    await objArt.RemoveAsync(false, CancellationToken.None).ConfigureAwait(false);
-                                    throw;
-                                }
-                            }
-                        }
+                        await CharacterObject.ModifyNuyenBPAsync(decAmount, token).ConfigureAwait(false);
                     }
-                }
 
-                /*
-                // Update Adept Powers.
-                if (objXmlKit["powers"] != null)
-                {
-                    // Open the Powers XML file and locate the selected power.
-                    XmlDocument objXmlPowerDocument = XmlManager.Load("powers.xml");
+                    XmlDocument objXmlGearDocument
+                        = await CharacterObject.LoadDataAsync("gear.xml", token: token).ConfigureAwait(false);
 
-                    foreach (XmlNode objXmlPower in objXmlKit.SelectNodes("powers/power"))
+                    // Update Armor.
+                    XmlElement xmlArmors = objXmlKit["armors"];
+                    if (xmlArmors != null)
                     {
-                        //TODO: Fix
-                    }
-                }
-                */
-
-                // Update Complex Forms.
-                XmlElement xmlComplexForms = objXmlKit["complexforms"];
-                if (xmlComplexForms != null)
-                {
-                    // Open the Programs XML file and locate the selected program.
-                    XmlDocument objXmlComplexFormDocument
-                        = await CharacterObject.LoadDataAsync("complexforms.xml", token: token).ConfigureAwait(false);
-                    using (XmlNodeList xmlComplexFormsList = xmlComplexForms.SelectNodes("complexform"))
-                    {
-                        if (xmlComplexFormsList?.Count > 0)
+                        XmlDocument objXmlArmorDocument
+                            = await CharacterObject.LoadDataAsync("armor.xml", token: token).ConfigureAwait(false);
+                        foreach (XmlNode objXmlArmor in xmlArmors.SelectNodes("armor"))
                         {
-                            foreach (XmlNode objXmlComplexForm in xmlComplexFormsList)
-                            {
-                                XmlNode objXmlComplexFormNode =
-                                    objXmlComplexFormDocument.TryGetNodeByNameOrId(
-                                        "/chummer/complexforms/complexform", objXmlComplexForm["name"]?.InnerTextViaPool(token),
-                                        await CharacterObjectSettings.BookXPathAsync(token: token)
-                                            .ConfigureAwait(false));
-                                if (objXmlComplexFormNode != null)
-                                {
-                                    ComplexForm objComplexForm = new ComplexForm(CharacterObject);
-                                    try
-                                    {
-                                        await objComplexForm.CreateAsync(objXmlComplexFormNode, token: token)
-                                            .ConfigureAwait(false);
-                                        if (objComplexForm.InternalId.IsEmptyGuid())
-                                        {
-                                            await objComplexForm.RemoveAsync(false, CancellationToken.None).ConfigureAwait(false);
-                                            continue;
-                                        }
-                                        await CharacterObject.ComplexForms.AddAsync(objComplexForm, token)
-                                            .ConfigureAwait(false);
-                                    }
-                                    catch
-                                    {
-                                        await objComplexForm.RemoveAsync(false, CancellationToken.None).ConfigureAwait(false);
-                                        throw;
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // Update AI Programs.
-                XmlElement xmlPrograms = objXmlKit["programs"];
-                if (xmlPrograms != null)
-                {
-                    // Open the Programs XML file and locate the selected program.
-                    XmlDocument objXmlProgramDocument
-                        = await CharacterObject.LoadDataAsync("programs.xml", token: token).ConfigureAwait(false);
-                    using (XmlNodeList xmlProgramsList = xmlPrograms.SelectNodes("program"))
-                    {
-                        if (xmlProgramsList?.Count > 0)
-                        {
-                            foreach (XmlNode objXmlProgram in xmlProgramsList)
-                            {
-                                XmlNode objXmlProgramNode = objXmlProgramDocument.TryGetNodeByNameOrId(
-                                    "/chummer/programs/program", objXmlProgram["name"]?.InnerTextViaPool(token),
-                                    await CharacterObjectSettings.BookXPathAsync(token: token).ConfigureAwait(false));
-                                if (objXmlProgramNode != null)
-                                {
-                                    AIProgram objProgram = new AIProgram(CharacterObject);
-                                    await objProgram.CreateAsync(objXmlProgramNode, token: token).ConfigureAwait(false);
-                                    await CharacterObject.AIPrograms.AddAsync(objProgram, token).ConfigureAwait(false);
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // Update Spells.
-                XmlElement xmlSpells = objXmlKit["spells"];
-                if (xmlSpells != null)
-                {
-                    XmlDocument objXmlSpellDocument
-                        = await CharacterObject.LoadDataAsync("spells.xml", token: token).ConfigureAwait(false);
-                    using (XmlNodeList xmlSpellsList = xmlSpells.SelectNodes("spell"))
-                    {
-                        if (xmlSpellsList?.Count > 0)
-                        {
-                            foreach (XmlNode objXmlSpell in xmlSpellsList)
-                            {
-                                string strCategory = objXmlSpell["category"]?.InnerTextViaPool(token);
-                                string strName = objXmlSpell["name"].InnerTextViaPool(token);
-                                // Make sure the Spell has not already been added to the character.
-                                if (await CharacterObject.Spells
-                                        .AnyAsync(x => x.Name == strName && x.Category == strCategory, token)
-                                        .ConfigureAwait(false))
-                                    continue;
-                                XmlNode objXmlSpellNode = objXmlSpellDocument.TryGetNodeByNameOrId(
-                                    "/chummer/spells/spell", strName,
-                                    "category = " + strCategory.CleanXPath() + " and " + await CharacterObjectSettings
-                                        .BookXPathAsync(token: token).ConfigureAwait(false));
-
-                                if (objXmlSpellNode == null)
-                                    continue;
-
-                                string strForceValue = objXmlSpell.Attributes?["select"]?.InnerTextViaPool(token) ?? string.Empty;
-                                Spell objSpell = new Spell(CharacterObject);
-                                try
-                                {
-                                    await objSpell.CreateAsync(objXmlSpellNode, strForceValue, token: token)
-                                        .ConfigureAwait(false);
-                                    await CharacterObject.Spells.AddAsync(objSpell, token).ConfigureAwait(false);
-                                }
-                                catch
-                                {
-                                    await objSpell.RemoveAsync(false, CancellationToken.None).ConfigureAwait(false);
-                                    throw;
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // Update Spirits.
-                XmlElement xmlSpirits = objXmlKit["spirits"];
-                if (xmlSpirits != null)
-                {
-                    using (XmlNodeList xmlSpiritsList = xmlSpirits.SelectNodes("spirit"))
-                    {
-                        if (xmlSpiritsList?.Count > 0)
-                        {
-                            foreach (XmlNode objXmlSpirit in xmlSpiritsList)
-                            {
-                                int.TryParse(objXmlSpirit["force"]?.InnerTextViaPool(token), NumberStyles.Integer, GlobalSettings.InvariantCultureInfo, out int intForce);
-                                int.TryParse(objXmlSpirit["services"]?.InnerTextViaPool(token), NumberStyles.Integer, GlobalSettings.InvariantCultureInfo, out int intServices);
-                                Spirit objSpirit = new Spirit(CharacterObject);
-                                try
-                                {
-                                    await objSpirit.SetEntityTypeAsync(SpiritType.Spirit, token).ConfigureAwait(false);
-                                    await objSpirit.SetNameAsync(objXmlSpirit["name"].InnerTextViaPool(token), token).ConfigureAwait(false);
-                                    await objSpirit.SetForceAsync(intForce, token).ConfigureAwait(false);
-                                    await objSpirit.SetServicesOwedAsync(intServices, token).ConfigureAwait(false);
-                                    await CharacterObject.Spirits.AddAsync(objSpirit, token).ConfigureAwait(false);
-                                }
-                                catch
-                                {
-                                    try
-                                    {
-                                        await CharacterObject.Spirits.RemoveAsync(objSpirit, token: token).ConfigureAwait(false);
-                                    }
-                                    catch
-                                    {
-                                        //swallow this
-                                    }
-                                    await objSpirit.DisposeAsync().ConfigureAwait(false);
-                                    throw;
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // Update Lifestyles.
-                XmlElement xmlLifestyles = objXmlKit["lifestyles"];
-                if (xmlLifestyles != null)
-                {
-                    XmlDocument objXmlLifestyleDocument
-                        = await CharacterObject.LoadDataAsync("lifestyles.xml", token: token).ConfigureAwait(false);
-
-                    foreach (XmlNode objXmlLifestyle in xmlLifestyles.SelectNodes("lifestyle"))
-                    {
-                        // Create the Lifestyle.
-                        XmlNode objXmlLifestyleNode = objXmlLifestyleDocument.TryGetNodeByNameOrId(
-                            "/chummer/lifestyles/lifestyle", objXmlLifestyle["baselifestyle"].InnerTextViaPool(token));
-                        if (objXmlLifestyleNode == null)
-                            continue;
-                        Lifestyle objLifestyle = new Lifestyle(CharacterObject);
-                        try
-                        {
-                            await objLifestyle.CreateAsync(objXmlLifestyleNode, token).ConfigureAwait(false);
-                            // This is an Advanced Lifestyle, so build it manually.
-                            objLifestyle.CustomName = objXmlLifestyle["name"]?.InnerTextViaPool(token) ?? string.Empty;
-                            int.TryParse(objXmlLifestyle["comforts"]?.InnerTextViaPool(token), NumberStyles.Integer, GlobalSettings.InvariantCultureInfo, out int intComforts);
-                            objLifestyle.Comforts = intComforts;
-                            int.TryParse(objXmlLifestyle["security"]?.InnerTextViaPool(token), NumberStyles.Integer, GlobalSettings.InvariantCultureInfo, out int intSecurity);
-                            objLifestyle.Security = intSecurity;
-                            int.TryParse(objXmlLifestyle["area"]?.InnerTextViaPool(token), NumberStyles.Integer, GlobalSettings.InvariantCultureInfo, out int intArea);
-                            objLifestyle.Area = intArea;
-
-                            foreach (XmlNode objXmlQuality in objXmlLifestyle.SelectNodes("qualities/quality"))
-                            {
-                                LifestyleQuality lq = new LifestyleQuality(CharacterObject);
-                                try
-                                {
-                                    await lq.CreateAsync(objXmlQuality, objLifestyle, CharacterObject, QualitySource.Selected,
-                                        token: token).ConfigureAwait(false);
-                                    await objLifestyle.LifestyleQualities.AddAsync(lq, token).ConfigureAwait(false);
-                                }
-                                catch
-                                {
-                                    await lq.RemoveAsync(false, CancellationToken.None).ConfigureAwait(false);
-                                    throw;
-                                }
-                            }
-
-                            // Add the Lifestyle to the character and Lifestyle Tree.
-                            await CharacterObject.Lifestyles.AddAsync(objLifestyle, token).ConfigureAwait(false);
-                        }
-                        catch
-                        {
-                            await objLifestyle.RemoveAsync(false, CancellationToken.None).ConfigureAwait(false);
-                            throw;
-                        }
-                    }
-                }
-
-                // Update NuyenBP.
-                string strNuyenBP = objXmlKit["nuyenbp"]?.InnerTextViaPool(token);
-                if (!string.IsNullOrEmpty(strNuyenBP)
-                    && decimal.TryParse(strNuyenBP, NumberStyles.Any, GlobalSettings.InvariantCultureInfo,
-                        out decimal decAmount))
-                {
-                    //if (_objCharacter.BuildMethod == CharacterBuildMethod.Karma)
-                    //decAmount *= 2;
-
-                    await CharacterObject.ModifyNuyenBPAsync(decAmount, token).ConfigureAwait(false);
-                }
-
-                XmlDocument objXmlGearDocument
-                    = await CharacterObject.LoadDataAsync("gear.xml", token: token).ConfigureAwait(false);
-
-                // Update Armor.
-                XmlElement xmlArmors = objXmlKit["armors"];
-                if (xmlArmors != null)
-                {
-                    XmlDocument objXmlArmorDocument
-                        = await CharacterObject.LoadDataAsync("armor.xml", token: token).ConfigureAwait(false);
-                    foreach (XmlNode objXmlArmor in xmlArmors.SelectNodes("armor"))
-                    {
-                        XmlNode objXmlArmorNode = objXmlArmorDocument.TryGetNodeByNameOrId(
-                            "/chummer/armors/armor", objXmlArmor["name"].InnerTextViaPool(token),
-                            await CharacterObjectSettings.BookXPathAsync(token: token).ConfigureAwait(false));
-                        if (objXmlArmorNode == null)
-                            continue;
-                        Armor objArmor = new Armor(CharacterObject);
-                        List<Weapon> lstWeapons = new List<Weapon>(1);
-                        try
-                        {
-                            int.TryParse(objXmlArmor["rating"]?.InnerTextViaPool(token), NumberStyles.Integer, GlobalSettings.InvariantCultureInfo, out int intRating);
-                            await objArmor.CreateAsync(objXmlArmorNode,
-                                intRating, lstWeapons, false,
-                                blnCreateChildren, token: token).ConfigureAwait(false);
-                            await CharacterObject.Armor.AddAsync(objArmor, token).ConfigureAwait(false);
-
-                            // Look for Armor Mods.
-                            foreach (XmlNode objXmlMod in objXmlArmor.SelectNodes("mods/mod"))
-                            {
-                                XmlNode objXmlModNode = objXmlArmorDocument.TryGetNodeByNameOrId(
-                                    "/chummer/mods/mod", objXmlMod["name"].InnerTextViaPool(token),
-                                    await CharacterObjectSettings.BookXPathAsync(token: token).ConfigureAwait(false));
-                                if (objXmlModNode != null)
-                                {
-                                    ArmorMod objMod = new ArmorMod(CharacterObject, objArmor);
-                                    try
-                                    {
-                                        if (objXmlMod["rating"] != null)
-                                            int.TryParse(objXmlMod["rating"]?.InnerTextViaPool(token), NumberStyles.Integer, GlobalSettings.InvariantCultureInfo, out intRating);
-                                        await objMod.CreateAsync(objXmlModNode, intRating, lstWeapons, token: token)
-                                            .ConfigureAwait(false);
-
-                                        foreach (XmlNode objXmlGear in objXmlArmor.SelectNodes("gears/gear"))
-                                            await AddPACKSGearAsync(objXmlGearDocument, objXmlGear, objMod, blnCreateChildren,
-                                                token).ConfigureAwait(false);
-
-                                        await objArmor.ArmorMods.AddAsync(objMod, token).ConfigureAwait(false);
-                                    }
-                                    catch
-                                    {
-                                        await objMod.DeleteArmorModAsync(token: CancellationToken.None).ConfigureAwait(false);
-                                        throw;
-                                    }
-                                }
-                            }
-
-                            foreach (Weapon objWeapon in lstWeapons)
-                                await CharacterObject.Weapons.AddAsync(objWeapon, token).ConfigureAwait(false);
-
-                            foreach (XmlNode objXmlGear in objXmlArmor.SelectNodes("gears/gear"))
-                                await AddPACKSGearAsync(objXmlGearDocument, objXmlGear, objArmor, blnCreateChildren, token)
-                                    .ConfigureAwait(false);
-                        }
-                        catch
-                        {
-                            foreach (Weapon objWeapon in lstWeapons)
-                                await objWeapon.DeleteWeaponAsync(token: CancellationToken.None).ConfigureAwait(false);
-                            await objArmor.DeleteArmorAsync(token: CancellationToken.None).ConfigureAwait(false);
-                            throw;
-                        }
-                    }
-                }
-
-                // Update Weapons.
-                XmlElement xmlWeapons = objXmlKit["weapons"];
-                if (xmlWeapons != null)
-                {
-                    XmlDocument objXmlWeaponDocument
-                        = await CharacterObject.LoadDataAsync("weapons.xml", token: token).ConfigureAwait(false);
-
-                    XmlNodeList xmlWeaponsList = xmlWeapons.SelectNodes("weapon");
-                    await tsMain.DoThreadSafeAsync(() =>
-                    {
-                        pgbProgress.Visible = true;
-                        pgbProgress.Value = 0;
-                        pgbProgress.Maximum = xmlWeaponsList.Count;
-                    }, token).ConfigureAwait(false);
-                    int i = 0;
-                    try
-                    {
-                        foreach (XmlNode objXmlWeapon in xmlWeaponsList)
-                        {
-                            int i2 = ++i;
-                            await tsMain.DoThreadSafeAsync(() => pgbProgress.Value = i2, token).ConfigureAwait(false);
-                            Utils.DoEventsSafe();
-
-                            XmlNode objXmlWeaponNode = objXmlWeaponDocument.TryGetNodeByNameOrId(
-                                "/chummer/weapons/weapon", objXmlWeapon["name"].InnerTextViaPool(token),
+                            XmlNode objXmlArmorNode = objXmlArmorDocument.TryGetNodeByNameOrId(
+                                "/chummer/armors/armor", objXmlArmor["name"].InnerTextViaPool(token),
                                 await CharacterObjectSettings.BookXPathAsync(token: token).ConfigureAwait(false));
-                            if (objXmlWeaponNode != null)
+                            if (objXmlArmorNode == null)
+                                continue;
+                            Armor objArmor = new Armor(CharacterObject);
+                            List<Weapon> lstWeapons = new List<Weapon>(1);
+                            try
                             {
-                                List<Weapon> lstWeapons = new List<Weapon>(1);
-                                Weapon objWeapon = new Weapon(CharacterObject);
-                                try
-                                {
-                                    await objWeapon.CreateAsync(objXmlWeaponNode, lstWeapons, blnCreateChildren,
-                                            token: token)
-                                        .ConfigureAwait(false);
-                                    await CharacterObject.Weapons.AddAsync(objWeapon, token).ConfigureAwait(false);
+                                int.TryParse(objXmlArmor["rating"]?.InnerTextViaPool(token), NumberStyles.Integer, GlobalSettings.InvariantCultureInfo, out int intRating);
+                                await objArmor.CreateAsync(objXmlArmorNode,
+                                    intRating, lstWeapons, false,
+                                    blnCreateChildren, token: token).ConfigureAwait(false);
+                                await CharacterObject.Armor.AddAsync(objArmor, token).ConfigureAwait(false);
 
-                                    // Look for Weapon Accessories.
-                                    foreach (XmlNode objXmlAccessory in objXmlWeapon.SelectNodes("accessories/accessory"))
+                                // Look for Armor Mods.
+                                foreach (XmlNode objXmlMod in objXmlArmor.SelectNodes("mods/mod"))
+                                {
+                                    XmlNode objXmlModNode = objXmlArmorDocument.TryGetNodeByNameOrId(
+                                        "/chummer/mods/mod", objXmlMod["name"].InnerTextViaPool(token),
+                                        await CharacterObjectSettings.BookXPathAsync(token: token).ConfigureAwait(false));
+                                    if (objXmlModNode != null)
                                     {
-                                        XmlNode objXmlAccessoryNode = objXmlWeaponDocument.TryGetNodeByNameOrId(
-                                            "/chummer/accessories/accessory", objXmlAccessory["name"].InnerTextViaPool(token),
-                                            await CharacterObjectSettings.BookXPathAsync(token: token)
-                                                .ConfigureAwait(false));
-                                        if (objXmlAccessoryNode == null)
-                                            continue;
-                                        string strMount = objXmlAccessory["mount"]?.InnerTextViaPool(token) ?? "Internal";
-                                        string strExtraMount = objXmlAccessory["extramount"]?.InnerTextViaPool(token) ?? "None";
-                                        WeaponAccessory objMod = new WeaponAccessory(CharacterObject);
+                                        ArmorMod objMod = new ArmorMod(CharacterObject, objArmor);
                                         try
                                         {
-                                            await objMod.CreateAsync(objXmlAccessoryNode,
-                                                new ValueTuple<string, string>(strMount, strExtraMount), 0,
-                                                false, blnCreateChildren, token: token).ConfigureAwait(false);
-                                            await objMod.SetParentAsync(objWeapon, token).ConfigureAwait(false);
+                                            if (objXmlMod["rating"] != null)
+                                                int.TryParse(objXmlMod["rating"]?.InnerTextViaPool(token), NumberStyles.Integer, GlobalSettings.InvariantCultureInfo, out intRating);
+                                            await objMod.CreateAsync(objXmlModNode, intRating, lstWeapons, token: token)
+                                                .ConfigureAwait(false);
 
-                                            await objWeapon.WeaponAccessories.AddAsync(objMod, token).ConfigureAwait(false);
-
-                                            foreach (XmlNode objXmlGear in objXmlAccessory.SelectNodes("gears/gear"))
-                                                await AddPACKSGearAsync(objXmlGearDocument, objXmlGear, objMod,
-                                                    blnCreateChildren,
+                                            foreach (XmlNode objXmlGear in objXmlMod.SelectNodes("gears/gear"))
+                                                await AddPACKSGearAsync(objXmlGearDocument, objXmlGear, objMod, blnCreateChildren,
                                                     token).ConfigureAwait(false);
+
+                                            await objArmor.ArmorMods.AddAsync(objMod, token).ConfigureAwait(false);
                                         }
                                         catch
                                         {
-                                            await objMod.DeleteWeaponAccessoryAsync(token: CancellationToken.None).ConfigureAwait(false);
+                                            await objMod.DeleteArmorModAsync(token: CancellationToken.None).ConfigureAwait(false);
+                                            throw;
+                                        }
+                                    }
+                                }
+
+                                foreach (Weapon objWeapon in lstWeapons)
+                                    await CharacterObject.Weapons.AddAsync(objWeapon, token).ConfigureAwait(false);
+
+                                foreach (XmlNode objXmlGear in objXmlArmor.SelectNodes("gears/gear"))
+                                    await AddPACKSGearAsync(objXmlGearDocument, objXmlGear, objArmor, blnCreateChildren, token)
+                                        .ConfigureAwait(false);
+                            }
+                            catch
+                            {
+                                foreach (Weapon objWeapon in lstWeapons)
+                                    await objWeapon.DeleteWeaponAsync(token: CancellationToken.None).ConfigureAwait(false);
+                                await objArmor.DeleteArmorAsync(token: CancellationToken.None).ConfigureAwait(false);
+                                throw;
+                            }
+                        }
+                    }
+
+                    // Update Weapons.
+                    XmlElement xmlWeapons = objXmlKit["weapons"];
+                    if (xmlWeapons != null)
+                    {
+                        XmlDocument objXmlWeaponDocument
+                            = await CharacterObject.LoadDataAsync("weapons.xml", token: token).ConfigureAwait(false);
+
+                        XmlNodeList xmlWeaponsList = xmlWeapons.SelectNodes("weapon");
+                        await tsMain.DoThreadSafeAsync(() =>
+                        {
+                            pgbProgress.Visible = true;
+                            pgbProgress.Value = 0;
+                            pgbProgress.Maximum = xmlWeaponsList.Count;
+                        }, token).ConfigureAwait(false);
+                        int i = 0;
+                        try
+                        {
+                            foreach (XmlNode objXmlWeapon in xmlWeaponsList)
+                            {
+                                int i2 = ++i;
+                                await tsMain.DoThreadSafeAsync(() => pgbProgress.Value = i2, token).ConfigureAwait(false);
+                                Utils.DoEventsSafe();
+
+                                XmlNode objXmlWeaponNode = objXmlWeaponDocument.TryGetNodeByNameOrId(
+                                    "/chummer/weapons/weapon", objXmlWeapon["name"].InnerTextViaPool(token),
+                                    await CharacterObjectSettings.BookXPathAsync(token: token).ConfigureAwait(false));
+                                if (objXmlWeaponNode != null)
+                                {
+                                    List<Weapon> lstWeapons = new List<Weapon>(1);
+                                    Weapon objWeapon = new Weapon(CharacterObject);
+                                    try
+                                    {
+                                        await objWeapon.CreateAsync(objXmlWeaponNode, lstWeapons, blnCreateChildren,
+                                                token: token)
+                                            .ConfigureAwait(false);
+                                        await CharacterObject.Weapons.AddAsync(objWeapon, token).ConfigureAwait(false);
+
+                                        // Look for Weapon Accessories.
+                                        foreach (XmlNode objXmlAccessory in objXmlWeapon.SelectNodes("accessories/accessory"))
+                                        {
+                                            XmlNode objXmlAccessoryNode = objXmlWeaponDocument.TryGetNodeByNameOrId(
+                                                "/chummer/accessories/accessory", objXmlAccessory["name"].InnerTextViaPool(token),
+                                                await CharacterObjectSettings.BookXPathAsync(token: token)
+                                                    .ConfigureAwait(false));
+                                            if (objXmlAccessoryNode == null)
+                                                continue;
+                                            string strMount = objXmlAccessory["mount"]?.InnerTextViaPool(token) ?? "Internal";
+                                            string strExtraMount = objXmlAccessory["extramount"]?.InnerTextViaPool(token) ?? "None";
+                                            WeaponAccessory objMod = new WeaponAccessory(CharacterObject);
+                                            try
+                                            {
+                                                await objMod.CreateAsync(objXmlAccessoryNode,
+                                                    new ValueTuple<string, string>(strMount, strExtraMount), 0,
+                                                    false, blnCreateChildren, token: token).ConfigureAwait(false);
+                                                await objMod.SetParentAsync(objWeapon, token).ConfigureAwait(false);
+
+                                                await objWeapon.WeaponAccessories.AddAsync(objMod, token).ConfigureAwait(false);
+
+                                                foreach (XmlNode objXmlGear in objXmlAccessory.SelectNodes("gears/gear"))
+                                                    await AddPACKSGearAsync(objXmlGearDocument, objXmlGear, objMod,
+                                                        blnCreateChildren,
+                                                        token).ConfigureAwait(false);
+                                            }
+                                            catch
+                                            {
+                                                await objMod.DeleteWeaponAccessoryAsync(token: CancellationToken.None).ConfigureAwait(false);
+                                                throw;
+                                            }
+                                        }
+
+                                        // Look for an Underbarrel Weapon.
+                                        XmlElement xmlUnderbarrelNode = objXmlWeapon["underbarrel"];
+                                        if (xmlUnderbarrelNode != null)
+                                        {
+                                            XmlNode objXmlUnderbarrelNode = objXmlWeaponDocument.TryGetNodeByNameOrId(
+                                                "/chummer/weapons/weapon", objXmlWeapon["underbarrel"].InnerTextViaPool(token),
+                                                await CharacterObjectSettings.BookXPathAsync(token: token)
+                                                    .ConfigureAwait(false));
+                                            if (objXmlUnderbarrelNode == null)
+                                            {
+                                                List<Weapon> lstLoopWeapons = new List<Weapon>(1);
+                                                Weapon objUnderbarrelWeapon = new Weapon(CharacterObject);
+                                                try
+                                                {
+                                                    await objUnderbarrelWeapon.CreateAsync(objXmlUnderbarrelNode, lstLoopWeapons,
+                                                        blnCreateChildren, token: token).ConfigureAwait(false);
+                                                    await objWeapon.UnderbarrelWeapons.AddAsync(objUnderbarrelWeapon, token)
+                                                        .ConfigureAwait(false);
+                                                    if (!objWeapon.AllowAccessory)
+                                                        objUnderbarrelWeapon.AllowAccessory = false;
+
+                                                    foreach (Weapon objLoopWeapon in lstLoopWeapons)
+                                                    {
+                                                        if (!objWeapon.AllowAccessory)
+                                                            objLoopWeapon.AllowAccessory = false;
+                                                        await objWeapon.UnderbarrelWeapons.AddAsync(objLoopWeapon, token)
+                                                            .ConfigureAwait(false);
+                                                    }
+
+                                                    foreach (XmlNode objXmlAccessory in xmlUnderbarrelNode.SelectNodes(
+                                                                 "accessories/accessory"))
+                                                    {
+                                                        XmlNode objXmlAccessoryNode =
+                                                            objXmlWeaponDocument.TryGetNodeByNameOrId(
+                                                                "/chummer/accessories/accessory", objXmlAccessory["name"].InnerTextViaPool(token),
+                                                                await CharacterObjectSettings.BookXPathAsync(token: token)
+                                                                    .ConfigureAwait(false));
+                                                        if (objXmlAccessoryNode == null)
+                                                            continue;
+                                                        string strMount = objXmlAccessory["mount"]?.InnerTextViaPool(token) ?? "Internal";
+                                                        string strExtraMount = objXmlAccessory["extramount"]?.InnerTextViaPool(token) ?? "None";
+                                                        WeaponAccessory objMod = new WeaponAccessory(CharacterObject);
+                                                        try
+                                                        {
+                                                            await objMod.CreateAsync(objXmlAccessoryNode,
+                                                                new ValueTuple<string, string>(strMount, strExtraMount), 0, false,
+                                                                blnCreateChildren, token: token).ConfigureAwait(false);
+                                                            await objMod.SetParentAsync(objWeapon, token).ConfigureAwait(false);
+
+                                                            await objUnderbarrelWeapon.WeaponAccessories.AddAsync(objMod, token)
+                                                                .ConfigureAwait(false);
+
+                                                            foreach (XmlNode objXmlGear in objXmlAccessory.SelectNodes("gears/gear"))
+                                                                await AddPACKSGearAsync(objXmlGearDocument, objXmlGear, objMod,
+                                                                    blnCreateChildren, token).ConfigureAwait(false);
+                                                        }
+                                                        catch
+                                                        {
+                                                            await objMod.DeleteWeaponAccessoryAsync(token: CancellationToken.None).ConfigureAwait(false);
+                                                            throw;
+                                                        }
+                                                    }
+                                                }
+                                                catch
+                                                {
+                                                    foreach (Weapon objLoopWeapon in lstLoopWeapons)
+                                                        await objLoopWeapon.DeleteWeaponAsync(token: CancellationToken.None).ConfigureAwait(false);
+                                                    await objUnderbarrelWeapon.DeleteWeaponAsync(token: CancellationToken.None).ConfigureAwait(false);
+                                                    throw;
+                                                }
+                                            }
+                                        }
+
+                                        foreach (Weapon objLoopWeapon in lstWeapons)
+                                        {
+                                            await CharacterObject.Weapons.AddAsync(objLoopWeapon, token).ConfigureAwait(false);
+                                        }
+                                    }
+                                    catch
+                                    {
+                                        foreach (Weapon objLoopWeapon in lstWeapons)
+                                            await objLoopWeapon.DeleteWeaponAsync(token: CancellationToken.None).ConfigureAwait(false);
+                                        await objWeapon.DeleteWeaponAsync(token: CancellationToken.None).ConfigureAwait(false);
+                                        throw;
+                                    }
+                                }
+
+                                Utils.DoEventsSafe();
+                            }
+                        }
+                        finally
+                        {
+                            await tsMain.DoThreadSafeAsync(() => pgbProgress.Visible = false, token).ConfigureAwait(false);
+                        }
+                    }
+
+                    XmlDocument objXmlCyberwareDocument
+                        = await CharacterObject.LoadDataAsync("cyberware.xml", token: token).ConfigureAwait(false);
+                    XmlDocument objXmlBiowareDocument
+                        = await CharacterObject.LoadDataAsync("bioware.xml", token: token).ConfigureAwait(false);
+
+                    // Update Cyberware.
+                    XmlElement xmlCyberwares = objXmlKit["cyberwares"];
+                    if (xmlCyberwares != null)
+                    {
+                        XmlNodeList xmlCyberwaresList = xmlCyberwares.SelectNodes("cyberware");
+                        await tsMain.DoThreadSafeAsync(() =>
+                        {
+                            pgbProgress.Visible = true;
+                            pgbProgress.Value = 0;
+                            pgbProgress.Maximum = xmlCyberwaresList.Count;
+                        }, token).ConfigureAwait(false);
+                        int i = 0;
+                        try
+                        {
+                            foreach (XmlNode objXmlCyberware in xmlCyberwaresList)
+                            {
+                                int i2 = ++i;
+                                await tsMain.DoThreadSafeAsync(() => pgbProgress.Value = i2, token).ConfigureAwait(false);
+                                Utils.DoEventsSafe();
+
+                                await AddPACKSCyberwareAsync(objXmlCyberwareDocument, objXmlBiowareDocument,
+                                    objXmlGearDocument,
+                                    objXmlCyberware, CharacterObject, blnCreateChildren, token).ConfigureAwait(false);
+
+                                Utils.DoEventsSafe();
+                            }
+                        }
+                        finally
+                        {
+                            await tsMain.DoThreadSafeAsync(() => pgbProgress.Visible = false, token).ConfigureAwait(false);
+                        }
+                    }
+
+                    // Update Bioware.
+                    XmlElement xmlBiowares = objXmlKit["biowares"];
+                    if (xmlBiowares != null)
+                    {
+                        XmlNodeList xmlBiowaresList = xmlBiowares.SelectNodes("bioware");
+                        await tsMain.DoThreadSafeAsync(() =>
+                        {
+                            pgbProgress.Visible = true;
+                            pgbProgress.Value = 0;
+                            pgbProgress.Maximum = xmlBiowaresList.Count;
+                        }, token).ConfigureAwait(false);
+                        int i = 0;
+                        try
+                        {
+                            foreach (XmlNode objXmlBioware in xmlBiowaresList)
+                            {
+                                int i2 = ++i;
+                                await tsMain.DoThreadSafeAsync(() => pgbProgress.Value = i2, token).ConfigureAwait(false);
+                                Utils.DoEventsSafe();
+
+                                await AddPACKSCyberwareAsync(objXmlCyberwareDocument, objXmlBiowareDocument,
+                                    objXmlGearDocument,
+                                    objXmlBioware,
+                                    CharacterObject, blnCreateChildren, token).ConfigureAwait(false);
+
+                                Utils.DoEventsSafe();
+                            }
+                        }
+                        finally
+                        {
+                            await tsMain.DoThreadSafeAsync(() => pgbProgress.Visible = false, token).ConfigureAwait(false);
+                        }
+                    }
+
+                    // Update Gear.
+                    XmlElement xmlGears = objXmlKit["gears"];
+                    if (xmlGears != null)
+                    {
+                        XmlNodeList xmlGearsList = xmlGears.SelectNodes("gear");
+                        await tsMain.DoThreadSafeAsync(() =>
+                        {
+                            pgbProgress.Visible = true;
+                            pgbProgress.Value = 0;
+                            pgbProgress.Maximum = xmlGearsList.Count;
+                        }, token).ConfigureAwait(false);
+                        int i = 0;
+                        try
+                        {
+                            foreach (XmlNode objXmlGear in xmlGearsList)
+                            {
+                                int i2 = ++i;
+                                await tsMain.DoThreadSafeAsync(() => pgbProgress.Value = i2, token).ConfigureAwait(false);
+                                Utils.DoEventsSafe();
+
+                                await AddPACKSGearAsync(objXmlGearDocument, objXmlGear, CharacterObject, blnCreateChildren,
+                                    token).ConfigureAwait(false);
+
+                                Utils.DoEventsSafe();
+                            }
+                        }
+                        finally
+                        {
+                            await tsMain.DoThreadSafeAsync(() => pgbProgress.Visible = false, token).ConfigureAwait(false);
+                        }
+                    }
+
+                    // Update Vehicles.
+                    XmlElement xmlVehicles = objXmlKit["vehicles"];
+                    if (xmlVehicles != null)
+                    {
+                        XmlDocument objXmlVehicleDocument
+                            = await CharacterObject.LoadDataAsync("vehicles.xml", token: token).ConfigureAwait(false);
+                        XmlNodeList xmlVehiclesList = xmlVehicles.SelectNodes("vehicle");
+                        await tsMain.DoThreadSafeAsync(() =>
+                        {
+                            pgbProgress.Visible = true;
+                            pgbProgress.Value = 0;
+                            pgbProgress.Maximum = xmlVehiclesList.Count;
+                        }, token).ConfigureAwait(false);
+                        try
+                        {
+                            int i = 0;
+                            foreach (XmlNode objXmlVehicle in xmlVehiclesList)
+                            {
+                                int i2 = ++i;
+                                await tsMain.DoThreadSafeAsync(() => pgbProgress.Value = i2, token).ConfigureAwait(false);
+                                Utils.DoEventsSafe();
+
+                                Gear objDefaultSensor = null;
+
+                                XmlNode objXmlVehicleNode = objXmlVehicleDocument.TryGetNodeByNameOrId(
+                                    "/chummer/vehicles/vehicle", objXmlVehicle["name"].InnerTextViaPool(token),
+                                    await CharacterObjectSettings.BookXPathAsync(token: token).ConfigureAwait(false));
+                                if (objXmlVehicleNode == null)
+                                    continue;
+                                Vehicle objVehicle = new Vehicle(CharacterObject);
+                                try
+                                {
+                                    await objVehicle
+                                        .CreateAsync(objXmlVehicleNode, blnCreateChildren: blnCreateChildren, token: token)
+                                        .ConfigureAwait(false);
+                                    await CharacterObject.Vehicles.AddAsync(objVehicle, token).ConfigureAwait(false);
+
+                                    // Grab the default Sensor that comes with the Vehicle.
+                                    foreach (Gear objSensorGear in objVehicle.GearChildren)
+                                    {
+                                        if (objSensorGear.Category == "Sensors" && objSensorGear.Cost == "0"
+                                                                                && await objSensorGear.GetRatingAsync(token)
+                                                                                    .ConfigureAwait(false) == 0)
+                                        {
+                                            objDefaultSensor = objSensorGear;
+                                            break;
+                                        }
+                                    }
+
+                                    // Add any Vehicle Mods.
+                                    foreach (XmlNode objXmlMod in objXmlVehicle.SelectNodes("mods/mod"))
+                                    {
+                                        XmlNode objXmlModNode = objXmlVehicleDocument.TryGetNodeByNameOrId(
+                                            "/chummer/mods/mod", objXmlMod["name"].InnerTextViaPool(token),
+                                            await CharacterObjectSettings.BookXPathAsync(token: token).ConfigureAwait(false));
+                                        if (objXmlModNode == null)
+                                            continue;
+                                        int intRating = 0;
+                                        objXmlMod.TryGetInt32FieldQuickly("rating", ref intRating);
+                                        VehicleMod objMod = new VehicleMod(CharacterObject);
+                                        try
+                                        {
+                                            await objMod.CreateAsync(objXmlModNode, intRating, objVehicle, token: token)
+                                                .ConfigureAwait(false);
+                                            await objVehicle.Mods.AddAsync(objMod, token).ConfigureAwait(false);
+
+                                            foreach (XmlNode objXmlCyberware in objXmlMod.SelectNodes("cyberwares/cyberware"))
+                                                await AddPACKSCyberwareAsync(objXmlCyberwareDocument, objXmlBiowareDocument,
+                                                    objXmlGearDocument,
+                                                    objXmlCyberware, objMod, blnCreateChildren, token).ConfigureAwait(false);
+                                        }
+                                        catch
+                                        {
+                                            await objMod.DeleteVehicleModAsync(token: CancellationToken.None).ConfigureAwait(false);
                                             throw;
                                         }
                                     }
 
-                                    // Look for an Underbarrel Weapon.
-                                    XmlElement xmlUnderbarrelNode = objXmlWeapon["underbarrel"];
-                                    if (xmlUnderbarrelNode != null)
+                                    // Add any Vehicle Gear.
+                                    foreach (XmlNode objXmlGear in objXmlVehicle.SelectNodes("gears/gear"))
                                     {
-                                        XmlNode objXmlUnderbarrelNode = objXmlWeaponDocument.TryGetNodeByNameOrId(
-                                            "/chummer/weapons/weapon", objXmlWeapon["underbarrel"].InnerTextViaPool(token),
-                                            await CharacterObjectSettings.BookXPathAsync(token: token)
-                                                .ConfigureAwait(false));
-                                        if (objXmlUnderbarrelNode == null)
+                                        Gear objGear =
+                                            await AddPACKSGearAsync(objXmlGearDocument, objXmlGear, objVehicle,
+                                                blnCreateChildren,
+                                                token).ConfigureAwait(false);
+                                        // If this is a Sensor, it will replace the Vehicle's base sensor, so remove it.
+                                        if (objGear?.Category == "Sensors" && objGear.Cost == "0" &&
+                                            await objGear.GetRatingAsync(token).ConfigureAwait(false) == 0)
                                         {
-                                            List<Weapon> lstLoopWeapons = new List<Weapon>(1);
-                                            Weapon objUnderbarrelWeapon = new Weapon(CharacterObject);
+                                            await objVehicle.GearChildren.RemoveAsync(objDefaultSensor, token)
+                                                .ConfigureAwait(false);
+                                        }
+                                    }
+
+                                    // Add any Vehicle Weapons.
+                                    if (objXmlVehicle["weapons"] != null)
+                                    {
+                                        XmlDocument objXmlWeaponDocument = await CharacterObject
+                                            .LoadDataAsync("weapons.xml", token: token)
+                                            .ConfigureAwait(false);
+
+                                        foreach (XmlNode objXmlWeapon in objXmlVehicle.SelectNodes("weapons/weapon"))
+                                        {
+                                            List<Weapon> lstSubWeapons = new List<Weapon>(1);
+                                            XmlNode objXmlWeaponNode = objXmlWeaponDocument.TryGetNodeByNameOrId(
+                                                "/chummer/weapons/weapon", objXmlWeapon["name"].InnerTextViaPool(token),
+                                                await CharacterObjectSettings.BookXPathAsync(token: token)
+                                                    .ConfigureAwait(false));
+                                            if (objXmlWeaponNode == null)
+                                                continue;
+                                            Weapon objWeapon = new Weapon(CharacterObject);
                                             try
                                             {
-                                                await objUnderbarrelWeapon.CreateAsync(objXmlUnderbarrelNode, lstLoopWeapons,
-                                                    blnCreateChildren, token: token).ConfigureAwait(false);
-                                                await objWeapon.UnderbarrelWeapons.AddAsync(objUnderbarrelWeapon, token)
+                                                await objWeapon.SetParentVehicleAsync(objVehicle, token).ConfigureAwait(false);
+                                                await objWeapon
+                                                    .CreateAsync(objXmlWeaponNode, lstSubWeapons, blnCreateChildren, token: token)
                                                     .ConfigureAwait(false);
-                                                if (!objWeapon.AllowAccessory)
-                                                    objUnderbarrelWeapon.AllowAccessory = false;
 
-                                                foreach (Weapon objLoopWeapon in lstLoopWeapons)
+                                                // Find the first Weapon Mount in the Vehicle.
+                                                await objVehicle.Mods.ForEachWithBreakAsync(async (objMod, t) =>
                                                 {
-                                                    if (!objWeapon.AllowAccessory)
-                                                        objLoopWeapon.AllowAccessory = false;
-                                                    await objWeapon.UnderbarrelWeapons.AddAsync(objLoopWeapon, token)
-                                                        .ConfigureAwait(false);
-                                                }
+                                                    if (objMod.Name.Contains("Weapon Mount")
+                                                        || !string.IsNullOrEmpty(objMod.WeaponMountCategories)
+                                                        && objMod.WeaponMountCategories.Contains(objWeapon.Category))
+                                                    {
+                                                        await objMod.Weapons.AddAsync(objWeapon, t).ConfigureAwait(false);
+                                                        foreach (Weapon objSubWeapon in lstSubWeapons)
+                                                            await objMod.Weapons.AddAsync(objSubWeapon, t)
+                                                                .ConfigureAwait(false);
+                                                        return false;
+                                                    }
 
-                                                foreach (XmlNode objXmlAccessory in xmlUnderbarrelNode.SelectNodes(
+                                                    return true;
+                                                }, token).ConfigureAwait(false);
+
+                                                // Look for Weapon Accessories.
+                                                foreach (XmlNode objXmlAccessory in objXmlWeapon.SelectNodes(
                                                              "accessories/accessory"))
                                                 {
                                                     XmlNode objXmlAccessoryNode =
@@ -22870,16 +24784,11 @@ namespace Chummer
                                                     try
                                                     {
                                                         await objMod.CreateAsync(objXmlAccessoryNode,
-                                                            new ValueTuple<string, string>(strMount, strExtraMount), 0, false,
-                                                            blnCreateChildren, token: token).ConfigureAwait(false);
+                                                            new ValueTuple<string, string>(strMount, strExtraMount),
+                                                            0, false, blnCreateChildren, token: token).ConfigureAwait(false);
                                                         await objMod.SetParentAsync(objWeapon, token).ConfigureAwait(false);
 
-                                                        await objUnderbarrelWeapon.WeaponAccessories.AddAsync(objMod, token)
-                                                            .ConfigureAwait(false);
-
-                                                        foreach (XmlNode objXmlGear in objXmlAccessory.SelectNodes("gears/gear"))
-                                                            await AddPACKSGearAsync(objXmlGearDocument, objXmlGear, objMod,
-                                                                blnCreateChildren, token).ConfigureAwait(false);
+                                                        await objWeapon.WeaponAccessories.AddAsync(objMod, token).ConfigureAwait(false);
                                                     }
                                                     catch
                                                     {
@@ -22887,413 +24796,116 @@ namespace Chummer
                                                         throw;
                                                     }
                                                 }
+
+                                                // Look for an Underbarrel Weapon.
+                                                XmlElement xmlUnderbarrelNode = objXmlWeapon["underbarrel"];
+                                                if (xmlUnderbarrelNode != null)
+                                                {
+                                                    XmlNode objXmlUnderbarrelNode =
+                                                        objXmlWeaponDocument.TryGetNodeByNameOrId(
+                                                            "/chummer/weapons/weapon", objXmlWeapon["underbarrel"].InnerTextViaPool(token),
+                                                            await CharacterObjectSettings.BookXPathAsync(token: token)
+                                                                .ConfigureAwait(false));
+                                                    if (objXmlUnderbarrelNode != null)
+                                                    {
+                                                        List<Weapon> lstLoopWeapons = new List<Weapon>(1);
+                                                        Weapon objUnderbarrelWeapon = new Weapon(CharacterObject);
+                                                        try
+                                                        {
+                                                            await objUnderbarrelWeapon.CreateAsync(objXmlUnderbarrelNode,
+                                                                lstLoopWeapons,
+                                                                blnCreateChildren, token: token).ConfigureAwait(false);
+                                                            await objWeapon.UnderbarrelWeapons.AddAsync(objUnderbarrelWeapon, token)
+                                                                .ConfigureAwait(false);
+                                                            if (!objWeapon.AllowAccessory)
+                                                                objUnderbarrelWeapon.AllowAccessory = false;
+
+                                                            foreach (Weapon objLoopWeapon in lstLoopWeapons)
+                                                            {
+                                                                if (!objWeapon.AllowAccessory)
+                                                                    objLoopWeapon.AllowAccessory = false;
+                                                                await objWeapon.UnderbarrelWeapons.AddAsync(objLoopWeapon, token)
+                                                                    .ConfigureAwait(false);
+                                                            }
+
+                                                            foreach (XmlNode objXmlAccessory in xmlUnderbarrelNode.SelectNodes(
+                                                                         "accessories/accessory"))
+                                                            {
+                                                                XmlNode objXmlAccessoryNode = objXmlWeaponDocument.TryGetNodeByNameOrId(
+                                                                    "/chummer/accessories/accessory", objXmlAccessory["name"].InnerTextViaPool(token),
+                                                                    await CharacterObjectSettings.BookXPathAsync(token: token)
+                                                                        .ConfigureAwait(false));
+                                                                if (objXmlAccessoryNode == null)
+                                                                    continue;
+                                                                string strMount = objXmlAccessory["mount"]?.InnerTextViaPool(token) ?? "Internal";
+                                                                string strExtraMount =
+                                                                    objXmlAccessory["extramount"]?.InnerTextViaPool(token) ?? "None";
+                                                                WeaponAccessory objMod = new WeaponAccessory(CharacterObject);
+                                                                try
+                                                                {
+                                                                    await objMod.CreateAsync(objXmlAccessoryNode,
+                                                                        new ValueTuple<string, string>(strMount, strExtraMount), 0, false,
+                                                                        blnCreateChildren, token: token).ConfigureAwait(false);
+                                                                    await objMod.SetParentAsync(objWeapon, token).ConfigureAwait(false);
+
+                                                                    await objUnderbarrelWeapon.WeaponAccessories.AddAsync(objMod, token)
+                                                                        .ConfigureAwait(false);
+
+                                                                    foreach (XmlNode objXmlGear in
+                                                                             objXmlAccessory.SelectNodes("gears/gear"))
+                                                                        await AddPACKSGearAsync(objXmlGearDocument, objXmlGear, objMod,
+                                                                            blnCreateChildren, token).ConfigureAwait(false);
+                                                                }
+                                                                catch
+                                                                {
+                                                                    await objMod.DeleteWeaponAccessoryAsync(token: CancellationToken.None).ConfigureAwait(false);
+                                                                    throw;
+                                                                }
+                                                            }
+                                                        }
+                                                        catch
+                                                        {
+                                                            foreach (Weapon objLoopWeapon in lstLoopWeapons)
+                                                                await objLoopWeapon.DeleteWeaponAsync(token: CancellationToken.None).ConfigureAwait(false);
+                                                            await objUnderbarrelWeapon.DeleteWeaponAsync(token: CancellationToken.None).ConfigureAwait(false);
+                                                            throw;
+                                                        }
+                                                    }
+                                                }
                                             }
                                             catch
                                             {
-                                                foreach (Weapon objLoopWeapon in lstLoopWeapons)
+                                                foreach (Weapon objLoopWeapon in lstSubWeapons)
                                                     await objLoopWeapon.DeleteWeaponAsync(token: CancellationToken.None).ConfigureAwait(false);
-                                                await objUnderbarrelWeapon.DeleteWeaponAsync(token: CancellationToken.None).ConfigureAwait(false);
+                                                await objWeapon.DeleteWeaponAsync(token: CancellationToken.None).ConfigureAwait(false);
                                                 throw;
                                             }
                                         }
                                     }
 
-                                    foreach (Weapon objLoopWeapon in lstWeapons)
-                                    {
-                                        await CharacterObject.Weapons.AddAsync(objLoopWeapon, token).ConfigureAwait(false);
-                                    }
+                                    Utils.DoEventsSafe();
                                 }
                                 catch
                                 {
-                                    foreach (Weapon objLoopWeapon in lstWeapons)
-                                        await objLoopWeapon.DeleteWeaponAsync(token: CancellationToken.None).ConfigureAwait(false);
-                                    await objWeapon.DeleteWeaponAsync(token: CancellationToken.None).ConfigureAwait(false);
+                                    await objVehicle.DeleteVehicleAsync(CancellationToken.None).ConfigureAwait(false);
                                     throw;
                                 }
                             }
-
-                            Utils.DoEventsSafe();
                         }
-                    }
-                    finally
-                    {
-                        await tsMain.DoThreadSafeAsync(() => pgbProgress.Visible = false, token).ConfigureAwait(false);
+                        finally
+                        {
+                            await tsMain.DoThreadSafeAsync(() => pgbProgress.Visible = false, token).ConfigureAwait(false);
+                        }
                     }
                 }
-
-                XmlDocument objXmlCyberwareDocument
-                    = await CharacterObject.LoadDataAsync("cyberware.xml", token: token).ConfigureAwait(false);
-                XmlDocument objXmlBiowareDocument
-                    = await CharacterObject.LoadDataAsync("bioware.xml", token: token).ConfigureAwait(false);
-
-                // Update Cyberware.
-                XmlElement xmlCyberwares = objXmlKit["cyberwares"];
-                if (xmlCyberwares != null)
+                finally
                 {
-                    XmlNodeList xmlCyberwaresList = xmlCyberwares.SelectNodes("cyberware");
-                    await tsMain.DoThreadSafeAsync(() =>
-                    {
-                        pgbProgress.Visible = true;
-                        pgbProgress.Value = 0;
-                        pgbProgress.Maximum = xmlCyberwaresList.Count;
-                    }, token).ConfigureAwait(false);
-                    int i = 0;
-                    try
-                    {
-                        foreach (XmlNode objXmlCyberware in xmlCyberwaresList)
-                        {
-                            int i2 = ++i;
-                            await tsMain.DoThreadSafeAsync(() => pgbProgress.Value = i2, token).ConfigureAwait(false);
-                            Utils.DoEventsSafe();
-
-                            await AddPACKSCyberwareAsync(objXmlCyberwareDocument, objXmlBiowareDocument,
-                                objXmlGearDocument,
-                                objXmlCyberware, CharacterObject, blnCreateChildren, token).ConfigureAwait(false);
-
-                            Utils.DoEventsSafe();
-                        }
-                    }
-                    finally
-                    {
-                        await tsMain.DoThreadSafeAsync(() => pgbProgress.Visible = false, token).ConfigureAwait(false);
-                    }
-                }
-
-                // Update Bioware.
-                XmlElement xmlBiowares = objXmlKit["biowares"];
-                if (xmlBiowares != null)
-                {
-                    XmlNodeList xmlBiowaresList = xmlBiowares.SelectNodes("bioware");
-                    await tsMain.DoThreadSafeAsync(() =>
-                    {
-                        pgbProgress.Visible = true;
-                        pgbProgress.Value = 0;
-                        pgbProgress.Maximum = xmlBiowaresList.Count;
-                    }, token).ConfigureAwait(false);
-                    int i = 0;
-                    try
-                    {
-                        foreach (XmlNode objXmlBioware in xmlBiowaresList)
-                        {
-                            int i2 = ++i;
-                            await tsMain.DoThreadSafeAsync(() => pgbProgress.Value = i2, token).ConfigureAwait(false);
-                            Utils.DoEventsSafe();
-
-                            await AddPACKSCyberwareAsync(objXmlCyberwareDocument, objXmlBiowareDocument,
-                                objXmlGearDocument,
-                                objXmlBioware,
-                                CharacterObject, blnCreateChildren, token).ConfigureAwait(false);
-
-                            Utils.DoEventsSafe();
-                        }
-                    }
-                    finally
-                    {
-                        await tsMain.DoThreadSafeAsync(() => pgbProgress.Visible = false, token).ConfigureAwait(false);
-                    }
-                }
-
-                // Update Gear.
-                XmlElement xmlGears = objXmlKit["gears"];
-                if (xmlGears != null)
-                {
-                    XmlNodeList xmlGearsList = xmlGears.SelectNodes("gear");
-                    await tsMain.DoThreadSafeAsync(() =>
-                    {
-                        pgbProgress.Visible = true;
-                        pgbProgress.Value = 0;
-                        pgbProgress.Maximum = xmlGearsList.Count;
-                    }, token).ConfigureAwait(false);
-                    int i = 0;
-                    try
-                    {
-                        foreach (XmlNode objXmlGear in xmlGearsList)
-                        {
-                            int i2 = ++i;
-                            await tsMain.DoThreadSafeAsync(() => pgbProgress.Value = i2, token).ConfigureAwait(false);
-                            Utils.DoEventsSafe();
-
-                            await AddPACKSGearAsync(objXmlGearDocument, objXmlGear, CharacterObject, blnCreateChildren,
-                                token).ConfigureAwait(false);
-
-                            Utils.DoEventsSafe();
-                        }
-                    }
-                    finally
-                    {
-                        await tsMain.DoThreadSafeAsync(() => pgbProgress.Visible = false, token).ConfigureAwait(false);
-                    }
-                }
-
-                // Update Vehicles.
-                XmlElement xmlVehicles = objXmlKit["vehicles"];
-                if (xmlVehicles != null)
-                {
-                    XmlDocument objXmlVehicleDocument
-                        = await CharacterObject.LoadDataAsync("vehicles.xml", token: token).ConfigureAwait(false);
-                    XmlNodeList xmlVehiclesList = xmlVehicles.SelectNodes("vehicle");
-                    await tsMain.DoThreadSafeAsync(() =>
-                    {
-                        pgbProgress.Visible = true;
-                        pgbProgress.Value = 0;
-                        pgbProgress.Maximum = xmlVehiclesList.Count;
-                    }, token).ConfigureAwait(false);
-                    try
-                    {
-                        int i = 0;
-                        foreach (XmlNode objXmlVehicle in xmlVehiclesList)
-                        {
-                            int i2 = ++i;
-                            await tsMain.DoThreadSafeAsync(() => pgbProgress.Value = i2, token).ConfigureAwait(false);
-                            Utils.DoEventsSafe();
-
-                            Gear objDefaultSensor = null;
-
-                            XmlNode objXmlVehicleNode = objXmlVehicleDocument.TryGetNodeByNameOrId(
-                                "/chummer/vehicles/vehicle", objXmlVehicle["name"].InnerTextViaPool(token),
-                                await CharacterObjectSettings.BookXPathAsync(token: token).ConfigureAwait(false));
-                            if (objXmlVehicleNode == null)
-                                continue;
-                            Vehicle objVehicle = new Vehicle(CharacterObject);
-                            try
-                            {
-                                await objVehicle
-                                    .CreateAsync(objXmlVehicleNode, blnCreateChildren: blnCreateChildren, token: token)
-                                    .ConfigureAwait(false);
-                                await CharacterObject.Vehicles.AddAsync(objVehicle, token).ConfigureAwait(false);
-
-                                // Grab the default Sensor that comes with the Vehicle.
-                                foreach (Gear objSensorGear in objVehicle.GearChildren)
-                                {
-                                    if (objSensorGear.Category == "Sensors" && objSensorGear.Cost == "0"
-                                                                            && await objSensorGear.GetRatingAsync(token)
-                                                                                .ConfigureAwait(false) == 0)
-                                    {
-                                        objDefaultSensor = objSensorGear;
-                                        break;
-                                    }
-                                }
-
-                                // Add any Vehicle Mods.
-                                foreach (XmlNode objXmlMod in objXmlVehicle.SelectNodes("mods/mod"))
-                                {
-                                    XmlNode objXmlModNode = objXmlVehicleDocument.TryGetNodeByNameOrId(
-                                        "/chummer/mods/mod", objXmlMod["name"].InnerTextViaPool(token),
-                                        await CharacterObjectSettings.BookXPathAsync(token: token).ConfigureAwait(false));
-                                    if (objXmlModNode == null)
-                                        continue;
-                                    int intRating = 0;
-                                    objXmlMod.TryGetInt32FieldQuickly("rating", ref intRating);
-                                    VehicleMod objMod = new VehicleMod(CharacterObject);
-                                    try
-                                    {
-                                        await objMod.CreateAsync(objXmlModNode, intRating, objVehicle, token: token)
-                                            .ConfigureAwait(false);
-                                        await objVehicle.Mods.AddAsync(objMod, token).ConfigureAwait(false);
-
-                                        foreach (XmlNode objXmlCyberware in objXmlMod.SelectNodes("cyberwares/cyberware"))
-                                            await AddPACKSCyberwareAsync(objXmlCyberwareDocument, objXmlBiowareDocument,
-                                                objXmlGearDocument,
-                                                objXmlCyberware, objMod, blnCreateChildren, token).ConfigureAwait(false);
-                                    }
-                                    catch
-                                    {
-                                        await objMod.DeleteVehicleModAsync(token: CancellationToken.None).ConfigureAwait(false);
-                                        throw;
-                                    }
-                                }
-
-                                // Add any Vehicle Gear.
-                                foreach (XmlNode objXmlGear in objXmlVehicle.SelectNodes("gears/gear"))
-                                {
-                                    Gear objGear =
-                                        await AddPACKSGearAsync(objXmlGearDocument, objXmlGear, objVehicle,
-                                            blnCreateChildren,
-                                            token).ConfigureAwait(false);
-                                    // If this is a Sensor, it will replace the Vehicle's base sensor, so remove it.
-                                    if (objGear?.Category == "Sensors" && objGear.Cost == "0" &&
-                                        await objGear.GetRatingAsync(token).ConfigureAwait(false) == 0)
-                                    {
-                                        await objVehicle.GearChildren.RemoveAsync(objDefaultSensor, token)
-                                            .ConfigureAwait(false);
-                                    }
-                                }
-
-                                // Add any Vehicle Weapons.
-                                if (objXmlVehicle["weapons"] != null)
-                                {
-                                    XmlDocument objXmlWeaponDocument = await CharacterObject
-                                        .LoadDataAsync("weapons.xml", token: token)
-                                        .ConfigureAwait(false);
-
-                                    foreach (XmlNode objXmlWeapon in objXmlVehicle.SelectNodes("weapons/weapon"))
-                                    {
-                                        List<Weapon> lstSubWeapons = new List<Weapon>(1);
-                                        XmlNode objXmlWeaponNode = objXmlWeaponDocument.TryGetNodeByNameOrId(
-                                            "/chummer/weapons/weapon", objXmlWeapon["name"].InnerTextViaPool(token),
-                                            await CharacterObjectSettings.BookXPathAsync(token: token)
-                                                .ConfigureAwait(false));
-                                        if (objXmlWeaponNode == null)
-                                            continue;
-                                        Weapon objWeapon = new Weapon(CharacterObject);
-                                        try
-                                        {
-                                            await objWeapon.SetParentVehicleAsync(objVehicle, token).ConfigureAwait(false);
-                                            await objWeapon
-                                                .CreateAsync(objXmlWeaponNode, lstSubWeapons, blnCreateChildren, token: token)
-                                                .ConfigureAwait(false);
-
-                                            // Find the first Weapon Mount in the Vehicle.
-                                            await objVehicle.Mods.ForEachWithBreakAsync(async objMod =>
-                                            {
-                                                if (objMod.Name.Contains("Weapon Mount")
-                                                    || !string.IsNullOrEmpty(objMod.WeaponMountCategories)
-                                                    && objMod.WeaponMountCategories.Contains(objWeapon.Category))
-                                                {
-                                                    await objMod.Weapons.AddAsync(objWeapon, token).ConfigureAwait(false);
-                                                    foreach (Weapon objSubWeapon in lstSubWeapons)
-                                                        await objMod.Weapons.AddAsync(objSubWeapon, token)
-                                                            .ConfigureAwait(false);
-                                                    return false;
-                                                }
-
-                                                return true;
-                                            }, token).ConfigureAwait(false);
-
-                                            // Look for Weapon Accessories.
-                                            foreach (XmlNode objXmlAccessory in objXmlWeapon.SelectNodes(
-                                                         "accessories/accessory"))
-                                            {
-                                                XmlNode objXmlAccessoryNode =
-                                                    objXmlWeaponDocument.TryGetNodeByNameOrId(
-                                                        "/chummer/accessories/accessory", objXmlAccessory["name"].InnerTextViaPool(token),
-                                                        await CharacterObjectSettings.BookXPathAsync(token: token)
-                                                            .ConfigureAwait(false));
-                                                if (objXmlAccessoryNode == null)
-                                                    continue;
-                                                string strMount = objXmlAccessory["mount"]?.InnerTextViaPool(token) ?? "Internal";
-                                                string strExtraMount = objXmlAccessory["extramount"]?.InnerTextViaPool(token) ?? "None";
-                                                WeaponAccessory objMod = new WeaponAccessory(CharacterObject);
-                                                try
-                                                {
-                                                    await objMod.CreateAsync(objXmlAccessoryNode,
-                                                        new ValueTuple<string, string>(strMount, strExtraMount),
-                                                        0, false, blnCreateChildren, token: token).ConfigureAwait(false);
-                                                    await objMod.SetParentAsync(objWeapon, token).ConfigureAwait(false);
-
-                                                    await objWeapon.WeaponAccessories.AddAsync(objMod, token).ConfigureAwait(false);
-                                                }
-                                                catch
-                                                {
-                                                    await objMod.DeleteWeaponAccessoryAsync(token: CancellationToken.None).ConfigureAwait(false);
-                                                    throw;
-                                                }
-                                            }
-
-                                            // Look for an Underbarrel Weapon.
-                                            XmlElement xmlUnderbarrelNode = objXmlWeapon["underbarrel"];
-                                            if (xmlUnderbarrelNode != null)
-                                            {
-                                                XmlNode objXmlUnderbarrelNode =
-                                                    objXmlWeaponDocument.TryGetNodeByNameOrId(
-                                                        "/chummer/weapons/weapon", objXmlWeapon["underbarrel"].InnerTextViaPool(token),
-                                                        await CharacterObjectSettings.BookXPathAsync(token: token)
-                                                            .ConfigureAwait(false));
-                                                if (objXmlUnderbarrelNode != null)
-                                                {
-                                                    List<Weapon> lstLoopWeapons = new List<Weapon>(1);
-                                                    Weapon objUnderbarrelWeapon = new Weapon(CharacterObject);
-                                                    try
-                                                    {
-                                                        await objUnderbarrelWeapon.CreateAsync(objXmlUnderbarrelNode,
-                                                            lstLoopWeapons,
-                                                            blnCreateChildren, token: token).ConfigureAwait(false);
-                                                        await objWeapon.UnderbarrelWeapons.AddAsync(objUnderbarrelWeapon, token)
-                                                            .ConfigureAwait(false);
-                                                        if (!objWeapon.AllowAccessory)
-                                                            objUnderbarrelWeapon.AllowAccessory = false;
-
-                                                        foreach (Weapon objLoopWeapon in lstLoopWeapons)
-                                                        {
-                                                            if (!objWeapon.AllowAccessory)
-                                                                objLoopWeapon.AllowAccessory = false;
-                                                            await objWeapon.UnderbarrelWeapons.AddAsync(objLoopWeapon, token)
-                                                                .ConfigureAwait(false);
-                                                        }
-
-                                                        foreach (XmlNode objXmlAccessory in xmlUnderbarrelNode.SelectNodes(
-                                                                     "accessories/accessory"))
-                                                        {
-                                                            XmlNode objXmlAccessoryNode = objXmlWeaponDocument.TryGetNodeByNameOrId(
-                                                                "/chummer/accessories/accessory", objXmlAccessory["name"].InnerTextViaPool(token),
-                                                                await CharacterObjectSettings.BookXPathAsync(token: token)
-                                                                    .ConfigureAwait(false));
-                                                            if (objXmlAccessoryNode == null)
-                                                                continue;
-                                                            string strMount = objXmlAccessory["mount"]?.InnerTextViaPool(token) ?? "Internal";
-                                                            string strExtraMount =
-                                                                objXmlAccessory["extramount"]?.InnerTextViaPool(token) ?? "None";
-                                                            WeaponAccessory objMod = new WeaponAccessory(CharacterObject);
-                                                            try
-                                                            {
-                                                                await objMod.CreateAsync(objXmlAccessoryNode,
-                                                                    new ValueTuple<string, string>(strMount, strExtraMount), 0, false,
-                                                                    blnCreateChildren, token: token).ConfigureAwait(false);
-                                                                await objMod.SetParentAsync(objWeapon, token).ConfigureAwait(false);
-
-                                                                await objUnderbarrelWeapon.WeaponAccessories.AddAsync(objMod, token)
-                                                                    .ConfigureAwait(false);
-
-                                                                foreach (XmlNode objXmlGear in
-                                                                         objXmlAccessory.SelectNodes("gears/gear"))
-                                                                    await AddPACKSGearAsync(objXmlGearDocument, objXmlGear, objMod,
-                                                                        blnCreateChildren, token).ConfigureAwait(false);
-                                                            }
-                                                            catch
-                                                            {
-                                                                await objMod.DeleteWeaponAccessoryAsync(token: CancellationToken.None).ConfigureAwait(false);
-                                                                throw;
-                                                            }
-                                                        }
-                                                    }
-                                                    catch
-                                                    {
-                                                        foreach (Weapon objLoopWeapon in lstLoopWeapons)
-                                                            await objLoopWeapon.DeleteWeaponAsync(token: CancellationToken.None).ConfigureAwait(false);
-                                                        await objUnderbarrelWeapon.DeleteWeaponAsync(token: CancellationToken.None).ConfigureAwait(false);
-                                                        throw;
-                                                    }
-                                                }
-                                            }
-                                        }
-                                        catch
-                                        {
-                                            foreach (Weapon objLoopWeapon in lstSubWeapons)
-                                                await objLoopWeapon.DeleteWeaponAsync(token: CancellationToken.None).ConfigureAwait(false);
-                                            await objWeapon.DeleteWeaponAsync(token: CancellationToken.None).ConfigureAwait(false);
-                                            throw;
-                                        }
-                                    }
-                                }
-
-                                Utils.DoEventsSafe();
-                            }
-                            catch
-                            {
-                                await objVehicle.DeleteVehicleAsync(CancellationToken.None).ConfigureAwait(false);
-                                throw;
-                            }
-                        }
-                    }
-                    finally
-                    {
-                        await tsMain.DoThreadSafeAsync(() => pgbProgress.Visible = false, token).ConfigureAwait(false);
-                    }
+                    await objLocker.DisposeAsync().ConfigureAwait(false);
                 }
             }
             finally
             {
-                await objLocker.DisposeAsync().ConfigureAwait(false);
+                await objCursorWait.DisposeAsync().ConfigureAwait(false);
             }
 
             return blnAddAgain;
@@ -23319,71 +24931,79 @@ namespace Chummer
         {
             token.ThrowIfCancellationRequested();
             string strInitTip;
-            IAsyncDisposable objLocker = await CharacterObject.LockObject.EnterReadLockAsync(token)
-                .ConfigureAwait(false);
+            CursorWait objCursorWait = await CursorWait.NewAsync(this, true, token: token).ConfigureAwait(false);
             try
             {
-                token.ThrowIfCancellationRequested();
-                IAsyncDisposable objLocker2 = await CharacterObjectSettings.LockObject.EnterReadLockAsync(token)
+                IAsyncDisposable objLocker = await CharacterObject.LockObject.EnterReadLockAsync(token)
                 .ConfigureAwait(false);
                 try
                 {
                     token.ThrowIfCancellationRequested();
-                    decimal decMultiplier = 1.0m;
-                    int intAmount;
-                    if (await CharacterObject.GetMAGEnabledAsync(token).ConfigureAwait(false))
+                    IAsyncDisposable objLocker2 = await CharacterObjectSettings.LockObject.EnterReadLockAsync(token)
+                    .ConfigureAwait(false);
+                    try
                     {
-                        if (await chkInitiationGroup.DoThreadSafeFuncAsync(x => x.Checked, token).ConfigureAwait(false))
-                            decMultiplier -= await CharacterObjectSettings.GetKarmaMAGInitiationGroupPercentAsync(token).ConfigureAwait(false);
-                        if (await chkInitiationOrdeal.DoThreadSafeFuncAsync(x => x.Checked, token).ConfigureAwait(false))
-                            decMultiplier -= await CharacterObjectSettings.GetKarmaMAGInitiationOrdealPercentAsync(token).ConfigureAwait(false);
-                        if (await chkInitiationSchooling.DoThreadSafeFuncAsync(x => x.Checked, token).ConfigureAwait(false))
-                            decMultiplier -= await CharacterObjectSettings.GetKarmaMAGInitiationSchoolingPercentAsync(token).ConfigureAwait(false);
-                        int intGrade = await CharacterObject.GetInitiateGradeAsync(token).ConfigureAwait(false);
-                        intAmount = ((await CharacterObjectSettings.GetKarmaInitiationFlatAsync(token).ConfigureAwait(false)
-                                      + (intGrade + 1) * await CharacterObjectSettings.GetKarmaInitiationAsync(token).ConfigureAwait(false))
-                                     * decMultiplier).StandardRound();
                         token.ThrowIfCancellationRequested();
-                        strInitTip = string.Format(GlobalSettings.CultureInfo,
-                            await LanguageManager
-                                .GetStringAsync("Tip_ImproveInitiateGrade", token: token)
-                                .ConfigureAwait(false),
-                            (intGrade + 1).ToString(GlobalSettings.CultureInfo),
-                            intAmount.ToString(GlobalSettings.CultureInfo));
+                        decimal decMultiplier = 1.0m;
+                        int intAmount;
+                        if (await CharacterObject.GetMAGEnabledAsync(token).ConfigureAwait(false))
+                        {
+                            if (await chkInitiationGroup.DoThreadSafeFuncAsync(x => x.Checked, token).ConfigureAwait(false))
+                                decMultiplier -= await CharacterObjectSettings.GetKarmaMAGInitiationGroupPercentAsync(token).ConfigureAwait(false);
+                            if (await chkInitiationOrdeal.DoThreadSafeFuncAsync(x => x.Checked, token).ConfigureAwait(false))
+                                decMultiplier -= await CharacterObjectSettings.GetKarmaMAGInitiationOrdealPercentAsync(token).ConfigureAwait(false);
+                            if (await chkInitiationSchooling.DoThreadSafeFuncAsync(x => x.Checked, token).ConfigureAwait(false))
+                                decMultiplier -= await CharacterObjectSettings.GetKarmaMAGInitiationSchoolingPercentAsync(token).ConfigureAwait(false);
+                            int intGrade = await CharacterObject.GetInitiateGradeAsync(token).ConfigureAwait(false);
+                            intAmount = ((await CharacterObjectSettings.GetKarmaInitiationFlatAsync(token).ConfigureAwait(false)
+                                          + (intGrade + 1) * await CharacterObjectSettings.GetKarmaInitiationAsync(token).ConfigureAwait(false))
+                                         * decMultiplier).StandardRound();
+                            token.ThrowIfCancellationRequested();
+                            strInitTip = StringExtensions.FastFormat(GlobalSettings.CultureInfo,
+                                await LanguageManager
+                                    .GetStringAsync("Tip_ImproveInitiateGrade", token: token)
+                                    .ConfigureAwait(false),
+                                intGrade + 1,
+                                intAmount);
+                        }
+                        else
+                        {
+                            if (await chkInitiationGroup.DoThreadSafeFuncAsync(x => x.Checked, token).ConfigureAwait(false))
+                                decMultiplier -= await CharacterObjectSettings.GetKarmaRESInitiationGroupPercentAsync(token).ConfigureAwait(false);
+                            if (await chkInitiationOrdeal.DoThreadSafeFuncAsync(x => x.Checked, token).ConfigureAwait(false))
+                                decMultiplier -= await CharacterObjectSettings.GetKarmaRESInitiationOrdealPercentAsync(token).ConfigureAwait(false);
+                            if (await chkInitiationSchooling.DoThreadSafeFuncAsync(x => x.Checked, token).ConfigureAwait(false))
+                                decMultiplier -= await CharacterObjectSettings.GetKarmaRESInitiationSchoolingPercentAsync(token).ConfigureAwait(false);
+                            int intGrade = await CharacterObject.GetSubmersionGradeAsync(token).ConfigureAwait(false);
+                            intAmount = ((await CharacterObjectSettings.GetKarmaInitiationFlatAsync(token).ConfigureAwait(false)
+                                          + (intGrade + 1) * await CharacterObjectSettings.GetKarmaInitiationAsync(token).ConfigureAwait(false))
+                                         * decMultiplier).StandardRound();
+                            token.ThrowIfCancellationRequested();
+                            strInitTip = StringExtensions.FastFormat(GlobalSettings.CultureInfo,
+                                await LanguageManager
+                                    .GetStringAsync("Tip_ImproveSubmersionGrade", token: token)
+                                    .ConfigureAwait(false),
+                                intGrade + 1,
+                                intAmount);
+                        }
                     }
-                    else
+                    finally
                     {
-                        if (await chkInitiationGroup.DoThreadSafeFuncAsync(x => x.Checked, token).ConfigureAwait(false))
-                            decMultiplier -= await CharacterObjectSettings.GetKarmaRESInitiationGroupPercentAsync(token).ConfigureAwait(false);
-                        if (await chkInitiationOrdeal.DoThreadSafeFuncAsync(x => x.Checked, token).ConfigureAwait(false))
-                            decMultiplier -= await CharacterObjectSettings.GetKarmaRESInitiationOrdealPercentAsync(token).ConfigureAwait(false);
-                        if (await chkInitiationSchooling.DoThreadSafeFuncAsync(x => x.Checked, token).ConfigureAwait(false))
-                            decMultiplier -= await CharacterObjectSettings.GetKarmaRESInitiationSchoolingPercentAsync(token).ConfigureAwait(false);
-                        int intGrade = await CharacterObject.GetSubmersionGradeAsync(token).ConfigureAwait(false);
-                        intAmount = ((await CharacterObjectSettings.GetKarmaInitiationFlatAsync(token).ConfigureAwait(false)
-                                      + (intGrade + 1) * await CharacterObjectSettings.GetKarmaInitiationAsync(token).ConfigureAwait(false))
-                                     * decMultiplier).StandardRound();
-                        token.ThrowIfCancellationRequested();
-                        strInitTip = string.Format(GlobalSettings.CultureInfo,
-                            await LanguageManager
-                                .GetStringAsync("Tip_ImproveSubmersionGrade", token: token)
-                                .ConfigureAwait(false),
-                            (intGrade + 1).ToString(GlobalSettings.CultureInfo),
-                            intAmount.ToString(GlobalSettings.CultureInfo));
+                        await objLocker2.DisposeAsync().ConfigureAwait(false);
                     }
                 }
                 finally
                 {
-                    await objLocker2.DisposeAsync().ConfigureAwait(false);
+                    await objLocker.DisposeAsync().ConfigureAwait(false);
                 }
+
+                token.ThrowIfCancellationRequested();
+                await cmdAddMetamagic.SetToolTipTextAsync(strInitTip, token).ConfigureAwait(false);
             }
             finally
             {
-                await objLocker.DisposeAsync().ConfigureAwait(false);
+                await objCursorWait.DisposeAsync().ConfigureAwait(false);
             }
-
-            token.ThrowIfCancellationRequested();
-            await cmdAddMetamagic.SetToolTipTextAsync(strInitTip, token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -23425,21 +25045,21 @@ namespace Chummer
         {
             // Make sure all of the Cyberware the character has is of the same grade.
             string strGrade = string.Empty;
-            if (await CharacterObject.Cyberware.AnyAsync(async objCyberware =>
+            if (await (await CharacterObject.GetCyberwareAsync(token).ConfigureAwait(false)).AnyAsync(async (objCyberware, t) =>
                 {
                     if (objCyberware.SourceType != objSource)
                         return false;
-                    string strLoop = (await objCyberware.GetGradeAsync(token).ConfigureAwait(false)).ToString();
+                    string strLoop = (await objCyberware.GetGradeAsync(t).ConfigureAwait(false)).ToString();
                     if (string.IsNullOrEmpty(strGrade))
                         strGrade = strLoop;
                     else if (strGrade != strLoop)
                     {
                         await Program.ShowScrollableMessageBoxAsync(
                             this,
-                            await LanguageManager.GetStringAsync("Message_CyberwareGradeMismatch", token: token)
+                            await LanguageManager.GetStringAsync("Message_CyberwareGradeMismatch", token: t)
                                 .ConfigureAwait(false),
-                            await LanguageManager.GetStringAsync("MessageTitle_CyberwareGradeMismatch", token: token)
-                                .ConfigureAwait(false), MessageBoxButtons.OK, MessageBoxIcon.Error, token: token).ConfigureAwait(false);
+                            await LanguageManager.GetStringAsync("MessageTitle_CyberwareGradeMismatch", token: t)
+                                .ConfigureAwait(false), MessageBoxButtons.OK, MessageBoxIcon.Error, token: t).ConfigureAwait(false);
                         return true;
                     }
 
@@ -23489,12 +25109,12 @@ namespace Chummer
                       await LanguageManager.GetStringAsync("Tip_CommonAttributesMetatypeLimits", token: token)
                                            .ConfigureAwait(false), token).ConfigureAwait(false);
             string strNuyenTooltip = await (await CharacterObjectSettings.GetChargenKarmaToNuyenExpressionAsync(token).ConfigureAwait(false))
-                                        .CheapReplaceAsync("{Karma}", () => LanguageManager.GetStringAsync("String_Karma", token: token), token: token)
-                                        .CheapReplaceAsync("{PriorityNuyen}", () => LanguageManager.GetStringAsync("Checkbox_CreatePACKSKit_StartingNuyen", token: token), token: token)
+                                        .CheapReplaceAsync("{Karma}", t => LanguageManager.GetStringAsync("String_Karma", token: t), token: token)
+                                        .CheapReplaceAsync("{PriorityNuyen}", t => LanguageManager.GetStringAsync("Checkbox_CreatePACKSKit_StartingNuyen", token: t), token: token)
                                         .ConfigureAwait(false);
             strNuyenTooltip = await CharacterObject.ProcessAttributesInXPathForTooltipAsync(
                                                                   strNuyenTooltip, token: token).ConfigureAwait(false);
-            strNuyenTooltip = string.Format(GlobalSettings.CultureInfo,
+            strNuyenTooltip = StringExtensions.FastFormat(
                                                          await LanguageManager
                                                                .GetStringAsync("Tip_CommonNuyen", token: token)
                                                                .ConfigureAwait(false),
@@ -23565,13 +25185,12 @@ namespace Chummer
                   .SetToolTipTextAsync(
                       await LanguageManager.GetStringAsync("Tip_BuildNegativeQualities", token: token)
                                            .ConfigureAwait(false), token).ConfigureAwait(false);
-            await lblBuildContacts.SetToolTipTextAsync(string.Format(GlobalSettings.CultureInfo,
+            await lblBuildContacts.SetToolTipTextAsync(StringExtensions.FastFormat(GlobalSettings.CultureInfo,
                                                                  await LanguageManager
                                                                        .GetStringAsync(
                                                                            "Tip_CommonContacts", token: token)
                                                                        .ConfigureAwait(false),
-                                                                 (await CharacterObjectSettings.GetKarmaContactAsync(token).ConfigureAwait(false)).ToString(
-                                                                     GlobalSettings.CultureInfo)), token)
+                                                                 await CharacterObjectSettings.GetKarmaContactAsync(token).ConfigureAwait(false)), token)
                                   .ConfigureAwait(false);
             await lblBuildEnemies
                   .SetToolTipTextAsync(
@@ -23579,64 +25198,56 @@ namespace Chummer
                       token).ConfigureAwait(false);
             await lblBuildNuyen.SetToolTipTextAsync(strNuyenTooltip, token).ConfigureAwait(false);
             await lblBuildSkillGroups.SetToolTipTextAsync(
-                string.Format(GlobalSettings.CultureInfo,
+                StringExtensions.FastFormat(GlobalSettings.CultureInfo,
                               await LanguageManager.GetStringAsync("Tip_SkillsSkillGroups", token: token)
                                                    .ConfigureAwait(false),
-                              (await CharacterObjectSettings.GetKarmaImproveSkillGroupAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.CultureInfo)),
+                              await CharacterObjectSettings.GetKarmaImproveSkillGroupAsync(token).ConfigureAwait(false)),
                 token).ConfigureAwait(false);
             await lblBuildActiveSkills.SetToolTipTextAsync(
-                                          string.Format(GlobalSettings.CultureInfo,
+                                          StringExtensions.FastFormat(GlobalSettings.CultureInfo,
                                                         await LanguageManager
                                                               .GetStringAsync("Tip_SkillsActiveSkills", token: token)
                                                               .ConfigureAwait(false),
-                                                        (await CharacterObjectSettings.GetKarmaImproveActiveSkillAsync(token).ConfigureAwait(false)).ToString(
-                                                            GlobalSettings.CultureInfo),
-                                                        (await CharacterObjectSettings.GetKarmaSpecializationAsync(token).ConfigureAwait(false)).ToString(
-                                                            GlobalSettings.CultureInfo)), token)
+                                                        await CharacterObjectSettings.GetKarmaImproveActiveSkillAsync(token).ConfigureAwait(false),
+                                                        await CharacterObjectSettings.GetKarmaSpecializationAsync(token).ConfigureAwait(false)), token)
                                       .ConfigureAwait(false);
             await lblBuildKnowledgeSkills.SetToolTipTextAsync(
-                                             string.Format(GlobalSettings.CultureInfo,
+                                             StringExtensions.FastFormat(GlobalSettings.CultureInfo,
                                                            await LanguageManager
                                                                  .GetStringAsync("Tip_SkillsKnowledgeSkills",
                                                                      token: token)
                                                                  .ConfigureAwait(false),
-                                                           (await CharacterObjectSettings.GetKarmaImproveKnowledgeSkillAsync(token).ConfigureAwait(false)).ToString(
-                                                               GlobalSettings.CultureInfo),
-                                                           (await CharacterObjectSettings.GetKarmaKnowledgeSpecializationAsync(token).ConfigureAwait(false))
-                                                               .ToString(GlobalSettings.CultureInfo)), token)
+                                                           await CharacterObjectSettings.GetKarmaImproveKnowledgeSkillAsync(token).ConfigureAwait(false),
+                                                           await CharacterObjectSettings.GetKarmaKnowledgeSpecializationAsync(token).ConfigureAwait(false)), token)
                                          .ConfigureAwait(false);
             await lblBuildSpells.SetToolTipTextAsync(
-                                    string.Format(GlobalSettings.CultureInfo,
+                                    StringExtensions.FastFormat(GlobalSettings.CultureInfo,
                                                   await LanguageManager
                                                         .GetStringAsync("Tip_SpellsSelectedSpells", token: token)
                                                         .ConfigureAwait(false),
-                                                  (await CharacterObjectSettings.GetKarmaSpellAsync(token).ConfigureAwait(false)).ToString(
-                                                      GlobalSettings.CultureInfo)), token)
+                                                  await CharacterObjectSettings.GetKarmaSpellAsync(token).ConfigureAwait(false)), token)
                                 .ConfigureAwait(false);
             await lblBuildSpirits.SetToolTipTextAsync(
-                                     string.Format(GlobalSettings.CultureInfo,
+                                     StringExtensions.FastFormat(GlobalSettings.CultureInfo,
                                                    await LanguageManager
                                                          .GetStringAsync("Tip_SpellsSpirits", token: token)
                                                          .ConfigureAwait(false),
-                                                   (await CharacterObjectSettings.GetKarmaSpiritAsync(token).ConfigureAwait(false)).ToString(GlobalSettings
-                                                       .CultureInfo)), token)
+                                                   await CharacterObjectSettings.GetKarmaSpiritAsync(token).ConfigureAwait(false)), token)
                                  .ConfigureAwait(false);
             await lblBuildSprites.SetToolTipTextAsync(
-                                     string.Format(GlobalSettings.CultureInfo,
+                                     StringExtensions.FastFormat(GlobalSettings.CultureInfo,
                                                    await LanguageManager
                                                          .GetStringAsync("Tip_TechnomancerSprites", token: token)
                                                          .ConfigureAwait(false),
-                                                   (await CharacterObjectSettings.GetKarmaSpiritAsync(token).ConfigureAwait(false)).ToString(GlobalSettings
-                                                       .CultureInfo)), token)
+                                                   await CharacterObjectSettings.GetKarmaSpiritAsync(token).ConfigureAwait(false)), token)
                                  .ConfigureAwait(false);
             await lblBuildComplexForms.SetToolTipTextAsync(
-                                          string.Format(GlobalSettings.CultureInfo,
+                                          StringExtensions.FastFormat(GlobalSettings.CultureInfo,
                                                         await LanguageManager
                                                               .GetStringAsync(
                                                                   "Tip_TechnomancerComplexForms", token: token)
                                                               .ConfigureAwait(false),
-                                                        (await CharacterObjectSettings.GetKarmaNewComplexFormAsync(token).ConfigureAwait(false)).ToString(
-                                                            GlobalSettings.CultureInfo)), token)
+                                                        await CharacterObjectSettings.GetKarmaNewComplexFormAsync(token).ConfigureAwait(false)), token)
                                       .ConfigureAwait(false);
             // Other Info Tab.
             await lblCMPhysicalLabel
@@ -23868,61 +25479,69 @@ namespace Chummer
         private async Task AddCyberwareSuite(Improvement.ImprovementSource objSource,
                                                   CancellationToken token = default)
         {
-            IAsyncDisposable objLocker =
-                await CharacterObject.LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
+            CursorWait objCursorWait = await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
             try
             {
-                token.ThrowIfCancellationRequested();
-                using (ThreadSafeForm<SelectCyberwareSuite> frmPickCyberwareSuite
-                       = await ThreadSafeForm<SelectCyberwareSuite>
-                           .GetAsync(() => new SelectCyberwareSuite(CharacterObject, objSource), token)
-                           .ConfigureAwait(false))
+                IAsyncDisposable objLocker =
+                await CharacterObject.LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
+                try
                 {
-                    if (await frmPickCyberwareSuite.ShowDialogSafeAsync(this, token).ConfigureAwait(false)
-                        == DialogResult.Cancel)
-                        return;
-
-                    string strType = objSource == Improvement.ImprovementSource.Cyberware ? "cyberware" : "bioware";
-                    XmlDocument objXmlDocument = await CharacterObject
-                        .LoadDataAsync(strType + ".xml", string.Empty, true, token)
-                        .ConfigureAwait(false);
-                    XmlNode xmlSuite = objXmlDocument.TryGetNodeByNameOrId("/chummer/suites/suite",
-                        frmPickCyberwareSuite.MyForm.SelectedSuite);
-                    if (xmlSuite == null)
-                        return;
-                    Grade objGrade
-                        = await Grade
-                            .ConvertToCyberwareGradeAsync(xmlSuite["grade"]?.InnerTextViaPool(token), objSource, CharacterObject,
-                                token).ConfigureAwait(false);
-
-                    string strXPathPrefix = strType + "s/" + strType;
-                    // Run through each of the items in the Suite and add them to the character.
-                    using (XmlNodeList xmlItemList = xmlSuite.SelectNodes(strXPathPrefix))
+                    token.ThrowIfCancellationRequested();
+                    using (ThreadSafeForm<SelectCyberwareSuite> frmPickCyberwareSuite
+                           = await ThreadSafeForm<SelectCyberwareSuite>
+                               .GetAsync(() => new SelectCyberwareSuite(CharacterObject, objSource), token)
+                               .ConfigureAwait(false))
                     {
-                        if (xmlItemList?.Count > 0)
-                        {
-                            foreach (XmlNode xmlItem in xmlItemList)
-                            {
-                                string strName = xmlItem["name"]?.InnerTextViaPool(token);
-                                if (string.IsNullOrEmpty(strName))
-                                    continue;
-                                XmlNode objXmlCyberware
-                                    = objXmlDocument.TryGetNodeByNameOrId(
-                                        "/chummer/" + strXPathPrefix, strName);
-                                int.TryParse(xmlItem["rating"]?.InnerTextViaPool(token), NumberStyles.Integer, GlobalSettings.InvariantCultureInfo, out int intRating);
+                        if (await frmPickCyberwareSuite.ShowDialogSafeAsync(this, token).ConfigureAwait(false)
+                            == DialogResult.Cancel)
+                            return;
 
-                                Cyberware objCyberware
-                                    = await CreateSuiteCyberware(xmlItem, objXmlCyberware, objGrade, intRating,
-                                        objSource, token).ConfigureAwait(false);
-                                await CharacterObject.Cyberware.AddAsync(objCyberware, token).ConfigureAwait(false);
+                        string strType = objSource == Improvement.ImprovementSource.Cyberware ? "cyberware" : "bioware";
+                        XmlDocument objXmlDocument = await CharacterObject
+                            .LoadDataAsync(strType + ".xml", string.Empty, true, token)
+                            .ConfigureAwait(false);
+                        XmlNode xmlSuite = objXmlDocument.TryGetNodeByNameOrId("/chummer/suites/suite",
+                            frmPickCyberwareSuite.MyForm.SelectedSuite);
+                        if (xmlSuite == null)
+                            return;
+                        Grade objGrade
+                            = await Grade
+                                .ConvertToCyberwareGradeAsync(xmlSuite["grade"]?.InnerTextViaPool(token), objSource, CharacterObject,
+                                    token).ConfigureAwait(false);
+
+                        string strXPathPrefix = strType + "s/" + strType;
+                        // Run through each of the items in the Suite and add them to the character.
+                        using (XmlNodeList xmlItemList = xmlSuite.SelectNodes(strXPathPrefix))
+                        {
+                            if (xmlItemList?.Count > 0)
+                            {
+                                foreach (XmlNode xmlItem in xmlItemList)
+                                {
+                                    string strName = xmlItem["name"]?.InnerTextViaPool(token);
+                                    if (string.IsNullOrEmpty(strName))
+                                        continue;
+                                    XmlNode objXmlCyberware
+                                        = objXmlDocument.TryGetNodeByNameOrId(
+                                            "/chummer/" + strXPathPrefix, strName);
+                                    int.TryParse(xmlItem["rating"]?.InnerTextViaPool(token), NumberStyles.Integer, GlobalSettings.InvariantCultureInfo, out int intRating);
+
+                                    Cyberware objCyberware
+                                        = await CreateSuiteCyberware(xmlItem, objXmlCyberware, objGrade, intRating,
+                                            objSource, token).ConfigureAwait(false);
+                                    await CharacterObject.Cyberware.AddAsync(objCyberware, token).ConfigureAwait(false);
+                                }
                             }
                         }
                     }
                 }
+                finally
+                {
+                    await objLocker.DisposeAsync().ConfigureAwait(false);
+                }
             }
             finally
             {
-                await objLocker.DisposeAsync().ConfigureAwait(false);
+                await objCursorWait.DisposeAsync().ConfigureAwait(false);
             }
         }
 
@@ -23934,7 +25553,7 @@ namespace Chummer
         /// <param name="objParentObject">Object to associate the newly-created items with.</param>
         /// <param name="blnCreateChildren">Whether the default plugins for the Gear should be created.</param>
         /// <param name="token">Cancellation token to listen to.</param>
-        private async Task<Gear> AddPACKSGearAsync(XmlDocument objXmlGearDocument, XmlNode objXmlGear, object objParentObject,
+        private async Task<Gear> AddPACKSGearAsync(XmlDocument objXmlGearDocument, XmlNode objXmlGear, IHasName objParentObject,
                                   bool blnCreateChildren, CancellationToken token = default)
         {
             XmlNode objXmlGearNode = null;
@@ -23944,12 +25563,12 @@ namespace Chummer
                 string strCategory = objXmlGear["category"]?.InnerTextViaPool(token);
                 if (!string.IsNullOrEmpty(strCategory))
                     objXmlGearNode = objXmlGearDocument.TryGetNodeByNameOrId(
-                        "/chummer/gears/gear", strName.CleanXPath(),
+                        "/chummer/gears/gear", strName,
                         await CharacterObjectSettings.BookXPathAsync(token: token).ConfigureAwait(false)
                             + " and category = " + strCategory.CleanXPath());
                 else
                     objXmlGearNode = objXmlGearDocument.TryGetNodeByNameOrId(
-                        "/chummer/gears/gear", strName.CleanXPath(),
+                        "/chummer/gears/gear", strName,
                         await CharacterObjectSettings.BookXPathAsync(token: token).ConfigureAwait(false));
             }
 
@@ -23971,7 +25590,7 @@ namespace Chummer
             {
                 try
                 {
-                    await objNewGear.CreateAsync(objXmlGearNode, intRating, lstWeapons, strForceValue, true, blnCreateChildren, token: token).ConfigureAwait(false);
+                    await objNewGear.CreateAsync(objXmlGearNode, intRating, lstWeapons, strForceValue, true, blnCreateChildren, objParent: objParentObject, token: token).ConfigureAwait(false);
                     await objNewGear.SetQuantityAsync(decQty, token).ConfigureAwait(false);
 
                     switch (objParentObject)
@@ -24003,7 +25622,6 @@ namespace Chummer
 
                         case Vehicle objParentVehicle:
                             await objParentVehicle.GearChildren.AddAsync(objNewGear, token).ConfigureAwait(false);
-                            await objNewGear.SetParentAsync(objParentVehicle, token).ConfigureAwait(false);
                             break;
                     }
 
@@ -24063,129 +25681,137 @@ namespace Chummer
                                        bool blnCreateChildren, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
-            IAsyncDisposable objLocker =
-                await CharacterObject.LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
+            CursorWait objCursorWait = await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
             try
             {
-                token.ThrowIfCancellationRequested();
-                Grade objGrade = await Grade.ConvertToCyberwareGradeAsync(xmlCyberware["grade"]?.InnerTextViaPool(token),
-                    Improvement.ImprovementSource.Cyberware, CharacterObject, token).ConfigureAwait(false);
-
-                int.TryParse(xmlCyberware["rating"]?.InnerTextViaPool(token), NumberStyles.Integer, GlobalSettings.InvariantCultureInfo, out int intRating);
-
-                Improvement.ImprovementSource eSource = Improvement.ImprovementSource.Cyberware;
-                string strName = xmlCyberware["name"]?.InnerTextViaPool(token);
-                if (string.IsNullOrEmpty(strName))
-                    return;
-
-                XmlNode objXmlCyberwareNode = xmlCyberwareDocument.TryGetNodeByNameOrId(
-                    "/chummer/cyberwares/cyberware", strName,
-                    await CharacterObjectSettings.BookXPathAsync(token: token).ConfigureAwait(false));
-                if (objXmlCyberwareNode == null)
+                IAsyncDisposable objLocker =
+                await CharacterObject.LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
+                try
                 {
-                    eSource = Improvement.ImprovementSource.Bioware;
-                    objXmlCyberwareNode = xmlBiowareDocument.TryGetNodeByNameOrId(
-                        "/chummer/biowares/bioware", strName,
+                    token.ThrowIfCancellationRequested();
+                    Grade objGrade = await Grade.ConvertToCyberwareGradeAsync(xmlCyberware["grade"]?.InnerTextViaPool(token),
+                        Improvement.ImprovementSource.Cyberware, CharacterObject, token).ConfigureAwait(false);
+
+                    int.TryParse(xmlCyberware["rating"]?.InnerTextViaPool(token), NumberStyles.Integer, GlobalSettings.InvariantCultureInfo, out int intRating);
+
+                    Improvement.ImprovementSource eSource = Improvement.ImprovementSource.Cyberware;
+                    string strName = xmlCyberware["name"]?.InnerTextViaPool(token);
+                    if (string.IsNullOrEmpty(strName))
+                        return;
+
+                    XmlNode objXmlCyberwareNode = xmlCyberwareDocument.TryGetNodeByNameOrId(
+                        "/chummer/cyberwares/cyberware", strName,
                         await CharacterObjectSettings.BookXPathAsync(token: token).ConfigureAwait(false));
                     if (objXmlCyberwareNode == null)
                     {
-                        return;
+                        eSource = Improvement.ImprovementSource.Bioware;
+                        objXmlCyberwareNode = xmlBiowareDocument.TryGetNodeByNameOrId(
+                            "/chummer/biowares/bioware", strName,
+                            await CharacterObjectSettings.BookXPathAsync(token: token).ConfigureAwait(false));
+                        if (objXmlCyberwareNode == null)
+                        {
+                            return;
+                        }
+                    }
+
+                    List<Weapon> lstWeapons = new List<Weapon>(1);
+                    List<Vehicle> lstVehicles = new List<Vehicle>(1);
+                    Cyberware objCyberware = new Cyberware(CharacterObject);
+                    try
+                    {
+                        await objCyberware.CreateAsync(objXmlCyberwareNode, objGrade, eSource, intRating, lstWeapons,
+                            lstVehicles,
+                            true,
+                            blnCreateChildren, token: token).ConfigureAwait(false);
+
+                        switch (objParentObject)
+                        {
+                            case Character objParentCharacter:
+                                await (await objParentCharacter.GetCyberwareAsync(token).ConfigureAwait(false)).AddAsync(objCyberware, token).ConfigureAwait(false);
+                                break;
+
+                            case Cyberware objParentCyberware:
+                                await (await objParentCyberware.GetChildrenAsync(token).ConfigureAwait(false)).AddAsync(objCyberware, token).ConfigureAwait(false);
+                                break;
+
+                            case VehicleMod objParentVehicleMod:
+                                await objParentVehicleMod.Cyberware.AddAsync(objCyberware, token).ConfigureAwait(false);
+                                break;
+                        }
+
+                        // Add any children.
+                        using (XmlNodeList xmlCyberwareList = xmlCyberware.SelectNodes("cyberwares/cyberware"))
+                        {
+                            if (xmlCyberwareList?.Count > 0)
+                            {
+                                foreach (XmlNode objXmlChild in xmlCyberwareList)
+                                    await AddPACKSCyberwareAsync(xmlCyberwareDocument, xmlBiowareDocument,
+                                        xmlGearDocument,
+                                        objXmlChild,
+                                        objCyberware, blnCreateChildren, token).ConfigureAwait(false);
+                            }
+                        }
+
+                        using (XmlNodeList xmlGearList = xmlCyberware.SelectNodes("gears/gear"))
+                        {
+                            if (xmlGearList?.Count > 0)
+                            {
+                                foreach (XmlNode objXmlGear in xmlGearList)
+                                    await AddPACKSGearAsync(xmlGearDocument, objXmlGear, objCyberware,
+                                        blnCreateChildren,
+                                        token).ConfigureAwait(false);
+                            }
+                        }
+
+                        if (lstWeapons.Count > 0)
+                        {
+                            await lstWeapons.ForEachAsync((objWeapon, t) => CharacterObject.Weapons.AddAsync(objWeapon, t),
+                                token).ConfigureAwait(false);
+                        }
+
+                        if (lstVehicles.Count > 0)
+                        {
+                            await lstVehicles.ForEachAsync(
+                                (objVehicle, t) => CharacterObject.Vehicles.AddAsync(objVehicle, t),
+                                token).ConfigureAwait(false);
+                        }
+                    }
+                    catch
+                    {
+                        if (lstWeapons.Count > 0)
+                        {
+                            foreach (Weapon objWeapon in lstWeapons)
+                            {
+                                await objWeapon.DeleteWeaponAsync(token: CancellationToken.None).ConfigureAwait(false);
+                            }
+                        }
+
+                        if (lstVehicles.Count > 0)
+                        {
+                            foreach (Vehicle objVehicle in lstVehicles)
+                            {
+                                await objVehicle.DeleteVehicleAsync(token: CancellationToken.None).ConfigureAwait(false);
+                            }
+                        }
+
+                        await objCyberware.DeleteCyberwareAsync(token: CancellationToken.None).ConfigureAwait(false);
+                        throw;
                     }
                 }
-
-                List<Weapon> lstWeapons = new List<Weapon>(1);
-                List<Vehicle> lstVehicles = new List<Vehicle>(1);
-                Cyberware objCyberware = new Cyberware(CharacterObject);
-                try
+                finally
                 {
-                    await objCyberware.CreateAsync(objXmlCyberwareNode, objGrade, eSource, intRating, lstWeapons,
-                        lstVehicles,
-                        true,
-                        blnCreateChildren, token: token).ConfigureAwait(false);
-
-                    switch (objParentObject)
-                    {
-                        case Character objParentCharacter:
-                            await (await objParentCharacter.GetCyberwareAsync(token).ConfigureAwait(false)).AddAsync(objCyberware, token).ConfigureAwait(false);
-                            break;
-
-                        case Cyberware objParentCyberware:
-                            await (await objParentCyberware.GetChildrenAsync(token).ConfigureAwait(false)).AddAsync(objCyberware, token).ConfigureAwait(false);
-                            break;
-
-                        case VehicleMod objParentVehicleMod:
-                            await objParentVehicleMod.Cyberware.AddAsync(objCyberware, token).ConfigureAwait(false);
-                            break;
-                    }
-
-                    // Add any children.
-                    using (XmlNodeList xmlCyberwareList = xmlCyberware.SelectNodes("cyberwares/cyberware"))
-                    {
-                        if (xmlCyberwareList?.Count > 0)
-                        {
-                            foreach (XmlNode objXmlChild in xmlCyberwareList)
-                                await AddPACKSCyberwareAsync(xmlCyberwareDocument, xmlBiowareDocument,
-                                    xmlGearDocument,
-                                    objXmlChild,
-                                    objCyberware, blnCreateChildren, token).ConfigureAwait(false);
-                        }
-                    }
-
-                    using (XmlNodeList xmlGearList = xmlCyberware.SelectNodes("gears/gear"))
-                    {
-                        if (xmlGearList?.Count > 0)
-                        {
-                            foreach (XmlNode objXmlGear in xmlGearList)
-                                await AddPACKSGearAsync(xmlGearDocument, objXmlGear, objCyberware,
-                                    blnCreateChildren,
-                                    token).ConfigureAwait(false);
-                        }
-                    }
-
-                    if (lstWeapons.Count > 0)
-                    {
-                        await lstWeapons.ForEachAsync(objWeapon => CharacterObject.Weapons.AddAsync(objWeapon, token),
-                            token).ConfigureAwait(false);
-                    }
-
-                    if (lstVehicles.Count > 0)
-                    {
-                        await lstVehicles.ForEachAsync(
-                            objVehicle => CharacterObject.Vehicles.AddAsync(objVehicle, token),
-                            token).ConfigureAwait(false);
-                    }
-                }
-                catch
-                {
-                    if (lstWeapons.Count > 0)
-                    {
-                        foreach (Weapon objWeapon in lstWeapons)
-                        {
-                            await objWeapon.DeleteWeaponAsync(token: CancellationToken.None).ConfigureAwait(false);
-                        }
-                    }
-
-                    if (lstVehicles.Count > 0)
-                    {
-                        foreach (Vehicle objVehicle in lstVehicles)
-                        {
-                            await objVehicle.DeleteVehicleAsync(token: CancellationToken.None).ConfigureAwait(false);
-                        }
-                    }
-
-                    await objCyberware.DeleteCyberwareAsync(token: CancellationToken.None).ConfigureAwait(false);
-                    throw;
+                    await objLocker.DisposeAsync().ConfigureAwait(false);
                 }
             }
             finally
             {
-                await objLocker.DisposeAsync().ConfigureAwait(false);
+                await objCursorWait.DisposeAsync().ConfigureAwait(false);
             }
         }
 
         #endregion Custom Methods
 
-        private async void tsMetamagicAddMetamagic_Click(object sender, EventArgs e)
+        private async void tsMetamagicAddMetamagic_Click(object _, EventArgs e)
         {
             try
             {
@@ -24239,7 +25865,7 @@ namespace Chummer
             }
         }
 
-        private async void tsMetamagicAddArt_Click(object sender, EventArgs e)
+        private async void tsMetamagicAddArt_Click(object _, EventArgs e)
         {
             try
             {
@@ -24279,7 +25905,7 @@ namespace Chummer
             }
         }
 
-        private async void tsMetamagicAddEnchantment_Click(object sender, EventArgs e)
+        private async void tsMetamagicAddEnchantment_Click(object _, EventArgs e)
         {
             try
             {
@@ -24330,7 +25956,7 @@ namespace Chummer
             }
         }
 
-        private async void tsMetamagicAddRitual_Click(object sender, EventArgs e)
+        private async void tsMetamagicAddRitual_Click(object _, EventArgs e)
         {
             try
             {
@@ -24380,7 +26006,7 @@ namespace Chummer
             }
         }
 
-        private async void tsInitiationNotes_Click(object sender, EventArgs e)
+        private async void tsInitiationNotes_Click(object _, EventArgs e)
         {
             try
             {
@@ -24394,7 +26020,7 @@ namespace Chummer
             }
         }
 
-        private async void tsMetamagicAddEnhancement_Click(object sender, EventArgs e)
+        private async void tsMetamagicAddEnhancement_Click(object _, EventArgs e)
         {
             try
             {
@@ -24451,64 +26077,7 @@ namespace Chummer
             }
         }
 
-        private void panContacts_Click(object sender, EventArgs e)
-        {
-            panContacts.Focus();
-        }
-
-        private void panContacts_DragDrop(object sender, DragEventArgs e)
-        {
-            Point mousePosition = panContacts.PointToClient(new Point(e.X, e.Y));
-            Control destination = panContacts.GetChildAtPoint(mousePosition);
-
-            if (destination != null)
-            {
-                TransportWrapper wrapper = (TransportWrapper)e.Data.GetData(typeof(TransportWrapper));
-                Control source = wrapper.Control;
-
-                int indexDestination = panContacts.Controls.IndexOf(destination);
-                if (panContacts.Controls.IndexOf(source) < indexDestination)
-                    indexDestination--;
-
-                panContacts.Controls.SetChildIndex(source, indexDestination);
-            }
-
-            foreach (ContactControl objControl in panContacts.Controls)
-            {
-                objControl.BackColor = ColorManager.Control;
-            }
-        }
-
-        private void panContacts_DragOver(object sender, DragEventArgs e)
-        {
-            Point mousePosition = panContacts.PointToClient(new Point(e.X, e.Y));
-            Control destination = panContacts.GetChildAtPoint(mousePosition);
-
-            if (destination == null)
-                return;
-
-            destination.BackColor = ColorManager.ControlDarker;
-            foreach (ContactControl objControl in panContacts.Controls)
-            {
-                if (objControl != destination as ContactControl)
-                {
-                    objControl.BackColor = ColorManager.Control;
-                }
-            }
-            // Highlight the Node that we're currently dragging over, provided it is of the same level or higher.
-        }
-
-        private void panContacts_DragEnter(object sender, DragEventArgs e)
-        {
-            e.Effect = DragDropEffects.Move;
-        }
-
-        private void panEnemies_Click(object sender, EventArgs e)
-        {
-            panEnemies.Focus();
-        }
-
-        private async void tsAddTechniqueNotes_Click(object sender, EventArgs e)
+        private async void tsAddTechniqueNotes_Click(object _, EventArgs e)
         {
             try
             {
@@ -24522,7 +26091,7 @@ namespace Chummer
             }
         }
 
-        private async void btnCreateBackstory_Click(object sender, EventArgs e)
+        private async void btnCreateBackstory_Click(object _, EventArgs e)
         {
             try
             {
@@ -24554,7 +26123,7 @@ namespace Chummer
             }
         }
 
-        private async void mnuSpecialConfirmValidity_Click(object sender, EventArgs e)
+        private async void mnuSpecialConfirmValidity_Click(object _, EventArgs e)
         {
             try
             {
@@ -24572,7 +26141,7 @@ namespace Chummer
             }
         }
 
-        private async void cboPrimaryArm_SelectedIndexChanged(object sender, EventArgs e)
+        private async void cboPrimaryArm_SelectedIndexChanged(object _, EventArgs e)
         {
             if (IsLoading || IsRefreshing)
                 return;
@@ -24809,7 +26378,7 @@ namespace Chummer
         {
             try
             {
-                await RefreshContactsClearBindings(panContacts, panEnemies, panPets, token).ConfigureAwait(false);
+                await RefreshContactsClearBindings(treContacts, token).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -24821,7 +26390,7 @@ namespace Chummer
         {
             try
             {
-                await RefreshContacts(panContacts, panEnemies, panPets, e, token).ConfigureAwait(false);
+                await RefreshContacts(treContacts, cmsContact, e, token).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -24833,7 +26402,7 @@ namespace Chummer
         {
             try
             {
-                await RefreshSpiritsClearBindings(panSpirits, panSprites, token).ConfigureAwait(false);
+                await RefreshSpiritsClearBindings(treSpirits, treSprites, token).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -24845,7 +26414,7 @@ namespace Chummer
         {
             try
             {
-                await RefreshSpirits(panSpirits, panSprites, e, token).ConfigureAwait(false);
+                await RefreshSpirits(treSpirits, treSprites, cmsSpirit, cmsSprite, e, token).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -25044,7 +26613,7 @@ namespace Chummer
             }
         }
 
-        private async void picMugshot_SizeChanged(object sender, EventArgs e)
+        private async void picMugshot_SizeChanged(object _, EventArgs e)
         {
             try
             {
@@ -25067,8 +26636,9 @@ namespace Chummer
                     return;
                 try
                 {
-                    x.SizeMode = x.Image != null && x.Height >= x.Image.Height
-                                                 && x.Width >= x.Image.Width
+                    Image imgValue = x.Image;
+                    x.SizeMode = imgValue != null && x.Height >= imgValue.Height
+                                                  && x.Width >= imgValue.Width
                         ? PictureBoxSizeMode.CenterImage
                         : PictureBoxSizeMode.Zoom;
                 }
@@ -25079,7 +26649,7 @@ namespace Chummer
             }, token).ConfigureAwait(false);
         }
 
-        private async void mnuSpecialKarmaValue_Click(object sender, EventArgs e)
+        private async void mnuSpecialKarmaValue_Click(object _, EventArgs e)
         {
             try
             {
@@ -25107,7 +26677,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdCyberwareChangeMount_Click(object sender, EventArgs e)
+        private async void cmdCyberwareChangeMount_Click(object _, EventArgs e)
         {
             try
             {
@@ -25122,7 +26692,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdVehicleCyberwareChangeMount_Click(object sender, EventArgs e)
+        private async void cmdVehicleCyberwareChangeMount_Click(object _, EventArgs e)
         {
             try
             {
@@ -25137,56 +26707,11 @@ namespace Chummer
             }
         }
 
-        private async void cmdContactsExpansionToggle_Click(object sender, EventArgs e)
+        private async void tsWeaponLocationAddWeapon_Click(object _, EventArgs e)
         {
             try
             {
-                Control.ControlCollection lstControls
-                    = await panContacts.DoThreadSafeFuncAsync(x => x.Controls, GenericToken).ConfigureAwait(false);
-                if (lstControls.Count == 0)
-                    return;
-                await panContacts.DoThreadSafeAsync(x => x.SuspendLayout(), GenericToken).ConfigureAwait(false);
-                try
-                {
-                    bool toggle = await ((ContactControl)lstControls[0]).GetExpandedAsync(GenericToken)
-                                                                         .ConfigureAwait(false);
-
-                    foreach (ContactControl c in lstControls)
-                    {
-                        await c.SetExpandedAsync(!toggle, GenericToken).ConfigureAwait(false);
-                    }
-                }
-                finally
-                {
-                    await panContacts.DoThreadSafeAsync(x => x.ResumeLayout(), GenericToken).ConfigureAwait(false);
-                }
-            }
-            catch (OperationCanceledException)
-            {
-                //swallow this
-            }
-        }
-
-        private void cmdSwapContactOrder_Click(object sender, EventArgs e)
-        {
-            panContacts.FlowDirection = panContacts.FlowDirection == FlowDirection.LeftToRight
-                ? FlowDirection.TopDown
-                : FlowDirection.LeftToRight;
-        }
-
-        private async void tsWeaponLocationAddWeapon_Click(object sender, EventArgs e)
-        {
-            try
-            {
-                if (!(await treWeapons.DoThreadSafeFuncAsync(x => x.SelectedNode?.Tag, GenericToken)
-                                      .ConfigureAwait(false) is Location
-                        objLocation))
-                    return;
-                bool blnAddAgain;
-                do
-                {
-                    blnAddAgain = await AddWeapon(objLocation, GenericToken).ConfigureAwait(false);
-                } while (blnAddAgain);
+                await AddWeaponFromCurrentSelectionAsync(true, GenericToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -25194,7 +26719,45 @@ namespace Chummer
             }
         }
 
-        private async void tsVehicleLocationAddVehicle_Click(object sender, EventArgs e)
+        /// <summary>
+        /// Adds armor using the current armor-tree selection as an optional or required location target.
+        /// </summary>
+        /// <param name="blnRequireLocation">True to no-op unless a location node is selected.</param>
+        /// <param name="token">Cancellation token for UI and data operations.</param>
+        private async Task AddArmorFromCurrentSelectionAsync(bool blnRequireLocation, CancellationToken token = default)
+        {
+            Location objLocation = await treArmor.DoThreadSafeFuncAsync(x => x.SelectedNode?.Tag, token)
+                                                .ConfigureAwait(false) as Location;
+            if (blnRequireLocation && objLocation == null)
+                return;
+
+            bool blnAddAgain;
+            do
+            {
+                blnAddAgain = await AddArmor(objLocation, token).ConfigureAwait(false);
+            } while (blnAddAgain);
+        }
+
+        /// <summary>
+        /// Adds weapons using the current weapon-tree selection as an optional or required location target.
+        /// </summary>
+        /// <param name="blnRequireLocation">True to no-op unless a location node is selected.</param>
+        /// <param name="token">Cancellation token for UI and data operations.</param>
+        private async Task AddWeaponFromCurrentSelectionAsync(bool blnRequireLocation, CancellationToken token = default)
+        {
+            Location objLocation = await treWeapons.DoThreadSafeFuncAsync(x => x.SelectedNode?.Tag, token)
+                                                  .ConfigureAwait(false) as Location;
+            if (blnRequireLocation && objLocation == null)
+                return;
+
+            bool blnAddAgain;
+            do
+            {
+                blnAddAgain = await AddWeapon(objLocation, token).ConfigureAwait(false);
+            } while (blnAddAgain);
+        }
+
+        private async void tsVehicleLocationAddVehicle_Click(object _, EventArgs e)
         {
             try
             {
@@ -25212,7 +26775,7 @@ namespace Chummer
             }
         }
 
-        private async void tsEditWeaponMount_Click(object sender, EventArgs e)
+        private async void tsEditWeaponMount_Click(object _, EventArgs e)
         {
             try
             {
@@ -25238,7 +26801,7 @@ namespace Chummer
             }
         }
 
-        private async void btnCreateCustomDrug_Click_1(object sender, EventArgs e)
+        private async void btnCreateCustomDrug_Click_1(object _, EventArgs e)
         {
             try
             {
@@ -25251,17 +26814,7 @@ namespace Chummer
 
                     Drug objCustomDrug = form.MyForm.CustomDrug;
                     if (objCustomDrug != null)
-                    {
-                        try
-                        {
-                            await CharacterObject.Drugs.AddAsync(objCustomDrug, GenericToken).ConfigureAwait(false);
-                        }
-                        catch
-                        {
-                            await objCustomDrug.DisposeAsync().ConfigureAwait(false);
-                            throw;
-                        }
-                    }
+                        await AddDrugToCharacterAsync(objCustomDrug, token: GenericToken).ConfigureAwait(false);
                 }
             }
             catch (OperationCanceledException)
@@ -25270,7 +26823,7 @@ namespace Chummer
             }
         }
 
-        private async void OpenSourceFromLabel(object sender, EventArgs e)
+        private async void OpenSourceFromLabel(object sender, EventArgs _)
         {
             try
             {
@@ -25308,7 +26861,7 @@ namespace Chummer
 
         #region Stolen Property Changes
 
-        private async void chkDrugStolen_CheckedChanged(object sender, EventArgs e)
+        private async void chkDrugStolen_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -25327,7 +26880,7 @@ namespace Chummer
             }
         }
 
-        private async void chkCyberwareStolen_CheckedChanged(object sender, EventArgs e)
+        private async void chkCyberwareStolen_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -25347,7 +26900,7 @@ namespace Chummer
             }
         }
 
-        private async void chkGearStolen_CheckedChanged(object sender, EventArgs e)
+        private async void chkGearStolen_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -25366,7 +26919,7 @@ namespace Chummer
             }
         }
 
-        private async void chkArmorStolen_CheckedChanged(object sender, EventArgs e)
+        private async void chkArmorStolen_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -25386,7 +26939,7 @@ namespace Chummer
             }
         }
 
-        private async void chkWeaponStolen_CheckedChanged(object sender, EventArgs e)
+        private async void chkWeaponStolen_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -25406,7 +26959,7 @@ namespace Chummer
             }
         }
 
-        private async void chkVehicleStolen_CheckedChanged(object sender, EventArgs e)
+        private async void chkVehicleStolen_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -25435,7 +26988,7 @@ namespace Chummer
 
         #endregion Stolen Property Changes
 
-        private async void btnDeleteCustomDrug_Click(object sender, EventArgs e)
+        private async void btnDeleteCustomDrug_Click(object _, EventArgs e)
         {
             try
             {
@@ -25449,7 +27002,7 @@ namespace Chummer
             }
         }
 
-        private async void cboVehicleWeaponFiringMode_SelectedIndexChanged(object sender, EventArgs e)
+        private async void cboVehicleWeaponFiringMode_SelectedIndexChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -25473,7 +27026,7 @@ namespace Chummer
             }
         }
 
-        private async void chkCyberwareBlackMarketDiscount_CheckedChanged(object sender, EventArgs e)
+        private async void chkCyberwareBlackMarketDiscount_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -25493,7 +27046,7 @@ namespace Chummer
             }
         }
 
-        private async void chkGearBlackMarketDiscount_CheckedChanged(object sender, EventArgs e)
+        private async void chkGearBlackMarketDiscount_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -25514,7 +27067,7 @@ namespace Chummer
             }
         }
 
-        private async void chkArmorBlackMarketDiscount_CheckedChanged(object sender, EventArgs e)
+        private async void chkArmorBlackMarketDiscount_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -25535,7 +27088,7 @@ namespace Chummer
             }
         }
 
-        private async void chkWeaponBlackMarketDiscount_CheckedChanged(object sender, EventArgs e)
+        private async void chkWeaponBlackMarketDiscount_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -25556,7 +27109,7 @@ namespace Chummer
             }
         }
 
-        private async void chkVehicleBlackMarketDiscount_CheckedChanged(object sender, EventArgs e)
+        private async void chkVehicleBlackMarketDiscount_CheckedChanged(object _, EventArgs e)
         {
             if (IsRefreshing || SkipUpdate)
                 return;
@@ -25577,7 +27130,7 @@ namespace Chummer
             }
         }
 
-        private async void mnuFileExport_Click(object sender, EventArgs e)
+        private async void mnuFileExport_Click(object _, EventArgs e)
         {
             try
             {

@@ -37,7 +37,7 @@ namespace Chummer
             this.UpdateParentForToolTipControls();
         }
 
-        private async void cmdOK_Click(object sender, EventArgs e)
+        private async void cmdOK_Click(object _, EventArgs e)
         {
             string strValue = await txtValue.DoThreadSafeFuncAsync(x => x.Text).ConfigureAwait(false);
             if ((PreventXPathErrors && strValue.Contains('"'))
@@ -56,13 +56,13 @@ namespace Chummer
             }
         }
 
-        private void cmdCancel_Click(object sender, EventArgs e)
+        private void cmdCancel_Click(object _, EventArgs e)
         {
             DialogResult = DialogResult.Cancel;
             Close();
         }
 
-        private void SelectText_Shown(object sender, EventArgs e)
+        private void SelectText_Shown(object _, EventArgs e)
         {
             if (!string.IsNullOrEmpty(DefaultString))
             {
@@ -70,7 +70,7 @@ namespace Chummer
             }
         }
 
-        private void txtValue_TextChanged(object sender, EventArgs e)
+        private void txtValue_TextChanged(object _, EventArgs e)
         {
             RefreshOKButton();
         }

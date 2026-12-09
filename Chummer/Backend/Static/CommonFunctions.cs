@@ -18,7 +18,6 @@
  */
 
 using System;
-using System.Buffers;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -50,10 +49,10 @@ namespace Chummer
         private static readonly ConcurrentStack<XPathNavigator> s_StkXPathNavigatorPool
             = new ConcurrentStack<XPathNavigator>();
 
-        private static readonly ConcurrentDictionary<string, ValueTuple<bool, object>> s_DicCompiledEvaluations =
-            new ConcurrentDictionary<string, ValueTuple<bool, object>>();
+        private static readonly LockingDictionary<string, ValueTuple<bool, object>> s_DicCompiledEvaluations =
+            new LockingDictionary<string, ValueTuple<bool, object>>();
 
-        private static readonly ReadOnlyCollection<char> s_LstInvariantXPathLegalChars = Array.AsReadOnly("1234567890+-*abcdefghilmnorstuvw()[]{}!=<>&;,. ".ToCharArray());
+        private static readonly ReadOnlyCollection<char> s_LstInvariantXPathLegalChars = "1234567890+-*abcdefghilmnorstuvw()[]{}!=<>&;,. ".ToCharArray().AsReadOnly();
 
         // Treat as ReadOnlyCollection please, it's only not that because string.IndexOfAny() cannot use a ReadOnlyCollection as its argument
         private static readonly char[] s_LstCharsMarkingNeedOfProcessing = "abcdfghijklmnopqrstuvwxyzABCDFGHIJKLMNOPQRSTUVWXYZ()[]{}!=<>&;+*/\\÷×∙".ToCharArray();
@@ -81,6 +80,16 @@ namespace Chummer
             return !decimal.TryParse(strTrimmedExpression, NumberStyles.Any, GlobalSettings.InvariantCultureInfo, out decExpressionAsNumber);
         }
 
+        // Treat as ReadOnlyCollection please, it's only not that because key string methods cannot use a ReadOnlyCollection as their argument
+        private static readonly char[] s_achrUppercaseLatinCharsAndOpenCurlyBracket = new[]
+        {
+            '{', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H',
+            'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q',
+            'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z'
+        };
+
+        private static readonly HashSet<char> s_setUppercaseLatinCharsAndOpenCurlyBracket = new HashSet<char>(s_achrUppercaseLatinCharsAndOpenCurlyBracket);
+
         /// <summary>
         /// Checks if a string that is meant to hold an expression that is to be processed by an invariant XPath processor has any values that need substitution.
         /// Useful as a sort of initial check to see if we can jump straight to the evaluator or not.
@@ -105,29 +114,16 @@ namespace Chummer
         /// <param name="blnIncludeLetters">If true, check for uppercase latin letters and opening curly brackets. Otherwise, only check for opening curly brackets.</param>
         public static bool HasValuesNeedingReplacementForXPathProcessing([NotNull] this StringBuilder sbdExpression, bool blnIncludeLetters = true)
         {
-            if (sbdExpression.Length == 0)
+            int intLength = sbdExpression.Length;
+            if (intLength == 0)
                 return false;
             if (blnIncludeLetters)
             {
                 // We do not want to fire on lowercase letters because XPath functions are all-lowercase, while every single value we use for replacements has at least one uppercase letter
-                if (sbdExpression.Length <= Utils.MaxParallelBatchSize)
-                    return sbdExpression.Enumerate().Any(x => s_setUppercaseLatinCharsAndOpenCurlyBracket.Contains(x));
-                return sbdExpression.Enumerate().AsParallel().Any(x => s_setUppercaseLatinCharsAndOpenCurlyBracket.Contains(x));
+                return sbdExpression.ContainsAnyOf(s_setUppercaseLatinCharsAndOpenCurlyBracket);
             }
-            if (sbdExpression.Length <= Utils.MaxParallelBatchSize)
-                return sbdExpression.Enumerate().Contains('{');
-            return sbdExpression.Enumerate().AsParallel().Contains('{');
+            return sbdExpression.Contains('{');
         }
-
-        // Treat as ReadOnlyCollection please, it's only not that because key string methods cannot use a ReadOnlyCollection as their argument
-        private static readonly char[] s_achrUppercaseLatinCharsAndOpenCurlyBracket = new[]
-        {
-            '{', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H',
-            'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q',
-            'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z'
-        };
-
-        private static readonly HashSet<char> s_setUppercaseLatinCharsAndOpenCurlyBracket = new HashSet<char>(s_achrUppercaseLatinCharsAndOpenCurlyBracket);
 
         /// <summary>
         /// Evaluate a string consisting of an XPath Expression that could be evaluated on an empty document.
@@ -149,29 +145,30 @@ namespace Chummer
         /// <param name="token">Cancellation token to listen to.</param>
         /// <returns>A tuple where the first element is if the calculation was successful and the second element is a System.Boolean, System.Double, System.String, or System.Xml.XPath.XPathNodeIterator depending on the result type.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static Task<ValueTuple<bool, object>> EvaluateInvariantXPathAsync(string strXPath, bool blnIsMathExpression, CancellationToken token = default)
+        public static async Task<ValueTuple<bool, object>> EvaluateInvariantXPathAsync(string strXPath, bool blnIsMathExpression, CancellationToken token = default)
         {
+            token.ThrowIfCancellationRequested();
             if (string.IsNullOrWhiteSpace(strXPath))
             {
                 ValueTuple<bool, object> tupReturn = new ValueTuple<bool, object>(false, null);
-                s_DicCompiledEvaluations.TryAdd(string.Empty, tupReturn);
-                return Task.FromResult(tupReturn);
+                await s_DicCompiledEvaluations.TryAddAsync(string.Empty, tupReturn, token).ConfigureAwait(false);
+                return tupReturn;
             }
             if (blnIsMathExpression)
-                strXPath = strXPath.Replace("/", " div ").Replace("\\", " div ").Replace("÷", " div ").Replace(" x ", " * ").Replace('∙', '*').Replace('×', '*').Replace('[', '(').Replace(']', ')').TrimStart('+');
+                strXPath = strXPath.Replace("/", " div ").Replace("\\", " div ").Replace("÷", " div ").Replace(" x ", " * ").Replace('∙', '*').Replace('×', '*').Replace('[', '(').Replace(']', ')').TrimStartNoAlloc('+');
             if (!strXPath.IsLegalCharsOnly(true, s_LstInvariantXPathLegalChars))
             {
                 ValueTuple<bool, object> tupReturn = new ValueTuple<bool, object>(false, strXPath);
-                s_DicCompiledEvaluations.TryAdd(strXPath, tupReturn);
-                return Task.FromResult(tupReturn);
+                await s_DicCompiledEvaluations.TryAddAsync(strXPath, tupReturn, token).ConfigureAwait(false);
+                return tupReturn;
             }
             if (strXPath == "-")
             {
                 ValueTuple<bool, object> tupReturn = new ValueTuple<bool, object>(true, 0.0);
-                s_DicCompiledEvaluations.TryAdd(strXPath, tupReturn);
-                return Task.FromResult(tupReturn);
+                await s_DicCompiledEvaluations.TryAddAsync(strXPath, tupReturn, token).ConfigureAwait(false);
+                return tupReturn;
             }
-            return s_DicCompiledEvaluations.GetOrAddAsync(strXPath, async x =>
+            return await s_DicCompiledEvaluations.GetOrAddAsync(strXPath, async (x, t) =>
             {
                 bool blnIsSuccess;
                 object objReturn;
@@ -179,12 +176,12 @@ namespace Chummer
                 {
                     if (!s_StkXPathNavigatorPool.TryPop(out XPathNavigator objEvaluator))
                     {
-                        objEvaluator = await XPathNavigatorExtensions.GetEmptyDocumentNavigatorAsync(token).ConfigureAwait(false);
+                        objEvaluator = await XPathNavigatorExtensions.GetEmptyDocumentNavigatorAsync(t).ConfigureAwait(false);
                     }
 
                     try
                     {
-                        objReturn = objEvaluator?.Evaluate(x.TrimStart('+'));
+                        objReturn = objEvaluator?.Evaluate(x.TrimStartNoAlloc('+'));
                     }
                     finally
                     {
@@ -201,7 +198,7 @@ namespace Chummer
                 }
 
                 return new ValueTuple<bool, object>(blnIsSuccess, objReturn); // don't want to store managed objects, only primitives
-            }, token: token);
+            }, token: token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -234,7 +231,7 @@ namespace Chummer
                 return tupReturn;
             }
             if (blnIsMathExpression)
-                strXPath = strXPath.Replace("/", " div ").Replace("\\", " div ").Replace("÷", " div ").Replace(" x ", " * ").Replace('∙', '*').Replace('×', '*').Replace('[', '(').Replace(']', ')').TrimStart('+');
+                strXPath = strXPath.Replace("/", " div ").Replace("\\", " div ").Replace("÷", " div ").Replace(" x ", " * ").Replace('∙', '*').Replace('×', '*').Replace('[', '(').Replace(']', ')').TrimStartNoAlloc('+');
             if (!strXPath.IsLegalCharsOnly(true, s_LstInvariantXPathLegalChars))
             {
                 ValueTuple<bool, object> tupReturn = new ValueTuple<bool, object>(false, strXPath);
@@ -248,18 +245,18 @@ namespace Chummer
                 return tupReturn;
             }
             token.ThrowIfCancellationRequested();
-            return s_DicCompiledEvaluations.GetOrAdd(strXPath, x =>
+            return s_DicCompiledEvaluations.GetOrAdd(strXPath, (x, t) =>
             {
                 bool blnIsSuccess;
                 object objReturn;
                 try
                 {
                     if (!s_StkXPathNavigatorPool.TryPop(out XPathNavigator objEvaluator))
-                        objEvaluator = XPathNavigatorExtensions.GetEmptyDocumentNavigator(token);
+                        objEvaluator = XPathNavigatorExtensions.GetEmptyDocumentNavigator(t);
 
                     try
                     {
-                        objReturn = objEvaluator?.Evaluate(x.TrimStart('+'));
+                        objReturn = objEvaluator?.Evaluate(x.TrimStartNoAlloc('+'));
                     }
                     finally
                     {
@@ -276,7 +273,7 @@ namespace Chummer
                 }
 
                 return new ValueTuple<bool, object>(blnIsSuccess, objReturn); // don't want to store managed objects, only primitives
-            });
+            }, token);
         }
 
         /// <summary>
@@ -289,7 +286,7 @@ namespace Chummer
         public static Task<ValueTuple<bool, object>> EvaluateInvariantXPathAsync(XPathExpression objXPath, CancellationToken token = default)
         {
             string strExpression = objXPath.Expression;
-            return s_DicCompiledEvaluations.GetOrAddAsync(strExpression, async x =>
+            return s_DicCompiledEvaluations.GetOrAddAsync(strExpression, async (x, t) =>
             {
                 bool blnIsSuccess;
                 object objReturn;
@@ -297,12 +294,14 @@ namespace Chummer
                 {
                     if (!s_StkXPathNavigatorPool.TryPop(out XPathNavigator objEvaluator))
                     {
-                        objEvaluator = await XPathNavigatorExtensions.GetEmptyDocumentNavigatorAsync(token).ConfigureAwait(false);
+                        objEvaluator = await XPathNavigatorExtensions.GetEmptyDocumentNavigatorAsync(t).ConfigureAwait(false);
                     }
 
                     try
                     {
-                        objReturn = objEvaluator?.Evaluate(x.TrimStart('+'));
+                        t.ThrowIfCancellationRequested();
+                        objReturn = objEvaluator?.Evaluate(x.TrimStartNoAlloc('+'));
+                        t.ThrowIfCancellationRequested();
                     }
                     finally
                     {
@@ -334,18 +333,20 @@ namespace Chummer
         public static ValueTuple<bool, object> EvaluateInvariantXPath(XPathExpression objXPath, CancellationToken token = default)
         {
             string strExpression = objXPath.Expression;
-            return s_DicCompiledEvaluations.GetOrAdd(strExpression, x =>
+            return s_DicCompiledEvaluations.GetOrAdd(strExpression, (x, t) =>
             {
                 bool blnIsSuccess;
                 object objReturn;
                 try
                 {
                     if (!s_StkXPathNavigatorPool.TryPop(out XPathNavigator objEvaluator))
-                        objEvaluator = XPathNavigatorExtensions.GetEmptyDocumentNavigator(token);
+                        objEvaluator = XPathNavigatorExtensions.GetEmptyDocumentNavigator(t);
 
                     try
                     {
+                        t.ThrowIfCancellationRequested();
                         objReturn = objEvaluator?.Evaluate(objXPath);
+                        t.ThrowIfCancellationRequested();
                     }
                     finally
                     {
@@ -361,7 +362,7 @@ namespace Chummer
                 }
 
                 return new ValueTuple<bool, object>(blnIsSuccess, objReturn); // don't want to store managed objects, only primitives
-            });
+            }, token);
         }
 
         /// <summary>
@@ -494,9 +495,9 @@ namespace Chummer
             Vehicle objReturnVehicle = null;
             if (!string.IsNullOrEmpty(strGuid) && !strGuid.IsEmptyGuid())
             {
-                await lstVehicles.ForEachWithBreakAsync(async objVehicle =>
+                await lstVehicles.ForEachWithBreakAsync(async (objVehicle, t) =>
                 {
-                    (objReturn, objReturnAccessory, objReturnCyberware) = await objVehicle.FindVehicleGearAsync(strGuid, token).ConfigureAwait(false);
+                    (objReturn, objReturnAccessory, objReturnCyberware) = await objVehicle.FindVehicleGearAsync(strGuid, t).ConfigureAwait(false);
                     if (objReturn != null)
                     {
                         objReturnVehicle = objVehicle;
@@ -673,52 +674,52 @@ namespace Chummer
             VehicleMod objReturnMod = null;
             if (!string.IsNullOrWhiteSpace(strGuid) && !strGuid.IsEmptyGuid())
             {
-                await lstVehicles.ForEachWithBreakAsync(async objVehicle =>
+                await lstVehicles.ForEachWithBreakAsync(async (objVehicle, t1) =>
                 {
-                    objReturn = await objVehicle.Weapons.DeepFindByIdAsync(strGuid, token: token).ConfigureAwait(false);
+                    objReturn = await objVehicle.Weapons.DeepFindByIdAsync(strGuid, token: t1).ConfigureAwait(false);
                     if (objReturn != null)
                     {
                         objReturnVehicle = objVehicle;
                         return false;
                     }
 
-                    await objVehicle.WeaponMounts.ForEachWithBreakAsync(async objWeaponMount =>
+                    await objVehicle.WeaponMounts.ForEachWithBreakAsync(async (objWeaponMount, t2) =>
                     {
-                        objReturn = await objWeaponMount.Weapons.DeepFindByIdAsync(strGuid, token: token).ConfigureAwait(false);
+                        objReturn = await objWeaponMount.Weapons.DeepFindByIdAsync(strGuid, token: t2).ConfigureAwait(false);
                         if (objReturn != null)
                         {
                             objReturnMount = objWeaponMount;
                             return false;
                         }
 
-                        await objWeaponMount.Mods.ForEachWithBreakAsync(async objMod =>
+                        await objWeaponMount.Mods.ForEachWithBreakAsync(async (objMod, t3) =>
                         {
-                            objReturn = await objMod.Weapons.DeepFindByIdAsync(strGuid, token: token).ConfigureAwait(false);
+                            objReturn = await objMod.Weapons.DeepFindByIdAsync(strGuid, token: t3).ConfigureAwait(false);
                             if (objReturn == null)
                                 return true;
                             objReturnMod = objMod;
                             return false;
-                        }, token).ConfigureAwait(false);
+                        }, t2).ConfigureAwait(false);
 
                         if (objReturn == null)
                             return true;
                         objReturnMount = objWeaponMount;
                         return false;
-                    }, token).ConfigureAwait(false);
+                    }, t1).ConfigureAwait(false);
                     if (objReturn != null)
                     {
                         objReturnVehicle = objVehicle;
                         return false;
                     }
 
-                    await objVehicle.Mods.ForEachWithBreakAsync(async objMod =>
+                    await objVehicle.Mods.ForEachWithBreakAsync(async (objMod, t2) =>
                     {
-                        objReturn = await objMod.Weapons.DeepFindByIdAsync(strGuid, token: token).ConfigureAwait(false);
+                        objReturn = await objMod.Weapons.DeepFindByIdAsync(strGuid, token: t2).ConfigureAwait(false);
                         if (objReturn == null)
                             return true;
                         objReturnMod = objMod;
                         return false;
-                    }, token).ConfigureAwait(false);
+                    }, t1).ConfigureAwait(false);
 
                     if (objReturn == null)
                         return true;
@@ -853,10 +854,10 @@ namespace Chummer
                 {
                     VehicleMod objReturnMod = null;
                     WeaponMount objReturnMount = null;
-                    await objVehicle.WeaponMounts.ForEachWithBreakAsync(async objWeaponMount =>
+                    await objVehicle.WeaponMounts.ForEachWithBreakAsync(async (objWeaponMount, t) =>
                     {
                         objReturnMod =
-                            await objWeaponMount.Mods.FirstOrDefaultAsync(x => x.InternalId == strGuid, token).ConfigureAwait(false);
+                            await objWeaponMount.Mods.FirstOrDefaultAsync(x => x.InternalId == strGuid, t).ConfigureAwait(false);
                         if (objReturnMod != null)
                         {
                             objReturnMount = objWeaponMount;
@@ -935,9 +936,9 @@ namespace Chummer
                         return objReturn;
                     }
 
-                    await objVehicle.WeaponMounts.ForEachWithBreakAsync(async objMod =>
+                    await objVehicle.WeaponMounts.ForEachWithBreakAsync(async (objMod, t) =>
                     {
-                        objReturn = await objMod.Weapons.FindWeaponAccessoryAsync(strGuid, token).ConfigureAwait(false);
+                        objReturn = await objMod.Weapons.FindWeaponAccessoryAsync(strGuid, t).ConfigureAwait(false);
                         return objReturn == null;
                     }, token: token).ConfigureAwait(false);
                     if (objReturn != null)
@@ -945,9 +946,9 @@ namespace Chummer
                         return objReturn;
                     }
 
-                    await objVehicle.Mods.ForEachWithBreakAsync(async objMod =>
+                    await objVehicle.Mods.ForEachWithBreakAsync(async (objMod, t) =>
                     {
-                        objReturn = await objMod.Weapons.FindWeaponAccessoryAsync(strGuid, token).ConfigureAwait(false);
+                        objReturn = await objMod.Weapons.FindWeaponAccessoryAsync(strGuid, t).ConfigureAwait(false);
                         return objReturn == null;
                     }, token: token).ConfigureAwait(false);
                     if (objReturn != null)
@@ -1089,24 +1090,24 @@ namespace Chummer
             ArmorMod objReturnMod = null;
             if (!string.IsNullOrWhiteSpace(strGuid) && !strGuid.IsEmptyGuid())
             {
-                await lstArmors.ForEachWithBreakAsync(async objArmor =>
+                await lstArmors.ForEachWithBreakAsync(async (objArmor, t1) =>
                 {
-                    objReturn = await objArmor.GearChildren.DeepFindByIdAsync(strGuid, token: token).ConfigureAwait(false);
+                    objReturn = await objArmor.GearChildren.DeepFindByIdAsync(strGuid, token: t1).ConfigureAwait(false);
                     if (objReturn != null)
                     {
                         objReturnArmor = objArmor;
                         return false;
                     }
 
-                    await objArmor.ArmorMods.ForEachWithBreakAsync(async objMod =>
+                    await objArmor.ArmorMods.ForEachWithBreakAsync(async (objMod, t2) =>
                     {
-                        objReturn = await objMod.GearChildren.DeepFindByIdAsync(strGuid, token: token).ConfigureAwait(false);
+                        objReturn = await objMod.GearChildren.DeepFindByIdAsync(strGuid, token: t2).ConfigureAwait(false);
                         if (objReturn == null)
                             return true;
 
                         objReturnMod = objMod;
                         return false;
-                    }, token).ConfigureAwait(false);
+                    }, t1).ConfigureAwait(false);
 
                     if (objReturn == null)
                         return true;
@@ -1215,8 +1216,8 @@ namespace Chummer
                 throw new ArgumentNullException(nameof(lstCyberware));
             if (!string.IsNullOrWhiteSpace(strGuid) && !strGuid.IsEmptyGuid())
             {
-                foreach (Cyberware objCyberware in await lstCyberware.DeepWhereAsync(x => x.GetChildrenAsync(token),
-                             async x => await (await x.GetGearChildrenAsync(token).ConfigureAwait(false)).GetCountAsync(token).ConfigureAwait(false) > 0,
+                foreach (Cyberware objCyberware in await lstCyberware.DeepWhereAsync((x, t) => x.GetChildrenAsync(t),
+                             async (x, t) => await (await x.GetGearChildrenAsync(t).ConfigureAwait(false)).GetCountAsync(t).ConfigureAwait(false) > 0,
                              token: token).ConfigureAwait(false))
                 {
                     Gear objReturn = await (await objCyberware.GetGearChildrenAsync(token).ConfigureAwait(false)).DeepFindByIdAsync(strGuid, token: token)
@@ -1267,7 +1268,7 @@ namespace Chummer
                 if (lstWeapons is IAsyncEnumerable<Weapon> lstWeaponsAsync)
                 {
                     foreach (Weapon objWeapon in await lstWeaponsAsync.DeepWhereAsync(x => x.Children,
-                                 async x => await x.WeaponAccessories.GetCountAsync(token).ConfigureAwait(false) > 0, token: token).ConfigureAwait(false))
+                                 async (x, t) => await x.WeaponAccessories.GetCountAsync(t).ConfigureAwait(false) > 0, token: token).ConfigureAwait(false))
                     {
                         WeaponAccessory objReturn =
                             await objWeapon.WeaponAccessories.FirstOrDefaultAsync(x => x.InternalId == strGuid, token).ConfigureAwait(false);
@@ -1318,7 +1319,7 @@ namespace Chummer
                 throw new ArgumentNullException(nameof(lstWeapons));
             if (!string.IsNullOrWhiteSpace(strGuid) && !strGuid.IsEmptyGuid())
             {
-                foreach (Weapon objWeapon in lstWeapons.DeepWhere(x => x.Children, x => x.WeaponAccessories.Any(y => y.GearChildren.Count > 0, token)))
+                foreach (Weapon objWeapon in lstWeapons.DeepWhere(x => x.Children, (x, t) => x.WeaponAccessories.Any(y => y.GearChildren.Count > 0, t), token))
                 {
                     token.ThrowIfCancellationRequested();
                     foreach (WeaponAccessory objAccessory in objWeapon.WeaponAccessories)
@@ -1354,13 +1355,13 @@ namespace Chummer
                 Gear objReturn = null;
                 WeaponAccessory objReturnAccessory = null;
                 foreach (Weapon objWeapon in await lstWeapons.DeepWhereAsync(x => x.Children,
-                             x => x.WeaponAccessories.AnyAsync(
-                                 async y => await y.GearChildren.GetCountAsync(token).ConfigureAwait(false) > 0, token),
+                             (x, t1) => x.WeaponAccessories.AnyAsync(
+                                 async (y, t2) => await y.GearChildren.GetCountAsync(t2).ConfigureAwait(false) > 0, t1),
                              token: token).ConfigureAwait(false))
                 {
-                    await objWeapon.WeaponAccessories.ForEachWithBreakAsync(async objAccessory =>
+                    await objWeapon.WeaponAccessories.ForEachWithBreakAsync(async (objAccessory, t) =>
                     {
-                        objReturn = await objAccessory.GearChildren.DeepFindByIdAsync(strGuid, token)
+                        objReturn = await objAccessory.GearChildren.DeepFindByIdAsync(strGuid, t)
                             .ConfigureAwait(false);
                         if (objReturn != null)
                         {
@@ -1427,9 +1428,9 @@ namespace Chummer
                     if (objReturn != null)
                         return objReturn;
 
-                    await objCharacter.Powers.ForEachWithBreakAsync(async objPower =>
+                    await objCharacter.Powers.ForEachWithBreakAsync(async (objPower, t) =>
                     {
-                        objReturn = await objPower.Enhancements.FirstOrDefaultAsync(x => x.InternalId == strGuid, token).ConfigureAwait(false);
+                        objReturn = await objPower.Enhancements.FirstOrDefaultAsync(x => x.InternalId == strGuid, t).ConfigureAwait(false);
                         return objReturn == null;
                     }, token: token).ConfigureAwait(false);
                 }
@@ -1601,7 +1602,9 @@ namespace Chummer
 
             using (objSettings.LockObject.EnterReadLock(token))
             {
-                string strNotes = GetTextFromPdf(strSource + " " + strPage, strEnglishNameOnPage, objSettings, token);
+                string strNotes = int.TryParse(strPage, NumberStyles.Integer, GlobalSettings.InvariantCultureInfo, out int intPage)
+                    ? GetTextFromPdf(strSource, intPage, strEnglishNameOnPage, token)
+                    : GetTextFromPdf(strSource + " " + strPage, strEnglishNameOnPage, objSettings, GlobalSettings.InvariantCultureInfo, token);
 
                 if (!string.IsNullOrEmpty(strNotes)
                     || GlobalSettings.Language.Equals(GlobalSettings.DefaultLanguage,
@@ -1618,8 +1621,11 @@ namespace Chummer
                     && !string.IsNullOrEmpty(strNameOnPage) && strNameOnPage != strEnglishNameOnPage)
                     strTranslatedNameOnPage = strNameOnPage;
 
-                return GetTextFromPdf(strSource + " " + strDisplayPage,
-                                      strTranslatedNameOnPage, objSettings, token);
+                return int.TryParse(strDisplayPage, NumberStyles.Integer, GlobalSettings.CultureInfo, out int intDisplayPage)
+                    ? GetTextFromPdf(strSource, intDisplayPage,
+                                      strTranslatedNameOnPage, token)
+                    : GetTextFromPdf(strSource + " " + strDisplayPage,
+                                      strTranslatedNameOnPage, objSettings, GlobalSettings.CultureInfo, token);
             }
         }
 
@@ -1649,7 +1655,9 @@ namespace Chummer
             try
             {
                 token.ThrowIfCancellationRequested();
-                string strNotes = await GetTextFromPdfAsync(strSource + " " + strPage, strEnglishNameOnPage, objSettings, token).ConfigureAwait(false);
+                string strNotes = int.TryParse(strPage, NumberStyles.Integer, GlobalSettings.InvariantCultureInfo, out int intPage)
+                    ? await GetTextFromPdfAsync(strSource, intPage, strEnglishNameOnPage, token).ConfigureAwait(false)
+                    : await GetTextFromPdfAsync(strSource + " " + strPage, strEnglishNameOnPage, objSettings, GlobalSettings.InvariantCultureInfo, token).ConfigureAwait(false);
 
                 if (!string.IsNullOrEmpty(strNotes)
                     || GlobalSettings.Language.Equals(GlobalSettings.DefaultLanguage,
@@ -1666,8 +1674,11 @@ namespace Chummer
                     && !string.IsNullOrEmpty(strNameOnPage) && strNameOnPage != strEnglishNameOnPage)
                     strTranslatedNameOnPage = strNameOnPage;
 
-                return await GetTextFromPdfAsync(strSource + " " + strDisplayPage,
-                                                 strTranslatedNameOnPage, objSettings, token).ConfigureAwait(false);
+                return int.TryParse(strDisplayPage, NumberStyles.Integer, GlobalSettings.CultureInfo, out int intDisplayPage)
+                    ? await GetTextFromPdfAsync(strSource, intDisplayPage,
+                                                 strTranslatedNameOnPage, token).ConfigureAwait(false)
+                    : await GetTextFromPdfAsync(strSource + " " + strDisplayPage,
+                                                 strTranslatedNameOnPage, objSettings, GlobalSettings.CultureInfo, token).ConfigureAwait(false);
             }
             finally
             {
@@ -1676,21 +1687,18 @@ namespace Chummer
         }
 
         /// <summary>
-        /// Returns an XPath Expression's string that searches an item's name for a string.
+        /// Returns an XPath Expression's string that searches an item's name for a string in the program's user interface language.
         /// </summary>
         /// <param name="strNeedle">String to look for</param>
         /// <param name="strNameElement">Name of the element that corresponds to the item's untranslated name.</param>
         /// <param name="strTranslateElement">Name of the element that corresponds to the item's translated name.</param>
-        /// <returns></returns>
-        public static string GenerateSearchXPath(string strNeedle, string strNameElement = "name", string strTranslateElement = "translate", CultureInfo objCulture = null)
+        public static string GenerateSearchXPath(string strNeedle, string strNameElement = "name", string strTranslateElement = "translate")
         {
             if (string.IsNullOrEmpty(strNeedle))
                 return string.Empty;
-            // Use culture-aware uppercase conversion instead of culture-invariant to properly handle Cyrillic and other non-Latin scripts
-            if (objCulture == null)
-                objCulture = GlobalSettings.CultureInfo;
             // Convert to uppercase first, then clean for XPath (which adds quotes)
-            string strSearchText = strNeedle.ToUpper(objCulture).CleanXPath();
+            // Use culture-aware uppercase conversion instead of culture-invariant to properly handle Cyrillic and other non-Latin scripts
+            string strSearchText = strNeedle.ToUpper(GlobalSettings.CultureInfo).CleanXPath();
             // Construct a second needle for French where we have zero-width spaces between a starting consonant and an apostrophe in order to fix ListView's weird way of alphabetically sorting names
             string strSearchText2 = string.Empty;
             if (GlobalSettings.Language.StartsWith("FR", StringComparison.OrdinalIgnoreCase) && strSearchText.Contains('\''))
@@ -1730,25 +1738,22 @@ namespace Chummer
 
             // Treat everything as being uppercase so the search is case-insensitive.
             // Include Cyrillic characters (а-я, А-Я + extendeds for non-Russian Cyrillic alphabets), Greek characters (α-ω, Α-Ω) for proper search support
-            string strReturn = "((not(" + strTranslateElement + ") and contains(translate(" + strNameElement
-                               // ReSharper disable once StringLiteralTypo
-                               + ",'abcdefghijklmnopqrstuvwxyzàáâãäåæăąāçčćđďèéêëěęēėģğıìíîïīįķłĺļñňńņòóôõöőøœřŕšśşțťùúûüűůūųẃẁŵẅýỳŷÿžźżßабвгдеёжзийклмнопрстуфхцчшщъыьэюяәғқңөұүԝꙣђєѕԑџӏњљјћһќс́їз́ӂҗе̄ѓґαβγδεζηθικλμνξοπρσςτυφχψωａｂｃｄｅｆｇｈｉｊｋｌｍｎｏｐｑｒｓｔｕｖｗｘｙｚＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺ０１２３４５６７８９','ABCDEFGHIJKLMNOPQRSTUVWXYZÀÁÂÃÄÅÆĂĄĀÇČĆĐĎÈÉÊËĚĘĒĖĢĞIÌÍÎÏĪĮĶŁĹĻÑŇŃŅÒÓÔÕÖŐØŒŘŔŠŚŞȚŤÙÚÛÜŰŮŪŲẂẀŴẄÝỲŶŸŽŹŻßАБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯӘҒҚҢӨҰҮԜꙢЂЄЅԐЏӀЊЉЈЋҺЌС́ЇЗ́ӁҖЕ̄ЃҐΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΣΤΥΦΧΨΩABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'), "
-                               + strSearchText + ")) " +
-                               "or contains(translate(" + strTranslateElement
-                               // ReSharper disable once StringLiteralTypo
-                               + ",'abcdefghijklmnopqrstuvwxyzàáâãäåæăąāçčćđďèéêëěęēėģğıìíîïīįķłĺļñňńņòóôõöőøœřŕšśşțťùúûüűůūųẃẁŵẅýỳŷÿžźżßабвгдеёжзийклмнопрстуфхцчшщъыьэюяәғқңөұүԝꙣђєѕԑџӏњљјћһќс́їз́ӂҗе̄ѓґαβγδεζηθικλμνξοπρσςτυφχψωａｂｃｄｅｆｇｈｉｊｋｌｍｎｏｐｑｒｓｔｕｖｗｘｙｚＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺ０１２３４５６７８９','ABCDEFGHIJKLMNOPQRSTUVWXYZÀÁÂÃÄÅÆĂĄĀÇČĆĐĎÈÉÊËĚĘĒĖĢĞIÌÍÎÏĪĮĶŁĹĻÑŇŃŅÒÓÔÕÖŐØŒŘŔŠŚŞȚŤÙÚÛÜŰŮŪŲẂẀŴẄÝỲŶŸŽŹŻßАБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯӘҒҚҢӨҰҮԜꙢЂЄЅԐЏӀЊЉЈЋҺЌС́ЇЗ́ӁҖЕ̄ЃҐΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΣΤΥΦΧΨΩABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'), "
-                               + strSearchText + "))";
+            string strInnerText =
+                // ReSharper disable once StringLiteralTypo
+                string.Concat(",'abcdefghijklmnopqrstuvwxyzàáâãäåæăąāçčćđďèéêëěęēėģğıìíîïīįķłĺļñňńņòóôõöőøœřŕšśşțťùúûüűůūųẃẁŵẅýỳŷÿžźżßабвгдеёжзийклмнопрстуфхцчшщъыьэюяәғқңөұүԝꙣђєѕԑџӏњљјћһќс́їз́ӂҗе̄ѓґαβγδεζηθικλμνξοπρσςτυφχψωａｂｃｄｅｆｇｈｉｊｋｌｍｎｏｐｑｒｓｔｕｖｗｘｙｚＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺ０１２３４５６７８９','ABCDEFGHIJKLMNOPQRSTUVWXYZÀÁÂÃÄÅÆĂĄĀÇČĆĐĎÈÉÊËĚĘĒĖĢĞIÌÍÎÏĪĮĶŁĹĻÑŇŃŅÒÓÔÕÖŐØŒŘŔŠŚŞȚŤÙÚÛÜŰŮŪŲẂẀŴẄÝỲŶŸŽŹŻßАБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯӘҒҚҢӨҰҮԜꙢЂЄЅԐЏӀЊЉЈЋҺЌС́ЇЗ́ӁҖЕ̄ЃҐΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΣΤΥΦΧΨΩABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'), ",
+                    strSearchText, "))");
+            string strReturn = StringExtensions.ConcatFast("((not(", strTranslateElement,
+                ") and contains(translate(", strNameElement, strInnerText,
+                " or contains(translate(", strTranslateElement, strInnerText);
             if (!string.IsNullOrEmpty(strSearchText2))
             {
-                strReturn = "(" + strReturn + " or ((not(" + strTranslateElement + ") and contains(translate("
-                            + strNameElement
-                            // ReSharper disable once StringLiteralTypo
-                            + ",'abcdefghijklmnopqrstuvwxyzàáâãäåæăąāçčćđďèéêëěęēėģğıìíîïīįķłĺļñňńņòóôõöőøœřŕšśşțťùúûüűůūųẃẁŵẅýỳŷÿžźżßабвгдеёжзийклмнопрстуфхцчшщъыьэюяәғқңөұүԝꙣђєѕԑџӏњљјћһќс́їз́ӂҗе̄ѓґαβγδεζηθικλμνξοπρσςτυφχψωａｂｃｄｅｆｇｈｉｊｋｌｍｎｏｐｑｒｓｔｕｖｗｘｙｚＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺ０１２３４５６７８９','ABCDEFGHIJKLMNOPQRSTUVWXYZÀÁÂÃÄÅÆĂĄĀÇČĆĐĎÈÉÊËĚĘĒĖĢĞIÌÍÎÏĪĮĶŁĹĻÑŇŃŅÒÓÔÕÖŐØŒŘŔŠŚŞȚŤÙÚÛÜŰŮŪŲẂẀŴẄÝỲŶŸŽŹŻßАБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯӘҒҚҢӨҰҮԜꙢЂЄЅԐЏӀЊЉЈЋҺЌС́ЇЗ́ӁҖЕ̄ЃҐΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΣΤΥΦΧΨΩABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'), "
-                            + strSearchText2 + ")) " +
-                            "or contains(translate(" + strTranslateElement
-                            // ReSharper disable once StringLiteralTypo
-                            + ",'abcdefghijklmnopqrstuvwxyzàáâãäåæăąāçčćđďèéêëěęēėģğıìíîïīįķłĺļñňńņòóôõöőøœřŕšśşțťùúûüűůūųẃẁŵẅýỳŷÿžźżßабвгдеёжзийклмнопрстуфхцчшщъыьэюяәғқңөұүԝꙣђєѕԑџӏњљјћһќс́їз́ӂҗе̄ѓґαβγδεζηθικλμνξοπρσςτυφχψωａｂｃｄｅｆｇｈｉｊｋｌｍｎｏｐｑｒｓｔｕｖｗｘｙｚＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺ０１２３４５６７８９','ABCDEFGHIJKLMNOPQRSTUVWXYZÀÁÂÃÄÅÆĂĄĀÇČĆĐĎÈÉÊËĚĘĒĖĢĞIÌÍÎÏĪĮĶŁĹĻÑŇŃŅÒÓÔÕÖŐØŒŘŔŠŚŞȚŤÙÚÛÜŰŮŪŲẂẀŴẄÝỲŶŸŽŹŻßАБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯӘҒҚҢӨҰҮԜꙢЂЄЅԐЏӀЊЉЈЋҺЌС́ЇЗ́ӁҖЕ̄ЃҐΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΣΤΥΦΧΨΩABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'), "
-                            + strSearchText2 + ")))";
+                strInnerText =
+                    // ReSharper disable once StringLiteralTypo
+                    string.Concat(",'abcdefghijklmnopqrstuvwxyzàáâãäåæăąāçčćđďèéêëěęēėģğıìíîïīįķłĺļñňńņòóôõöőøœřŕšśşțťùúûüűůūųẃẁŵẅýỳŷÿžźżßабвгдеёжзийклмнопрстуфхцчшщъыьэюяәғқңөұүԝꙣђєѕԑџӏњљјћһќс́їз́ӂҗе̄ѓґαβγδεζηθικλμνξοπρσςτυφχψωａｂｃｄｅｆｇｈｉｊｋｌｍｎｏｐｑｒｓｔｕｖｗｘｙｚＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺ０１２３４５６７８９','ABCDEFGHIJKLMNOPQRSTUVWXYZÀÁÂÃÄÅÆĂĄĀÇČĆĐĎÈÉÊËĚĘĒĖĢĞIÌÍÎÏĪĮĶŁĹĻÑŇŃŅÒÓÔÕÖŐØŒŘŔŠŚŞȚŤÙÚÛÜŰŮŪŲẂẀŴẄÝỲŶŸŽŹŻßАБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯӘҒҚҢӨҰҮԜꙢЂЄЅԐЏӀЊЉЈЋҺЌС́ЇЗ́ӁҖЕ̄ЃҐΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΣΤΥΦΧΨΩABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'), ",
+                        strSearchText2, "))");
+                strReturn = StringExtensions.ConcatFast('(', strReturn, " or ((not(", strTranslateElement,
+                    ") and contains(translate(", strNameElement, strInnerText,
+                    " or contains(translate(", strTranslateElement, strInnerText, ')');
             }
 
             return strReturn;
@@ -1981,9 +1986,78 @@ namespace Chummer
                        MessageBoxButtons.YesNo, MessageBoxIcon.Question, token: token).ConfigureAwait(false) == DialogResult.Yes;
         }
 
+        public static Task<XmlDocument> GenerateCharactersExportXml(CultureInfo objCultureInfo, string strLanguage, Character objCharacter)
+        {
+            return GenerateCharactersExportXml(objCultureInfo, strLanguage, CancellationToken.None, objCharacter);
+        }
+
         public static Task<XmlDocument> GenerateCharactersExportXml(CultureInfo objCultureInfo, string strLanguage, params Character[] lstCharacters)
         {
             return GenerateCharactersExportXml(objCultureInfo, strLanguage, CancellationToken.None, lstCharacters);
+        }
+
+        public static async Task<XmlDocument> GenerateCharactersExportXml(CultureInfo objCultureInfo, string strLanguage, CancellationToken objToken, Character objCharacter)
+        {
+            objToken.ThrowIfCancellationRequested();
+            XmlDocument objReturn = new XmlDocument { XmlResolver = null };
+            // Write the Character information to a RecyclableMemoryStream so we don't need to create any files.
+            using (RecyclableMemoryStream objStream = new RecyclableMemoryStream(Utils.MemoryStreamManager))
+            {
+                bool blnWriterError = false;
+                using (XmlWriter objWriter = Utils.GetStandardXmlWriter(objStream))
+                {
+                    // Begin the document.
+                    await objWriter.WriteStartDocumentAsync().ConfigureAwait(false);
+                    try
+                    {
+                        // </characters>
+                        XmlElementWriteHelper objCharactersElement = await objWriter.StartElementAsync("characters", token: objToken).ConfigureAwait(false);
+                        try
+                        {
+                            if (!objCharacter.IsDisposed)
+                            {
+                                await objCharacter.PrintToXmlTextWriter(objWriter, objCultureInfo, strLanguage, objToken).ConfigureAwait(false);
+                                if (objWriter.WriteState == WriteState.Error)
+                                {
+                                    Utils.BreakIfDebug();
+                                    throw new InvalidOperationException(nameof(objWriter));
+                                }
+                            }
+                        }
+                        finally
+                        {
+                            // </characters>
+                            await objCharactersElement.DisposeAsync().ConfigureAwait(false);
+                        }
+                    }
+                    finally
+                    {
+                        // Finish the document and flush the Writer and Stream.
+                        if (objWriter.WriteState == WriteState.Error)
+                        {
+                            objWriter.Close();
+                            blnWriterError = true;
+                        }
+                        else
+                        {
+                            await objWriter.WriteEndDocumentAsync().ConfigureAwait(false);
+                            await objWriter.FlushAsync().ConfigureAwait(false);
+                        }
+                    }
+                }
+                if (blnWriterError)
+                    throw new InvalidOperationException();
+
+                objToken.ThrowIfCancellationRequested();
+
+                // Read the stream.
+                objStream.Position = 0;
+                using (StreamReader objReader = new StreamReader(objStream, Encoding.UTF8, true))
+                using (XmlReader objXmlReader = XmlReader.Create(objReader, GlobalSettings.UnSafeXmlReaderSettings))
+                    objReturn.Load(objXmlReader);
+            }
+
+            return objReturn;
         }
 
         public static async Task<XmlDocument> GenerateCharactersExportXml(CultureInfo objCultureInfo, string strLanguage, CancellationToken objToken, params Character[] lstCharacters)
@@ -2083,17 +2157,17 @@ namespace Chummer
                 return;
             Control objLoopControl = objControl;
             CharacterSettings objSettings = null;
-            while (objLoopControl != null)
+            for (; objLoopControl != null; objLoopControl = await objLoopControl.DoThreadSafeFuncAsync(x => x.Parent, token: token).ConfigureAwait(false))
             {
-                if (objLoopControl is CharacterShared objShared)
+                if (objLoopControl is IHasCharacterObject objShared)
                 {
                     Character objCharacter = objShared.CharacterObject;
                     if (objCharacter != null)
+                    {
                         objSettings = await objCharacter.GetSettingsAsync(token).ConfigureAwait(false);
-                    break;
+                        break;
+                    }
                 }
-
-                objLoopControl = await objLoopControl.DoThreadSafeFuncAsync(x => x.Parent, token: token).ConfigureAwait(false);
             }
             await OpenPdfFromControl(sender, objSettings, token).ConfigureAwait(false);
         }
@@ -2165,58 +2239,7 @@ namespace Chummer
                 }
             }
 
-            string strBook;
-            int intPage;
-            string strSpace = await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false);
-            string[] astrSourceParts = null;
-            try
-            {
-                if (!string.IsNullOrEmpty(strSpace))
-                    astrSourceParts = strSource.SplitFixedSizePooledArray(strSpace, 2, StringSplitOptions.RemoveEmptyEntries);
-                else
-                {
-                    astrSourceParts = ArrayPool<string>.Shared.Rent(2);
-                    if (strSource.StartsWith("SR5", StringComparison.Ordinal))
-                    {
-                        astrSourceParts[0] = "SR5";
-                        astrSourceParts[1] = strSource.Substring(3);
-                    }
-                    else if (strSource.StartsWith("R5", StringComparison.Ordinal))
-                    {
-                        astrSourceParts[0] = "R5";
-                        astrSourceParts[1] = strSource.Substring(2);
-                    }
-                    else
-                    {
-                        int i = strSource.Length - 1;
-                        for (; i >= 0; --i)
-                        {
-                            if (!char.IsNumber(strSource, i))
-                            {
-                                break;
-                            }
-                        }
-
-                        astrSourceParts[0] = strSource.Substring(0, i);
-                        astrSourceParts[1] = strSource.Substring(i);
-                    }
-                }
-
-                if (string.IsNullOrEmpty(astrSourceParts[1]) || !int.TryParse(astrSourceParts[1], out intPage))
-                    return;
-
-                // Make sure the page is actually a number that we can use as well as being 1 or higher.
-                if (intPage < 1)
-                    return;
-
-                // Revert the sourcebook code to the one from the XML file if necessary.
-                strBook = await LanguageBookCodeFromAltCodeAsync(astrSourceParts[0], string.Empty, objSettings, token).ConfigureAwait(false);
-            }
-            finally
-            {
-                if (astrSourceParts != null)
-                    ArrayPool<string>.Shared.Return(astrSourceParts);
-            }
+            (string strBook, int intPage) = await SourceStringToBookPagePairAsync(strSource, true, objSettings, token: token).ConfigureAwait(false);
             // Retrieve the sourcebook information including page offset and PDF application name.
             if (!(await GlobalSettings.GetSourcebookInfosAsync(token).ConfigureAwait(false))
                     .TryGetValue(strBook, out SourcebookInfo objBookInfo) || objBookInfo == null)
@@ -2238,7 +2261,7 @@ namespace Chummer
             {
                 if (!blnOpenOptions)
                     return;
-                if (await Program.ShowScrollableMessageBoxAsync(string.Format(GlobalSettings.CultureInfo, await LanguageManager.GetStringAsync("Message_NoLinkedPDF", token: token).ConfigureAwait(false), await LanguageBookLongAsync(strBook, token: token).ConfigureAwait(false)),
+                if (await Program.ShowScrollableMessageBoxAsync(StringExtensions.FastFormat(await LanguageManager.GetStringAsync("Message_NoLinkedPDF", token: token).ConfigureAwait(false), await LanguageBookLongAsync(strBook, token: token).ConfigureAwait(false)),
                         await LanguageManager.GetStringAsync("MessageTitle_NoLinkedPDF", token: token).ConfigureAwait(false), MessageBoxButtons.YesNo, MessageBoxIcon.Question, token: token).ConfigureAwait(false) != DialogResult.Yes)
                     return;
                 CursorWait objCursorWait = await CursorWait.NewAsync(Program.MainForm, token: token).ConfigureAwait(false);
@@ -2279,15 +2302,346 @@ namespace Chummer
         }
 
         /// <summary>
+        /// Checks if the book in the source string (or just the book itself) has a linked PDF.
+        /// </summary>
+        /// <param name="strSource">Book code and page number to check, can also be just the book code.</param>
+        /// <param name="objSettings">Settings whose custom data to use. If null, will not use any custom data.</param>
+        /// <param name="token">Cancellation token to listen to.</param>
+        public static bool HasLinkedPdf(string strSource, CharacterSettings objSettings = null, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            string strBook = SourceStringToBookPagePair(strSource, true, objSettings, blnSkipPageProcessing: true, token: token).Item1;
+            // Retrieve the sourcebook information including page offset and PDF application name.
+            if (!GlobalSettings.SourcebookInfos
+                    .TryGetValue(strBook, out SourcebookInfo objBookInfo))
+                return false;
+
+            Uri uriPath;
+            try
+            {
+                uriPath = new Uri(objBookInfo.Path);
+            }
+            catch (UriFormatException)
+            {
+                return false;
+            }
+
+            // Check if the file actually exists.
+            return File.Exists(uriPath.LocalPath);
+        }
+
+        /// <summary>
+        /// Checks if the book in the source string (or just the book itself) has a linked PDF.
+        /// </summary>
+        /// <param name="strSource">Book code and page number to check, can also be just the book code.</param>
+        /// <param name="objSettings">Settings whose custom data to use. If null, will not use any custom data.</param>
+        /// <param name="token">Cancellation token to listen to.</param>
+        public static async Task<bool> HasLinkedPdfAsync(string strSource, CharacterSettings objSettings = null, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            string strBook = (await SourceStringToBookPagePairAsync(strSource, true, objSettings, blnSkipPageProcessing: true, token: token).ConfigureAwait(false)).Item1;
+            // Retrieve the sourcebook information including page offset and PDF application name.
+            if (!(await GlobalSettings.GetSourcebookInfosAsync(token).ConfigureAwait(false))
+                    .TryGetValue(strBook, out SourcebookInfo objBookInfo))
+                return false;
+
+            Uri uriPath;
+            try
+            {
+                uriPath = new Uri(objBookInfo.Path);
+            }
+            catch (UriFormatException)
+            {
+                return false;
+            }
+
+            // Check if the file actually exists.
+            return File.Exists(uriPath.LocalPath);
+        }
+
+        /// <summary>
+        /// Convert a source string of a book code plus page number into a pair of the book code and the page number separated out.
+        /// </summary>
+        /// <param name="strSource">Source string to process</param>
+        /// <param name="blnRevertFromAltCode">If true, treat the resulting book code as a potential alt code that needs to be reverted back to its original code before processing. Alt codes are used by some non-English languages.</param>
+        /// <param name="objSettings">Settings whose custom data to use. If null, will not use any custom data.</param>
+        /// <param name="objCultureInfo">Format provider to use for interpreting page numbers before the invariant fallback. If null, will use the program's current culture info.</param>
+        /// <param name="blnSkipPageProcessing">If true, the code will only bother with extracting the book part and skip over trying to extract the page number.</param>
+        /// <param name="token">Cancellation token to listen to.</param>
+        public static ValueTuple<string, int> SourceStringToBookPagePair(string strSource, bool blnRevertFromAltCode = false, CharacterSettings objSettings = null, IFormatProvider objCultureInfo = null, bool blnSkipPageProcessing = false, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (string.IsNullOrEmpty(strSource))
+                return default;
+            int intSourceLength = strSource.Length;
+            if (objCultureInfo == null)
+                objCultureInfo = GlobalSettings.CultureInfo;
+
+            string strBook;
+            int intPage = 0;
+            int intWhitespaceIndex = strSource.IndexOf(' ');
+            if (intWhitespaceIndex != -1)
+            {
+                strBook = strSource.Substring(0, intWhitespaceIndex);
+                if (!blnSkipPageProcessing && intWhitespaceIndex + 1 < intSourceLength)
+                {
+                    string strPage = strSource.Substring(intWhitespaceIndex + 1);
+                    if (!int.TryParse(strPage, NumberStyles.Integer, objCultureInfo, out intPage))
+                        int.TryParse(strPage, NumberStyles.Integer, GlobalSettings.InvariantCultureInfo, out intPage);
+                }
+            }
+            else
+            {
+                string strSpace = LanguageManager.GetString("String_Space", false, token: token);
+                if (string.IsNullOrEmpty(strSpace))
+                    strSpace = " ";
+                int intSpaceIndex = strSource.IndexOf(strSource, StringComparison.Ordinal);
+                token.ThrowIfCancellationRequested();
+                if (blnSkipPageProcessing)
+                {
+                    if (intSpaceIndex >= 0) // Some space characters might not actually be spaces, so let's make sure we actually have it in the source string, too
+                    {
+                        strBook = strSource.Substring(0, intSpaceIndex);
+                    }
+                    else
+                    {
+                        token.ThrowIfCancellationRequested();
+                        if (strSource.StartsWith("SR5", StringComparison.Ordinal))
+                        {
+                            strBook = "SR5";
+                        }
+                        else if (strSource.StartsWith("R5", StringComparison.Ordinal))
+                        {
+                            strBook = "R5";
+                        }
+                        else
+                        {
+                            int i = intSourceLength - 1;
+                            for (; i >= 0; --i)
+                            {
+                                token.ThrowIfCancellationRequested();
+                                if (!char.IsNumber(strSource, i))
+                                {
+                                    break;
+                                }
+                            }
+
+                            strBook = strSource.Substring(0, i);
+                        }
+                    }
+                }
+                else
+                {
+                    string strPage = string.Empty;
+                    if (intSpaceIndex >= 0) // Some space characters might not actually be spaces, so let's make sure we actually have it in the source string, too
+                    {
+                        strBook = strSource.Substring(0, intSpaceIndex);
+                        token.ThrowIfCancellationRequested();
+                        int intPageIndex = intSpaceIndex + strSpace.Length;
+                        if (intPageIndex < intSourceLength)
+                            strPage = strSource.Substring(intPageIndex);
+                    }
+                    else
+                    {
+                        token.ThrowIfCancellationRequested();
+                        if (strSource.StartsWith("SR5", StringComparison.Ordinal))
+                        {
+                            strBook = "SR5";
+                            strPage = strSource.Substring(3);
+                        }
+                        else if (strSource.StartsWith("R5", StringComparison.Ordinal))
+                        {
+                            strBook = "R5";
+                            strPage = strSource.Substring(2);
+                        }
+                        else
+                        {
+                            int i = intSourceLength - 1;
+                            for (; i >= 0; --i)
+                            {
+                                token.ThrowIfCancellationRequested();
+                                if (!char.IsNumber(strSource, i))
+                                {
+                                    break;
+                                }
+                            }
+
+                            strBook = strSource.Substring(0, i);
+                            strPage = strSource.Substring(i);
+                        }
+                    }
+                    token.ThrowIfCancellationRequested();
+                    if (!string.IsNullOrEmpty(strPage) && !int.TryParse(strPage, NumberStyles.Integer, objCultureInfo, out intPage))
+                        int.TryParse(strPage, NumberStyles.Integer, GlobalSettings.InvariantCultureInfo, out intPage);
+                }
+            }
+
+            token.ThrowIfCancellationRequested();
+
+            // Revert the sourcebook code to the one from the XML file if necessary.
+            if (blnRevertFromAltCode)
+                strBook = LanguageBookCodeFromAltCode(strBook, string.Empty, objSettings, token);
+
+            return new ValueTuple<string, int>(strBook, intPage);
+        }
+
+        /// <summary>
+        /// Convert a source string of a book code plus page number into a pair of the book code and the page number separated out.
+        /// </summary>
+        /// <param name="strSource">Source string to process</param>
+        /// <param name="blnRevertFromAltCode">If true, treat the resulting book code as a potential alt code that needs to be reverted back to its original code before processing. Alt codes are used by some non-English languages.</param>
+        /// <param name="objSettings">Settings whose custom data to use. If null, will not use any custom data.</param>
+        /// <param name="objCultureInfo">Format provider to use for interpreting page numbers before the invariant fallback. If null, will use the program's current culture info.</param>
+        /// <param name="blnSkipPageProcessing">If true, the code will only bother with extracting the book part and skip over trying to extract the page number.</param>
+        /// <param name="token">Cancellation token to listen to.</param>
+        public static async Task<ValueTuple<string, int>> SourceStringToBookPagePairAsync(string strSource, bool blnRevertFromAltCode = false, CharacterSettings objSettings = null, IFormatProvider objCultureInfo = null, bool blnSkipPageProcessing = false, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (string.IsNullOrEmpty(strSource))
+                return default;
+            int intSourceLength = strSource.Length;
+            if (objCultureInfo == null)
+                objCultureInfo = GlobalSettings.CultureInfo;
+
+            string strBook;
+            int intPage = 0;
+            int intWhitespaceIndex = strSource.IndexOf(' ');
+            if (intWhitespaceIndex != -1)
+            {
+                strBook = strSource.Substring(0, intWhitespaceIndex);
+                if (!blnSkipPageProcessing && intWhitespaceIndex + 1 < intSourceLength)
+                {
+                    string strPage = strSource.Substring(intWhitespaceIndex + 1);
+                    if (!int.TryParse(strPage, NumberStyles.Integer, objCultureInfo, out intPage))
+                        int.TryParse(strPage, NumberStyles.Integer, GlobalSettings.InvariantCultureInfo, out intPage);
+                }
+            }
+            else
+            {
+                string strSpace = await LanguageManager.GetStringAsync("String_Space", false, token: token).ConfigureAwait(false);
+                if (string.IsNullOrEmpty(strSpace))
+                    strSpace = " ";
+                int intSpaceIndex = strSource.IndexOf(strSource, StringComparison.Ordinal);
+                token.ThrowIfCancellationRequested();
+                if (blnSkipPageProcessing)
+                {
+                    if (intSpaceIndex >= 0) // Some space characters might not actually be spaces, so let's make sure we actually have it in the source string, too
+                    {
+                        strBook = strSource.Substring(0, intSpaceIndex);
+                    }
+                    else
+                    {
+                        token.ThrowIfCancellationRequested();
+                        if (strSource.StartsWith("SR5", StringComparison.Ordinal))
+                        {
+                            strBook = "SR5";
+                        }
+                        else if (strSource.StartsWith("R5", StringComparison.Ordinal))
+                        {
+                            strBook = "R5";
+                        }
+                        else
+                        {
+                            int i = intSourceLength - 1;
+                            for (; i >= 0; --i)
+                            {
+                                token.ThrowIfCancellationRequested();
+                                if (!char.IsNumber(strSource, i))
+                                {
+                                    break;
+                                }
+                            }
+
+                            strBook = strSource.Substring(0, i);
+                        }
+                    }
+                }
+                else
+                {
+                    string strPage = string.Empty;
+                    if (intSpaceIndex >= 0) // Some space characters might not actually be spaces, so let's make sure we actually have it in the source string, too
+                    {
+                        strBook = strSource.Substring(0, intSpaceIndex);
+                        token.ThrowIfCancellationRequested();
+                        int intPageIndex = intSpaceIndex + strSpace.Length;
+                        if (intPageIndex < intSourceLength)
+                            strPage = strSource.Substring(intPageIndex);
+                    }
+                    else
+                    {
+                        token.ThrowIfCancellationRequested();
+                        if (strSource.StartsWith("SR5", StringComparison.Ordinal))
+                        {
+                            strBook = "SR5";
+                            strPage = strSource.Substring(3);
+                        }
+                        else if (strSource.StartsWith("R5", StringComparison.Ordinal))
+                        {
+                            strBook = "R5";
+                            strPage = strSource.Substring(2);
+                        }
+                        else
+                        {
+                            int i = intSourceLength - 1;
+                            for (; i >= 0; --i)
+                            {
+                                token.ThrowIfCancellationRequested();
+                                if (!char.IsNumber(strSource, i))
+                                {
+                                    break;
+                                }
+                            }
+
+                            strBook = strSource.Substring(0, i);
+                            strPage = strSource.Substring(i);
+                        }
+                    }
+                    token.ThrowIfCancellationRequested();
+                    if (!string.IsNullOrEmpty(strPage) && !int.TryParse(strPage, NumberStyles.Integer, objCultureInfo, out intPage))
+                        int.TryParse(strPage, NumberStyles.Integer, GlobalSettings.InvariantCultureInfo, out intPage);
+                }
+            }
+
+            token.ThrowIfCancellationRequested();
+
+            // Revert the sourcebook code to the one from the XML file if necessary.
+            if (blnRevertFromAltCode)
+                strBook = await LanguageBookCodeFromAltCodeAsync(strBook, objSettings: objSettings, token: token).ConfigureAwait(false);
+
+            return new ValueTuple<string, int>(strBook, intPage);
+        }
+
+        /// <summary>
         /// Gets a textblock from a given PDF document.
         /// </summary>
         /// <param name="strSource">Formatted Source to search, ie SR5 70</param>
         /// <param name="strText">String to search for as an opener</param>
         /// <param name="objSettings">Character whose custom data to use. If null, will not use any custom data.</param>
+        /// <param name="objCultureInfo">Format provider to use for interpreting page numbers before the invariant fallback. If null, will use the program's current culture info.</param>
         /// <param name="token">Cancellation token to listen to.</param>
-        public static string GetTextFromPdf(string strSource, string strText, CharacterSettings objSettings = null, CancellationToken token = default)
+        public static string GetTextFromPdf(string strSource, string strText, CharacterSettings objSettings = null, IFormatProvider objCultureInfo = null, CancellationToken token = default)
         {
-            return Utils.SafelyRunSynchronously(() => GetTextFromPdfCoreAsync(true, strSource, strText, objSettings, token), token);
+            token.ThrowIfCancellationRequested();
+            if (string.IsNullOrEmpty(strText))
+                return strText;
+            if (string.IsNullOrEmpty(strSource))
+                return string.Empty;
+
+            (string strBook, int intPage) = SourceStringToBookPagePair(strSource, true, objSettings, objCultureInfo, token: token);
+
+            return GetTextFromPdf(strBook, intPage, strText, token);
+        }
+
+        /// <summary>
+        /// Gets a textblock from a given PDF document.
+        /// </summary>
+        /// <param name="strBook">Book code to search.</param>
+        /// <param name="intPage">Page to search.</param>
+        /// <param name="strText">String to search for as an opener</param>
+        /// <param name="token">Cancellation token to listen to.</param>
+        public static string GetTextFromPdf(string strBook, int intPage, string strText, CancellationToken token = default)
+        {
+            return Utils.SafelyRunSynchronously(t => GetTextFromPdfCoreAsync(true, strBook, intPage, strText, t), token);
         }
 
         /// <summary>
@@ -2296,10 +2650,31 @@ namespace Chummer
         /// <param name="strSource">Formatted Source to search, ie SR5 70</param>
         /// <param name="strText">String to search for as an opener</param>
         /// <param name="objSettings">Settings whose custom data to use. If null, will not use any custom data.</param>
+        /// <param name="objCultureInfo">Format provider to use for interpreting page numbers before the invariant fallback. If null, will use the program's current culture info.</param>
         /// <param name="token">Cancellation token to listen to.</param>
-        public static Task<string> GetTextFromPdfAsync(string strSource, string strText, CharacterSettings objSettings = null, CancellationToken token = default)
+        public static async Task<string> GetTextFromPdfAsync(string strSource, string strText, CharacterSettings objSettings = null, IFormatProvider objCultureInfo = null, CancellationToken token = default)
         {
-            return GetTextFromPdfCoreAsync(false, strSource, strText, objSettings, token);
+            token.ThrowIfCancellationRequested();
+            if (string.IsNullOrEmpty(strText))
+                return strText;
+            if (string.IsNullOrEmpty(strSource))
+                return string.Empty;
+
+            (string strBook, int intPage) = await SourceStringToBookPagePairAsync(strSource, true, objSettings, objCultureInfo, token: token).ConfigureAwait(false);
+
+            return await GetTextFromPdfAsync(strBook, intPage, strText, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Gets a textblock from a given PDF document.
+        /// </summary>
+        /// <param name="strBook">Book code to search.</param>
+        /// <param name="intPage">Page to search.</param>
+        /// <param name="strText">String to search for as an opener</param>
+        /// <param name="token">Cancellation token to listen to.</param>
+        public static Task<string> GetTextFromPdfAsync(string strBook, int intPage, string strText, CancellationToken token = default)
+        {
+            return GetTextFromPdfCoreAsync(false, strBook, intPage, strText, token);
         }
 
         private static readonly ConcurrentHashSet<PdfDocument> _setDocumentsProcessing = new ConcurrentHashSet<PdfDocument>();
@@ -2362,41 +2737,19 @@ namespace Chummer
         /// https://docs.microsoft.com/en-us/archive/msdn-magazine/2015/july/async-programming-brownfield-async-development
         /// </summary>
         /// <param name="blnSync">Flag for whether method should always use synchronous code or not.</param>
-        /// <param name="strSource">Formatted Source to search, ie SR5 70</param>
+        /// <param name="strBook">Book code to search, e.g., SR5.</param>
+        /// <param name="intPage">Page number to search.</param>
         /// <param name="strText">String to search for as an opener</param>
-        /// <param name="objSettings">Settings whose custom data to use. If null, will not use any custom data.</param>
         /// <param name="token">Cancellation token to listen to.</param>
-        private static async Task<string> GetTextFromPdfCoreAsync(bool blnSync, string strSource, string strText, CharacterSettings objSettings, CancellationToken token = default)
+        private static async Task<string> GetTextFromPdfCoreAsync(bool blnSync, string strBook, int intPage, string strText, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
-            if (string.IsNullOrEmpty(strText) || string.IsNullOrEmpty(strSource))
+            if (string.IsNullOrEmpty(strText))
                 return strText;
-
-            string strBook;
-            int intPage;
-            string[] strTemp = strSource.SplitFixedSizePooledArray(' ', 2, StringSplitOptions.RemoveEmptyEntries);
-            try
-            {
-                if (string.IsNullOrEmpty(strTemp[1]) || !int.TryParse(strTemp[1], out intPage))
-                    return string.Empty;
-                // Make sure the page is actually a number that we can use as well as being 1 or higher.
-                if (intPage < 1)
-                    return string.Empty;
-
-                token.ThrowIfCancellationRequested();
-
-                // Revert the sourcebook code to the one from the XML file if necessary.
-                strBook = blnSync
-                    // ReSharper disable once MethodHasAsyncOverload
-                    ? LanguageBookCodeFromAltCode(strTemp[0], string.Empty, objSettings, token)
-                    : await LanguageBookCodeFromAltCodeAsync(strTemp[0], string.Empty, objSettings, token).ConfigureAwait(false);
-            }
-            finally
-            {
-                ArrayPool<string>.Shared.Return(strTemp);
-            }
-
-            token.ThrowIfCancellationRequested();
+            if (string.IsNullOrEmpty(strBook))
+                return string.Empty;
+            if (intPage < 1)
+                return string.Empty;
 
             // Retrieve the sourcebook information including page offset and PDF application name.
             if (!(blnSync
@@ -2442,20 +2795,20 @@ namespace Chummer
             int intBlockEndIndex = -1;
             int intExtraAllCapsInfo = 0;
             bool blnTitleWithColon = false; // it is either an uppercase title or title in a paragraph with a colon
-            string strReturn = blnSync ? Utils.SafelyRunSynchronously(FetchTexts, token) : await FetchTexts().ConfigureAwait(false);
+            string strReturn = blnSync ? Utils.SafelyRunSynchronously(FetchTexts, token) : await FetchTexts(token).ConfigureAwait(false);
 
-            async Task<string> FetchTexts()
+            async Task<string> FetchTexts(CancellationToken innerToken)
             {
-                token.ThrowIfCancellationRequested();
+                innerToken.ThrowIfCancellationRequested();
                 PdfDocument objPdfDocument = objBookInfo.CachedPdfDocument;
                 if (objPdfDocument == null)
                     return string.Empty;
-                token.ThrowIfCancellationRequested();
+                innerToken.ThrowIfCancellationRequested();
                 int intMaxPagesToRead = 3; // parse at most 3 pages of content
                 // Loop through each page, starting at the listed page + offset.
                 for (; intPage <= objPdfDocument.GetNumberOfPages(); ++intPage)
                 {
-                    token.ThrowIfCancellationRequested();
+                    innerToken.ThrowIfCancellationRequested();
                     // failsafe if something goes wrong, I guess no description takes more than two full pages?
                     if (intMaxPagesToRead-- == 0)
                         break;
@@ -2465,35 +2818,35 @@ namespace Chummer
                     // this way we don't need to check for previous page appearing in the current page
                     // https://stackoverflow.com/questions/35911062/why-are-gettextfrompage-from-itextsharp-returning-longer-and-longer-strings
 
-                    token.ThrowIfCancellationRequested();
+                    innerToken.ThrowIfCancellationRequested();
                     string strPageText = string.Empty;
                     try
                     {
                         strPageText = blnSync
                             // ReSharper disable once MethodHasAsyncOverload
-                            ? GetPdfTextFromPageSafe(objPdfDocument, intPage, token)
-                            : await GetPdfTextFromPageSafeAsync(objPdfDocument, intPage, token).ConfigureAwait(false);
+                            ? GetPdfTextFromPageSafe(objPdfDocument, intPage, innerToken)
+                            : await GetPdfTextFromPageSafeAsync(objPdfDocument, intPage, innerToken).ConfigureAwait(false);
                     }
                     catch (IndexOutOfRangeException)
                     {
-                        token.ThrowIfCancellationRequested();
+                        innerToken.ThrowIfCancellationRequested();
                         return blnSync
                             // ReSharper disable once MethodHasAsyncOverload
-                            ? LanguageManager.GetString("Error_Message_PDF_IndexOutOfBounds", false, token)
-                            : await LanguageManager.GetStringAsync("Error_Message_PDF_IndexOutOfBounds", false, token)
+                            ? LanguageManager.GetString("Error_Message_PDF_IndexOutOfBounds", false, innerToken)
+                            : await LanguageManager.GetStringAsync("Error_Message_PDF_IndexOutOfBounds", false, innerToken)
                                                    .ConfigureAwait(false);
                     }
                     // Don't generate a new canceled exception if the one we generated originates from our token
-                    catch (OperationCanceledException) when (!token.IsCancellationRequested)
+                    catch (OperationCanceledException) when (!innerToken.IsCancellationRequested)
                     {
-                        token.ThrowIfCancellationRequested();
+                        innerToken.ThrowIfCancellationRequested();
                     }
                     // All sorts of weird things can happen when we hammer I/O from constantly running tasks, and there's no good way of handling these without this very broad try-catch
 #if DEBUG
                     catch (Exception e)
                     {
                         // Make sure we throw the cancellation token if it was triggered first
-                        token.ThrowIfCancellationRequested();
+                        innerToken.ThrowIfCancellationRequested();
                         Utils.BreakIfDebug();
                         return e.ToString();
                     }
@@ -2501,15 +2854,15 @@ namespace Chummer
                     catch (Exception)
                     {
                         // Make sure we throw the cancellation token if it was triggered first
-                        token.ThrowIfCancellationRequested();
+                        innerToken.ThrowIfCancellationRequested();
                         return string.Empty;
                     }
 #endif
-                    token.ThrowIfCancellationRequested();
+                    innerToken.ThrowIfCancellationRequested();
 
                     strPageText = strPageText.CleanStylisticLigatures().NormalizeWhiteSpace()
                                              .NormalizeLineEndings().CleanOfXmlInvalidUnicodeChars();
-                    token.ThrowIfCancellationRequested();
+                    innerToken.ThrowIfCancellationRequested();
 
                     // don't trust it to be correct, trim all whitespace and remove empty strings before we even start
                     lstStringFromPdf.AddRange(strPageText
@@ -2518,14 +2871,14 @@ namespace Chummer
 
                     for (int i = intProcessedStrings; i < lstStringFromPdf.Count; i++)
                     {
-                        token.ThrowIfCancellationRequested();
+                        innerToken.ThrowIfCancellationRequested();
                         // failsafe for languages that don't have case distinction (chinese, japanese, etc)
                         // there not much to be done for those languages, so stop after 10 continuous lines of uppercase text after our title
                         if (intExtraAllCapsInfo > 10)
                             break;
 
                         string strCurrentLine = lstStringFromPdf[i];
-                        token.ThrowIfCancellationRequested();
+                        innerToken.ThrowIfCancellationRequested();
                         // we still haven't found anything
                         if (intTitleIndex == -1)
                         {
@@ -2536,7 +2889,7 @@ namespace Chummer
                                 // if the line is smaller first check if it contains the start of the text, before parsing the rest
                                 if (strTextToSearch.StartsWith(strCurrentLine, StringComparison.OrdinalIgnoreCase))
                                 {
-                                    token.ThrowIfCancellationRequested();
+                                    innerToken.ThrowIfCancellationRequested();
                                     // now just add more lines to it until it is enough
                                     using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
                                                out StringBuilder sbdCurrentLine))
@@ -2545,7 +2898,7 @@ namespace Chummer
                                         while (sbdCurrentLine.Length < intTextToSearchLength
                                                && i + intTitleExtraLines + 1 < lstStringFromPdf.Count)
                                         {
-                                            token.ThrowIfCancellationRequested();
+                                            innerToken.ThrowIfCancellationRequested();
                                             intTitleExtraLines++;
                                             // add the content plus a space
                                             sbdCurrentLine.Append(' ', lstStringFromPdf[i + intTitleExtraLines]);
@@ -2601,7 +2954,7 @@ namespace Chummer
                             // it is something in all caps we need to verify what it is
                             if (strCurrentLine.IsAllLettersUpperCase())
                             {
-                                token.ThrowIfCancellationRequested();
+                                innerToken.ThrowIfCancellationRequested();
                                 // if it is header or footer information just remove it
                                 // do we also include lines with just numbers as probably page numbers??
                                 if (strCurrentLine.All(char.IsDigit) || strCurrentLine.ContainsAny(">>", "<<"))
@@ -2675,13 +3028,14 @@ namespace Chummer
                     {
                         token.ThrowIfCancellationRequested();
                         string strContentString = strArray[i];
-                        if (strContentString.Length > 0)
+                        int intContentLength = strContentString.Length;
+                        if (intContentLength > 0)
                         {
-                            char chrLastChar = strContentString[strContentString.Length - 1];
+                            char chrLastChar = strContentString[intContentLength - 1];
                             switch (chrLastChar)
                             {
                                 case '-':
-                                    sbdResultContent.Append(strContentString, 0, strContentString.Length - 1);
+                                    sbdResultContent.Append(strContentString, 0, intContentLength - 1);
                                     break;
                                 // Line ending with a sentence-ending punctuation = line is end of paragraph.
                                 // Not fantastic, has plenty of false positives, but simple text extraction strategy cannot
@@ -2874,7 +3228,7 @@ namespace Chummer
         /// <returns>XPath expression for numeric range filtering</returns>
         public static string GenerateNumericRangeXPath(decimal decMaxValue, decimal decMinValue, string strElementName = "cost", bool blnInclusive = true)
         {
-            return "((" + strElementName + (blnInclusive ? " >= " : " > ") + decMinValue.ToString(GlobalSettings.InvariantCultureInfo) + ") and (" + strElementName + (blnInclusive ? " <= " : " < ") + decMaxValue.ToString(GlobalSettings.InvariantCultureInfo) + "))";
+            return StringExtensions.ConcatFast("((", strElementName, blnInclusive ? " >= " : " > ", decMinValue.ToString(GlobalSettings.InvariantCultureInfo), ") and (", strElementName, blnInclusive ? " <= " : " < ", decMaxValue.ToString(GlobalSettings.InvariantCultureInfo), "))");
         }
 
         #endregion Equipment Filtering

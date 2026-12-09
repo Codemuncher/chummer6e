@@ -19,12 +19,14 @@
 
 using Chummer.Backend.Equipment;
 using Chummer.Backend.Skills;
+using Chummer.Backend.Uniques;
 using NLog;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -61,7 +63,8 @@ namespace Chummer
                 = new ConcurrentDictionary<ImprovementDictionaryKey, ValueTuple<decimal, List<Improvement>>>();
 
         public readonly struct ImprovementDictionaryKey : IEquatable<ImprovementDictionaryKey>,
-            IEquatable<ValueTuple<Character, Improvement.ImprovementType, string>>
+            IEquatable<ValueTuple<Character, Improvement.ImprovementType, string>>,
+            IEquatable<Tuple<Character, Improvement.ImprovementType, string>>
         {
             private readonly ValueTuple<Character, Improvement.ImprovementType, string> _objTupleKey;
 
@@ -79,7 +82,7 @@ namespace Chummer
 
             public override int GetHashCode()
             {
-                return (CharacterObject, ImprovementType, ImprovementName).GetHashCode();
+                return HashCode.Combine(CharacterObject, ImprovementType, ImprovementName);
             }
 
             public override bool Equals(object obj)
@@ -157,6 +160,46 @@ namespace Chummer
             {
                 return !(x?.Equals(y) ?? false);
             }
+
+            public static bool operator ==(ImprovementDictionaryKey x, Tuple<Character, Improvement.ImprovementType, string> y)
+            {
+                return x.Equals(y);
+            }
+
+            public static bool operator !=(ImprovementDictionaryKey x, Tuple<Character, Improvement.ImprovementType, string> y)
+            {
+                return !x.Equals(y);
+            }
+
+            public static bool operator ==(Tuple<Character, Improvement.ImprovementType, string> x, ImprovementDictionaryKey y)
+            {
+                return y.Equals(x);
+            }
+
+            public static bool operator !=(Tuple<Character, Improvement.ImprovementType, string> x, ImprovementDictionaryKey y)
+            {
+                return !y.Equals(x);
+            }
+
+            public static bool operator ==(ImprovementDictionaryKey x, ValueTuple<Character, Improvement.ImprovementType, string> y)
+            {
+                return x.Equals(y);
+            }
+
+            public static bool operator !=(ImprovementDictionaryKey x, ValueTuple<Character, Improvement.ImprovementType, string> y)
+            {
+                return !x.Equals(y);
+            }
+
+            public static bool operator ==(ValueTuple<Character, Improvement.ImprovementType, string> x, ImprovementDictionaryKey y)
+            {
+                return y.Equals(x);
+            }
+
+            public static bool operator !=(ValueTuple<Character, Improvement.ImprovementType, string> x, ImprovementDictionaryKey y)
+            {
+                return !y.Equals(x);
+            }
         }
 
         #region Properties
@@ -181,7 +224,7 @@ namespace Chummer
             if (objCharacter == null)
                 s_strInvariantLimitSelection = value;
             else if (!objCharacter.IsDisposed)
-                s_dicLimitSelections.AddOrUpdate(objCharacter, value, (c, s) => value);
+                s_dicLimitSelections.AddOrUpdate(objCharacter, value, (_, s) => value);
         }
 
         /// <summary>
@@ -214,7 +257,7 @@ namespace Chummer
             if (objCharacter == null)
                 s_strInvariantSelectedValue = value;
             else if (!objCharacter.IsDisposed)
-                s_dicSelectedValues.AddOrUpdate(objCharacter, value, (c, s) => value);
+                s_dicSelectedValues.AddOrUpdate(objCharacter, value, (_, s) => value);
         }
 
         /// <summary>
@@ -247,7 +290,7 @@ namespace Chummer
             if (objCharacter == null)
                 s_strInvariantForcedValue = value;
             else if (!objCharacter.IsDisposed)
-                s_dicForcedValues.AddOrUpdate(objCharacter, value, (c, s) => value);
+                s_dicForcedValues.AddOrUpdate(objCharacter, value, (_, s) => value);
         }
 
         /// <summary>
@@ -270,9 +313,9 @@ namespace Chummer
                     = new ImprovementDictionaryKey(objCharacter, eImprovementType, strImprovementName);
                 token.ThrowIfCancellationRequested();
                 s_DictionaryCachedValues.AddOrUpdate(objCheckKey,
-                                                     x => new ValueTuple<decimal, List<Improvement>>(
+                                                     _ => new ValueTuple<decimal, List<Improvement>>(
                                                          decimal.MinValue, new List<Improvement>(8)),
-                                                     (x, y) =>
+                                                     (_, y) =>
                                                      {
                                                          y.Item2.Clear();
                                                          return new ValueTuple<decimal, List<Improvement>>(
@@ -280,9 +323,9 @@ namespace Chummer
                                                      });
                 token.ThrowIfCancellationRequested();
                 s_DictionaryCachedAugmentedValues.AddOrUpdate(objCheckKey,
-                                                              x => new ValueTuple<decimal, List<Improvement>>(
+                                                              _ => new ValueTuple<decimal, List<Improvement>>(
                                                                   decimal.MinValue, new List<Improvement>(8)),
-                                                              (x, y) =>
+                                                              (_, y) =>
                                                               {
                                                                   y.Item2.Clear();
                                                                   return new ValueTuple<decimal, List<Improvement>>(
@@ -309,8 +352,8 @@ namespace Chummer
                         lstTemp.Clear();
                         s_DictionaryCachedValues
                             .AddOrUpdate(objCheckKey,
-                                         x => new ValueTuple<decimal, List<Improvement>>(decimal.MinValue, lstTemp),
-                                         (x, y) => new ValueTuple<decimal, List<Improvement>>(
+                                         _ => new ValueTuple<decimal, List<Improvement>>(decimal.MinValue, lstTemp),
+                                         (_, y) => new ValueTuple<decimal, List<Improvement>>(
                                              decimal.MinValue, lstTemp));
                     }
                 }
@@ -333,12 +376,15 @@ namespace Chummer
                         lstTemp.Clear();
                         s_DictionaryCachedAugmentedValues
                             .AddOrUpdate(objCheckKey,
-                                         x => new ValueTuple<decimal, List<Improvement>>(decimal.MinValue, lstTemp),
-                                         (x, y) => new ValueTuple<decimal, List<Improvement>>(
+                                         _ => new ValueTuple<decimal, List<Improvement>>(decimal.MinValue, lstTemp),
+                                         (_, y) => new ValueTuple<decimal, List<Improvement>>(
                                              decimal.MinValue, lstTemp));
                     }
                 }
             }
+
+            if (eImprovementType == Improvement.ImprovementType.DrugPositiveAttributeModifier)
+                ClearCachedValue(objCharacter, Improvement.ImprovementType.Attribute, token: token);
         }
 
         public static void ClearCachedValues(Character objCharacter, CancellationToken token = default)
@@ -714,8 +760,8 @@ namespace Chummer
                                                                      bool blnAddToRating, string strImprovedName,
                                                                      bool blnUnconditionalOnly, bool blnIncludeNonImproved, CancellationToken token = default)
         {
-            return Utils.SafelyRunSynchronously(() => MetaValueOfCoreAsync(true, objCharacter, eImprovementType, funcValueGetter, dicCachedValuesToUse,
-                                                                           blnAddToRating, strImprovedName, blnUnconditionalOnly, blnIncludeNonImproved, token), token);
+            return Utils.SafelyRunSynchronously(t => MetaValueOfCoreAsync(true, objCharacter, eImprovementType, funcValueGetter, dicCachedValuesToUse,
+                                                                           blnAddToRating, strImprovedName, blnUnconditionalOnly, blnIncludeNonImproved, t), token);
         }
 
         /// <summary>
@@ -962,10 +1008,16 @@ namespace Chummer
 
                 try
                 {
-                    string strConditionToAcceptForUnconditional = (blnSync ? objCharacter.Created : await objCharacter.GetCreatedAsync(token).ConfigureAwait(false))
-                        ? "career"
-                        : "create";
+                    // career/create plus the XPath forms that replaced them in data files
+                    bool blnCreated = blnSync
+                        ? objCharacter.Created
+                        : await objCharacter.GetCreatedAsync(token).ConfigureAwait(false);
+                    string strConditionToAcceptForUnconditional = blnCreated ? "career" : "create";
+                    string strXPathConditionToAcceptForUnconditional = blnCreated
+                        ? "/character/created"
+                        : "/character/created = false";
                     List<Improvement> lstImprovementsToConsider;
+                    List<Improvement> lstDrugPositiveAttributeModifiers = null;
                     if (blnSync)
                     {
                         lstImprovementsToConsider = new List<Improvement>(objCharacter.Improvements.Count);
@@ -983,9 +1035,28 @@ namespace Chummer
 
                     void ImprovementsLoopCommon(Improvement objImprovement)
                     {
-                        if (objImprovement.ImproveType != eImprovementType || !objImprovement.Enabled)
+                        if (!objImprovement.Enabled)
                             return;
-                        if (blnUnconditionalOnly && !string.IsNullOrEmpty(objImprovement.Condition) && objImprovement.Condition != strConditionToAcceptForUnconditional)
+                        // Collected here so Attribute totals can add Narco-style bonuses without a nested ValueOf (same lock).
+                        if (eImprovementType == Improvement.ImprovementType.Attribute
+                            && objImprovement.ImproveType == Improvement.ImprovementType.DrugPositiveAttributeModifier)
+                        {
+                            if (objImprovement.AddToRating != blnAddToRating)
+                                return;
+                            if (blnUnconditionalOnly && !string.IsNullOrEmpty(objImprovement.Condition)
+                                && objImprovement.Condition != strConditionToAcceptForUnconditional
+                                && objImprovement.Condition != strXPathConditionToAcceptForUnconditional)
+                                return;
+                            (lstDrugPositiveAttributeModifiers
+                             ?? (lstDrugPositiveAttributeModifiers = new List<Improvement>(2)))
+                                .Add(objImprovement);
+                            return;
+                        }
+                        if (objImprovement.ImproveType != eImprovementType)
+                            return;
+                        if (blnUnconditionalOnly && !string.IsNullOrEmpty(objImprovement.Condition)
+                            && objImprovement.Condition != strConditionToAcceptForUnconditional
+                            && objImprovement.Condition != strXPathConditionToAcceptForUnconditional)
                             return;
                         // Matrix initiative boosting gear does not help Living Personas
                         if ((eImprovementType == Improvement.ImprovementType.MatrixInitiativeDice
@@ -1266,7 +1337,7 @@ namespace Chummer
                             bool blnValuesDictionaryContains
                                 = dicCustomValues.TryGetValue(strLoopImprovedName, out decimal decLoopValue);
                             if (blnValuesDictionaryContains)
-                                dicImprovementsForValues.TryGetValue(strLoopImprovedName, out lstLoopImprovements);
+                                dicCustomImprovementsForValues.TryGetValue(strLoopImprovedName, out lstLoopImprovements);
                             else
                                 lstLoopImprovements = new List<Improvement>(dicUniqueNames.Count);
                             if (dicUniquePairs.TryGetValue(strLoopImprovedName,
@@ -1334,6 +1405,62 @@ namespace Chummer
                         }
                     }
 
+                    if (lstDrugPositiveAttributeModifiers != null)
+                    {
+                        Dictionary<string, string> dicDrugCategoryByInternalId =
+                            new Dictionary<string, string>(blnSync
+                                ? objCharacter.Drugs.Count
+                                : await objCharacter.Drugs.GetCountAsync(token).ConfigureAwait(false));
+                        if (blnSync)
+                        {
+                            objCharacter.Drugs.ForEach(
+                                x => dicDrugCategoryByInternalId[x.InternalId] = x.Category ?? string.Empty, token);
+                            Drug.AddNestedDrugCategoriesToLookup(objCharacter, dicDrugCategoryByInternalId);
+                        }
+                        else
+                        {
+                            await objCharacter.Drugs.ForEachAsync(
+                                    x => dicDrugCategoryByInternalId[x.InternalId] = x.Category ?? string.Empty, token)
+                                .ConfigureAwait(false);
+                            await Drug.AddNestedDrugCategoriesToLookupAsync(
+                                    objCharacter, dicDrugCategoryByInternalId, token)
+                                .ConfigureAwait(false);
+                        }
+
+                        foreach (KeyValuePair<string, List<Improvement>> kvpUsed in dicImprovementsForValues)
+                        {
+                            List<Improvement> lstUsedForName = kvpUsed.Value;
+                            decimal decExtra = 0;
+                            int intOriginalCount = lstUsedForName.Count;
+                            for (int intUsedIndex = 0; intUsedIndex < intOriginalCount; ++intUsedIndex)
+                            {
+                                Improvement objUsed = lstUsedForName[intUsedIndex];
+                                if (objUsed.ImproveSource != Improvement.ImprovementSource.Drug
+                                    || funcValueGetter(objUsed) <= 0)
+                                    continue;
+                                string strDrugCategory = Drug.GetCategoryForDrugSource(
+                                    objCharacter, objUsed.SourceName, dicDrugCategoryByInternalId);
+                                foreach (Improvement objBonus in lstDrugPositiveAttributeModifiers)
+                                {
+                                    if (!Drug.PositiveAttributeModifierAppliesToCategory(
+                                            objBonus.ImprovedName, strDrugCategory))
+                                        continue;
+                                    decExtra += (objBonus.Value != 0 ? objBonus.Value : objBonus.Augmented)
+                                                * objBonus.Rating;
+                                    lstUsedForName.Add(objBonus);
+                                }
+                            }
+
+                            if (decExtra == 0)
+                                continue;
+                            string strKey = kvpUsed.Key;
+                            if (dicValues.TryGetValue(strKey, out decimal decValue))
+                                dicValues[strKey] = decValue + decExtra;
+                            else // Just in case
+                                dicValues.Add(strKey, decExtra);
+                        }
+                    }
+
                     decimal decReturn = 0;
 
                     foreach (KeyValuePair<string, decimal> objLoopValuePair in dicValues)
@@ -1366,7 +1493,7 @@ namespace Chummer
                                     }
 
                                     dicCachedValuesToUse.AddOrUpdate(objLoopCacheKey, tupNewValue,
-                                        (x, y) => tupNewValue);
+                                        (_, y) => tupNewValue);
                                 }
                             }
 
@@ -1410,7 +1537,7 @@ namespace Chummer
             //         Log.Enter("ValueToInt");
             //         Log.Info("strValue = " + strValue);
             //Log.Info("intRating = " + intRating.ToString());
-            strValue = strValue.ProcessFixedValuesString(intRating)
+            strValue = strValue.ProcessFixedValuesString(intRating, token)
                 .Replace("{Rating}", intRating.ToString(GlobalSettings.InvariantCultureInfo))
                 .Replace("Rating", intRating.ToString(GlobalSettings.InvariantCultureInfo));
             if (strValue.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decValue))
@@ -1445,7 +1572,7 @@ namespace Chummer
             //         Log.Enter("ValueToInt");
             //         Log.Info("strValue = " + strValue);
             //Log.Info("intRating = " + intRating.ToString());
-            strValue = strValue.ProcessFixedValuesString(intRating)
+            strValue = strValue.ProcessFixedValuesString(intRating, token)
                 .Replace("{Rating}", intRating.ToString(GlobalSettings.InvariantCultureInfo))
                 .Replace("Rating", intRating.ToString(GlobalSettings.InvariantCultureInfo));
             if (strValue.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decValue))
@@ -1481,7 +1608,7 @@ namespace Chummer
             //         Log.Enter("ValueToInt");
             //         Log.Info("strValue = " + strValue);
             //Log.Info("intRating = " + intRating.ToString());
-            strValue = strValue.ProcessFixedValuesString(intRating)
+            strValue = strValue.ProcessFixedValuesString(intRating, token)
                 .Replace("{Rating}", intRating.ToString(GlobalSettings.InvariantCultureInfo))
                 .Replace("Rating", intRating.ToString(GlobalSettings.InvariantCultureInfo));
             if (strValue.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decValue))
@@ -1516,7 +1643,7 @@ namespace Chummer
             //         Log.Enter("ValueToInt");
             //         Log.Info("strValue = " + strValue);
             //Log.Info("intRating = " + intRating.ToString());
-            strValue = strValue.ProcessFixedValuesString(intRating)
+            strValue = strValue.ProcessFixedValuesString(intRating, token)
                 .Replace("{Rating}", intRating.ToString(GlobalSettings.InvariantCultureInfo))
                 .Replace("Rating", intRating.ToString(GlobalSettings.InvariantCultureInfo));
             if (strValue.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decValue))
@@ -1540,29 +1667,29 @@ namespace Chummer
         /// <summary>
         /// Shows a skill selection dialog and returns the selected skill name.
         /// </summary>
-        /// <param name="xmlBonusNode">XML node (e.g. a selectskill element) defining filters: skillcategory, limittoskill, skillcategories, excludecategory, knowledgeskills, etc.</param>
+        /// <param name="xmlBonusNode">XML node (e.g. a selectskill element) defining filters: select, skillcategory, limittoskill, skillcategories, excludecategory, knowledgeskills/knowledgeskill, etc.</param>
         /// <param name="objCharacter">Character whose skills are listed.</param>
         /// <param name="intRating">Rating used when resolving expressions in the bonus node (e.g. minimumrating, maximumrating).</param>
         /// <param name="strFriendlyName">Friendly name shown in the dialog (e.g. quality or item name).</param>
-        /// <param name="blnIsKnowledgeSkill">If true, only knowledge skills are offered; if false, only active skills. Can be overridden by knowledgeskills attribute on the node.</param>
+        /// <param name="blnIsKnowledgeSkill">If true, only knowledge skills are offered; if false, only active skills. Can be overridden by knowledgeskills or knowledgeskill on the node.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>A tuple of (selected skill name, whether the knowledge-skill picker was used). Throws AbortedException if the user cancels.</returns>
         public static ValueTuple<string, bool> DoSelectSkill(XmlNode xmlBonusNode, Character objCharacter, int intRating,
             string strFriendlyName, bool blnIsKnowledgeSkill = false, CancellationToken token = default)
         {
-            return Utils.SafelyRunSynchronously(() => DoSelectSkillCoreAsync(false, xmlBonusNode, objCharacter,
+            return Utils.SafelyRunSynchronously(t => DoSelectSkillCoreAsync(true, xmlBonusNode, objCharacter,
                 intRating, strFriendlyName,
-                blnIsKnowledgeSkill, token), token);
+                blnIsKnowledgeSkill, t), token);
         }
 
         /// <summary>
         /// Shows a skill selection dialog and returns the selected skill name (async).
         /// </summary>
-        /// <param name="xmlBonusNode">XML node (e.g. a selectskill element) defining filters: skillcategory, limittoskill, skillcategories, excludecategory, knowledgeskills, etc.</param>
+        /// <param name="xmlBonusNode">XML node (e.g. a selectskill element) defining filters: select, skillcategory, limittoskill, skillcategories, excludecategory, knowledgeskills/knowledgeskill, etc.</param>
         /// <param name="objCharacter">Character whose skills are listed.</param>
         /// <param name="intRating">Rating used when resolving expressions in the bonus node (e.g. minimumrating, maximumrating).</param>
         /// <param name="strFriendlyName">Friendly name shown in the dialog (e.g. quality or item name).</param>
-        /// <param name="blnIsKnowledgeSkill">If true, only knowledge skills are offered; if false, only active skills. Can be overridden by knowledgeskills attribute on the node.</param>
+        /// <param name="blnIsKnowledgeSkill">If true, only knowledge skills are offered; if false, only active skills. Can be overridden by knowledgeskills or knowledgeskill on the node.</param>
         /// <param name="token">Cancellation token.</param>
         /// <returns>A task that yields (selected skill name, whether the knowledge-skill picker was used). Throws AbortedException if the user cancels.</returns>
         public static Task<ValueTuple<string, bool>> DoSelectSkillAsync(XmlNode xmlBonusNode, Character objCharacter, int intRating,
@@ -1582,7 +1709,10 @@ namespace Chummer
                 throw new ArgumentNullException(nameof(objCharacter));
             string strSelectedSkill;
             blnIsKnowledgeSkill = blnIsKnowledgeSkill
-                                  || xmlBonusNode.Attributes?["knowledgeskills"]?.InnerTextIsTrueString() == true;
+                                  || xmlBonusNode.Attributes?["knowledgeskills"]?.InnerTextIsTrueString() == true
+                                  || xmlBonusNode.Attributes?["knowledgeskill"]?.InnerTextIsTrueString() == true;
+            string strNodeSelect = xmlBonusNode.SelectSingleNodeAndCacheExpressionAsNavigator("@select", token)?.Value
+                                   ?? string.Empty;
             if (blnIsKnowledgeSkill)
             {
                 int intMinimumRating = 0;
@@ -1644,6 +1774,8 @@ namespace Chummer
                                                                             setAllowedNames))
                         {
                             string strForcedValue = GetForcedValue(objCharacter);
+                            if (string.IsNullOrEmpty(strForcedValue))
+                                strForcedValue = strNodeSelect;
                             if (!string.IsNullOrEmpty(strForcedValue))
                             {
                                 setAllowedNames.Add(strForcedValue);
@@ -1727,9 +1859,9 @@ namespace Chummer
                                             else
                                             {
                                                 await objCharacter.SkillsSection.KnowledgeSkills.ForEachAsync(
-                                                    async objKnowledgeSkill =>
+                                                    async (objKnowledgeSkill, t) =>
                                                     {
-                                                        string strName = await objKnowledgeSkill.GetNameAsync(token).ConfigureAwait(false);
+                                                        string strName = await objKnowledgeSkill.GetNameAsync(t).ConfigureAwait(false);
                                                         if (setAllowedCategories?.Contains(objKnowledgeSkill
                                                                 .SkillCategory) !=
                                                             false
@@ -1740,18 +1872,18 @@ namespace Chummer
                                                             setAllowedNames?.Contains(strName) !=
                                                             false &&
                                                             setAllowedLinkedAttributes?.Contains(
-                                                                await objKnowledgeSkill.GetAttributeAsync(token).ConfigureAwait(false))
+                                                                await objKnowledgeSkill.GetAttributeAsync(t).ConfigureAwait(false))
                                                             != false)
                                                         {
                                                             int intSkillRating =
-                                                                await objKnowledgeSkill.GetRatingAsync(token).ConfigureAwait(false);
+                                                                await objKnowledgeSkill.GetRatingAsync(t).ConfigureAwait(false);
                                                             if (intSkillRating >= intMinimumRating &&
                                                                 intRating < intMaximumRating)
                                                             {
                                                                 lstDropdownItems.Add(
                                                                     new ListItem(strName,
                                                                         await objKnowledgeSkill
-                                                                            .GetCurrentDisplayNameAsync(token).ConfigureAwait(false)));
+                                                                            .GetCurrentDisplayNameAsync(t).ConfigureAwait(false)));
                                                             }
                                                         }
 
@@ -1931,6 +2063,8 @@ namespace Chummer
             else
             {
                 string strForcedValue = GetForcedValue(objCharacter);
+                if (string.IsNullOrEmpty(strForcedValue))
+                    strForcedValue = strNodeSelect;
                 if (!string.IsNullOrEmpty(strForcedValue))
                 {
                     (bool blnIsExotic, string strExoticName)
@@ -2109,7 +2243,7 @@ namespace Chummer
                     string strDescription;
                     if (blnSync)
                         strDescription = !string.IsNullOrEmpty(strFriendlyName)
-                            ? string.Format(GlobalSettings.CultureInfo,
+                            ? StringExtensions.FastFormat(
                                 // ReSharper disable once MethodHasAsyncOverload
                                 LanguageManager.GetString("String_Improvement_SelectSkillNamed", token: token),
                                 strFriendlyName)
@@ -2117,7 +2251,7 @@ namespace Chummer
                             : LanguageManager.GetString("String_Improvement_SelectSkill", token: token);
                     else
                         strDescription = !string.IsNullOrEmpty(strFriendlyName)
-                            ? string.Format(GlobalSettings.CultureInfo,
+                            ? StringExtensions.FastFormat(
                                 await LanguageManager
                                     .GetStringAsync("String_Improvement_SelectSkillNamed", token: token)
                                     .ConfigureAwait(false),
@@ -2207,8 +2341,8 @@ namespace Chummer
         public static string DoSelectSkillGroup(XmlNode xmlBonusNode, Character objCharacter, string strFriendlyName,
             CancellationToken token = default)
         {
-            return Utils.SafelyRunSynchronously(() => DoSelectSkillGroupCoreAsync(false, xmlBonusNode, objCharacter,
-                strFriendlyName, token), token);
+            return Utils.SafelyRunSynchronously(t => DoSelectSkillGroupCoreAsync(true, xmlBonusNode, objCharacter,
+                strFriendlyName, t), token);
         }
 
         public static Task<string> DoSelectSkillGroupAsync(XmlNode xmlBonusNode, Character objCharacter,
@@ -2228,10 +2362,10 @@ namespace Chummer
             string strExclude = xmlBonusNode.Attributes?["excludecategory"]?.InnerTextViaPool(token) ?? string.Empty;
             string strDescription = !string.IsNullOrEmpty(strFriendlyName)
                 ? (blnSync
-                    ? string.Format(GlobalSettings.CultureInfo,
+                    ? StringExtensions.FastFormat(
                         LanguageManager.GetString("String_Improvement_SelectSkillGroupName", token: token),
                         strFriendlyName)
-                    : string.Format(GlobalSettings.CultureInfo,
+                    : StringExtensions.FastFormat(
                         await LanguageManager.GetStringAsync("String_Improvement_SelectSkillGroupName", token: token).ConfigureAwait(false),
                         strFriendlyName))
                 : (blnSync
@@ -2251,7 +2385,7 @@ namespace Chummer
                         {
                             x.OnlyGroup = strForcedValue;
                             x.Opacity = 0;
-                        });
+                        }, token);
                     else
                         await frmPickSkillGroup.MyForm.DoThreadSafeAsync(x =>
                         {
@@ -2262,7 +2396,7 @@ namespace Chummer
                 if (!string.IsNullOrEmpty(strExclude))
                 {
                     if (blnSync)
-                        frmPickSkillGroup.MyForm.DoThreadSafe(x => x.ExcludeCategory = strExclude);
+                        frmPickSkillGroup.MyForm.DoThreadSafe(x => x.ExcludeCategory = strExclude, token);
                     else
                         await frmPickSkillGroup.MyForm.DoThreadSafeAsync(x => x.ExcludeCategory = strExclude, token).ConfigureAwait(false);
                 }
@@ -2298,8 +2432,8 @@ namespace Chummer
                                               XmlNode nodBonus, int intRating = 1, string strFriendlyName = "",
                                               bool blnAddImprovementsToCharacter = true, CancellationToken token = default)
         {
-            return Utils.SafelyRunSynchronously(() => CreateImprovementsCoreAsync(true, objCharacter, objImprovementSource, strSourceName, nodBonus,
-                                                    intRating, strFriendlyName, blnAddImprovementsToCharacter, token), token);
+            return Utils.SafelyRunSynchronously(t => CreateImprovementsCoreAsync(true, objCharacter, objImprovementSource, strSourceName, nodBonus,
+                                                    intRating, strFriendlyName, blnAddImprovementsToCharacter, t), token);
         }
 
         /// <summary>
@@ -2430,13 +2564,13 @@ namespace Chummer
                                                    // ReSharper disable once MethodHasAsyncOverloadWithCancellation
                                                    ? ThreadSafeForm<SelectText>.Get(() => new SelectText
                                                    {
-                                                       Description = string.Format(GlobalSettings.CultureInfo,
+                                                       Description = StringExtensions.FastFormat(
                                                            strSelectText,
                                                            strFriendlyName)
                                                    })
                                                    : await ThreadSafeForm<SelectText>.GetAsync(() => new SelectText
                                                    {
-                                                       Description = string.Format(GlobalSettings.CultureInfo,
+                                                       Description = StringExtensions.FastFormat(
                                                            strSelectText,
                                                            strFriendlyName)
                                                    }, token).ConfigureAwait(false))
@@ -2591,14 +2725,14 @@ namespace Chummer
                                                        // ReSharper disable once MethodHasAsyncOverloadWithCancellation
                                                        ? ThreadSafeForm<SelectItem>.Get(() => new SelectItem
                                                        {
-                                                           Description = string.Format(GlobalSettings.CultureInfo,
+                                                           Description = StringExtensions.FastFormat(
                                                                strSelectText,
                                                                strFriendlyName)
                                                        })
                                                        : await ThreadSafeForm<SelectItem>.GetAsync(() => new SelectItem(), token).ConfigureAwait(false))
                                             {
                                                 if (!blnSync)
-                                                    await frmSelect.MyForm.DoThreadSafeAsync(x => x.Description = string.Format(GlobalSettings.CultureInfo,
+                                                    await frmSelect.MyForm.DoThreadSafeAsync(x => x.Description = StringExtensions.FastFormat(
                                                                strSelectText,
                                                                strFriendlyName), token).ConfigureAwait(false);
                                                 if (Convert.ToBoolean(
@@ -2906,6 +3040,198 @@ namespace Chummer
             return new ValueTuple<bool, string>(true, strSourceName);
         }
 
+        private static string GetDrugGrantedQualityName(Improvement objImprovement)
+        {
+            string strUniqueName = objImprovement.UniqueName;
+            if (!string.IsNullOrEmpty(strUniqueName) && !strUniqueName.IsGuid())
+                return strUniqueName;
+            string strImprovedName = objImprovement.ImprovedName;
+            if (!string.IsNullOrEmpty(strImprovedName) && !strImprovedName.IsGuid())
+                return strImprovedName;
+            return string.Empty;
+        }
+
+        private static Quality FindQualityGrantedBySpecificImprovement(Character objCharacter, Improvement objImprovement, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            string strImprovedName = objImprovement.ImprovedName;
+            Quality objQuality = objCharacter.Qualities.FirstOrDefault(o => o.InternalId == strImprovedName);
+            if (objQuality != null)
+                return objQuality;
+            string strUniqueName = objImprovement.UniqueName;
+            if (strUniqueName.IsGuid())
+            {
+                objQuality = objCharacter.Qualities.FirstOrDefault(o => o.InternalId == strUniqueName);
+                if (objQuality != null)
+                    return objQuality;
+            }
+            string strQualityName = GetDrugGrantedQualityName(objImprovement);
+            if (string.IsNullOrEmpty(strQualityName))
+                return null;
+            string strSourceFriendlyName = objImprovement.CustomGroup;
+            return objCharacter.Qualities.FirstOrDefault(o =>
+                o.Name == strQualityName
+                && o.OriginSource == QualitySource.Improvement
+                && (string.IsNullOrEmpty(strSourceFriendlyName) || o.SourceName == strSourceFriendlyName));
+        }
+
+        private static async Task<Quality> FindQualityGrantedBySpecificImprovementAsync(Character objCharacter, Improvement objImprovement, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            string strImprovedName = objImprovement.ImprovedName;
+            Quality objQuality = await objCharacter.Qualities
+                .FirstOrDefaultAsync(o => o.InternalId == strImprovedName, token).ConfigureAwait(false);
+            if (objQuality != null)
+                return objQuality;
+            string strUniqueName = objImprovement.UniqueName;
+            if (strUniqueName.IsGuid())
+            {
+                objQuality = await objCharacter.Qualities
+                    .FirstOrDefaultAsync(o => o.InternalId == strUniqueName, token).ConfigureAwait(false);
+                if (objQuality != null)
+                    return objQuality;
+            }
+            string strQualityName = GetDrugGrantedQualityName(objImprovement);
+            if (string.IsNullOrEmpty(strQualityName))
+                return null;
+            string strSourceFriendlyName = objImprovement.CustomGroup;
+            return await objCharacter.Qualities.FirstOrDefaultAsync(o =>
+                o.Name == strQualityName
+                && o.OriginSource == QualitySource.Improvement
+                && (string.IsNullOrEmpty(strSourceFriendlyName) || o.SourceName == strSourceFriendlyName), token).ConfigureAwait(false);
+        }
+
+        private static Task<List<Quality>> ListDrugGrantedQualitiesCoreAsync(bool blnSync, Character objCharacter, Improvement objImprovement, CancellationToken token)
+        {
+            if (token.IsCancellationRequested)
+                return Task.FromCanceled<List<Quality>>(token);
+            string strQualityName = GetDrugGrantedQualityName(objImprovement);
+            string strSourceFriendlyName = objImprovement.CustomGroup;
+            if (blnSync)
+            {
+                List<Quality> lstReturn;
+                try
+                {
+                    lstReturn = objCharacter.Qualities.Where(o =>
+                    {
+                        token.ThrowIfCancellationRequested();
+                        if (o.OriginSource != QualitySource.Improvement)
+                            return false;
+                        if (!string.IsNullOrEmpty(strSourceFriendlyName) && o.SourceName != strSourceFriendlyName)
+                            return false;
+                        if (!string.IsNullOrEmpty(strQualityName) && o.Name == strQualityName)
+                            return true;
+                        string strImprovedName = objImprovement.ImprovedName;
+                        return strImprovedName.IsGuid() && o.InternalId == strImprovedName;
+                    }).ToList();
+                }
+                catch (Exception e)
+                {
+                    return Task.FromException<List<Quality>>(e);
+                }
+                return Task.FromResult<List<Quality>>(lstReturn);
+            }
+
+            return objCharacter.Qualities.ToListAsync(async (o, t) =>
+            {
+                if (await o.GetOriginSourceAsync(t).ConfigureAwait(false) != QualitySource.Improvement)
+                    return false;
+                if (!string.IsNullOrEmpty(strSourceFriendlyName)
+                    && await o.GetSourceNameAsync(t).ConfigureAwait(false) != strSourceFriendlyName)
+                    return false;
+                if (!string.IsNullOrEmpty(strQualityName)
+                    && await o.GetNameAsync(t).ConfigureAwait(false) == strQualityName)
+                    return true;
+                string strImprovedName = objImprovement.ImprovedName;
+                return strImprovedName.IsGuid() && o.InternalId == strImprovedName;
+            }, token: token);
+        }
+
+        private static async Task<Quality> CreateDrugGrantedQualityCoreAsync(bool blnSync, Character objCharacter, Improvement objImprovement, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            string strQualityName = GetDrugGrantedQualityName(objImprovement);
+            if (string.IsNullOrEmpty(strQualityName))
+                return null;
+            XmlDocument objXmlDocument = blnSync
+                // ReSharper disable once MethodHasAsyncOverload
+                ? objCharacter.LoadData("qualities.xml", token: token)
+                : await objCharacter.LoadDataAsync("qualities.xml", token: token).ConfigureAwait(false);
+            XmlNode objXmlSelectedQuality = objXmlDocument.TryGetNodeByNameOrId("/chummer/qualities/quality", strQualityName);
+            if (objXmlSelectedQuality == null)
+                return null;
+            int intCount = Math.Max(1, objImprovement.Rating);
+            Quality objFirstQuality = null;
+            for (int i = 0; i < intCount; ++i)
+            {
+                List<Weapon> lstWeapons = new List<Weapon>(1);
+                Quality objAddQuality = new Quality(objCharacter);
+                try
+                {
+                    string strForceValue = objImprovement.Target;
+                    string strSourceName = objImprovement.CustomGroup;
+                    if (blnSync)
+                        // ReSharper disable once MethodHasAsyncOverload
+                        objAddQuality.Create(objXmlSelectedQuality, QualitySource.Improvement, lstWeapons, strForceValue, strSourceName, token);
+                    else
+                        await objAddQuality.CreateAsync(objXmlSelectedQuality, QualitySource.Improvement, lstWeapons, strForceValue, strSourceName, token).ConfigureAwait(false);
+                    if (objAddQuality.InternalId.IsEmptyGuid())
+                    {
+                        if (blnSync)
+                            // ReSharper disable once MethodHasAsyncOverload
+                            objAddQuality.DeleteQuality(token: token);
+                        else
+                            await objAddQuality.DeleteQualityAsync(token: token).ConfigureAwait(false);
+                        continue;
+                    }
+                    if (blnSync)
+                    {
+                        objAddQuality.BP = 0;
+                        objAddQuality.ContributeToLimit = false;
+                        objCharacter.Qualities.Add(objAddQuality);
+                        foreach (Weapon objWeapon in lstWeapons)
+                            objCharacter.Weapons.Add(objWeapon);
+                    }
+                    else
+                    {
+                        await objAddQuality.SetBPAsync(0, token).ConfigureAwait(false);
+                        await objAddQuality.SetContributeToLimitAsync(false, token).ConfigureAwait(false);
+                        await objCharacter.Qualities.AddAsync(objAddQuality, token).ConfigureAwait(false);
+                        foreach (Weapon objWeapon in lstWeapons)
+                            await objCharacter.Weapons.AddAsync(objWeapon, token).ConfigureAwait(false);
+                    }
+                    if (objFirstQuality == null)
+                        objFirstQuality = objAddQuality;
+                }
+                catch
+                {
+                    if (blnSync)
+                        // ReSharper disable once MethodHasAsyncOverload
+                        objAddQuality.DeleteQuality(token: CancellationToken.None);
+                    else
+                        await objAddQuality.DeleteQualityAsync(token: CancellationToken.None).ConfigureAwait(false);
+                    throw;
+                }
+            }
+            return objFirstQuality;
+        }
+
+        private static async Task DeleteDrugGrantedQualitiesCoreAsync(bool blnSync, Character objCharacter, Improvement objImprovement, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            List<Quality> lstQualities = await ListDrugGrantedQualitiesCoreAsync(blnSync, objCharacter, objImprovement, token)
+                .ConfigureAwait(false);
+            if (lstQualities.Count == 0)
+                return;
+            // Full removal clears every stacked level from this drug (same SourceName / Extra / SourceID).
+            Quality objFirst = lstQualities[0];
+            if (blnSync)
+                // ReSharper disable once MethodHasAsyncOverload
+                objFirst.DeleteQuality(true, token);
+            else
+                await objFirst.DeleteQualityAsync(true, token).ConfigureAwait(false);
+        }
+
         public static void EnableImprovements(Character objCharacter, IEnumerable<Improvement> objImprovementList, CancellationToken token = default)
         {
             EnableImprovements(objCharacter, objImprovementList.ToList(), token);
@@ -2914,17 +3240,17 @@ namespace Chummer
         public static void EnableImprovements(Character objCharacter, Improvement objImprovement, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
-            EnableImprovements(objCharacter, objImprovement.Yield(), token);
+            EnableImprovements(objCharacter, objImprovement.Yield().AsReadOnly(), token);
         }
 
         public static void EnableImprovements(Character objCharacter, params Improvement[] objImprovementList)
         {
-            EnableImprovements(objCharacter, Array.AsReadOnly(objImprovementList));
+            EnableImprovements(objCharacter, objImprovementList.AsReadOnly());
         }
 
         public static void EnableImprovements(Character objCharacter, IReadOnlyCollection<Improvement> objImprovementList, CancellationToken token = default)
         {
-            Utils.SafelyRunSynchronously(() => EnableImprovementsCoreAsync(true, objCharacter, objImprovementList, token), token);
+            Utils.SafelyRunSynchronously(t => EnableImprovementsCoreAsync(true, objCharacter, objImprovementList, t), token);
         }
 
         public static Task EnableImprovementsAsync(Character objCharacter, IEnumerable<Improvement> objImprovementList, CancellationToken token = default)
@@ -2935,12 +3261,12 @@ namespace Chummer
         public static Task EnableImprovementsAsync(Character objCharacter, Improvement objImprovement, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
-            return EnableImprovementsAsync(objCharacter, objImprovement.Yield(), token);
+            return EnableImprovementsAsync(objCharacter, objImprovement.Yield().AsReadOnly(), token);
         }
 
         public static Task EnableImprovementsAsync(Character objCharacter, params Improvement[] objImprovementList)
         {
-            return EnableImprovementsAsync(objCharacter, Array.AsReadOnly(objImprovementList));
+            return EnableImprovementsAsync(objCharacter, objImprovementList.AsReadOnly());
         }
 
         public static Task EnableImprovementsAsync(Character objCharacter, IReadOnlyCollection<Improvement> objImprovementList, CancellationToken token = default)
@@ -3022,13 +3348,13 @@ namespace Chummer
                             }
                             else
                             {
-                                await objCharacter.SkillsSection.KnowsoftSkills.ForEachAsync(async objKnowledgeSkill =>
+                                await objCharacter.SkillsSection.KnowsoftSkills.ForEachAsync(async (objKnowledgeSkill, t) =>
                                 {
                                     if (!await objCharacter.SkillsSection.KnowledgeSkills
-                                                           .ContainsAsync(objKnowledgeSkill, token)
+                                                           .ContainsAsync(objKnowledgeSkill, t)
                                                            .ConfigureAwait(false))
                                         await objCharacter.SkillsSection.KnowledgeSkills
-                                                          .AddAsync(objKnowledgeSkill, token).ConfigureAwait(false);
+                                                          .AddAsync(objKnowledgeSkill, t).ConfigureAwait(false);
                                 }, token).ConfigureAwait(false);
                             }
 
@@ -3053,15 +3379,15 @@ namespace Chummer
                                 else
                                 {
                                     await objCharacter.SkillsSection.KnowsoftSkills.ForEachAsync(
-                                        async objKnowledgeSkill =>
+                                        async (objKnowledgeSkill, t) =>
                                         {
                                             if (objKnowledgeSkill.InternalId == strImprovedName
                                                 && !await objCharacter.SkillsSection.KnowledgeSkills
-                                                                      .ContainsAsync(objKnowledgeSkill, token)
+                                                                      .ContainsAsync(objKnowledgeSkill, t)
                                                                       .ConfigureAwait(false))
                                             {
                                                 await objCharacter.SkillsSection.KnowledgeSkills
-                                                                  .AddAsync(objKnowledgeSkill, token)
+                                                                  .AddAsync(objKnowledgeSkill, t)
                                                                   .ConfigureAwait(false);
                                             }
                                         }, token).ConfigureAwait(false);
@@ -3449,7 +3775,7 @@ namespace Chummer
                                 if (blnSync)
                                 {
                                     // ReSharper disable once MethodHasAsyncOverload
-                                    objMartialArt.Techniques.ForEach(objTechnique =>
+                                    objMartialArt.Techniques.ForEach((objTechnique, t) =>
                                     {
                                         string strTechniqueId = objTechnique.InternalId;
                                         EnableImprovements(objCharacter,
@@ -3457,12 +3783,12 @@ namespace Chummer
                                                                x => x.ImproveSource == Improvement.ImprovementSource
                                                                         .MartialArtTechnique
                                                                     && x.SourceName == strTechniqueId && x.Enabled),
-                                                           token);
+                                                           t);
                                     }, token: token);
                                 }
                                 else
                                 {
-                                    await objMartialArt.Techniques.ForEachAsync(async objTechnique =>
+                                    await objMartialArt.Techniques.ForEachAsync(async (objTechnique, t) =>
                                     {
                                         string strTechniqueId = objTechnique.InternalId;
                                         await EnableImprovementsAsync(objCharacter,
@@ -3471,8 +3797,8 @@ namespace Chummer
                                                                                   == Improvement.ImprovementSource
                                                                                       .MartialArtTechnique
                                                                                   && x.SourceName == strTechniqueId
-                                                                                  && x.Enabled, token: token)
-                                                                          .ConfigureAwait(false), token)
+                                                                                  && x.Enabled, token: t)
+                                                                          .ConfigureAwait(false), t)
                                             .ConfigureAwait(false);
                                     }, token: token).ConfigureAwait(false);
                                 }
@@ -3504,28 +3830,52 @@ namespace Chummer
 
                         case Improvement.ImprovementType.SpecificQuality:
                             Quality objQuality = blnSync
-                                ? objCharacter.Qualities.FirstOrDefault(o => o.InternalId == strImprovedName)
-                                : await objCharacter.Qualities.FirstOrDefaultAsync(
-                                    o => o.InternalId == strImprovedName, token).ConfigureAwait(false);
+                                ? FindQualityGrantedBySpecificImprovement(objCharacter, objImprovement, token)
+                                : await FindQualityGrantedBySpecificImprovementAsync(objCharacter, objImprovement, token)
+                                    .ConfigureAwait(false);
+                            if (objQuality == null
+                                && objImprovement.ImproveSource == Improvement.ImprovementSource.Drug)
+                            {
+                                string strCatalogName = GetDrugGrantedQualityName(objImprovement);
+                                objQuality = await CreateDrugGrantedQualityCoreAsync(blnSync, objCharacter, objImprovement, token)
+                                    .ConfigureAwait(false);
+                                if (objQuality != null)
+                                {
+                                    objImprovement.ImprovedName = objQuality.InternalId;
+                                    if (string.IsNullOrEmpty(objImprovement.UniqueName))
+                                        objImprovement.UniqueName = !string.IsNullOrEmpty(strCatalogName)
+                                            ? strCatalogName
+                                            : objQuality.Name;
+                                }
+                            }
                             if (objQuality != null)
                             {
-                                if (blnSync)
-                                    // ReSharper disable once MethodHasAsyncOverload
-                                    EnableImprovements(objCharacter,
-                                                       objCharacter.Improvements.Where(
-                                                           x => x.ImproveSource
-                                                                == Improvement.ImprovementSource.Quality
-                                                                && x.SourceName == strImprovedName && x.Enabled),
-                                                       token);
-                                else
-                                    await EnableImprovementsAsync(objCharacter,
-                                                                  await objCharacter.Improvements.ToListAsync(
-                                                                          x => x.ImproveSource
-                                                                               == Improvement.ImprovementSource.Quality
-                                                                               && x.SourceName == strImprovedName
-                                                                               && x.Enabled, token: token)
-                                                                      .ConfigureAwait(false), token)
-                                        .ConfigureAwait(false);
+                                List<Quality> lstDrugQualities =
+                                    objImprovement.ImproveSource == Improvement.ImprovementSource.Drug
+                                        ? await ListDrugGrantedQualitiesCoreAsync(blnSync, objCharacter, objImprovement, token)
+                                            .ConfigureAwait(false)
+                                        : new List<Quality> { objQuality };
+                                foreach (Quality objLoopQuality in lstDrugQualities)
+                                {
+                                    string strQualityId = objLoopQuality.InternalId;
+                                    if (blnSync)
+                                        // ReSharper disable once MethodHasAsyncOverload
+                                        EnableImprovements(objCharacter,
+                                                           objCharacter.Improvements.Where(
+                                                               x => x.ImproveSource
+                                                                    == Improvement.ImprovementSource.Quality
+                                                                    && x.SourceName == strQualityId && !x.Enabled),
+                                                           token);
+                                    else
+                                        await EnableImprovementsAsync(objCharacter,
+                                                                      await objCharacter.Improvements.ToListAsync(
+                                                                              x => x.ImproveSource
+                                                                                   == Improvement.ImprovementSource.Quality
+                                                                                   && x.SourceName == strQualityId
+                                                                                   && !x.Enabled, token: token)
+                                                                          .ConfigureAwait(false), token)
+                                            .ConfigureAwait(false);
+                                }
                             }
 
                             break;
@@ -3609,18 +3959,18 @@ namespace Chummer
         public static void DisableImprovements(Character objCharacter, Improvement objImprovement, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
-            DisableImprovements(objCharacter, objImprovement.Yield(), token);
+            DisableImprovements(objCharacter, objImprovement.Yield().AsReadOnly(), token);
         }
 
         public static void DisableImprovements(Character objCharacter, params Improvement[] objImprovementList)
         {
-            DisableImprovements(objCharacter, Array.AsReadOnly(objImprovementList));
+            DisableImprovements(objCharacter, objImprovementList.AsReadOnly());
         }
 
         public static void DisableImprovements(Character objCharacter,
                                                IReadOnlyCollection<Improvement> objImprovementList, CancellationToken token = default)
         {
-            Utils.SafelyRunSynchronously(() => DisableImprovementsCoreAsync(true, objCharacter, objImprovementList, token), token);
+            Utils.SafelyRunSynchronously(t => DisableImprovementsCoreAsync(true, objCharacter, objImprovementList, t), token);
         }
 
         public static Task DisableImprovementsAsync(Character objCharacter, IEnumerable<Improvement> objImprovementList, CancellationToken token = default)
@@ -3631,12 +3981,12 @@ namespace Chummer
         public static Task DisableImprovementsAsync(Character objCharacter, Improvement objImprovement, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
-            return DisableImprovementsAsync(objCharacter, objImprovement.Yield(), token);
+            return DisableImprovementsAsync(objCharacter, objImprovement.Yield().AsReadOnly(), token);
         }
 
         public static Task DisableImprovementsAsync(Character objCharacter, params Improvement[] objImprovementList)
         {
-            return DisableImprovementsAsync(objCharacter, Array.AsReadOnly(objImprovementList));
+            return DisableImprovementsAsync(objCharacter, objImprovementList.AsReadOnly());
         }
 
         public static Task DisableImprovementsAsync(Character objCharacter,
@@ -3734,8 +4084,8 @@ namespace Chummer
                                 else
                                 {
                                     await objCharacter.SkillsSection.KnowsoftSkills.ForEachAsync(
-                                        objKnowledgeSkill => objCharacter.SkillsSection.KnowledgeSkills
-                                                                         .RemoveAsync(objKnowledgeSkill, token)
+                                        (objKnowledgeSkill, t) => objCharacter.SkillsSection.KnowledgeSkills
+                                                                         .RemoveAsync(objKnowledgeSkill, t)
                                                                          , token: token).ConfigureAwait(false);
                                 }
                             }
@@ -4148,7 +4498,7 @@ namespace Chummer
                                 if (blnSync)
                                 {
                                     // ReSharper disable once MethodHasAsyncOverload
-                                    objMartialArt.Techniques.ForEach(objTechnique =>
+                                    objMartialArt.Techniques.ForEach((objTechnique, t) =>
                                     {
                                         string strTechniqueId = objTechnique.InternalId;
                                         DisableImprovements(objCharacter,
@@ -4156,12 +4506,12 @@ namespace Chummer
                                                                 x => x.ImproveSource == Improvement.ImprovementSource
                                                                          .MartialArtTechnique
                                                                      && x.SourceName == strTechniqueId && x.Enabled),
-                                                            token);
+                                                            t);
                                     }, token: token);
                                 }
                                 else
                                 {
-                                    await objMartialArt.Techniques.ForEachAsync(async objTechnique =>
+                                    await objMartialArt.Techniques.ForEachAsync(async (objTechnique, t) =>
                                     {
                                         string strTechniqueId = objTechnique.InternalId;
                                         await DisableImprovementsAsync(objCharacter,
@@ -4170,8 +4520,8 @@ namespace Chummer
                                                                                    == Improvement.ImprovementSource
                                                                                        .MartialArtTechnique
                                                                                    && x.SourceName == strTechniqueId
-                                                                                   && x.Enabled, token: token)
-                                                                           .ConfigureAwait(false), token)
+                                                                                   && x.Enabled, token: t)
+                                                                           .ConfigureAwait(false), t)
                                             .ConfigureAwait(false);
                                     }, token: token).ConfigureAwait(false);
                                 }
@@ -4233,28 +4583,46 @@ namespace Chummer
 
                         case Improvement.ImprovementType.SpecificQuality:
                             Quality objQuality = blnSync
-                                ? objCharacter.Qualities.FirstOrDefault(o => o.InternalId == strImprovedName)
-                                : await objCharacter.Qualities.FirstOrDefaultAsync(
-                                    o => o.InternalId == strImprovedName, token).ConfigureAwait(false);
+                                ? FindQualityGrantedBySpecificImprovement(objCharacter, objImprovement, token)
+                                : await FindQualityGrantedBySpecificImprovementAsync(objCharacter, objImprovement, token)
+                                    .ConfigureAwait(false);
                             if (objQuality != null)
                             {
-                                if (blnSync)
-                                    // ReSharper disable once MethodHasAsyncOverload
-                                    DisableImprovements(objCharacter,
-                                                        objCharacter.Improvements.Where(
-                                                            x => x.ImproveSource
-                                                                 == Improvement.ImprovementSource.Quality
-                                                                 && x.SourceName == strImprovedName && x.Enabled),
-                                                        token);
-                                else
-                                    await DisableImprovementsAsync(objCharacter,
-                                                                   await objCharacter.Improvements.ToListAsync(
-                                                                           x => x.ImproveSource
-                                                                               == Improvement.ImprovementSource.Quality
-                                                                               && x.SourceName == strImprovedName
-                                                                               && x.Enabled, token: token)
-                                                                       .ConfigureAwait(false), token)
+                                List<Quality> lstDrugQualities =
+                                    objImprovement.ImproveSource == Improvement.ImprovementSource.Drug
+                                        ? await ListDrugGrantedQualitiesCoreAsync(blnSync, objCharacter, objImprovement, token)
+                                            .ConfigureAwait(false)
+                                        : new List<Quality> { objQuality };
+                                foreach (Quality objLoopQuality in lstDrugQualities)
+                                {
+                                    string strQualityId = objLoopQuality.InternalId;
+                                    if (blnSync)
+                                        // ReSharper disable once MethodHasAsyncOverload
+                                        DisableImprovements(objCharacter,
+                                                            objCharacter.Improvements.Where(
+                                                                x => x.ImproveSource
+                                                                     == Improvement.ImprovementSource.Quality
+                                                                     && x.SourceName == strQualityId && x.Enabled),
+                                                            token);
+                                    else
+                                        await DisableImprovementsAsync(objCharacter,
+                                                                       await objCharacter.Improvements.ToListAsync(
+                                                                               x => x.ImproveSource
+                                                                                   == Improvement.ImprovementSource.Quality
+                                                                                   && x.SourceName == strQualityId
+                                                                                   && x.Enabled, token: token)
+                                                                           .ConfigureAwait(false), token)
+                                            .ConfigureAwait(false);
+                                }
+                                if (objImprovement.ImproveSource == Improvement.ImprovementSource.Drug)
+                                {
+                                    if (string.IsNullOrEmpty(objImprovement.UniqueName)
+                                        || objImprovement.UniqueName.IsGuid())
+                                        objImprovement.UniqueName = objQuality.Name;
+                                    await DeleteDrugGrantedQualitiesCoreAsync(blnSync, objCharacter, objImprovement, token)
                                         .ConfigureAwait(false);
+                                    objImprovement.ImprovedName = objImprovement.UniqueName;
+                                }
                             }
 
                             break;
@@ -4839,8 +5207,8 @@ namespace Chummer
                                                  bool blnReapplyImprovements = false,
                                                  bool blnAllowDuplicatesFromSameSource = false, CancellationToken token = default)
         {
-            return Utils.SafelyRunSynchronously(() => RemoveImprovementsCoreAsync(false, objCharacter, objImprovementList, blnReapplyImprovements,
-                                                    blnAllowDuplicatesFromSameSource, token), token);
+            return Utils.SafelyRunSynchronously(t => RemoveImprovementsCoreAsync(true, objCharacter, objImprovementList, blnReapplyImprovements,
+                                                    blnAllowDuplicatesFromSameSource, t), token);
         }
 
         /// <summary>
@@ -5086,8 +5454,8 @@ namespace Chummer
                                 else
                                 {
                                     await objCharacter.SkillsSection.KnowsoftSkills.ForEachAsync(
-                                        objKnowledgeSkill => objCharacter.SkillsSection.KnowledgeSkills
-                                                                         .RemoveAsync(objKnowledgeSkill, token)
+                                        (objKnowledgeSkill, t) => objCharacter.SkillsSection.KnowledgeSkills
+                                                                         .RemoveAsync(objKnowledgeSkill, t)
                                                                          , token).ConfigureAwait(false);
                                 }
                             }
@@ -5351,7 +5719,7 @@ namespace Chummer
                                              ? objCharacter.Cyberware.GetAllDescendants(
                                                  x => x.Children, token)
                                              : await (await objCharacter.GetCyberwareAsync(token).ConfigureAwait(false)).GetAllDescendantsAsync(
-                                                 x => x.GetChildrenAsync(token), token).ConfigureAwait(false))
+                                                 (x, t) => x.GetChildrenAsync(t), token).ConfigureAwait(false))
                                 {
                                     Grade objOldGrade = blnSync ? objCyberware.Grade : await objCyberware.GetGradeAsync(token).ConfigureAwait(false);
                                     if (objOldGrade.Adapsin)
@@ -5655,22 +6023,48 @@ namespace Chummer
                             break;
 
                         case Improvement.ImprovementType.SpecificQuality:
+                            if (objImprovement.ImproveSource == Improvement.ImprovementSource.Drug)
+                            {
+                                Quality objDrugQuality = blnSync
+                                    ? FindQualityGrantedBySpecificImprovement(objCharacter, objImprovement, token)
+                                    : await FindQualityGrantedBySpecificImprovementAsync(objCharacter, objImprovement, token)
+                                        .ConfigureAwait(false);
+                                if (objDrugQuality != null)
+                                {
+                                    if (blnSync)
+                                        // ReSharper disable once MethodHasAsyncOverload
+                                        decReturn += objDrugQuality.DeleteQuality(true, token);
+                                    else
+                                        decReturn += await objDrugQuality.DeleteQualityAsync(true, token)
+                                            .ConfigureAwait(false);
+                                }
+                                break;
+                            }
                             Quality objQuality = blnSync
-                                ? objCharacter.Qualities.FirstOrDefault(
-                                    objLoopQuality => objLoopQuality.InternalId == strImprovedName)
-                                : await objCharacter.Qualities
-                                                    .FirstOrDefaultAsync(
-                                                        objLoopQuality => objLoopQuality.InternalId == strImprovedName,
-                                                        token).ConfigureAwait(false);
+                                ? FindQualityGrantedBySpecificImprovement(objCharacter, objImprovement, token)
+                                : await FindQualityGrantedBySpecificImprovementAsync(objCharacter, objImprovement, token)
+                                    .ConfigureAwait(false);
                             if (objQuality != null)
                             {
-                                // We need to add in the return cost of deleting the quality, so call this manually
-                                if (blnSync)
+                                // Another source may still be granting this same quality instance.
+                                bool blnStillReferenced = blnSync
                                     // ReSharper disable once MethodHasAsyncOverload
-                                    decReturn += objQuality.DeleteQuality(token: token);
-                                else
-                                    decReturn += await objQuality.DeleteQualityAsync(token: token)
-                                                                 .ConfigureAwait(false);
+                                    ? objCharacter.Improvements.Any(
+                                        x => x.ImproveType == Improvement.ImprovementType.SpecificQuality
+                                             && x.ImprovedName == strImprovedName, token)
+                                    : await objCharacter.Improvements.AnyAsync(
+                                        x => x.ImproveType == Improvement.ImprovementType.SpecificQuality
+                                             && x.ImprovedName == strImprovedName, token: token).ConfigureAwait(false);
+                                if (!blnStillReferenced)
+                                {
+                                    // We need to add in the return cost of deleting the quality, so call this manually
+                                    if (blnSync)
+                                        // ReSharper disable once MethodHasAsyncOverload
+                                        decReturn += objQuality.DeleteQuality(token: token);
+                                    else
+                                        decReturn += await objQuality.DeleteQualityAsync(token: token)
+                                                                     .ConfigureAwait(false);
+                                }
                             }
 
                             break;
@@ -5696,7 +6090,7 @@ namespace Chummer
                                             x => x.InternalId == strUniqueName, token).ConfigureAwait(false)
                                         // Kept for legacy reasons
                                         : await objSkill.Specializations.FirstOrDefaultAsync(
-                                            async x => await x.GetNameAsync(token).ConfigureAwait(false) ==
+                                            async (x, t) => await x.GetNameAsync(t).ConfigureAwait(false) ==
                                                        strUniqueName, token).ConfigureAwait(false);
                                 if (objSkillSpec != null)
                                 {
@@ -5979,7 +6373,6 @@ namespace Chummer
                     // ReSharper disable once UseObjectOrCollectionInitializer
 #pragma warning disable IDE0017
                     objImprovement = new Improvement(objCharacter)
-#pragma warning restore IDE0017
                     {
                         ImprovedName = strImprovedName,
                         ImproveSource = objImprovementSource,
@@ -5999,14 +6392,15 @@ namespace Chummer
                     };
                     // This is initially set to false make sure no property changers are triggered by the setters in the section above
                     objImprovement.SetupComplete = true;
+#pragma warning restore IDE0017
                     // Add the Improvement to the list.
                     objCharacter.Improvements.Add(objImprovement);
                     ClearCachedValue(objCharacter, objImprovementType, strImprovedName, token);
 
                     // Add the Improvement to the Transaction List.
                     List<Improvement> lstTransactions
-                        = s_DictionaryTransactions.AddOrUpdate(objCharacter, x => new List<Improvement>(1),
-                                                               (x, y) => y);
+                        = s_DictionaryTransactions.AddOrUpdate(objCharacter, _ => new List<Improvement>(1),
+                                                               (_, y) => y);
                     lstTransactions.Add(objImprovement);
                 }
             }
@@ -6077,9 +6471,7 @@ namespace Chummer
                     token.ThrowIfCancellationRequested();
                     // Record the improvement.
                     // ReSharper disable once UseObjectOrCollectionInitializer
-#pragma warning disable IDE0017
                     objImprovement = new Improvement(objCharacter)
-#pragma warning restore IDE0017
                     {
                         ImprovedName = strImprovedName,
                         ImproveSource = objImprovementSource,
@@ -6092,9 +6484,9 @@ namespace Chummer
                         AugmentedMaximum = intAugmentedMaximum,
                         Exclude = strExclude,
                         AddToRating = blnAddToRating,
-                        Target = strTarget,
-                        Condition = strCondition
+                        Target = strTarget
                     };
+                    await objImprovement.SetConditionAsync(strCondition, token).ConfigureAwait(false);
                     await objImprovement.SetRatingAsync(intRating, token).ConfigureAwait(false);
                     await objImprovement.SetValueAsync(decValue, token).ConfigureAwait(false);
                     // This is initially set to false make sure no property changers are triggered by the setters in the section above
@@ -6105,8 +6497,8 @@ namespace Chummer
 
                     // Add the Improvement to the Transaction List.
                     List<Improvement> lstTransactions
-                        = s_DictionaryTransactions.AddOrUpdate(objCharacter, x => new List<Improvement>(1),
-                                                               (x, y) => y);
+                        = s_DictionaryTransactions.AddOrUpdate(objCharacter, _ => new List<Improvement>(1),
+                                                               (_, y) => y);
                     lstTransactions.Add(objImprovement);
                 }
                 finally
@@ -6461,6 +6853,954 @@ namespace Chummer
             }
         }
 
+        private static readonly ConcurrentDictionary<Character, byte> s_dicRefreshingAddSpiritSkills
+            = new ConcurrentDictionary<Character, byte>();
+
+        /// <summary>
+        /// When a skill linked by AddSpiritSkill increases, prompt for any newly earned spirit type picks.
+        /// </summary>
+        /// <param name="objCharacter">Character that owns the skill.</param>
+        /// <param name="objSkill">Skill whose rating changed.</param>
+        /// <param name="token">Cancellation token to listen to.</param>
+        public static async Task RefreshAddSpiritSkillSelectionsAsync(Character objCharacter, Skill objSkill,
+            CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (objCharacter == null || objSkill == null || Utils.IsUnitTest)
+                return;
+            if (objCharacter.IsLoading || objSkill.IsLoading)
+                return;
+            if (!s_dicRefreshingAddSpiritSkills.TryAdd(objCharacter, 0))
+                return;
+            try
+            {
+                string strSkillName = await objSkill.GetNameAsync(token).ConfigureAwait(false);
+                List<Improvement> lstTrackers = await (await objCharacter.GetImprovementsAsync(token).ConfigureAwait(false))
+                    .ToListAsync(
+                        x => x.ImproveType == Improvement.ImprovementType.AddSpiritSkill
+                             && x.ImprovedName == strSkillName,
+                        token).ConfigureAwait(false);
+                if (lstTrackers.Count == 0)
+                    return;
+
+                int intSkillRating = await objSkill.GetTotalBaseRatingAsync(token).ConfigureAwait(false);
+                foreach (Improvement objTracker in lstTrackers)
+                {
+                    token.ThrowIfCancellationRequested();
+                    int intDivisor = Math.Max(1, objTracker.Rating);
+                    int intEntitlement = intSkillRating / intDivisor;
+                    List<Improvement> lstExisting = await (await objCharacter.GetImprovementsAsync(token).ConfigureAwait(false))
+                        .ToListAsync(
+                            x => x.ImproveType == Improvement.ImprovementType.AddSpirit
+                                 && x.SourceName == objTracker.SourceName,
+                            token).ConfigureAwait(false);
+                    int intNeed = intEntitlement - lstExisting.Count;
+                    if (intNeed <= 0)
+                        continue;
+
+                    string strFriendlyName = string.Empty;
+                    Quality objQuality = await (await objCharacter.GetQualitiesAsync(token).ConfigureAwait(false))
+                        .FirstOrDefaultAsync(x => x.InternalId == objTracker.SourceName, token).ConfigureAwait(false);
+                    if (objQuality != null)
+                        strFriendlyName = await objQuality.GetCurrentDisplayNameShortAsync(token).ConfigureAwait(false);
+
+                    for (int i = 0; i < intNeed; ++i)
+                    {
+                        token.ThrowIfCancellationRequested();
+                        string strSelected = await PromptSelectSpiritTypeAsync(objCharacter, strFriendlyName, token)
+                            .ConfigureAwait(false);
+                        if (string.IsNullOrEmpty(strSelected))
+                            break; // User cancelled; keep any picks already granted this session.
+                        await CreateImprovementAsync(
+                            objCharacter, strSelected, objTracker.ImproveSource, objTracker.SourceName,
+                            Improvement.ImprovementType.AddSpirit, objTracker.UniqueName, token: token).ConfigureAwait(false);
+                    }
+                }
+            }
+            finally
+            {
+                s_dicRefreshingAddSpiritSkills.TryRemove(objCharacter, out _);
+            }
+        }
+
+        /// <summary>
+        /// Collect AddSpirit ImprovedNames keyed by SourceName so reapply can restore picks without Quality.Extra.
+        /// </summary>
+        public static async Task<Dictionary<string, string>> SnapshotAddSpiritForcedValuesBySourceAsync(
+            Character objCharacter, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            Dictionary<string, string> dicReturn = new Dictionary<string, string>();
+            if (objCharacter == null)
+                return dicReturn;
+            Dictionary<string, List<string>> dicNames = new Dictionary<string, List<string>>();
+            await (await objCharacter.GetImprovementsAsync(token).ConfigureAwait(false)).ForEachAsync(objImprovement =>
+            {
+                if (objImprovement.ImproveType != Improvement.ImprovementType.AddSpirit
+                    || string.IsNullOrEmpty(objImprovement.ImprovedName)
+                    || string.IsNullOrEmpty(objImprovement.SourceName))
+                    return;
+                if (!dicNames.TryGetValue(objImprovement.SourceName, out List<string> lstNames))
+                {
+                    lstNames = new List<string>();
+                    dicNames.Add(objImprovement.SourceName, lstNames);
+                }
+                lstNames.Add(objImprovement.ImprovedName);
+            }, token).ConfigureAwait(false);
+            foreach (KeyValuePair<string, List<string>> kvp in dicNames)
+                dicReturn[kvp.Key] = string.Join(", ", kvp.Value);
+            return dicReturn;
+        }
+
+        private static async Task<string> PromptSelectSpiritTypeAsync(Character objCharacter, string strFriendlyName,
+            CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            using (new FetchSafelyFromSafeObjectPool<List<ListItem>>(Utils.ListItemListPool, out List<ListItem> lstSpirits))
+            {
+                foreach (XPathNavigator xmlSpirit in (await objCharacter.LoadDataXPathAsync("traditions.xml", token: token).ConfigureAwait(false))
+                             .SelectAndCacheExpression("/chummer/spirits/spirit", token))
+                {
+                    string strSpiritName = xmlSpirit.SelectSingleNodeAndCacheExpression("name", token)?.Value;
+                    lstSpirits.Add(new ListItem(strSpiritName,
+                        xmlSpirit.SelectSingleNodeAndCacheExpression("translate", token)?.Value ?? strSpiritName));
+                }
+
+                foreach (XPathNavigator xmlSpirit in (await objCharacter.LoadDataXPathAsync("critters.xml", token: token).ConfigureAwait(false))
+                             .Select("/chummer/critters/critter[category = " + "Spirits".CleanXPath() + "]"))
+                {
+                    string strSpiritName = xmlSpirit.SelectSingleNodeAndCacheExpression("name", token)?.Value;
+                    lstSpirits.Add(new ListItem(strSpiritName,
+                        xmlSpirit.SelectSingleNodeAndCacheExpression("translate", token)?.Value ?? strSpiritName));
+                }
+
+                using (ThreadSafeForm<SelectItem> frmSelect =
+                       await ThreadSafeForm<SelectItem>.GetAsync(() => new SelectItem(), token).ConfigureAwait(false))
+                {
+                    frmSelect.MyForm.SetGeneralItemsMode(lstSpirits);
+                    string strDescription = !string.IsNullOrEmpty(strFriendlyName)
+                        ? StringExtensions.FastFormat(
+                            await LanguageManager.GetStringAsync("String_Improvement_SelectSpiritType", token: token)
+                                .ConfigureAwait(false),
+                            strFriendlyName)
+                        : await LanguageManager.GetStringAsync("String_Improvement_SelectSpiritTypeGeneric", token: token)
+                            .ConfigureAwait(false);
+                    await frmSelect.MyForm.DoThreadSafeAsync(x => x.Description = strDescription, token).ConfigureAwait(false);
+                    if (await frmSelect.ShowDialogSafeAsync(objCharacter, token).ConfigureAwait(false) == DialogResult.Cancel)
+                        return string.Empty;
+                    return await frmSelect.MyForm.DoThreadSafeFuncAsync(x => x.SelectedItem, token).ConfigureAwait(false);
+                }
+            }
+        }
+
         #endregion Improvement System
+
+        #region Condition Evaluation
+
+        // /type/property [op value], including "contains"
+        private static readonly Lazy<Regex> s_RgxXPathCondition = new Lazy<Regex>(() => new Regex(
+            @"^/(\w+)/(\w+)(?:\s*(!=|!&eq;|&ne;|>=|&gte;|&gt;&eq;|<=|&lte;|&lt;&eq;|=|&eq;|>|&gt;|<|&lt;|contains)\s*(.+))?$",
+            RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.CultureInvariant | RegexOptions.Compiled, TimeSpan.FromMinutes(1)));
+
+        // @property [op value]
+        private static readonly Lazy<Regex> s_RgxAtPropertyCondition = new Lazy<Regex>(() => new Regex(
+            @"^@(\w+)(?:\s*(!=|!&eq;|&ne;|>=|&gte;|&gt;&eq;|<=|&lte;|&lt;&eq;|=|&eq;|>|&gt;|<|&lt;|contains)\s*(.+))?$",
+            RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.CultureInvariant | RegexOptions.Compiled, TimeSpan.FromMinutes(1)));
+
+        // Both of the above need to contain those ampersand semicolon forms so that we can read those in through XML safely (XML needs to have characters like < and > escaped)
+
+        private static readonly char[] s_achrParentheses = new[] { '(', ')' };
+
+        private static int IndexOfMatchingCloseParenthesis(string condition, int intOpenParenthesesIndex)
+        {
+            int intParenthesesLevel = 1;
+            for (int intIndex = condition.IndexOfAny(s_achrParentheses, intOpenParenthesesIndex + 1);
+                 intIndex >= 0;
+                 intIndex = condition.IndexOfAny(s_achrParentheses, intIndex + 1))
+            {
+                if (condition[intIndex] == '(')
+                    ++intParenthesesLevel;
+                else if (--intParenthesesLevel == 0)
+                    return intIndex;
+            }
+            return -1;
+        }
+
+        /// <summary>
+        /// Evaluates a condition string against a target object using a typed allowlist of known predicates.
+        /// Supports XPath-like syntax (/character/created), @property checks, not/and/or, and legacy career/create/spec conditions.
+        /// </summary>
+        /// <param name="condition">The condition string to evaluate.</param>
+        /// <param name="targetObject">The object to evaluate the condition against.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>True if the condition is met, false otherwise.</returns>
+        public static async Task<bool> EvaluateConditionAsync(string condition, object targetObject, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (string.IsNullOrEmpty(condition) || targetObject == null)
+                return true;
+
+            try
+            {
+                int intConditionLength = condition.Length;
+                // This part handles "not()" operations as well as general-purpose parentheses stuff
+                int intCloseParenthesesIndex = 0;
+                int intOpenParenthesesIndex = condition.IndexOf('(');
+                while (intOpenParenthesesIndex >= 0)
+                {
+                    token.ThrowIfCancellationRequested();
+                    intCloseParenthesesIndex = IndexOfMatchingCloseParenthesis(condition, intOpenParenthesesIndex);
+                    if (intCloseParenthesesIndex < 0)
+                    {
+                        Utils.BreakIfDebug();
+                        break;
+                    }
+                    bool blnInnerResult = await EvaluateConditionAsync(condition.Substring(intOpenParenthesesIndex + 1, intCloseParenthesesIndex - intOpenParenthesesIndex - 1).Trim(), targetObject, token).ConfigureAwait(false);
+                    if (intOpenParenthesesIndex >= 3 && string.Equals(condition.Substring(intOpenParenthesesIndex - 3, 3), "not", StringComparison.OrdinalIgnoreCase))
+                        blnInnerResult = !blnInnerResult;
+
+                    if (intCloseParenthesesIndex + 5 < intConditionLength)
+                    {
+                        string strCut = condition.Substring(intCloseParenthesesIndex + 1, 5);
+                        if (string.Equals(strCut, " and ", StringComparison.OrdinalIgnoreCase))
+                        {
+                            if (!blnInnerResult)
+                                return false;
+                        }
+                        else if (strCut.StartsWith(" or ", StringComparison.OrdinalIgnoreCase))
+                        {
+                            if (blnInnerResult)
+                                return true;
+                        }
+#if DEBUG
+                        else
+                        {
+                            Utils.BreakIfDebug();
+                            return blnInnerResult;
+                        }
+#else
+                        else
+                            return blnInnerResult;
+#endif
+                    }
+                    else if (intCloseParenthesesIndex + 4 < intConditionLength && string.Equals(condition.Substring(intCloseParenthesesIndex + 1, 4), " or ", StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (blnInnerResult)
+                            return true;
+                    }
+#if DEBUG
+                    else if (intCloseParenthesesIndex + 1 < intConditionLength)
+                    {
+                        // If we are here, we somehow have ended our parentheses without a subsequent logical operator, but still some string left to process
+                        // That's not good, something's malformed. Check to see what's wrong.
+                        Utils.BreakIfDebug();
+                        return blnInnerResult;
+                    }
+#endif
+                    else
+                        return blnInnerResult;
+
+                    intOpenParenthesesIndex = condition.IndexOf('(', intCloseParenthesesIndex + 1);
+                }
+                
+                if (condition.Contains(" and ", intCloseParenthesesIndex, StringComparison.OrdinalIgnoreCase))
+                {
+                    foreach (string part in condition.SplitNoAlloc(" and ", StringSplitOptions.RemoveEmptyEntries, StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (!await EvaluateConditionAsync(part.Trim(), targetObject, token).ConfigureAwait(false))
+                            return false;
+                    }
+                    return true;
+                }
+
+                if (condition.Contains(" or ", intCloseParenthesesIndex, StringComparison.OrdinalIgnoreCase))
+                {
+                    foreach (string part in condition.SplitNoAlloc(" or ", StringSplitOptions.RemoveEmptyEntries, StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (await EvaluateConditionAsync(part.Trim(), targetObject, token).ConfigureAwait(false))
+                            return true;
+                    }
+                    return false;
+                }
+
+                bool? leaf = await EvaluateConditionLeafAsync(condition, targetObject, token).ConfigureAwait(false);
+                return leaf ?? true;
+            }
+            catch (Exception)
+            {
+                Utils.BreakIfDebug();
+                return true;
+            }
+        }
+
+        /// <summary>
+        /// Synchronous condition evaluation using the same typed allowlist as the async path.
+        /// </summary>
+        /// <param name="condition">The condition string to evaluate.</param>
+        /// <param name="targetObject">The object to evaluate the condition against.</param>
+        /// <returns>True if the condition is met, false otherwise.</returns>
+        public static bool EvaluateCondition(string condition, object targetObject, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (string.IsNullOrEmpty(condition) || targetObject == null)
+                return true;
+
+            try
+            {
+                int intConditionLength = condition.Length;
+                // This part handles "not()" operations as well as general-purpose parentheses stuff
+                int intCloseParenthesesIndex = 0;
+                int intOpenParenthesesIndex = condition.IndexOf('(');
+                while (intOpenParenthesesIndex >= 0)
+                {
+                    token.ThrowIfCancellationRequested();
+                    intCloseParenthesesIndex = IndexOfMatchingCloseParenthesis(condition, intOpenParenthesesIndex);
+                    if (intCloseParenthesesIndex < 0)
+                    {
+                        Utils.BreakIfDebug();
+                        break;
+                    }
+                    bool blnInnerResult = EvaluateCondition(condition.Substring(intOpenParenthesesIndex + 1, intCloseParenthesesIndex - intOpenParenthesesIndex - 1).Trim(), targetObject, token);
+                    if (intOpenParenthesesIndex >= 3 && string.Equals(condition.Substring(intOpenParenthesesIndex - 3, 3), "not", StringComparison.OrdinalIgnoreCase))
+                        blnInnerResult = !blnInnerResult;
+
+                    if (intCloseParenthesesIndex + 5 < intConditionLength)
+                    {
+                        string strCut = condition.Substring(intCloseParenthesesIndex + 1, 5);
+                        if (string.Equals(strCut, " and ", StringComparison.OrdinalIgnoreCase))
+                        {
+                            if (!blnInnerResult)
+                                return false;
+                        }
+                        else if (strCut.StartsWith(" or ", StringComparison.OrdinalIgnoreCase))
+                        {
+                            if (blnInnerResult)
+                                return true;
+                        }
+#if DEBUG
+                        else
+                        {
+                            Utils.BreakIfDebug();
+                            return blnInnerResult;
+                        }
+#else
+                        else
+                            return blnInnerResult;
+#endif
+                    }
+                    else if (intCloseParenthesesIndex + 4 < intConditionLength && string.Equals(condition.Substring(intCloseParenthesesIndex + 1, 4), " or ", StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (blnInnerResult)
+                            return true;
+                    }
+#if DEBUG
+                    else if (intCloseParenthesesIndex + 1 < intConditionLength)
+                    {
+                        // If we are here, we somehow have ended our parentheses without a subsequent logical operator, but still some string left to process
+                        // That's not good, something's malformed. Check to see what's wrong.
+                        Utils.BreakIfDebug();
+                        return blnInnerResult;
+                    }
+#endif
+                    else
+                        return blnInnerResult;
+
+                    intOpenParenthesesIndex = condition.IndexOf('(', intCloseParenthesesIndex + 1);
+                }
+
+                if (condition.Contains(" and ", intCloseParenthesesIndex, StringComparison.OrdinalIgnoreCase))
+                {
+                    foreach (string part in condition.SplitNoAlloc(" and ", StringSplitOptions.RemoveEmptyEntries, StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (!EvaluateCondition(part.Trim(), targetObject, token))
+                            return false;
+                    }
+                    return true;
+                }
+
+                if (condition.Contains(" or ", intCloseParenthesesIndex, StringComparison.OrdinalIgnoreCase))
+                {
+                    foreach (string part in condition.SplitNoAlloc(" or ", StringSplitOptions.RemoveEmptyEntries, StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (EvaluateCondition(part.Trim(), targetObject, token))
+                            return true;
+                    }
+                    return false;
+                }
+
+                bool? leaf = EvaluateConditionLeaf(condition, targetObject, token);
+                return leaf ?? true;
+            }
+            catch (Exception)
+            {
+                Utils.BreakIfDebug();
+                return true;
+            }
+        }
+
+        private static async Task<bool?> EvaluateConditionLeafAsync(string condition, object targetObject, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            Match xpathMatch = s_RgxXPathCondition.Value.Match(condition);
+            token.ThrowIfCancellationRequested();
+            if (xpathMatch.Success)
+            {
+                string objectType = xpathMatch.Groups[1].Value;
+                string propertyName = xpathMatch.Groups[2].Value;
+                string strOperator = xpathMatch.Groups[3].Success ? xpathMatch.Groups[3].Value : null;
+                string expectedValue = xpathMatch.Groups[4].Success
+                    ? xpathMatch.Groups[4].Value.TrimNoAllocWithWhitespace('"', '\'')
+                    : null;
+
+                (bool found, object value) = await TryGetConditionValueAsync(targetObject, objectType, propertyName, token).ConfigureAwait(false);
+                if (!found)
+                    return false;
+                return ApplyConditionValue(value, strOperator, expectedValue);
+            }
+
+            Match atMatch = s_RgxAtPropertyCondition.Value.Match(condition);
+            token.ThrowIfCancellationRequested();
+            if (atMatch.Success)
+            {
+                string objectType = GetConditionObjectType(targetObject);
+                if (objectType == null)
+                    return false;
+
+                string propertyName = atMatch.Groups[1].Value;
+                string strOperator = atMatch.Groups[2].Success ? atMatch.Groups[2].Value : null;
+                string expectedValue = atMatch.Groups[3].Success
+                    ? atMatch.Groups[3].Value.TrimNoAllocWithWhitespace('"', '\'')
+                    : null;
+
+                (bool found, object value) = await TryGetConditionValueAsync(targetObject, objectType, propertyName, token).ConfigureAwait(false);
+                if (!found)
+                    return false;
+                return ApplyConditionValue(value, strOperator, expectedValue);
+            }
+
+            return await EvaluateLegacyConditionAsync(condition, targetObject, token).ConfigureAwait(false);
+        }
+
+        private static bool? EvaluateConditionLeaf(string condition, object targetObject, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            Match xpathMatch = s_RgxXPathCondition.Value.Match(condition);
+            token.ThrowIfCancellationRequested();
+            if (xpathMatch.Success)
+            {
+                string objectType = xpathMatch.Groups[1].Value;
+                string propertyName = xpathMatch.Groups[2].Value;
+                string strOperator = xpathMatch.Groups[3].Success ? xpathMatch.Groups[3].Value : null;
+                string expectedValue = xpathMatch.Groups[4].Success
+                    ? xpathMatch.Groups[4].Value.TrimNoAllocWithWhitespace('"', '\'')
+                    : null;
+
+                if (!TryGetConditionValue(targetObject, objectType, propertyName, out object value, token))
+                    return false;
+                return ApplyConditionValue(value, strOperator, expectedValue);
+            }
+
+            Match atMatch = s_RgxAtPropertyCondition.Value.Match(condition);
+            token.ThrowIfCancellationRequested();
+            if (atMatch.Success)
+            {
+                string objectType = GetConditionObjectType(targetObject);
+                if (objectType == null)
+                    return false;
+
+                string propertyName = atMatch.Groups[1].Value;
+                string strOperator = atMatch.Groups[2].Success ? atMatch.Groups[2].Value : null;
+                string expectedValue = atMatch.Groups[3].Success
+                    ? atMatch.Groups[3].Value.TrimNoAllocWithWhitespace('"', '\'')
+                    : null;
+
+                if (!TryGetConditionValue(targetObject, objectType, propertyName, out object value, token))
+                    return false;
+                return ApplyConditionValue(value, strOperator, expectedValue);
+            }
+
+            return EvaluateLegacyCondition(condition, targetObject, token);
+        }
+
+        private static bool ApplyConditionValue(object propertyValue, string strOperator, string expectedValue)
+        {
+            if (string.IsNullOrEmpty(strOperator) || expectedValue == null)
+                return Convert.ToBoolean(propertyValue);
+
+            return EvaluateComparison(propertyValue, expectedValue, strOperator);
+        }
+
+        /// <summary>
+        /// Maps a target instance to its condition object-type key, or null if unsupported.
+        /// </summary>
+        private static string GetConditionObjectType(object targetObject)
+        {
+            switch (targetObject)
+            {
+                case Character _:
+                    return "character";
+                case Spell _:
+                    return "spell";
+                case Skill _:
+                    return "skill";
+                case SkillGroup _:
+                    return "skillgroup";
+                default:
+                    return null;
+            }
+        }
+
+        /// <summary>
+        /// Typed allowlist: resolve a known condition property without reflection.
+        /// </summary>
+        private static bool TryGetConditionValue(object targetObject, string objectType, string propertyName, out object value, CancellationToken token = default)
+        {
+            value = null;
+            token.ThrowIfCancellationRequested();
+            if (targetObject == null || string.IsNullOrEmpty(objectType) || string.IsNullOrEmpty(propertyName))
+                return false;
+
+            string typeKey = objectType.ToLowerInvariant();
+            string propKey = propertyName.ToLowerInvariant();
+            token.ThrowIfCancellationRequested();
+            switch (typeKey)
+            {
+                case "character" when targetObject is Character objCharacter:
+                    switch (propKey)
+                    {
+                        case "created":
+                            value = objCharacter.Created;
+                            return true;
+                        case "name":
+                            value = objCharacter.Name;
+                            return true;
+                        case "metatype":
+                            value = objCharacter.Metatype;
+                            return true;
+                        case "metavariant":
+                            value = objCharacter.Metavariant;
+                            return true;
+                    }
+                    break;
+
+                case "spell" when targetObject is Spell objSpell:
+                    switch (propKey)
+                    {
+                        case "alchemical":
+                            value = objSpell.Alchemical;
+                            return true;
+                        case "name":
+                            value = objSpell.Name;
+                            return true;
+                        case "category":
+                            value = objSpell.Category;
+                            return true;
+                        case "type":
+                            value = objSpell.Type;
+                            return true;
+                        case "range":
+                            value = objSpell.Range;
+                            return true;
+                        case "extended":
+                            value = objSpell.Extended;
+                            return true;
+                        case "limited":
+                            value = objSpell.Limited;
+                            return true;
+                    }
+                    break;
+
+                case "skill" when targetObject is Skill objSkill:
+                    switch (propKey)
+                    {
+                        case "name":
+                            value = objSkill.Name;
+                            return true;
+                        case "category":
+                        case "skillcategory":
+                            value = objSkill.SkillCategory;
+                            return true;
+                        case "attribute":
+                            value = objSkill.Attribute;
+                            return true;
+                        case "rating":
+                            value = objSkill.Rating;
+                            return true;
+                    }
+                    break;
+
+                case "skillgroup" when targetObject is SkillGroup objSkillGroup:
+                    switch (propKey)
+                    {
+                        case "name":
+                            value = objSkillGroup.Name;
+                            return true;
+                        case "rating":
+                            value = objSkillGroup.Rating;
+                            return true;
+                    }
+                    break;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Async typed allowlist. Prefers typed GetXxxAsync helpers where they exist.
+        /// </summary>
+        private static async ValueTask<(bool Found, object Value)> TryGetConditionValueAsync(
+            object targetObject, string objectType, string propertyName, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+
+            if (targetObject == null || string.IsNullOrEmpty(objectType) || string.IsNullOrEmpty(propertyName))
+                return (false, null);
+
+            string typeKey = objectType.ToLowerInvariant();
+            string propKey = propertyName.ToLowerInvariant();
+            token.ThrowIfCancellationRequested();
+            switch (typeKey)
+            {
+                case "character" when targetObject is Character objCharacter:
+                    switch (propKey)
+                    {
+                        case "created":
+                            return (true, await objCharacter.GetCreatedAsync(token).ConfigureAwait(false));
+                        case "name":
+                            return (true, await objCharacter.GetNameAsync(token).ConfigureAwait(false));
+                        case "metatype":
+                            return (true, await objCharacter.GetMetatypeAsync(token).ConfigureAwait(false));
+                        case "metavariant":
+                            return (true, await objCharacter.GetMetavariantAsync(token).ConfigureAwait(false));
+                    }
+                    break;
+
+                case "spell" when targetObject is Spell objSpell:
+                    switch (propKey)
+                    {
+                        case "alchemical":
+                            return (true, objSpell.Alchemical);
+                        case "name":
+                            return (true, await objSpell.GetNameAsync(token).ConfigureAwait(false));
+                        case "category":
+                            return (true, objSpell.Category);
+                        case "type":
+                            return (true, objSpell.Type);
+                        case "range":
+                            return (true, objSpell.Range);
+                        case "extended":
+                            return (true, objSpell.Extended);
+                        case "limited":
+                            return (true, objSpell.Limited);
+                    }
+                    break;
+
+                case "skill" when targetObject is Skill objSkill:
+                    switch (propKey)
+                    {
+                        case "name":
+                            return (true, await objSkill.GetNameAsync(token).ConfigureAwait(false));
+                        case "category":
+                        case "skillcategory":
+                            return (true, objSkill.SkillCategory);
+                        case "attribute":
+                            return (true, await objSkill.GetAttributeAsync(token).ConfigureAwait(false));
+                        case "rating":
+                            return (true, await objSkill.GetRatingAsync(token).ConfigureAwait(false));
+                    }
+                    break;
+
+                case "skillgroup" when targetObject is SkillGroup objSkillGroup:
+                    switch (propKey)
+                    {
+                        case "name":
+                            return (true, await objSkillGroup.GetNameAsync(token).ConfigureAwait(false));
+                        case "rating":
+                            return (true, await objSkillGroup.GetRatingAsync(token).ConfigureAwait(false));
+                    }
+                    break;
+            }
+
+            return (false, null);
+        }
+
+        /// <summary>
+        /// Evaluates legacy conditions that do not use XPath/@ syntax.
+        /// Returns null if the condition is not a legacy condition.
+        /// </summary>
+        private static async Task<bool?> EvaluateLegacyConditionAsync(string condition, object targetObject, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+
+            if (targetObject is Character objCharacter)
+            {
+                if (string.Equals(condition, "career", StringComparison.OrdinalIgnoreCase))
+                    return await objCharacter.GetCreatedAsync(token).ConfigureAwait(false);
+                if (string.Equals(condition, "create", StringComparison.OrdinalIgnoreCase))
+                    return !await objCharacter.GetCreatedAsync(token).ConfigureAwait(false);
+            }
+
+            if (targetObject is Skill objSkill)
+            {
+                if (await objSkill.HasSpecializationAsync(condition, token).ConfigureAwait(false))
+                    return true;
+            }
+            else if (targetObject is SkillGroup objSkillGroup)
+            {
+                foreach (Skill objSkillInGroup in objSkillGroup.SkillList)
+                {
+                    if (await objSkillInGroup.HasSpecializationAsync(condition, token).ConfigureAwait(false))
+                        return true;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Synchronous legacy condition evaluation.
+        /// </summary>
+        private static bool? EvaluateLegacyCondition(string condition, object targetObject, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (targetObject is Character objCharacter)
+            {
+                if (string.Equals(condition, "career", StringComparison.OrdinalIgnoreCase))
+                    return objCharacter.Created;
+                if (string.Equals(condition, "create", StringComparison.OrdinalIgnoreCase))
+                    return !objCharacter.Created;
+            }
+
+            if (targetObject is Skill objSkill)
+            {
+                if (objSkill.HasSpecialization(condition, token))
+                    return true;
+            }
+            else if (targetObject is SkillGroup objSkillGroup)
+            {
+                foreach (Skill objSkillInGroup in objSkillGroup.SkillList)
+                {
+                    if (objSkillInGroup.HasSpecialization(condition, token))
+                        return true;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Evaluates a comparison between a property value and an expected value.
+        /// </summary>
+        private static bool EvaluateComparison(object propertyValue, string expectedValue, string strOperator)
+        {
+            try
+            {
+                object convertedExpectedValue = ConvertValue(expectedValue, propertyValue.GetType());
+
+                // We need to check for ampersand semicolon forms so that we can safely read conditions in through XML (XML needs to have characters like < and > escaped)
+                switch (strOperator.ToUpperInvariant())
+                {
+                    case "=":
+                    case "==":
+                    case "&EQ;":
+                    default:
+                        {
+                            if (propertyValue is string strPropertyValue && convertedExpectedValue is string strConvertedExpectedValue)
+                                return string.Equals(strPropertyValue, strConvertedExpectedValue, StringComparison.Ordinal);
+                            return Equals(propertyValue, convertedExpectedValue);
+                        }
+                    case "!=":
+                    case "!&EQ;":
+                    case "&NE;":
+                        {
+                            if (propertyValue is string strPropertyValue && convertedExpectedValue is string strConvertedExpectedValue)
+                                return !string.Equals(strPropertyValue, strConvertedExpectedValue, StringComparison.Ordinal);
+                            return !Equals(propertyValue, convertedExpectedValue);
+                        }
+                    case ">":
+                    case "&GT;":
+                        return CompareValues(propertyValue, convertedExpectedValue) > 0;
+                    case "<":
+                    case "&LT;":
+                        return CompareValues(propertyValue, convertedExpectedValue) < 0;
+                    case ">=":
+                    case "&GTE;":
+                    case "&GT;=":
+                    case "&GT;&EQ;":
+                        return CompareValues(propertyValue, convertedExpectedValue) >= 0;
+                    case "<=":
+                    case "&LTE;":
+                    case "&LT;=":
+                    case "&LT;&EQ;":
+                        return CompareValues(propertyValue, convertedExpectedValue) <= 0;
+                    case "CONTAINS":
+                        return propertyValue.ToString().Contains(expectedValue, StringComparison.Ordinal);
+                }
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Compares two values for ordering operations.
+        /// </summary>
+        private static int CompareValues<T>(IComparable<T> value1, T value2)
+        {
+            return value1.CompareTo(value2);
+        }
+
+        /// <summary>
+        /// Compares two values for ordering operations.
+        /// </summary>
+        private static int CompareValues(string value1, string value2)
+        {
+            return string.CompareOrdinal(value1, value2);
+        }
+
+        /// <summary>
+        /// Compares two values for ordering operations.
+        /// </summary>
+        private static int CompareValues(IComparable<string> value1, string value2)
+        {
+            return value1.CompareTo(value2);
+        }
+
+        /// <summary>
+        /// Compares two values for ordering operations.
+        /// </summary>
+        private static int CompareValues(IComparable value1, object value2)
+        {
+            return value1.CompareTo(value2);
+        }
+
+        /// <summary>
+        /// Compares two values for ordering operations.
+        /// </summary>
+        private static int CompareValues(object value1, IComparable value2)
+        {
+            return -value2.CompareTo(value1);
+        }
+
+        /// <summary>
+        /// Compares two values for ordering operations.
+        /// </summary>
+        private static int CompareValues(object value1, object value2)
+        {
+            if (value1 == null)
+                return value2 == null ? 0 : -1;
+            if (value2 == null)
+                return 1;
+            switch (value1)
+            {
+                // Shortcut through the most common cases where things are working as intended
+                case string strValue1 when value2 is string strValue2:
+                    return CompareValues(strValue1, strValue2);
+                case IComparable<bool> comparablebln1 when value2 is bool blnValue2:
+                    return CompareValues(comparablebln1, blnValue2);
+                case IComparable<int> comparableint1 when value2 is int intValue2:
+                    return CompareValues(comparableint1, intValue2);
+                case IComparable<float> comparableflt1 when value2 is float fltValue2:
+                    return CompareValues(comparableflt1, fltValue2);
+                case IComparable<double> comparabledbl1 when value2 is double dblValue2:
+                    return CompareValues(comparabledbl1, dblValue2);
+                case IComparable<decimal> comparabledec1 when value2 is decimal decValue2:
+                    return CompareValues(comparabledec1, decValue2);
+                case IComparable<string> comparablestr1 when value2 is string strValue2:
+                    return CompareValues(comparablestr1, strValue2);
+                case IComparable comparable1:
+                    return CompareValues(comparable1, value2);
+            }
+            if (value2 is IComparable comparable2)
+                return CompareValues(value1, comparable2);
+
+            return string.CompareOrdinal(value1.ToString(), value2.ToString());
+        }
+
+        /// <summary>
+        /// Converts a string value to the target type.
+        /// </summary>
+        private static object ConvertValue(string value, Type targetType)
+        {
+            if (targetType == typeof(string))
+                return value;
+            if (targetType == typeof(bool))
+            {
+                if (bool.TryParse(value, out bool blnReturn))
+                    return blnReturn;
+                return false;
+            }
+            if (targetType == typeof(int))
+            {
+                if (int.TryParse(value, out int intReturn))
+                    return intReturn;
+                return 0;
+            }
+            if (targetType == typeof(decimal))
+            {
+                if (decimal.TryParse(value, out decimal decReturn))
+                    return decReturn;
+                return 0m;
+            }
+            if (targetType == typeof(double))
+            {
+                if (double.TryParse(value, out double dblReturn))
+                    return dblReturn;
+                return 0d;
+            }
+            if (targetType == typeof(float))
+            {
+                if (float.TryParse(value, out float fltReturn))
+                    return fltReturn;
+                return 0f;
+            }
+
+            try
+            {
+                return Convert.ChangeType(value, targetType);
+            }
+            catch
+            {
+                return value;
+            }
+        }
+
+        /// <summary>
+        /// Evaluates an improvement's Condition against a target object (async).
+        /// </summary>
+        /// <param name="improvement">The improvement to evaluate.</param>
+        /// <param name="targetObject">The target object to evaluate against.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>True if the improvement should be applied, false otherwise.</returns>
+        public static Task<bool> EvaluateImprovementConditionAsync(Improvement improvement, object targetObject, CancellationToken token = default)
+        {
+            if (token.IsCancellationRequested)
+                return Task.FromCanceled<bool>(token);
+            if (improvement == null)
+                return Task.FromResult(true);
+            string strCondition = improvement.Condition;
+            return string.IsNullOrEmpty(strCondition)
+                ? Task.FromResult(true)
+                : EvaluateConditionAsync(strCondition, targetObject, token);
+        }
+
+        /// <summary>
+        /// Evaluates an improvement's Condition against a target object (sync).
+        /// </summary>
+        /// <param name="improvement">The improvement to evaluate.</param>
+        /// <param name="targetObject">The target object to evaluate against.</param>
+        /// <returns>True if the improvement should be applied, false otherwise.</returns>
+        public static bool EvaluateImprovementCondition(Improvement improvement, object targetObject, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (improvement == null)
+                return true;
+            string strCondition = improvement.Condition;
+            return string.IsNullOrEmpty(strCondition) || EvaluateCondition(strCondition, targetObject, token);
+        }
+
+        #endregion Condition Evaluation
+
     }
 }

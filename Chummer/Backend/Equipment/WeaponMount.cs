@@ -111,7 +111,7 @@ namespace Chummer.Backend.Equipment
                 }
             }
 
-            async Task SetModWeaponMountParent(object sender, NotifyCollectionChangedEventArgs args, CancellationToken token = default)
+            async Task SetModWeaponMountParent(object _, NotifyCollectionChangedEventArgs args, CancellationToken token = default)
             {
                 token.ThrowIfCancellationRequested();
                 switch (args.Action)
@@ -204,7 +204,7 @@ namespace Chummer.Backend.Equipment
         /// <param name="token">Cancellation token to listen to.</param>
         public void Create(XmlNode objXmlMod, CancellationToken token = default)
         {
-            Utils.SafelyRunSynchronously(() => CreateCoreAsync(true, objXmlMod, token), token);
+            Utils.SafelyRunSynchronously(t => CreateCoreAsync(true, objXmlMod, t), token);
         }
 
         /// <summary>
@@ -278,16 +278,16 @@ namespace Chummer.Backend.Equipment
                         decMax = 1000000;
                     if (blnSync)
                     {
+                        string strDescription = StringExtensions.FastFormat(
+                                       LanguageManager.GetString("String_SelectVariableCost", token: token),
+                                       CurrentDisplayNameShort);
                         using (ThreadSafeForm<SelectNumber> frmPickNumber
                                // ReSharper disable once MethodHasAsyncOverloadWithCancellation
                                = ThreadSafeForm<SelectNumber>.Get(() => new SelectNumber(_objCharacter.Settings.MaxNuyenDecimals)
                                {
                                    Minimum = decMin,
                                    Maximum = decMax,
-                                   Description = string.Format(
-                                       GlobalSettings.CultureInfo,
-                                       LanguageManager.GetString("String_SelectVariableCost", token: token),
-                                       CurrentDisplayNameShort),
+                                   Description = strDescription,
                                    AllowCancel = false
                                }))
                         {
@@ -302,8 +302,7 @@ namespace Chummer.Backend.Equipment
                     }
                     else
                     {
-                        string strDescription = string.Format(
-                            GlobalSettings.CultureInfo,
+                        string strDescription = StringExtensions.FastFormat(
                             await LanguageManager.GetStringAsync("String_SelectVariableCost", token: token).ConfigureAwait(false),
                             await GetCurrentDisplayNameShortAsync(token).ConfigureAwait(false));
                         int intDecimalPlaces = await (await _objCharacter.GetSettingsAsync(token).ConfigureAwait(false)).GetMaxNuyenDecimalsAsync(token).ConfigureAwait(false);
@@ -452,9 +451,9 @@ namespace Chummer.Backend.Equipment
         /// </summary>
         /// <param name="objNode">XmlNode to load.</param>
         /// <param name="blnCopy">Are we loading a copy of an existing Weapon Mount?</param>
-        public bool Load(XmlNode objNode, bool blnCopy = false)
+        public bool Load(XmlNode objNode, bool blnCopy = false, CancellationToken token = default)
         {
-            return Utils.SafelyRunSynchronously(() => LoadCoreAsync(true, objNode, blnCopy));
+            return Utils.SafelyRunSynchronously(t => LoadCoreAsync(true, objNode, blnCopy, t), token);
         }
 
         /// <summary>
@@ -465,7 +464,7 @@ namespace Chummer.Backend.Equipment
         /// <param name="token">Cancellation token to listen to.</param>
         public Task<bool> LoadAsync(XmlNode objNode, bool blnCopy = false, CancellationToken token = default)
         {
-            return LoadCoreAsync(true, objNode, blnCopy, token);
+            return LoadCoreAsync(false, objNode, blnCopy, token);
         }
 
         private async Task<bool> LoadCoreAsync(bool blnSync, XmlNode objNode, bool blnCopy, CancellationToken token = default)
@@ -550,8 +549,8 @@ namespace Chummer.Backend.Equipment
                             VehicleMod objMod = new VehicleMod(_objCharacter);
                             try
                             {
-                                // ReSharper disable once MethodHasAsyncOverloadWithCancellation
-                                objMod.Load(xmlModNode, blnCopy);
+                                // ReSharper disable once MethodHasAsyncOverload
+                                objMod.Load(xmlModNode, blnCopy, token);
                                 // ReSharper disable once MethodHasAsyncOverloadWithCancellation
                                 Mods.Add(objMod);
                             }
@@ -598,16 +597,16 @@ namespace Chummer.Backend.Equipment
                                 if (Weapons.Count >= WeaponCapacity)
                                 {
                                     // Stop loading more weapons than we can actually mount and dump the rest into the character's basic inventory
-                                    // ReSharper disable once MethodHasAsyncOverloadWithCancellation
-                                    objWeapon.Load(xmlWeaponNode, blnCopy);
+                                    // ReSharper disable once MethodHasAsyncOverload
+                                    objWeapon.Load(xmlWeaponNode, blnCopy, token);
                                     // ReSharper disable once MethodHasAsyncOverloadWithCancellation
                                     _objCharacter.Weapons.Add(objWeapon);
                                 }
                                 else
                                 {
                                     objWeapon.ParentMount = this;
-                                    // ReSharper disable once MethodHasAsyncOverloadWithCancellation
-                                    objWeapon.Load(xmlWeaponNode, blnCopy);
+                                    // ReSharper disable once MethodHasAsyncOverload
+                                    objWeapon.Load(xmlWeaponNode, blnCopy, token);
                                     // ReSharper disable once MethodHasAsyncOverloadWithCancellation
                                     Weapons.Add(objWeapon);
                                 }
@@ -741,12 +740,12 @@ namespace Chummer.Backend.Equipment
                 IncludedInVehicle.ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
             await objWriter.WriteStartElementAsync("weapons", token: token).ConfigureAwait(false);
             await Weapons
-                .ForEachAsync(objWeapon => objWeapon.Print(objWriter, objCulture, strLanguageToPrint, token), token)
+                .ForEachAsync((objWeapon, t) => objWeapon.Print(objWriter, objCulture, strLanguageToPrint, t), token)
                 .ConfigureAwait(false);
             await objWriter.WriteEndElementAsync().ConfigureAwait(false);
             await objWriter.WriteStartElementAsync("mods", token: token).ConfigureAwait(false);
             await Mods.ForEachAsync(
-                    objVehicleMod => objVehicleMod.Print(objWriter, objCulture, strLanguageToPrint, token), token)
+                    (objVehicleMod, t) => objVehicleMod.Print(objWriter, objCulture, strLanguageToPrint, t), token)
                 .ConfigureAwait(false);
             await objWriter.WriteEndElementAsync().ConfigureAwait(false);
             if (GlobalSettings.PrintNotes)
@@ -953,8 +952,8 @@ namespace Chummer.Backend.Equipment
         public async Task<bool> GetIsWeaponsFullAsync(CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
-            return await Weapons.CountAsync(async x =>
-                       string.IsNullOrEmpty(x.ParentID) || await Weapons.DeepFindByIdAsync(x.ParentID, token: token).ConfigureAwait(false) == null, token: token).ConfigureAwait(false) >=
+            return await Weapons.CountAsync(async (x, t) =>
+                       string.IsNullOrEmpty(x.ParentID) || await Weapons.DeepFindByIdAsync(x.ParentID, token: t).ConfigureAwait(false) == null, token: token).ConfigureAwait(false) >=
                    _intWeaponCapacity;
         }
 
@@ -1321,7 +1320,7 @@ namespace Chummer.Backend.Equipment
         /// </summary>
         public async Task<int> GetCalculatedSlotsAsync(CancellationToken token = default)
         {
-            return Slots + await WeaponMountOptions.SumAsync(w => w.Slots, token).ConfigureAwait(false) + await Mods.SumAsync(x => !x.IncludedInVehicle, m => m.GetCalculatedSlotsAsync(token), token).ConfigureAwait(false);
+            return Slots + await WeaponMountOptions.SumAsync(w => w.Slots, token).ConfigureAwait(false) + await Mods.SumAsync(x => !x.IncludedInVehicle, (m, t) => m.GetCalculatedSlotsAsync(t), token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -1368,7 +1367,7 @@ namespace Chummer.Backend.Equipment
                 }
 
                 blnModifyParentAvail = strAvail.StartsWith('+', '-');
-                strAvail = strAvail.TrimStart('+');
+                strAvail = strAvail.TrimStartNoAlloc('+');
                 if (strAvail.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decValue))
                 {
                     if (strAvail.HasValuesNeedingReplacementForXPathProcessing())
@@ -1449,7 +1448,7 @@ namespace Chummer.Backend.Equipment
                 }
 
                 blnModifyParentAvail = strAvail.StartsWith('+', '-');
-                strAvail = strAvail.TrimStart('+');
+                strAvail = strAvail.TrimStartNoAlloc('+');
                 if (strAvail.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decValue))
                 {
                     if (strAvail.HasValuesNeedingReplacementForXPathProcessing())
@@ -1475,29 +1474,29 @@ namespace Chummer.Backend.Equipment
             }
 
             // Run through the Accessories and add in their availability.
-            intAvail += await WeaponMountOptions.SumAsync(async objLoopOption =>
+            intAvail += await WeaponMountOptions.SumAsync(async (objLoopOption, t) =>
             {
                 AvailabilityValue objLoopAvailTuple
-                    = await objLoopOption.GetTotalAvailTupleAsync(token).ConfigureAwait(false);
+                    = await objLoopOption.GetTotalAvailTupleAsync(t).ConfigureAwait(false);
                 if (objLoopAvailTuple.Suffix == 'F')
                     chrLastAvailChar = 'F';
                 else if (chrLastAvailChar != 'F' && objLoopAvailTuple.Suffix == 'R')
                     chrLastAvailChar = 'R';
-                return await objLoopAvailTuple.GetValueAsync(token).ConfigureAwait(false);
+                return await objLoopAvailTuple.GetValueAsync(t).ConfigureAwait(false);
             }, token).ConfigureAwait(false);
 
             if (blnCheckChildren)
             {
                 // Run through the Vehicle Mods and add in their availability.
-                intAvail += await Mods.SumAsync(x => !x.IncludedInVehicle && x.Equipped, async objVehicleMod =>
+                intAvail += await Mods.SumAsync(x => !x.IncludedInVehicle && x.Equipped, async (objVehicleMod, t) =>
                 {
                     AvailabilityValue objLoopAvailTuple
-                        = await objVehicleMod.TotalAvailTupleAsync(token: token).ConfigureAwait(false);
+                        = await objVehicleMod.TotalAvailTupleAsync(token: t).ConfigureAwait(false);
                     if (objLoopAvailTuple.Suffix == 'F')
                         chrLastAvailChar = 'F';
                     else if (chrLastAvailChar != 'F' && objLoopAvailTuple.Suffix == 'R')
                         chrLastAvailChar = 'R';
-                    return objLoopAvailTuple.AddToParent ? await objLoopAvailTuple.GetValueAsync(token).ConfigureAwait(false) : 0;
+                    return objLoopAvailTuple.AddToParent ? await objLoopAvailTuple.GetValueAsync(t).ConfigureAwait(false) : 0;
                 }, token).ConfigureAwait(false);
             }
 
@@ -1533,17 +1532,17 @@ namespace Chummer.Backend.Equipment
         public async Task<decimal> GetTotalCostAsync(CancellationToken token = default)
         {
             if (IncludedInVehicle || FreeCost)
-                return await Weapons.SumAsync(w => w.GetTotalCostAsync(token), token).ConfigureAwait(false)
-                       + await Mods.SumAsync(m => m.GetTotalCostAsync(token), token).ConfigureAwait(false);
+                return await Weapons.SumAsync((w, t) => w.GetTotalCostAsync(t), token).ConfigureAwait(false)
+                       + await Mods.SumAsync((m, t) => m.GetTotalCostAsync(t), token).ConfigureAwait(false);
 
-            decimal decOptionCost = await WeaponMountOptions.SumAsync(x => x.GetTotalCostAsync(token), token).ConfigureAwait(false);
+            decimal decOptionCost = await WeaponMountOptions.SumAsync((x, t) => x.GetTotalCostAsync(t), token).ConfigureAwait(false);
             if (DiscountCost)
                 decOptionCost *= 0.9m;
 
             return await GetOwnCostAsync(token).ConfigureAwait(false)
                    + decOptionCost
-                   + await Weapons.SumAsync(w => w.GetTotalCostAsync(token), token).ConfigureAwait(false)
-                   + await Mods.SumAsync(m => m.GetTotalCostAsync(token), token).ConfigureAwait(false);
+                   + await Weapons.SumAsync((w, t) => w.GetTotalCostAsync(t), token).ConfigureAwait(false)
+                   + await Mods.SumAsync((m, t) => m.GetTotalCostAsync(t), token).ConfigureAwait(false);
         }
 
         public decimal StolenTotalCost => CalculatedStolenTotalCost(true);
@@ -1580,19 +1579,19 @@ namespace Chummer.Backend.Equipment
         public async Task<decimal> CalculatedStolenTotalCostAsync(bool blnStolen, CancellationToken token = default)
         {
             if (Stolen != blnStolen || IncludedInVehicle || FreeCost)
-                return await Weapons.SumAsync(w => w.CalculatedStolenTotalCostAsync(blnStolen, token),
+                return await Weapons.SumAsync((w, t) => w.CalculatedStolenTotalCostAsync(blnStolen, t),
                                               token).ConfigureAwait(false)
-                       + await Mods.SumAsync(m => m.CalculatedStolenTotalCostAsync(blnStolen, token), token).ConfigureAwait(false);
+                       + await Mods.SumAsync((m, t) => m.CalculatedStolenTotalCostAsync(blnStolen, t), token).ConfigureAwait(false);
 
-            decimal decOptionCost = await WeaponMountOptions.SumAsync(x => x.GetTotalCostAsync(token), token).ConfigureAwait(false);
+            decimal decOptionCost = await WeaponMountOptions.SumAsync((x, t) => x.GetTotalCostAsync(t), token).ConfigureAwait(false);
             if (DiscountCost)
                 decOptionCost *= 0.9m;
 
             return await GetOwnCostAsync(token).ConfigureAwait(false) + decOptionCost
                                                                       + await Weapons.SumAsync(
-                                                                          w => w.CalculatedStolenTotalCostAsync(blnStolen, token),
+                                                                          (w, t) => w.CalculatedStolenTotalCostAsync(blnStolen, t),
                                                                           token).ConfigureAwait(false) + await Mods.SumAsync(
-                                                                          m => m.CalculatedStolenTotalCostAsync(blnStolen, token),
+                                                                          (m, t) => m.CalculatedStolenTotalCostAsync(blnStolen, t),
                                                                           token).ConfigureAwait(false);
         }
 
@@ -1606,7 +1605,7 @@ namespace Chummer.Backend.Equipment
                 if (FreeCost)
                     return 0;
                 // If the cost is determined by the Rating, evaluate the expression.
-                string strCost = Cost.TrimStart('+');
+                string strCost = Cost.TrimStartNoAlloc('+');
                 if (strCost.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decReturn))
                 {
                     Vehicle objVehicle = Parent;
@@ -1641,7 +1640,7 @@ namespace Chummer.Backend.Equipment
             if (FreeCost)
                 return 0;
             // If the cost is determined by the Rating, evaluate the expression.
-            string strCost = Cost.TrimStart('+');
+            string strCost = Cost.TrimStartNoAlloc('+');
             if (strCost.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decReturn))
             {
                 Vehicle objVehicle = Parent;
@@ -1720,20 +1719,21 @@ namespace Chummer.Backend.Equipment
                 using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdReturn))
                 {
                     string strSpace = LanguageManager.GetString("String_Space", strLanguage);
-                    sbdReturn.Append(strReturn, strSpace, '(');
+                    string strSeparator = LanguageManager.GetString("String_Comma", strLanguage) + strSpace;
+                    sbdReturn.Append(strReturn, strSpace, LanguageManager.GetString("String_LeftPar", strLanguage));
                     bool blnCloseParantheses = false;
                     foreach (WeaponMountOption objOption in WeaponMountOptions)
                     {
                         if (objOption.Name != "None")
                         {
                             blnCloseParantheses = true;
-                            sbdReturn.Append(objOption.DisplayName(strLanguage), ',', strSpace);
+                            sbdReturn.Append(objOption.DisplayName(strLanguage), strSeparator);
                         }
                     }
 
-                    sbdReturn.Length -= 1 + strSpace.Length;
+                    sbdReturn.Length -= strSeparator.Length;
                     if (blnCloseParantheses)
-                        sbdReturn.Append(')');
+                        sbdReturn.Append(LanguageManager.GetString("String_RightPar", strLanguage));
                     if (!string.IsNullOrWhiteSpace(Location))
                         sbdReturn.Append(strSpace, '-').Append(strSpace, Location);
                     strReturn = sbdReturn.ToString();
@@ -1754,20 +1754,21 @@ namespace Chummer.Backend.Equipment
                 using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdReturn))
                 {
                     string strSpace = await LanguageManager.GetStringAsync("String_Space", strLanguage, token: token).ConfigureAwait(false);
-                    sbdReturn.Append(strReturn, strSpace, '(');
+                    string strSeparator = await LanguageManager.GetStringAsync("String_Comma", strLanguage, token: token).ConfigureAwait(false) + strSpace;
+                    sbdReturn.Append(strReturn, strSpace, await LanguageManager.GetStringAsync("String_LeftPar", strLanguage, token: token).ConfigureAwait(false));
                     bool blnCloseParantheses = false;
-                    await WeaponMountOptions.ForEachAsync(async objOption =>
+                    await WeaponMountOptions.ForEachAsync(async (objOption, t) =>
                     {
                         if (objOption.Name != "None")
                         {
                             blnCloseParantheses = true;
-                            sbdReturn.Append(await objOption.DisplayNameAsync(strLanguage, token).ConfigureAwait(false), ',', strSpace);
+                            sbdReturn.Append(await objOption.DisplayNameAsync(strLanguage, t).ConfigureAwait(false), strSeparator);
                         }
                     }, token).ConfigureAwait(false);
 
-                    sbdReturn.Length -= 1 + strSpace.Length;
+                    sbdReturn.Length -= strSeparator.Length;
                     if (blnCloseParantheses)
-                        sbdReturn.Append(')');
+                        sbdReturn.Append(await LanguageManager.GetStringAsync("String_RightPar", strLanguage, token: token).ConfigureAwait(false));
                     if (!string.IsNullOrWhiteSpace(Location))
                         sbdReturn.Append(strSpace, '-').Append(strSpace, Location);
                     strReturn = sbdReturn.ToString();
@@ -1889,9 +1890,9 @@ namespace Chummer.Backend.Equipment
             if (blnDoRemoval && Parent != null)
                 await Parent.WeaponMounts.RemoveAsync(this, token).ConfigureAwait(false);
 
-            decimal decReturn = await Weapons.SumWithSideEffectsAsync(x => x.DeleteWeaponAsync(false, token), token)
+            decimal decReturn = await Weapons.SumWithSideEffectsAsync((x, t) => x.DeleteWeaponAsync(false, t), token)
                                              .ConfigureAwait(false)
-                                + await Mods.SumWithSideEffectsAsync(x => x.DeleteVehicleModAsync(false, token), token)
+                                + await Mods.SumWithSideEffectsAsync((x, t) => x.DeleteVehicleModAsync(false, t), token)
                                             .ConfigureAwait(false);
 
             await DisposeSelfAsync().ConfigureAwait(false);
@@ -1927,7 +1928,10 @@ namespace Chummer.Backend.Equipment
 
                         string strNameToUse = await GetCurrentDisplayNameAsync(token).ConfigureAwait(false);
                         if (Parent != null)
-                            strNameToUse += await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false) + "(" + await Parent.GetCurrentDisplayNameAsync(token).ConfigureAwait(false) + ")";
+                            strNameToUse += await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false)
+                                + await LanguageManager.GetStringAsync("String_LeftPar", token: token).ConfigureAwait(false)
+                                + await Parent.GetCurrentDisplayNameAsync(token).ConfigureAwait(false)
+                                + await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false);
 
                         if (intLowestValidRestrictedGearAvail >= 0
                             && dicRestrictedGearLimits[intLowestValidRestrictedGearAvail] > 0)
@@ -1945,14 +1949,14 @@ namespace Chummer.Backend.Equipment
                 }
             }
 
-            intRestrictedCount += await Weapons.SumAsync(objChild =>
+            intRestrictedCount += await Weapons.SumAsync((objChild, t) =>
                                                              objChild.CheckRestrictedGear(
                                                                  dicRestrictedGearLimits, sbdAvailItems,
-                                                                 sbdRestrictedItems, token), token)
+                                                                 sbdRestrictedItems, t), token)
                                                .ConfigureAwait(false);
 
-            intRestrictedCount += await WeaponMountOptions.SumAsync(x =>
-                x.CheckRestrictedGear(dicRestrictedGearLimits, sbdAvailItems, sbdRestrictedItems, token), token).ConfigureAwait(false);
+            intRestrictedCount += await WeaponMountOptions.SumAsync((x, t) =>
+                x.CheckRestrictedGear(dicRestrictedGearLimits, sbdAvailItems, sbdRestrictedItems, t), token).ConfigureAwait(false);
 
             return intRestrictedCount;
         }
@@ -1988,22 +1992,17 @@ namespace Chummer.Backend.Equipment
 
             TreeNodeCollection lstChildNodes = objNode.Nodes;
             // VehicleMods.
-            await Mods.ForEachAsync(async objMod =>
-            {
-                TreeNode objLoopNode = await objMod.CreateTreeNode(cmsVehicleMod, cmsCyberware, cmsCyberwareGear,
-                    cmsVehicleWeapon, cmsVehicleWeaponAccessory, cmsVehicleWeaponAccessoryGear, token).ConfigureAwait(false);
-                if (objLoopNode != null)
-                    lstChildNodes.Add(objLoopNode);
-            }, token).ConfigureAwait(false);
-            await Weapons.ForEachAsync(async objWeapon =>
+            await VehicleMod.AddModsToTreeNodeCollection(Mods, lstChildNodes, cmsVehicleMod, cmsCyberware, cmsCyberwareGear,
+                cmsVehicleWeapon, cmsVehicleWeaponAccessory, cmsVehicleWeaponAccessoryGear, token).ConfigureAwait(false);
+            await Weapons.ForEachAsync(async (objWeapon, t) =>
             {
                 TreeNode objLoopNode = await objWeapon.CreateTreeNode(cmsVehicleWeapon, cmsVehicleWeaponAccessory,
-                    cmsVehicleWeaponAccessoryGear, token).ConfigureAwait(false);
+                    cmsVehicleWeaponAccessoryGear, t).ConfigureAwait(false);
                 if (objLoopNode != null)
                     lstChildNodes.Add(objLoopNode);
             }, token).ConfigureAwait(false);
 
-            if (lstChildNodes.Count > 0)
+            if (objNode.GetNodeCount(false) > 0)
                 objNode.Expand();
 
             return objNode;
@@ -2092,7 +2091,7 @@ namespace Chummer.Backend.Equipment
             // Create the Expense Log Entry for the sale.
             ExpenseLogEntry objExpense = new ExpenseLogEntry(_objCharacter);
             objExpense.Create(decAmount,
-                LanguageManager.GetString("String_ExpenseSoldVehicleWeaponMount") + " " + CurrentDisplayNameShort,
+                LanguageManager.GetString("String_ExpenseSoldVehicleWeaponMount") + LanguageManager.GetString("String_Space") + CurrentDisplayNameShort,
                 ExpenseType.Nuyen, DateTime.Now);
             _objCharacter.ExpenseEntries.AddWithSort(objExpense);
             _objCharacter.Nuyen += decAmount;
@@ -2130,7 +2129,8 @@ namespace Chummer.Backend.Equipment
             ExpenseLogEntry objExpense = new ExpenseLogEntry(_objCharacter);
             objExpense.Create(decAmount,
                 await LanguageManager.GetStringAsync("String_ExpenseSoldVehicleWeaponMount", token: token).ConfigureAwait(false) +
-                " " + await GetCurrentDisplayNameShortAsync(token).ConfigureAwait(false), ExpenseType.Nuyen,
+                await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false) +
+                await GetCurrentDisplayNameShortAsync(token).ConfigureAwait(false), ExpenseType.Nuyen,
                 DateTime.Now);
             await _objCharacter.ExpenseEntries.AddWithSortAsync(objExpense, token: token).ConfigureAwait(false);
             await _objCharacter.ModifyNuyenAsync(decAmount, token).ConfigureAwait(false);
@@ -2253,7 +2253,7 @@ namespace Chummer.Backend.Equipment
         /// <param name="token">Cancellation token to listen to.</param>
         public bool Create(XmlNode objXmlMod, CancellationToken token = default)
         {
-            return Utils.SafelyRunSynchronously(() => CreateCoreAsync(true, objXmlMod, token), token);
+            return Utils.SafelyRunSynchronously(t => CreateCoreAsync(true, objXmlMod, t), token);
         }
 
         /// <summary>
@@ -2312,16 +2312,16 @@ namespace Chummer.Backend.Equipment
                         decMax = 1000000;
                     if (blnSync)
                     {
+                        string strDescription = StringExtensions.FastFormat(
+                                       LanguageManager.GetString("String_SelectVariableCost", token: token),
+                                       CurrentDisplayNameShort);
                         using (ThreadSafeForm<SelectNumber> frmPickNumber
                                // ReSharper disable once MethodHasAsyncOverloadWithCancellation
                                = ThreadSafeForm<SelectNumber>.Get(() => new SelectNumber(_objCharacter.Settings.MaxNuyenDecimals)
                                {
                                    Minimum = decMin,
                                    Maximum = decMax,
-                                   Description = string.Format(
-                                       GlobalSettings.CultureInfo,
-                                       LanguageManager.GetString("String_SelectVariableCost", token: token),
-                                       CurrentDisplayNameShort),
+                                   Description = strDescription,
                                    AllowCancel = false
                                }))
                         {
@@ -2336,8 +2336,7 @@ namespace Chummer.Backend.Equipment
                     }
                     else
                     {
-                        string strDescription = string.Format(
-                            GlobalSettings.CultureInfo,
+                        string strDescription = StringExtensions.FastFormat(
                             await LanguageManager.GetStringAsync("String_SelectVariableCost", token: token).ConfigureAwait(false),
                             await GetCurrentDisplayNameShortAsync(token).ConfigureAwait(false));
                         int intDecimalPlaces = await (await _objCharacter.GetSettingsAsync(token).ConfigureAwait(false)).GetMaxNuyenDecimalsAsync(token).ConfigureAwait(false);
@@ -2512,7 +2511,7 @@ namespace Chummer.Backend.Equipment
         {
             get
             {
-                string strCost = _strCost.TrimStart('+');
+                string strCost = _strCost.TrimStartNoAlloc('+');
                 if (strCost.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decValue))
                 {
                     if (strCost.HasValuesNeedingReplacementForXPathProcessing())
@@ -2565,7 +2564,7 @@ namespace Chummer.Backend.Equipment
         public async Task<decimal> GetCostAsync(CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
-            string strCost = _strCost.TrimStart('+');
+            string strCost = _strCost.TrimStartNoAlloc('+');
             if (strCost.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decValue))
             {
                 if (strCost.HasValuesNeedingReplacementForXPathProcessing())
@@ -2738,7 +2737,7 @@ namespace Chummer.Backend.Equipment
                     }
 
                     blnModifyParentAvail = strAvail.StartsWith('+', '-');
-                    strAvail = strAvail.TrimStart('+');
+                    strAvail = strAvail.TrimStartNoAlloc('+');
                     if (strAvail.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decValue))
                     {
                         if (strAvail.HasValuesNeedingReplacementForXPathProcessing())
@@ -2813,7 +2812,7 @@ namespace Chummer.Backend.Equipment
                 }
 
                 blnModifyParentAvail = strAvail.StartsWith('+', '-');
-                strAvail = strAvail.TrimStart('+');
+                strAvail = strAvail.TrimStartNoAlloc('+');
                 if (strAvail.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decValue))
                 {
                     if (strAvail.HasValuesNeedingReplacementForXPathProcessing())

@@ -82,7 +82,7 @@ namespace Chummer
             _lstCategory = Utils.ListItemListPool.Get();
         }
 
-        private async void SelectPACKSKit_Load(object sender, EventArgs e)
+        private async void SelectPACKSKit_Load(object _, EventArgs e)
         {
             // Populate the PACKS Category list.
             foreach (XPathNavigator objXmlCategory in _xmlBaseChummerNode.SelectAndCacheExpression("categories/category[not(hide)]"))
@@ -109,7 +109,7 @@ namespace Chummer
             }).ConfigureAwait(false);
         }
 
-        private async void cboCategory_SelectedIndexChanged(object sender, EventArgs e)
+        private async void cboCategory_SelectedIndexChanged(object _, EventArgs e)
         {
             await RefreshCategories().ConfigureAwait(false);
         }
@@ -126,7 +126,6 @@ namespace Chummer
             {
                 using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdCategoryFilter))
                 {
-                    sbdCategoryFilter.Append(strFilter).Append(" and (");
                     foreach (string strItem in _lstCategory.Select(x => x.Value.ToString()))
                     {
                         if (!string.IsNullOrEmpty(strItem))
@@ -134,8 +133,10 @@ namespace Chummer
                     }
 
                     if (sbdCategoryFilter.Length > 0)
+                    {
                         sbdCategoryFilter.Length -= 4;
-                    strFilter = sbdCategoryFilter.Append(')').ToString();
+                        strFilter = sbdCategoryFilter.Insert(0, strFilter, " and (").Append(')').ToString();
+                    }
                 }
             }
 
@@ -161,7 +162,7 @@ namespace Chummer
             await cmdDelete.DoThreadSafeAsync(x => x.Visible = false, token: token).ConfigureAwait(false);
         }
 
-        private async void lstKits_SelectedIndexChanged(object sender, EventArgs e)
+        private async void lstKits_SelectedIndexChanged(object _, EventArgs e)
         {
             string strSelectedKit = await lstKits.DoThreadSafeFuncAsync(x => x.SelectedValue?.ToString()).ConfigureAwait(false);
             if (string.IsNullOrEmpty(strSelectedKit))
@@ -223,7 +224,8 @@ namespace Chummer
                                              ?? objXmlQuality.Value;
                             string strSelect = objXmlQuality.SelectSingleNodeAndCacheExpression("@select")?.Value;
                             if (!string.IsNullOrEmpty(strSelect))
-                                strText += strSpace + "(" + await _objCharacter.TranslateExtraAsync(strSelect).ConfigureAwait(false) + ")";
+                                strText += strSpace + await LanguageManager.GetStringAsync("String_LeftPar").ConfigureAwait(false)
+                                    + await _objCharacter.TranslateExtraAsync(strSelect).ConfigureAwait(false) + await LanguageManager.GetStringAsync("String_RightPar").ConfigureAwait(false);
                             TreeNode objChild = new TreeNode
                             {
                                 Text = strText
@@ -243,7 +245,8 @@ namespace Chummer
                                              ?? objXmlQuality.Value;
                             string strSelect = objXmlQuality.SelectSingleNodeAndCacheExpression("@select")?.Value;
                             if (!string.IsNullOrEmpty(strSelect))
-                                strText += strSpace + "(" + await _objCharacter.TranslateExtraAsync(strSelect).ConfigureAwait(false) + ")";
+                                strText += strSpace + await LanguageManager.GetStringAsync("String_LeftPar").ConfigureAwait(false)
+                                    + await _objCharacter.TranslateExtraAsync(strSelect).ConfigureAwait(false) + await LanguageManager.GetStringAsync("String_RightPar").ConfigureAwait(false);
                             TreeNode objChild = new TreeNode
                             {
                                 Text = strText
@@ -276,7 +279,7 @@ namespace Chummer
                                                                       ?.Value ?? string.Empty);
                             string strSpec = objXmlSkill.SelectSingleNodeAndCacheExpression("spec")?.Value;
                             if (!string.IsNullOrEmpty(strSpec))
-                                strText += strSpace + "(" + strSpec + ")";
+                                strText += strSpace + await LanguageManager.GetStringAsync("String_LeftPar").ConfigureAwait(false) + strSpec + await LanguageManager.GetStringAsync("String_RightPar").ConfigureAwait(false);
                             TreeNode objChild = new TreeNode
                             {
                                 Text = strText
@@ -298,7 +301,7 @@ namespace Chummer
                                                           + (objXmlSkill.SelectSingleNodeAndCacheExpression("rating")?.Value ?? string.Empty);
                             string strSpec = objXmlSkill.SelectSingleNodeAndCacheExpression("spec")?.Value;
                             if (!string.IsNullOrEmpty(strSpec))
-                                strText += strSpace + "(" + strSpec + ")";
+                                strText += strSpace + await LanguageManager.GetStringAsync("String_LeftPar").ConfigureAwait(false) + strSpec + await LanguageManager.GetStringAsync("String_RightPar").ConfigureAwait(false);
                             TreeNode objChild = new TreeNode
                             {
                                 Text = strText
@@ -319,7 +322,7 @@ namespace Chummer
                             XPathNavigator objNode
                                 = _xmlSkillsBaseChummerNode.SelectSingleNode(
                                     "knowledgeskills/skill[name = " + strName.CleanXPath() + "]");
-                            if (objNode.SelectSingleNodeAndCacheExpression("hide") != null)
+                            if (objNode?.SelectSingleNodeAndCacheExpression("hide") != null)
                                 continue;
                             string strText = (objNode != null
                                 ? objNode.SelectSingleNodeAndCacheExpression("translate")
@@ -329,7 +332,7 @@ namespace Chummer
                                                          ?? string.Empty);
                             string strSpec = objXmlSkill.SelectSingleNodeAndCacheExpression("spec")?.Value;
                             if (!string.IsNullOrEmpty(strSpec))
-                                strText += strSpace + "(" + strSpec + ")";
+                                strText += strSpace + await LanguageManager.GetStringAsync("String_LeftPar").ConfigureAwait(false) + strSpec + await LanguageManager.GetStringAsync("String_RightPar").ConfigureAwait(false);
                             TreeNode objChild = new TreeNode
                             {
                                 Text = strText
@@ -379,7 +382,7 @@ namespace Chummer
                                     continue;
                                 string strTechniqueName = xmlTechnique.SelectSingleNodeAndCacheExpression("name").Value;
                                 XPathNavigator objChildNode = _xmlMartialArtsBaseChummerNode.SelectSingleNode("techniques/technique[" + strBookXPath + " and name = " + strTechniqueName.CleanXPath() + "]");
-                                if (objNode == null)
+                                if (objChildNode == null)
                                     continue;
                                 TreeNode objChildChild = new TreeNode
                                 {
@@ -406,7 +409,7 @@ namespace Chummer
                                                  ?? strName;
                                 string strSelect = objXmlPower.SelectSingleNodeAndCacheExpression("name/@select")?.Value ?? string.Empty;
                                 if (!string.IsNullOrEmpty(strSelect))
-                                    strText += strSpace + "(" + strSelect + ")";
+                                    strText += strSpace + await LanguageManager.GetStringAsync("String_LeftPar").ConfigureAwait(false) + strSelect + await LanguageManager.GetStringAsync("String_RightPar").ConfigureAwait(false);
                                 string strRating = objXmlPower.SelectSingleNodeAndCacheExpression("rating")?.Value;
                                 if (!string.IsNullOrEmpty(strRating))
                                     strText += strSpace + strRating;
@@ -442,7 +445,7 @@ namespace Chummer
                                     continue;
                                 string strOptionName = objXmlOption.SelectSingleNodeAndCacheExpression("name").Value;
                                 XPathNavigator objChildNode = _xmlComplexFormsBaseChummerNode.SelectSingleNode("options/option[" + strBookXPath + " and name = " + strOptionName.CleanXPath() + "]");
-                                if (objNode == null)
+                                if (objChildNode == null)
                                     continue;
                                 string strInnerText = objChildNode.SelectSingleNodeAndCacheExpression("translate")?.Value
                                           ?? strOptionName;
@@ -467,7 +470,7 @@ namespace Chummer
                                 continue;
                             string strName = objXmlSpell.Value;
                             XPathNavigator objNode = _xmlSpellsBaseSpellsNode.SelectSingleNode("spell[" + strBookXPath + " and name = " + strName.CleanXPath() + "]");
-                            if (objNode.SelectSingleNodeAndCacheExpression("hide") == null)
+                            if (objNode == null || objNode.SelectSingleNodeAndCacheExpression("hide") != null)
                                 continue;
                             string strText = (objNode != null
                                 ? objNode.SelectSingleNodeAndCacheExpression("translate")
@@ -477,7 +480,7 @@ namespace Chummer
                                                          ?? string.Empty);
                             string strSelect = objXmlSpell.SelectSingleNodeAndCacheExpression("@select")?.Value;
                             if (!string.IsNullOrEmpty(strSelect))
-                                strText += strSpace + "(" + strSelect + ")";
+                                strText += strSpace + await LanguageManager.GetStringAsync("String_LeftPar").ConfigureAwait(false) + strSelect + await LanguageManager.GetStringAsync("String_RightPar").ConfigureAwait(false);
                             TreeNode objChild = new TreeNode
                             {
                                 Text = strText
@@ -494,9 +497,9 @@ namespace Chummer
                                 continue;
                             TreeNode objChild = new TreeNode
                             {
-                                Text = objXmlSpirit.SelectSingleNodeAndCacheExpression("name").Value + strSpace + "(" +
-                                       await LanguageManager.GetStringAsync("Label_Spirit_Force").ConfigureAwait(false) + strSpace + objXmlSpirit.SelectSingleNodeAndCacheExpression("force").Value + "," + strSpace +
-                                       await LanguageManager.GetStringAsync("Label_Spirit_ServicesOwed").ConfigureAwait(false) + strSpace + objXmlSpirit.SelectSingleNodeAndCacheExpression("services").Value + ")"
+                                Text = objXmlSpirit.SelectSingleNodeAndCacheExpression("name").Value + strSpace + await LanguageManager.GetStringAsync("String_LeftPar").ConfigureAwait(false) +
+                                       await LanguageManager.GetStringAsync("Label_Spirit_Force").ConfigureAwait(false) + strSpace + objXmlSpirit.SelectSingleNodeAndCacheExpression("force").Value + await LanguageManager.GetStringAsync("String_Comma").ConfigureAwait(false) + strSpace +
+                                       await LanguageManager.GetStringAsync("Label_Spirit_ServicesOwed").ConfigureAwait(false) + strSpace + objXmlSpirit.SelectSingleNodeAndCacheExpression("services").Value + await LanguageManager.GetStringAsync("String_RightPar").ConfigureAwait(false)
                             };
                             objParent.Nodes.Add(objChild);
                         }
@@ -508,7 +511,7 @@ namespace Chummer
                         {
                             if (objXmlLifestyle.SelectSingleNodeAndCacheExpression("hide") != null)
                                 continue;
-                            string strIncrement = objXmlLifestyle.SelectSingleNodeAndCacheExpression("increment")?.Value;
+                            string strIncrement = objXmlLifestyle.SelectSingleNodeAndCacheExpression("increment")?.Value ?? string.Empty;
                             if (objXmlLifestyle.SelectSingleNodeAndCacheExpression("type")?.Value.Equals("SAFEHOUSE", StringComparison.OrdinalIgnoreCase) == true)
                                 strIncrement = "week";
                             string strIncrementString;
@@ -534,7 +537,7 @@ namespace Chummer
                             {
                                 Text = (objXmlLifestyle.SelectSingleNodeAndCacheExpression("translate") ?? objXmlLifestyle.SelectSingleNodeAndCacheExpression("baselifestyle")).Value
                                        + strSpace + objXmlLifestyle.SelectSingleNodeAndCacheExpression("months").Value
-                                       + strSpace + strIncrementString + string.Format(GlobalSettings.CultureInfo, await LanguageManager.GetStringAsync("Label_LifestylePermanent").ConfigureAwait(false), intPermanentAmount.ToString(GlobalSettings.CultureInfo))
+                                       + strSpace + strIncrementString + StringExtensions.FastFormat(GlobalSettings.CultureInfo, await LanguageManager.GetStringAsync("Label_LifestylePermanent").ConfigureAwait(false), intPermanentAmount)
                             };
                             // Check for Qualities.
                             foreach (XPathNavigator objXmlQuality in objXmlLifestyle.SelectAndCacheExpression("qualities/quality"))
@@ -565,7 +568,7 @@ namespace Chummer
                             string strRating = objXmlCyberware.SelectSingleNodeAndCacheExpression("rating")?.Value;
                             if (!string.IsNullOrEmpty(strRating))
                                 strText += strSpace + await LanguageManager.GetStringAsync("String_Rating").ConfigureAwait(false) + strSpace + strRating;
-                            strText += strSpace + "(" + objXmlCyberware.SelectSingleNodeAndCacheExpression("grade").Value + ")";
+                            strText += strSpace + await LanguageManager.GetStringAsync("String_LeftPar").ConfigureAwait(false) + objXmlCyberware.SelectSingleNodeAndCacheExpression("grade").Value + await LanguageManager.GetStringAsync("String_RightPar").ConfigureAwait(false);
                             TreeNode objChild = new TreeNode
                             {
                                 Text = strText
@@ -613,7 +616,7 @@ namespace Chummer
                             string strRating = objXmlBioware.SelectSingleNodeAndCacheExpression("rating")?.Value;
                             if (!string.IsNullOrEmpty(strRating))
                                 strText += strSpace + await LanguageManager.GetStringAsync("String_Rating").ConfigureAwait(false) + strSpace + strRating;
-                            strText += strSpace + "(" + objXmlBioware.SelectSingleNodeAndCacheExpression("grade").Value + ")";
+                            strText += strSpace + await LanguageManager.GetStringAsync("String_LeftPar").ConfigureAwait(false) + objXmlBioware.SelectSingleNodeAndCacheExpression("grade").Value + await LanguageManager.GetStringAsync("String_RightPar").ConfigureAwait(false);
                             TreeNode objChild = new TreeNode
                             {
                                 Text = strText
@@ -826,31 +829,31 @@ namespace Chummer
             }
         }
 
-        private void cmdOK_Click(object sender, EventArgs e)
+        private void cmdOK_Click(object _, EventArgs e)
         {
             _blnAddAgain = false;
             AcceptForm();
         }
 
-        private void cmdCancel_Click(object sender, EventArgs e)
+        private void cmdCancel_Click(object _, EventArgs e)
         {
             DialogResult = DialogResult.Cancel;
             Close();
         }
 
-        private void cmdOKAdd_Click(object sender, EventArgs e)
+        private void cmdOKAdd_Click(object _, EventArgs e)
         {
             _blnAddAgain = true;
             AcceptForm();
         }
 
-        private async void cmdDelete_Click(object sender, EventArgs e)
+        private async void cmdDelete_Click(object _, EventArgs e)
         {
             string strSelectedKit = await lstKits.DoThreadSafeFuncAsync(x => x.SelectedValue?.ToString()).ConfigureAwait(false);
             if (string.IsNullOrEmpty(strSelectedKit))
                 return;
 
-            if (await Program.ShowScrollableMessageBoxAsync(this, string.Format(GlobalSettings.CultureInfo, await LanguageManager.GetStringAsync("Message_DeletePACKSKit").ConfigureAwait(false), strSelectedKit),
+            if (await Program.ShowScrollableMessageBoxAsync(this, StringExtensions.FastFormat(await LanguageManager.GetStringAsync("Message_DeletePACKSKit").ConfigureAwait(false), strSelectedKit),
                     await LanguageManager.GetStringAsync("MessageTitle_Delete").ConfigureAwait(false), MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2).ConfigureAwait(false) == DialogResult.No)
                 return;
 
@@ -858,7 +861,7 @@ namespace Chummer
             // Find a custom PACKS Kit with the name. This is done without the XmlManager since we need to check each file individually.
             foreach (string strFile in Directory.EnumerateFiles(Utils.GetPacksFolderPath, "*_packs.xml"))
             {
-                if (!Path.GetFileName(strFile).StartsWith("custom_", StringComparison.OrdinalIgnoreCase))
+                if (!Path.GetFileName(strFile).StartsWith("custom_", Utils.PathStringComparison))
                     continue;
                 using (new FetchSafelyFromSafeObjectPool<XmlDocument>(Utils.XmlDocumentPool, out XmlDocument objXmlDocument))
                 {
@@ -994,7 +997,7 @@ namespace Chummer
                     ? xmlNameNode.SelectSingleNodeAndCacheExpression("@select", token)?.Value
                     : string.Empty;
                 if (!string.IsNullOrEmpty(strExtra))
-                    objChild.Text += strSpace + "(" + strExtra + ")";
+                    objChild.Text += strSpace + await LanguageManager.GetStringAsync("String_LeftPar", token: token).ConfigureAwait(false) + strExtra + await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false);
                 strExtra = objXmlGear.SelectSingleNodeAndCacheExpression("rating", token)?.Value;
                 if (!string.IsNullOrEmpty(strExtra))
                     objChild.Text += strSpace + await LanguageManager.GetStringAsync("String_Rating", token: token).ConfigureAwait(false) + strSpace + strExtra;
@@ -1002,10 +1005,7 @@ namespace Chummer
                 if (!string.IsNullOrEmpty(strExtra))
                     objChild.Text += strSpace + "×" + strExtra;
 
-                if (objParent.TreeView != null)
-                    await objParent.TreeView.DoThreadSafeAsync(() => objParent.Nodes.Add(objChild), token).ConfigureAwait(false);
-                else
-                    objParent.Nodes.Add(objChild);
+                await objParent.DoThreadSafeAsync(x => x.Nodes.Add(objChild), token).ConfigureAwait(false);
 
                 // Check for children.
                 foreach (XPathNavigator objXmlChild in objXmlGear.SelectAndCacheExpression("gears/gear", token))
@@ -1013,10 +1013,7 @@ namespace Chummer
                     await WriteGear(objXmlChild, objChild, token).ConfigureAwait(false);
                 }
 
-                if (objChild.TreeView != null)
-                    await objChild.TreeView.DoThreadSafeAsync(() => objChild.Expand(), token).ConfigureAwait(false);
-                else
-                    objChild.Expand();
+                await objChild.DoThreadSafeAsync(x => x.Expand(), token).ConfigureAwait(false);
             }
         }
 

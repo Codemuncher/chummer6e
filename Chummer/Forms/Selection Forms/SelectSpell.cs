@@ -65,7 +65,7 @@ namespace Chummer
             _lstCategory = Utils.ListItemListPool.Get();
         }
 
-        private async void SelectSpell_Load(object sender, EventArgs e)
+        private async void SelectSpell_Load(object _, EventArgs e)
         {
             await chkLimited.SetToolTipTextAsync(await LanguageManager.GetStringAsync("Tip_SelectSpell_LimitedSpell").ConfigureAwait(false)).ConfigureAwait(false);
             await chkExtended.SetToolTipTextAsync(await LanguageManager.GetStringAsync("Tip_SelectSpell_ExtendedSpell").ConfigureAwait(false)).ConfigureAwait(false);
@@ -125,34 +125,34 @@ namespace Chummer
             await BuildSpellList(await cboCategory.DoThreadSafeFuncAsync(x => x.SelectedValue?.ToString()).ConfigureAwait(false)).ConfigureAwait(false);
         }
 
-        private async void lstSpells_SelectedIndexChanged(object sender, EventArgs e)
+        private async void lstSpells_SelectedIndexChanged(object _, EventArgs e)
         {
             await UpdateSpellInfo().ConfigureAwait(false);
         }
 
-        private async void cmdOK_Click(object sender, EventArgs e)
+        private async void cmdOK_Click(object _, EventArgs e)
         {
             _blnAddAgain = false;
             await AcceptForm().ConfigureAwait(false);
         }
 
-        private void cmdCancel_Click(object sender, EventArgs e)
+        private void cmdCancel_Click(object _, EventArgs e)
         {
             DialogResult = DialogResult.Cancel;
             Close();
         }
 
-        private async void cboCategory_SelectedIndexChanged(object sender, EventArgs e)
+        private async void cboCategory_SelectedIndexChanged(object _, EventArgs e)
         {
             await BuildSpellList(await cboCategory.DoThreadSafeFuncAsync(x => x.SelectedValue?.ToString()).ConfigureAwait(false)).ConfigureAwait(false);
         }
 
-        private async void txtSearch_TextChanged(object sender, EventArgs e)
+        private async void txtSearch_TextChanged(object _, EventArgs e)
         {
             await BuildSpellList(await cboCategory.DoThreadSafeFuncAsync(x => x.SelectedValue?.ToString()).ConfigureAwait(false)).ConfigureAwait(false);
         }
 
-        private async void cmdOKAdd_Click(object sender, EventArgs e)
+        private async void cmdOKAdd_Click(object _, EventArgs e)
         {
             _blnAddAgain = true;
             await AcceptForm().ConfigureAwait(false);
@@ -193,14 +193,14 @@ namespace Chummer
                 txtSearch.Select(txtSearch.TextLength, 0);
         }
 
-        private async void chkExtended_CheckedChanged(object sender, EventArgs e)
+        private async void chkExtended_CheckedChanged(object _, EventArgs e)
         {
             if (_blnRefresh)
                 return;
             await UpdateSpellInfo().ConfigureAwait(false);
         }
 
-        private async void chkLimited_CheckedChanged(object sender, EventArgs e)
+        private async void chkLimited_CheckedChanged(object _, EventArgs e)
         {
             if (_blnRefresh)
                 return;
@@ -284,13 +284,13 @@ namespace Chummer
             {
                 if (blnDoUIUpdate)
                 {
-                    await lstSpells.PopulateWithListItemAsync(ListItem.Blank, token: token).ConfigureAwait(false);
+                    await lstSpells.PopulateWithListItemAsync(ListItem.Blank, token).ConfigureAwait(false);
                 }
                 return false;
             }
 
-            string strSearch = await txtSearch.DoThreadSafeFuncAsync(x => x.Text, token: token).ConfigureAwait(false);
-            bool blnHasSearch = await txtSearch.DoThreadSafeFuncAsync(x => x.TextLength != 0, token: token).ConfigureAwait(false);
+            string strSearch = await txtSearch.DoThreadSafeFuncAsync(x => x.Text, token).ConfigureAwait(false);
+            bool blnHasSearch = await txtSearch.DoThreadSafeFuncAsync(x => x.TextLength != 0, token).ConfigureAwait(false);
 
             string strSpace = await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false);
             using (new FetchSafelyFromSafeObjectPool<List<ListItem>>(Utils.ListItemListPool, out List<ListItem> lstSpellItems))
@@ -368,7 +368,7 @@ namespace Chummer
                             {
                                 if (!blnDoUIUpdate)
                                     return true;
-                                await AddSpell(objXmlSpell, strSpellCategory).ConfigureAwait(false);
+                                await AddSpell(objXmlSpell, strSpellCategory, token).ConfigureAwait(false);
                                 continue;
                             }
 
@@ -379,7 +379,7 @@ namespace Chummer
                             {
                                 if (!blnDoUIUpdate)
                                     return true;
-                                await AddSpell(objXmlSpell, strSpellCategory).ConfigureAwait(false);
+                                await AddSpell(objXmlSpell, strSpellCategory, token).ConfigureAwait(false);
                                 continue;
                             }
 
@@ -404,7 +404,7 @@ namespace Chummer
 
                         if (!blnDoUIUpdate)
                             return true;
-                        await AddSpell(objXmlSpell, strSpellCategory).ConfigureAwait(false);
+                        await AddSpell(objXmlSpell, strSpellCategory, token).ConfigureAwait(false);
                     }
                 }
 
@@ -424,11 +424,11 @@ namespace Chummer
                     }, token: token).ConfigureAwait(false);
                 }
 
-                async ValueTask AddSpell(XPathNavigator objXmlSpell, string strSpellCategory)
+                async ValueTask AddSpell(XPathNavigator objXmlSpell, string strSpellCategory, CancellationToken innerToken)
                 {
-                    string strDisplayName = objXmlSpell.SelectSingleNodeAndCacheExpression("translate", token: token)?.Value ??
-                                            objXmlSpell.SelectSingleNodeAndCacheExpression("name", token)?.Value ??
-                                            await LanguageManager.GetStringAsync("String_Unknown", token: token).ConfigureAwait(false);
+                    string strDisplayName = objXmlSpell.SelectSingleNodeAndCacheExpression("translate", innerToken)?.Value ??
+                                            objXmlSpell.SelectSingleNodeAndCacheExpression("name", innerToken)?.Value ??
+                                            await LanguageManager.GetStringAsync("String_Unknown", token: innerToken).ConfigureAwait(false);
                     if (!GlobalSettings.SearchInCategoryOnly && blnHasSearch
                                                              && !string.IsNullOrEmpty(strSpellCategory))
                     {
@@ -440,7 +440,7 @@ namespace Chummer
                         }
                     }
 
-                    lstSpellItems.Add(new ListItem(objXmlSpell.SelectSingleNodeAndCacheExpression("id", token)?.Value ?? string.Empty,
+                    lstSpellItems.Add(new ListItem(objXmlSpell.SelectSingleNodeAndCacheExpression("id", innerToken)?.Value ?? string.Empty,
                                                    strDisplayName));
                 }
 
@@ -546,7 +546,7 @@ namespace Chummer
             }, token: token).ConfigureAwait(false);
         }
 
-        private async void OpenSourceFromLabel(object sender, EventArgs e)
+        private async void OpenSourceFromLabel(object sender, EventArgs _)
         {
             await CommonFunctions.OpenPdfFromControl(sender).ConfigureAwait(false);
         }
@@ -577,6 +577,7 @@ namespace Chummer
             }
 
             string strSpace = await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false);
+            string strComma = await LanguageManager.GetStringAsync("String_Comma", token: token).ConfigureAwait(false);
 
             bool blnExtendedFound = false;
             bool blnAlchemicalFound = false;
@@ -585,6 +586,7 @@ namespace Chummer
             {
                 if (!string.IsNullOrEmpty(strDescriptors))
                 {
+                    string strSeparator = await LanguageManager.GetStringAsync("String_Comma", token: token).ConfigureAwait(false) + strSpace;
                     foreach (string strDescriptor in strDescriptors.SplitNoAlloc(
                                  ',', StringSplitOptions.RemoveEmptyEntries))
                     {
@@ -622,7 +624,7 @@ namespace Chummer
                                 break;
                         }
 
-                        sbdDescriptors.Append(',', strSpace);
+                        sbdDescriptors.Append(strSeparator);
                     }
                 }
 
@@ -674,7 +676,8 @@ namespace Chummer
                             return x.Checked;
                         }, token: token).ConfigureAwait(false))
                     {
-                        sbdDescriptors.Append(await LanguageManager.GetStringAsync("String_DescExtendedArea", token: token).ConfigureAwait(false), ',', strSpace);
+                        sbdDescriptors.Append(await LanguageManager.GetStringAsync("String_DescExtendedArea", token: token).ConfigureAwait(false),
+                            strComma, strSpace);
                     }
                 }
                 else
@@ -688,12 +691,13 @@ namespace Chummer
 
                 if (await chkAlchemical.DoThreadSafeFuncAsync(x => x.Checked, token: token).ConfigureAwait(false) && !blnAlchemicalFound)
                 {
-                    sbdDescriptors.Append(await LanguageManager.GetStringAsync("String_DescAlchemicalPreparation", token: token).ConfigureAwait(false), ',', strSpace);
+                    sbdDescriptors.Append(await LanguageManager.GetStringAsync("String_DescAlchemicalPreparation", token: token).ConfigureAwait(false),
+                        strComma, strSpace);
                 }
 
                 // Remove the trailing comma.
-                if (sbdDescriptors.Length > 2)
-                    sbdDescriptors.Length -= 2;
+                if (sbdDescriptors.Length > strComma.Length + strSpace.Length)
+                    sbdDescriptors.Length -= strComma.Length + strSpace.Length;
                 strDescriptors = sbdDescriptors.ToString();
             }
 
@@ -827,12 +831,33 @@ namespace Chummer
             }
             else
             {
-                bool blnVisible = _blnCanGenericSpellBeFree || (_blnCanTouchOnlySpellBeFree && (strRange == "T" || strRange == "T (A)"));
+                bool blnCanBeFree = _blnCanGenericSpellBeFree
+                                    || (_blnCanTouchOnlySpellBeFree && (strRange == "T" || strRange == "T (A)"));
                 await chkFreeBonus.DoThreadSafeAsync(x =>
                 {
-                    x.Checked = FreeOnly;
-                    x.Visible = blnVisible;
-                    x.Enabled = FreeOnly;
+                    // FreeOnly means the character cannot pay karma, so an eligible spell has to be free.
+                    // Otherwise the box stays enabled: a free slot is optional, including for mystic adepts
+                    // whose Barehanded Adept spells are not forced the way a pure adept's are.
+                    // Keep a manual check across refreshes (Limited/Extended). A box that was locked on
+                    // by the pure-adept path should not stay checked once this spell is optional.
+                    bool blnKeepUserChoice = x.Enabled;
+                    x.Visible = blnCanBeFree;
+                    if (!blnCanBeFree)
+                    {
+                        x.Checked = false;
+                        x.Enabled = false;
+                    }
+                    else if (FreeOnly)
+                    {
+                        x.Checked = true;
+                        x.Enabled = false;
+                    }
+                    else
+                    {
+                        x.Enabled = true;
+                        if (!blnKeepUserChoice)
+                            x.Checked = false;
+                    }
                 }, token: token).ConfigureAwait(false);
                 blnBarehandedAdept = false;
                 await chkLimited.DoThreadSafeAsync(x => x.Enabled = true, token: token).ConfigureAwait(false);
@@ -841,13 +866,15 @@ namespace Chummer
             if (!GlobalSettings.Language.Equals(GlobalSettings.DefaultLanguage, StringComparison.OrdinalIgnoreCase))
             {
                 strRange = await strRange
-                                 .CheapReplaceAsync("Self", () => LanguageManager.GetStringAsync("String_SpellRangeSelf", token: token), token: token)
-                                 .CheapReplaceAsync("LOS", () => LanguageManager.GetStringAsync("String_SpellRangeLineOfSight", token: token), token: token)
-                                 .CheapReplaceAsync("LOI", () => LanguageManager.GetStringAsync("String_SpellRangeLineOfInfluence", token: token), token: token)
-                                 .CheapReplaceAsync("Touch", () => LanguageManager.GetStringAsync("String_SpellRangeTouchLong", token: token), token: token)
-                                 .CheapReplaceAsync("T", () => LanguageManager.GetStringAsync("String_SpellRangeTouch", token: token), token: token)
-                                 .CheapReplaceAsync("(A)", async () => "(" + await LanguageManager.GetStringAsync("String_SpellRangeArea", token: token).ConfigureAwait(false) + ")", token: token)
-                                 .CheapReplaceAsync("MAG", () => LanguageManager.GetStringAsync("String_AttributeMAGShort", token: token), token: token).ConfigureAwait(false);
+                                 .CheapReplaceAsync("Self", t => LanguageManager.GetStringAsync("String_SpellRangeSelf", token: t), token: token)
+                                 .CheapReplaceAsync("LOS", t => LanguageManager.GetStringAsync("String_SpellRangeLineOfSight", token: t), token: token)
+                                 .CheapReplaceAsync("LOI", t => LanguageManager.GetStringAsync("String_SpellRangeLineOfInfluence", token: t), token: token)
+                                 .CheapReplaceAsync("Touch", t => LanguageManager.GetStringAsync("String_SpellRangeTouchLong", token: t), token: token)
+                                 .CheapReplaceAsync("T", t => LanguageManager.GetStringAsync("String_SpellRangeTouch", token: t), token: token)
+                                 .CheapReplaceAsync("(A)", async t => await LanguageManager.GetStringAsync("String_LeftPar", token: t).ConfigureAwait(false)
+                                    + await LanguageManager.GetStringAsync("String_SpellRangeArea", token: t).ConfigureAwait(false)
+                                    + await LanguageManager.GetStringAsync("String_RightPar", token: t).ConfigureAwait(false), token: token)
+                                 .CheapReplaceAsync("MAG", t => LanguageManager.GetStringAsync("String_AttributeMAGShort", token: t), token: token).ConfigureAwait(false);
             }
             await lblRange.DoThreadSafeAsync(x => x.Text = strRange, token: token).ConfigureAwait(false);
             await lblRangeLabel.DoThreadSafeAsync(x => x.Visible = !string.IsNullOrEmpty(strRange), token: token).ConfigureAwait(false);
@@ -876,22 +903,34 @@ namespace Chummer
                     break;
             }
 
+            string strRawElements = xmlSpell.SelectSingleNodeAndCacheExpression("elements", token)?.Value;
+            bool blnHasElements = !string.IsNullOrWhiteSpace(strRawElements);
+            string strElements = blnHasElements
+                ? await Spell.TranslateElementsAsync(strRawElements, GlobalSettings.Language, token).ConfigureAwait(false)
+                : string.Empty;
+            await lblElementsLabel.DoThreadSafeAsync(x => x.Visible = blnHasElements, token: token).ConfigureAwait(false);
+            await lblElements.DoThreadSafeAsync(x =>
+            {
+                x.Text = strElements;
+                x.Visible = blnHasElements;
+            }, token: token).ConfigureAwait(false);
+
             string strDv = xmlSpell.SelectSingleNodeAndCacheExpression("dv", token)?.Value.Replace('/', '÷').Replace('*', '×') ?? string.Empty;
             if (!GlobalSettings.Language.Equals(GlobalSettings.DefaultLanguage, StringComparison.OrdinalIgnoreCase))
             {
-                strDv = await strDv.CheapReplaceAsync("F", () => LanguageManager.GetStringAsync("String_SpellForce", token: token), token: token)
-                                   .CheapReplaceAsync("Overflow damage", () => LanguageManager.GetStringAsync("String_SpellOverflowDamage", token: token), token: token)
-                                   .CheapReplaceAsync("Damage Value", () => LanguageManager.GetStringAsync("String_SpellDamageValue", token: token), token: token)
-                                   .CheapReplaceAsync("Toxin DV", () => LanguageManager.GetStringAsync("String_SpellToxinDV", token: token), token: token)
-                                   .CheapReplaceAsync("Disease DV", () => LanguageManager.GetStringAsync("String_SpellDiseaseDV", token: token), token: token)
+                strDv = await strDv.CheapReplaceAsync("F", t => LanguageManager.GetStringAsync("String_SpellForce", token: t), token: token)
+                                   .CheapReplaceAsync("Overflow damage", t => LanguageManager.GetStringAsync("String_SpellOverflowDamage", token: t), token: token)
+                                   .CheapReplaceAsync("Damage Value", t => LanguageManager.GetStringAsync("String_SpellDamageValue", token: t), token: token)
+                                   .CheapReplaceAsync("Toxin DV", t => LanguageManager.GetStringAsync("String_SpellToxinDV", token: t), token: token)
+                                   .CheapReplaceAsync("Disease DV", t => LanguageManager.GetStringAsync("String_SpellDiseaseDV", token: t), token: token)
                                    .CheapReplaceAsync("Radiation Power",
-                                                      () => LanguageManager.GetStringAsync("String_SpellRadiationPower", token: token), token: token).ConfigureAwait(false);
+                                                      t => LanguageManager.GetStringAsync("String_SpellRadiationPower", token: t), token: token).ConfigureAwait(false);
             }
 
             bool blnForce = strDv.StartsWith('F');
             strDv = blnForce ? strDv.TrimStartOnce("F", true) : strDv;
             //Navigator can't do math on a single value, so inject a mathable value.
-            strDv = string.IsNullOrEmpty(strDv) ? "0" : strDv.TrimStart('+');
+            strDv = string.IsNullOrEmpty(strDv) ? "0" : strDv.TrimStartNoAlloc('+');
 
             string strToAppend = string.Empty;
             int intDrainDv = 0;
@@ -962,7 +1001,11 @@ namespace Chummer
                         strDv = "2 * (" + strDv + ")";
                 }
                 else
-                    strDv = string.Format(GlobalSettings.CultureInfo, blnBarehandedAdept ? "2 * (F{0:+0;-0;})" : "F{0:+0;-0;}", intDrainDv);
+                {
+                    strDv = "F" + intDrainDv.ToString("+0;-0;", GlobalSettings.InvariantCultureInfo);
+                    if (blnBarehandedAdept)
+                        strDv = "2 * (" + strDv + ")";
+                }
             }
             else if (!string.IsNullOrEmpty(strToAppend))
             {

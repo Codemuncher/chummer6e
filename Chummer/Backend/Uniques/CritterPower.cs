@@ -268,9 +268,9 @@ namespace Chummer
         /// Load the Critter Power from the XmlNode.
         /// </summary>
         /// <param name="objNode">XmlNode to load.</param>
-        public void Load(XmlNode objNode)
+        public void Load(XmlNode objNode, CancellationToken token = default)
         {
-            Utils.SafelyRunSynchronously(() => LoadCoreAsync(true, objNode));
+            Utils.SafelyRunSynchronously(t => LoadCoreAsync(true, objNode, t), token);
         }
 
         /// <summary>
@@ -478,7 +478,7 @@ namespace Chummer
             if (!string.IsNullOrEmpty(Extra))
             {
                 // Attempt to retrieve the CharacterAttribute name.
-                strReturn += LanguageManager.GetString("String_Space", strLanguage) + "(" + _objCharacter.TranslateExtra(Extra, strLanguage) + ")";
+                strReturn += LanguageManager.GetString("String_Space", strLanguage) + LanguageManager.GetString("String_LeftPar", strLanguage) + _objCharacter.TranslateExtra(Extra, strLanguage) + LanguageManager.GetString("String_RightPar", strLanguage);
             }
 
             return strReturn;
@@ -494,7 +494,10 @@ namespace Chummer
             if (!string.IsNullOrEmpty(Extra))
             {
                 // Attempt to retrieve the CharacterAttribute name.
-                strReturn += await LanguageManager.GetStringAsync("String_Space", strLanguage, token: token).ConfigureAwait(false) + "(" + await _objCharacter.TranslateExtraAsync(Extra, strLanguage, token: token).ConfigureAwait(false) + ")";
+                strReturn += await LanguageManager.GetStringAsync("String_Space", strLanguage, token: token).ConfigureAwait(false)
+                    + await LanguageManager.GetStringAsync("String_LeftPar", strLanguage, token: token).ConfigureAwait(false)
+                    + await _objCharacter.TranslateExtraAsync(Extra, strLanguage, token: token).ConfigureAwait(false)
+                    + await LanguageManager.GetStringAsync("String_RightPar", strLanguage, token: token).ConfigureAwait(false);
             }
 
             return strReturn;
@@ -746,7 +749,7 @@ namespace Chummer
                         .CheapReplace("LOI", () => LanguageManager.GetString("String_SpellRangeLineOfInfluence", strLanguage))
                         .CheapReplace("Touch", () => LanguageManager.GetString("String_SpellRangeTouch", strLanguage)) // Short form to remain export-friendly
                         .CheapReplace("T", () => LanguageManager.GetString("String_SpellRangeTouch", strLanguage))
-                        .CheapReplace("(A)", () => "(" + LanguageManager.GetString("String_SpellRangeArea", strLanguage) + ")")
+                        .CheapReplace("(A)", () => LanguageManager.GetString("String_LeftPar", strLanguage) + LanguageManager.GetString("String_SpellRangeArea", strLanguage) + LanguageManager.GetString("String_RightPar", strLanguage))
                         .CheapReplace("MAG", () => LanguageManager.GetString("String_AttributeMAGShort", strLanguage));
         }
 
@@ -757,22 +760,24 @@ namespace Chummer
         {
             return Range
                    .CheapReplaceAsync(
-                       "Self", () => LanguageManager.GetStringAsync("String_SpellRangeSelf", strLanguage, token: token), token: token)
+                       "Self", t => LanguageManager.GetStringAsync("String_SpellRangeSelf", strLanguage, token: t), token: token)
                    .CheapReplaceAsync(
-                       "Special", () => LanguageManager.GetStringAsync("String_SpellDurationSpecial", strLanguage, token: token), token: token)
+                       "Special", t => LanguageManager.GetStringAsync("String_SpellDurationSpecial", strLanguage, token: t), token: token)
                    .CheapReplaceAsync(
-                       "LOS", () => LanguageManager.GetStringAsync("String_SpellRangeLineOfSight", strLanguage, token: token), token: token)
+                       "LOS", t => LanguageManager.GetStringAsync("String_SpellRangeLineOfSight", strLanguage, token: t), token: token)
                    .CheapReplaceAsync(
-                       "LOI", () => LanguageManager.GetStringAsync("String_SpellRangeLineOfInfluence", strLanguage, token: token), token: token)
+                       "LOI", t => LanguageManager.GetStringAsync("String_SpellRangeLineOfInfluence", strLanguage, token: t), token: token)
                    .CheapReplaceAsync(
                        "Touch",
-                       () => LanguageManager.GetStringAsync("String_SpellRangeTouch",
-                                                            strLanguage, token: token), token: token) // Short form to remain export-friendly
-                   .CheapReplaceAsync("T", () => LanguageManager.GetStringAsync("String_SpellRangeTouch", strLanguage, token: token), token: token)
+                       t => LanguageManager.GetStringAsync("String_SpellRangeTouch",
+                                                            strLanguage, token: t), token: token) // Short form to remain export-friendly
+                   .CheapReplaceAsync("T", t => LanguageManager.GetStringAsync("String_SpellRangeTouch", strLanguage, token: t), token: token)
                    .CheapReplaceAsync(
-                       "(A)", async () => "(" + await LanguageManager.GetStringAsync("String_SpellRangeArea", strLanguage, token: token).ConfigureAwait(false) + ")", token: token)
+                       "(A)", async t => await LanguageManager.GetStringAsync("String_LeftPar", strLanguage, token: t).ConfigureAwait(false)
+                       + await LanguageManager.GetStringAsync("String_SpellRangeArea", strLanguage, token: t).ConfigureAwait(false)
+                       + await LanguageManager.GetStringAsync("String_RightPar", strLanguage, token: t).ConfigureAwait(false), token: token)
                    .CheapReplaceAsync(
-                       "MAG", () => LanguageManager.GetStringAsync("String_AttributeMAGShort", strLanguage, token: token), token: token);
+                       "MAG", t => LanguageManager.GetStringAsync("String_AttributeMAGShort", strLanguage, token: t), token: token);
         }
 
         /// <summary>

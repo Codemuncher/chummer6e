@@ -264,15 +264,15 @@ namespace Chummer
             };
             token.ThrowIfCancellationRequested();
 
-            return await TaskExtensions.RunWithoutEC(() =>
+            return await TaskExtensions.RunWithoutEC(t =>
             {
                 try
                 {
                     using (RecyclableMemoryStream objImageStream = new RecyclableMemoryStream(Utils.MemoryStreamManager))
                     {
-                        token.ThrowIfCancellationRequested();
+                        t.ThrowIfCancellationRequested();
                         bmpClone.Save(objImageStream, s_LzyJpegEncoder.Value, lstJpegParameters);
-                        token.ThrowIfCancellationRequested();
+                        t.ThrowIfCancellationRequested();
                         objImageStream.Position = 0;
                         return Image.FromStream(objImageStream, true);
                     }
@@ -446,10 +446,14 @@ namespace Chummer
                     if (eOverrideFormat == null)
                     {
                         // Need to do this because calling RawFormat on its own will result in the system not finding its encoder
-                        if (Equals(imgToConvert.RawFormat, ImageFormat.Jpeg))
+                        if (ImageFormat.Jpeg.Equals(imgToConvert.RawFormat))
                             eOverrideFormat = ImageFormat.Jpeg;
-                        else if (Equals(imgToConvert.RawFormat, ImageFormat.Gif))
+                        else if (ImageFormat.Gif.Equals(imgToConvert.RawFormat))
                             eOverrideFormat = ImageFormat.Gif;
+                        else if (ImageFormat.Bmp.Equals(imgToConvert.RawFormat))
+                            eOverrideFormat = ImageFormat.Bmp;
+                        else if (ImageFormat.Tiff.Equals(imgToConvert.RawFormat))
+                            eOverrideFormat = ImageFormat.Tiff;
                         else
                             eOverrideFormat = ImageFormat.Png;
                     }
@@ -550,10 +554,14 @@ namespace Chummer
                     if (eOverrideFormat == null)
                     {
                         // Need to do this because calling RawFormat on its own will result in the system not finding its encoder
-                        if (Equals(imgToConvert.RawFormat, ImageFormat.Jpeg))
+                        if (ImageFormat.Jpeg.Equals(imgToConvert.RawFormat))
                             eOverrideFormat = ImageFormat.Jpeg;
-                        else if (Equals(imgToConvert.RawFormat, ImageFormat.Gif))
+                        else if (ImageFormat.Gif.Equals(imgToConvert.RawFormat))
                             eOverrideFormat = ImageFormat.Gif;
+                        else if (ImageFormat.Bmp.Equals(imgToConvert.RawFormat))
+                            eOverrideFormat = ImageFormat.Bmp;
+                        else if (ImageFormat.Tiff.Equals(imgToConvert.RawFormat))
+                            eOverrideFormat = ImageFormat.Tiff;
                         else
                             eOverrideFormat = ImageFormat.Png;
                     }

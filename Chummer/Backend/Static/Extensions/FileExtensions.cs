@@ -39,7 +39,7 @@ namespace Chummer
         /// <returns>True if file does not exist or deletion was successful. False if deletion was unsuccessful.</returns>
         public static bool SafeDelete(string strPath, bool blnShowUnauthorizedAccess = false, int intTimeout = Utils.DefaultSleepDuration * 60, CancellationToken token = default)
         {
-            return Utils.SafelyRunSynchronously(() => SafeDeleteCoreAsync(true, strPath, blnShowUnauthorizedAccess, intTimeout, token), token);
+            return Utils.SafelyRunSynchronously(t => SafeDeleteCoreAsync(true, strPath, blnShowUnauthorizedAccess, intTimeout, t), token);
         }
 
         /// <summary>
@@ -77,8 +77,8 @@ namespace Chummer
                 token.ThrowIfCancellationRequested();
                 try
                 {
-                    if (!strPath.StartsWith(Utils.GetStartupPath, StringComparison.OrdinalIgnoreCase)
-                        && !strPath.StartsWith(Utils.GetTempPath(), StringComparison.OrdinalIgnoreCase))
+                    if (!strPath.StartsWith(Utils.GetStartupPath, Utils.PathStringComparison)
+                        && !strPath.StartsWith(Utils.GetTempPath(), Utils.PathStringComparison))
                     {
                         token.ThrowIfCancellationRequested();
                         // For safety purposes, do not allow unprompted deleting of any files outside of the Chummer folder itself
@@ -88,7 +88,7 @@ namespace Chummer
                             {
                                 // ReSharper disable once MethodHasAsyncOverloadWithCancellation
                                 if (Program.ShowScrollableMessageBox(
-                                        string.Format(GlobalSettings.CultureInfo,
+                                        StringExtensions.FastFormat(
                                             // ReSharper disable once MethodHasAsyncOverload
                                             LanguageManager.GetString("Message_Prompt_Delete_Existing_File",
                                                 token: token), strPath),
@@ -97,7 +97,7 @@ namespace Chummer
                                     return false;
                             }
                             else if (await Program.ShowScrollableMessageBoxAsync(
-                                         string.Format(GlobalSettings.CultureInfo,
+                                         StringExtensions.FastFormat(
                                              await LanguageManager.GetStringAsync(
                                                      "Message_Prompt_Delete_Existing_File", token: token)
                                                  .ConfigureAwait(false), strPath),

@@ -141,7 +141,7 @@ namespace Chummer.Backend.Equipment
                 await objOldGear.SetLoadedIntoClip(null, token).ConfigureAwait(false);
         }
 
-        private void UpdateAmmoQuantity(object sender, PropertyChangedEventArgs e)
+        private void UpdateAmmoQuantity(object _, PropertyChangedEventArgs e)
         {
             if (e.PropertyName == nameof(Gear.Quantity))
             {
@@ -284,7 +284,7 @@ namespace Chummer.Backend.Equipment
                     {
                         foreach (Gear objGear in await objAmmoGear.Children
                                                                .DeepWhereAsync(
-                                                                   async x => await x.Children.ToListAsync(y => y.Equipped, token).ConfigureAwait(false),
+                                                                   async (x, t) => await x.Children.ToListAsync(y => y.Equipped, t).ConfigureAwait(false),
                                                                    x => x.Equipped && (x.WeaponBonus != null
                                                                        || x.FlechetteWeaponBonus != null), token)
                                                                .ConfigureAwait(false))

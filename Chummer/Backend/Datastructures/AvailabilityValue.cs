@@ -25,7 +25,7 @@ using Microsoft.VisualStudio.Threading;
 
 namespace Chummer
 {
-    public readonly struct AvailabilityValue : IComparable, IEquatable<AvailabilityValue>
+    public readonly struct AvailabilityValue : IComparable, IComparable<AvailabilityValue>, IEquatable<AvailabilityValue>
     {
         public bool AddToParent { get; }
         public bool IncludedInParent { get; }
@@ -247,7 +247,7 @@ namespace Chummer
 
         public override int GetHashCode()
         {
-            return (Value, Suffix, AddToParent, IncludedInParent).GetHashCode();
+            return HashCode.Combine(Value, Suffix, AddToParent, IncludedInParent);
         }
 
         public static bool operator ==(AvailabilityValue left, AvailabilityValue right)

@@ -58,6 +58,28 @@ namespace Chummer
         public string SelectedValue { get; set; }
         public string SelectedTarget { get; set; } = string.Empty;
 
+        /// <summary>
+        /// Comma-separated ForcedValue entries peeled one at a time by multi-select bonuses (e.g. addspirit).
+        /// </summary>
+        private readonly Lazy<Queue<string>> _quePendingForcedValues = new Lazy<Queue<string>>(() => new Queue<string>());
+        private string _strLastQueuedPendingForcedValue = string.Empty;
+
+        private string TakeNextForcedValue()
+        {
+            Queue<string> quePendingForcedValues = _quePendingForcedValues.Value;
+            string strForcedValue = ForcedValue; // Ensures that we keep behaving properly even if ForcedValue changes between calls
+            if (!string.IsNullOrEmpty(strForcedValue) && !string.Equals(_strLastQueuedPendingForcedValue, strForcedValue, StringComparison.Ordinal))
+            {
+                _strLastQueuedPendingForcedValue = strForcedValue;
+                foreach (string strPart in strForcedValue.SplitNoAlloc(',', StringSplitOptions.RemoveEmptyEntries))
+                {
+                    if (!string.IsNullOrWhiteSpace(strPart))
+                        quePendingForcedValues.Enqueue(strPart.Trim());
+                }
+            }
+            return quePendingForcedValues.Count > 0 ? quePendingForcedValues.Dequeue() : string.Empty;
+        }
+
         private readonly Improvement.ImprovementSource _objImprovementSource;
         private readonly string _strUnique;
         private readonly string _strFriendlyName;
@@ -578,6 +600,22 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
             await CreateImprovementAsync(strAttribute, _objImprovementSource, SourceName, Improvement.ImprovementType.CyberlimbAttributeBonus, _strUnique, decValue, 0, token: token).ConfigureAwait(false);
         }
 
+        /// <summary>
+        /// Extra bonus applied to each positive drug attribute modifier.
+        /// Optional category attribute restricts the bonus to that drug category. All or * matches every category.
+        /// </summary>
+        public async Task drugpositiveattributemodifier(XmlNode bonusNode, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (bonusNode == null)
+                throw new ArgumentNullException(nameof(bonusNode));
+            decimal decBonus = await ImprovementManager.ValueToDecAsync(_objCharacter, bonusNode.InnerTextViaPool(token), _intRating, token).ConfigureAwait(false);
+            string strCategory = bonusNode.Attributes?["category"]?.InnerTextViaPool(token) ?? string.Empty;
+            await CreateImprovementAsync(strCategory, _objImprovementSource, SourceName,
+                Improvement.ImprovementType.DrugPositiveAttributeModifier, _strUnique, decBonus, 1, 0, 0, decBonus,
+                token: token).ConfigureAwait(false);
+        }
+
         public Task blockskillcategorydefaulting(XmlNode bonusNode, CancellationToken token = default)
         {
             if (token.IsCancellationRequested)
@@ -600,7 +638,7 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
             if (string.IsNullOrEmpty(strSelect))
             {
                 string strDescription = !string.IsNullOrEmpty(_strFriendlyName)
-                    ? string.Format(GlobalSettings.CultureInfo,
+                    ? StringExtensions.FastFormat(
                         await LanguageManager.GetStringAsync("String_Improvement_SelectSkillGroupName", token: token).ConfigureAwait(false),
                         _strFriendlyName)
                     : await LanguageManager.GetStringAsync("String_Improvement_SelectSkillGroup", token: token).ConfigureAwait(false);
@@ -687,11 +725,11 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
             // Find the selected Skill.
             if (blnIsKnowledgeSkill)
             {
-                if (await _objCharacter.SkillsSection.KnowledgeSkills.AnyAsync(async k => await k.GetDictionaryKeyAsync(token).ConfigureAwait(false) == strSelectedSkill, token).ConfigureAwait(false))
+                if (await _objCharacter.SkillsSection.KnowledgeSkills.AnyAsync(async (k, t) => await k.GetDictionaryKeyAsync(t).ConfigureAwait(false) == strSelectedSkill, token).ConfigureAwait(false))
                 {
-                    await _objCharacter.SkillsSection.KnowledgeSkills.ForEachAsync(async objKnowledgeSkill =>
+                    await _objCharacter.SkillsSection.KnowledgeSkills.ForEachAsync(async (objKnowledgeSkill, t) =>
                     {
-                        string strName = await objKnowledgeSkill.GetDictionaryKeyAsync(token).ConfigureAwait(false);
+                        string strName = await objKnowledgeSkill.GetDictionaryKeyAsync(t).ConfigureAwait(false);
                         if (strName != strSelectedSkill)
                             return;
                         // We've found the selected Skill.
@@ -699,22 +737,22 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
                         {
                             await CreateImprovementAsync(strName, _objImprovementSource, SourceName,
                                 Improvement.ImprovementType.Skill, _strUnique,
-                                await ImprovementManager.ValueToDecAsync(_objCharacter, strVal, _intRating, token).ConfigureAwait(false), 1, 0, 0,
-                                0, 0, string.Empty, blnAddToRating, token: token).ConfigureAwait(false);
+                                await ImprovementManager.ValueToDecAsync(_objCharacter, strVal, _intRating, t).ConfigureAwait(false), 1, 0, 0,
+                                0, 0, string.Empty, blnAddToRating, token: t).ConfigureAwait(false);
                         }
 
                         if (blnDisableSpec)
                         {
                             await CreateImprovementAsync(strName, _objImprovementSource, SourceName,
-                                Improvement.ImprovementType.DisableSpecializationEffects, _strUnique, token: token).ConfigureAwait(false);
+                                Improvement.ImprovementType.DisableSpecializationEffects, _strUnique, token: t).ConfigureAwait(false);
                         }
 
                         if (!string.IsNullOrEmpty(strMax))
                         {
                             await CreateImprovementAsync(strName, _objImprovementSource, SourceName,
                                 Improvement.ImprovementType.Skill, _strUnique, 0, 1, 0,
-                                await ImprovementManager.ValueToIntAsync(_objCharacter, strMax, _intRating, token).ConfigureAwait(false), 0, 0,
-                                string.Empty, blnAddToRating, token: token).ConfigureAwait(false);
+                                await ImprovementManager.ValueToIntAsync(_objCharacter, strMax, _intRating, t).ConfigureAwait(false), 0, 0,
+                                string.Empty, blnAddToRating, token: t).ConfigureAwait(false);
                         }
                     }, token: token).ConfigureAwait(false);
                 }
@@ -842,7 +880,7 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
                 strExclude = bonusNode.Attributes["excludecategory"].InnerTextViaPool(token);
 
             string strDescription = !string.IsNullOrEmpty(_strFriendlyName)
-                ? string.Format(GlobalSettings.CultureInfo,
+                ? StringExtensions.FastFormat(
                     await LanguageManager.GetStringAsync("String_Improvement_SelectSkillGroupName", token: token).ConfigureAwait(false), _strFriendlyName)
                 : await LanguageManager.GetStringAsync("String_Improvement_SelectSkillGroup", token: token).ConfigureAwait(false);
             using (ThreadSafeForm<SelectSkillGroup> frmPickSkillGroup = await ThreadSafeForm<SelectSkillGroup>.GetAsync(() => new SelectSkillGroup(_objCharacter)
@@ -955,7 +993,7 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
                             default:
                             {
                                 string strDescription = !string.IsNullOrEmpty(_strFriendlyName)
-                                    ? string.Format(GlobalSettings.CultureInfo,
+                                    ? StringExtensions.FastFormat(
                                         await LanguageManager.GetStringAsync(
                                             "String_Improvement_SelectAttributeNamed", token: token).ConfigureAwait(false),
                                         _strFriendlyName)
@@ -1030,23 +1068,26 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
             else
             {
                 string strSpace = await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false);
+                string strSeparator = await LanguageManager.GetStringAsync("String_Comma", token: token).ConfigureAwait(false) + strSpace;
+                string strLeftPar = await LanguageManager.GetStringAsync("String_LeftPar", token: token).ConfigureAwait(false);
+                string strRightPar = await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false);
                 using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
-                                                              out StringBuilder sdbValue))
+                                                              out StringBuilder sbdValue))
                 {
                     foreach (string s in AttributeSection.AttributeStrings)
                     {
                         int i = selectedValues.Count(c => c == s);
                         if (i <= 0)
                             continue;
-                        if (sdbValue.Length > 0)
+                        if (sbdValue.Length > 0)
                         {
-                            sdbValue.Append(',', strSpace);
+                            sbdValue.Append(strSeparator);
                         }
 
-                        sdbValue.AppendFormat(GlobalSettings.CultureInfo, "{0}{1}({2})", s, strSpace, i);
+                        sbdValue.Append(s, strSpace, strLeftPar, i.ToString(GlobalSettings.CultureInfo), strRightPar);
                     }
 
-                    SelectedValue = sdbValue.ToString();
+                    SelectedValue = sbdValue.ToString();
                 }
             }
         }
@@ -1115,7 +1156,7 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
                 default:
                 {
                     string strDescription = !string.IsNullOrEmpty(_strFriendlyName)
-                        ? string.Format(GlobalSettings.CultureInfo,
+                        ? StringExtensions.FastFormat(
                             await LanguageManager.GetStringAsync("String_Improvement_SelectAttributeNamed",
                                 token: token).ConfigureAwait(false),
                             _strFriendlyName)
@@ -1218,7 +1259,7 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
 
             // Display the Select Limit window and record which Limit was selected.
             string strDescription = !string.IsNullOrEmpty(_strFriendlyName)
-                ? string.Format(GlobalSettings.CultureInfo,
+                ? StringExtensions.FastFormat(
                     await LanguageManager.GetStringAsync("String_Improvement_SelectLimitNamed",
                         token: token).ConfigureAwait(false),
                     _strFriendlyName)
@@ -1348,7 +1389,7 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
             {
                 // Display the Select Attribute window and record which Skill was selected.
                 string strDescription = !string.IsNullOrEmpty(_strFriendlyName)
-                    ? string.Format(GlobalSettings.CultureInfo,
+                    ? StringExtensions.FastFormat(
                         await LanguageManager.GetStringAsync("String_Improvement_SelectAttributeNamed",
                             token: token).ConfigureAwait(false),
                         _strFriendlyName)
@@ -1377,7 +1418,7 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
             {
                 // Display the Select Attribute window and record which Skill was selected.
                 string strDescription = !string.IsNullOrEmpty(_strFriendlyName)
-                    ? string.Format(GlobalSettings.CultureInfo,
+                    ? StringExtensions.FastFormat(
                         await LanguageManager.GetStringAsync("String_Improvement_SelectSkillNamed",
                             token: token).ConfigureAwait(false),
                         _strFriendlyName)
@@ -1486,7 +1527,7 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
             {
                 // Display the Select Attribute window and record which Skill was selected.
                 string strDescription = !string.IsNullOrEmpty(_strFriendlyName)
-                    ? string.Format(GlobalSettings.CultureInfo,
+                    ? StringExtensions.FastFormat(
                         await LanguageManager.GetStringAsync("String_Improvement_SelectAttributeNamed",
                             token: token).ConfigureAwait(false),
                         _strFriendlyName)
@@ -1516,7 +1557,7 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
             {
                 // Display the Select Attribute window and record which Skill was selected.
                 string strDescription = !string.IsNullOrEmpty(_strFriendlyName)
-                    ? string.Format(GlobalSettings.CultureInfo,
+                    ? StringExtensions.FastFormat(
                         await LanguageManager.GetStringAsync("String_Improvement_SelectSkillNamed",
                             token: token).ConfigureAwait(false),
                         _strFriendlyName)
@@ -1615,7 +1656,7 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
             XPathNavigator xmlSelectText = node.SelectSingleNodeAndCacheExpressionAsNavigator("bonus/selecttext", token);
             if (xmlSelectText != null)
             {
-                string strDescription = string.Format(GlobalSettings.CultureInfo,
+                string strDescription = StringExtensions.FastFormat(
                     await LanguageManager.GetStringAsync("String_Improvement_SelectText", token: token).ConfigureAwait(false),
                     node["translate"]?.InnerTextViaPool(token) ?? node["name"]?.InnerTextViaPool(token));
                 using (ThreadSafeForm<SelectText> frmPickText = await ThreadSafeForm<SelectText>.GetAsync(() => new SelectText
@@ -1666,7 +1707,7 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
             XPathNavigator xmlSelectText = node.SelectSingleNodeAndCacheExpressionAsNavigator("bonus/selecttext", token);
             if (xmlSelectText != null)
             {
-                string strDescription = string.Format(GlobalSettings.CultureInfo,
+                string strDescription = StringExtensions.FastFormat(
                     await LanguageManager.GetStringAsync("String_Improvement_SelectText", token: token).ConfigureAwait(false),
                     node["translate"]?.InnerTextViaPool(token) ?? node["name"]?.InnerTextViaPool(token));
                 using (ThreadSafeForm<SelectText> frmPickText = await ThreadSafeForm<SelectText>.GetAsync(() => new SelectText
@@ -1846,7 +1887,7 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
                 Gear objNewGearToCreate = new Gear(_objCharacter);
                 try
                 {
-                    await objNewGearToCreate.CreateAsync(xmlGearDataNode, intRating, lstWeapons, ForcedValue, token: token).ConfigureAwait(false);
+                    await objNewGearToCreate.CreateAsync(xmlGearDataNode, intRating, lstWeapons, ForcedValue, objParent: objParent, token: token).ConfigureAwait(false);
 
                     if (objNewGearToCreate.InternalId.IsEmptyGuid())
                         throw new AbortedException();
@@ -1869,7 +1910,6 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
                     if (objParent != null)
                     {
                         await objParent.Children.AddAsync(objNewGearToCreate, token).ConfigureAwait(false);
-                        await objNewGearToCreate.SetParentAsync(objParent, token).ConfigureAwait(false);
                     }
                     else
                     {
@@ -2016,7 +2056,7 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
             XPathNavigator xmlSelectText = xmlProgram.SelectSingleNodeAndCacheExpressionAsNavigator("bonus/selecttext", token);
             if (xmlSelectText != null)
             {
-                string strDescription = string.Format(GlobalSettings.CultureInfo,
+                string strDescription = StringExtensions.FastFormat(
                     await LanguageManager.GetStringAsync("String_Improvement_SelectText", token: token).ConfigureAwait(false),
                     xmlProgram["translate"]?.InnerTextViaPool(token) ?? xmlProgram["name"]?.InnerTextViaPool(token));
                 using (ThreadSafeForm<SelectText> frmPickText = await ThreadSafeForm<SelectText>.GetAsync(() => new SelectText
@@ -2084,7 +2124,7 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
             XPathNavigator xmlSelectText = xmlProgram.SelectSingleNodeAndCacheExpressionAsNavigator("bonus/selecttext", token);
             if (xmlSelectText != null)
             {
-                string strDescription = string.Format(GlobalSettings.CultureInfo,
+                string strDescription = StringExtensions.FastFormat(
                     await LanguageManager.GetStringAsync("String_Improvement_SelectText", token: token).ConfigureAwait(false),
                     xmlProgram["translate"]?.InnerTextViaPool(token) ?? xmlProgram["name"]?.InnerTextViaPool(token));
                 using (ThreadSafeForm<SelectText> frmPickText = await ThreadSafeForm<SelectText>.GetAsync(() => new SelectText
@@ -2190,7 +2230,7 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
                 }
                 else
                 {
-                    SelectedValue += "," + await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false) + await objSelectedContact.GetNameAsync(token).ConfigureAwait(false);
+                    SelectedValue += await LanguageManager.GetStringAsync("String_Comma", token: token).ConfigureAwait(false) + await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false) + await objSelectedContact.GetNameAsync(token).ConfigureAwait(false);
                 }
             }
         }
@@ -2263,7 +2303,7 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
             decimal decAug = 0;
             int intMax = 0;
             int intAugMax = 0;
-            string strAttribute = bonusNode["name"]?.InnerTextViaPool(token);
+            string strAttribute = bonusNode["name"]?.InnerTextViaPool(token) ?? string.Empty;
 
             // Extract the modifiers.
             string strTemp = bonusNode["min"]?.InnerTextViaPool(token);
@@ -2292,11 +2332,12 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
             if (xmlPrecedenceNode != null)
                 strUseUnique = "precedence" + xmlPrecedenceNode.Value;
 
-            if (bonusNode["affectbase"] != null)
+            if (bonusNode["affectbase"] != null && !string.IsNullOrEmpty(strAttribute))
                 strAttribute += "Base";
 
+            string strCondition = bonusNode["condition"]?.InnerTextViaPool(token) ?? string.Empty;
             await CreateImprovementAsync(strAttribute, _objImprovementSource, SourceName, Improvement.ImprovementType.Attribute,
-                strUseUnique, 0, 1, intMin, intMax, decAug, intAugMax, token: token).ConfigureAwait(false);
+                strUseUnique, 0, 1, intMin, intMax, decAug, intAugMax, strCondition: strCondition, token: token).ConfigureAwait(false);
         }
 
         // Add a paid increase to an attribute
@@ -2306,12 +2347,12 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
             if (bonusNode == null)
                 throw new ArgumentNullException(nameof(bonusNode));
             string strAttrib = string.Empty;
-            int value = 1;
-            bonusNode.TryGetInt32FieldQuickly("val", ref value);
+            decimal decValue = 1;
+            bonusNode.TryGetDecFieldQuickly("val", ref decValue);
             if (bonusNode.TryGetStringFieldQuickly("name", ref strAttrib))
             {
                 await CreateImprovementAsync(strAttrib, _objImprovementSource, SourceName,
-                    Improvement.ImprovementType.Attributelevel, _strUnique, value, token: token).ConfigureAwait(false);
+                    Improvement.ImprovementType.Attributelevel, _strUnique, decValue, token: token).ConfigureAwait(false);
             }
             else if (bonusNode["options"] != null)
             {
@@ -2354,7 +2395,7 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
                     default:
                         {
                             string strDescription = !string.IsNullOrEmpty(_strFriendlyName)
-                                ? string.Format(GlobalSettings.CultureInfo,
+                                ? StringExtensions.FastFormat(
                                     await LanguageManager.GetStringAsync(
                                         "String_Improvement_SelectAttributeNamed", token: token).ConfigureAwait(false),
                                     _strFriendlyName)
@@ -2382,7 +2423,7 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
                 SelectedValue = strSelected;
 
                 await CreateImprovementAsync(SelectedValue, _objImprovementSource, SourceName,
-                    Improvement.ImprovementType.Attributelevel, _strUnique, value, token: token).ConfigureAwait(false);
+                    Improvement.ImprovementType.Attributelevel, _strUnique, decValue, token: token).ConfigureAwait(false);
             }
             else
             {
@@ -2396,17 +2437,17 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
             if (bonusNode == null)
                 throw new ArgumentNullException(nameof(bonusNode));
             string strSkill = string.Empty;
-            int intValue = 1;
-            bonusNode.TryGetInt32FieldQuickly("val", ref intValue);
+            decimal decValue = 1;
+            bonusNode.TryGetDecFieldQuickly("val", ref decValue);
             if (bonusNode.TryGetStringFieldQuickly("name", ref strSkill))
             {
-                await CreateImprovementAsync(strSkill, _objImprovementSource, SourceName, Improvement.ImprovementType.SkillLevel, _strUnique, intValue, token: token).ConfigureAwait(false);
+                await CreateImprovementAsync(strSkill, _objImprovementSource, SourceName, Improvement.ImprovementType.SkillLevel, _strUnique, decValue, token: token).ConfigureAwait(false);
             }
             else if (bonusNode["selectskill"] != null)
             {
                 strSkill = (await ImprovementManager.DoSelectSkillAsync(bonusNode["selectskill"], _objCharacter, _intRating, _strFriendlyName, token: token).ConfigureAwait(false)).Item1;
                 SelectedValue = strSkill;
-                await CreateImprovementAsync(strSkill, _objImprovementSource, SourceName, Improvement.ImprovementType.SkillLevel, _strUnique, intValue, token: token).ConfigureAwait(false);
+                await CreateImprovementAsync(strSkill, _objImprovementSource, SourceName, Improvement.ImprovementType.SkillLevel, _strUnique, decValue, token: token).ConfigureAwait(false);
             }
             else
             {
@@ -2552,7 +2593,7 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
             {
                 string strSkill = (await ImprovementManager.DoSelectSkillAsync(bonusNode["selectskill"], _objCharacter, _intRating, _strFriendlyName, true, token).ConfigureAwait(false)).Item1;
                 SelectedValue = strSkill;
-                await CreateImprovementAsync(strSkill, _objImprovementSource, SourceName, Improvement.ImprovementType.SkillLevel, _strUnique, (int)decVal.StandardRound(), token: token).ConfigureAwait(false);
+                await CreateImprovementAsync(strSkill, _objImprovementSource, SourceName, Improvement.ImprovementType.SkillLevel, _strUnique, decVal, token: token).ConfigureAwait(false);
             }
             else
             {
@@ -2575,19 +2616,19 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
             if (bonusNode == null)
                 throw new ArgumentNullException(nameof(bonusNode));
             string strSkillGroup = string.Empty;
-            int value = 1;
-            bonusNode.TryGetInt32FieldQuickly("val", ref value);
+            decimal decValue = 1;
+            bonusNode.TryGetDecFieldQuickly("val", ref decValue);
             if (bonusNode.TryGetStringFieldQuickly("name", ref strSkillGroup))
             {
                 await CreateImprovementAsync(strSkillGroup, _objImprovementSource, SourceName,
-                    Improvement.ImprovementType.SkillGroupLevel, _strUnique, value, token: token).ConfigureAwait(false);
+                    Improvement.ImprovementType.SkillGroupLevel, _strUnique, decValue, token: token).ConfigureAwait(false);
             }
             else if (bonusNode["selectskillgroup"] != null)
             {
                 strSkillGroup = await ImprovementManager.DoSelectSkillGroupAsync(bonusNode["selectskillgroup"], _objCharacter, _strFriendlyName, token).ConfigureAwait(false);
                 SelectedValue = strSkillGroup;
                 await CreateImprovementAsync(strSkillGroup, _objImprovementSource, SourceName,
-                    Improvement.ImprovementType.SkillGroupLevel, _strUnique, value, token: token).ConfigureAwait(false);
+                    Improvement.ImprovementType.SkillGroupLevel, _strUnique, decValue, token: token).ConfigureAwait(false);
             }
             else
             {
@@ -2728,7 +2769,7 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
             string strBonus = bonusNode["devicerating"]?.InnerTextViaPool(token);
             if (!string.IsNullOrEmpty(strBonus))
             {
-                strBonus = strBonus.ProcessFixedValuesString(_intRating);
+                strBonus = strBonus.ProcessFixedValuesString(_intRating, token);
                 strBonus = strBonus.Replace("Rating", _intRating.ToString(GlobalSettings.InvariantCultureInfo));
                 if (int.TryParse(strBonus, out int intTemp) && intTemp > 0)
                     strBonus = "+" + strBonus;
@@ -2739,7 +2780,7 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
             strBonus = bonusNode["programlimit"]?.InnerTextViaPool(token);
             if (!string.IsNullOrEmpty(strBonus))
             {
-                strBonus = strBonus.ProcessFixedValuesString(_intRating);
+                strBonus = strBonus.ProcessFixedValuesString(_intRating, token);
                 strBonus = strBonus.Replace("Rating", _intRating.ToString(GlobalSettings.InvariantCultureInfo));
                 if (int.TryParse(strBonus, out int intTemp) && intTemp > 0)
                     strBonus = "+" + strBonus;
@@ -2750,7 +2791,7 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
             strBonus = bonusNode["attack"]?.InnerTextViaPool(token);
             if (!string.IsNullOrEmpty(strBonus))
             {
-                strBonus = strBonus.ProcessFixedValuesString(_intRating);
+                strBonus = strBonus.ProcessFixedValuesString(_intRating, token);
                 strBonus = strBonus.Replace("Rating", _intRating.ToString(GlobalSettings.InvariantCultureInfo));
                 if (int.TryParse(strBonus, out int intTemp) && intTemp > 0)
                     strBonus = "+" + strBonus;
@@ -2761,7 +2802,7 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
             strBonus = bonusNode["sleaze"]?.InnerTextViaPool(token);
             if (!string.IsNullOrEmpty(strBonus))
             {
-                strBonus = strBonus.ProcessFixedValuesString(_intRating);
+                strBonus = strBonus.ProcessFixedValuesString(_intRating, token);
                 strBonus = strBonus.Replace("Rating", _intRating.ToString(GlobalSettings.InvariantCultureInfo));
                 if (int.TryParse(strBonus, out int intTemp) && intTemp > 0)
                     strBonus = "+" + strBonus;
@@ -2772,7 +2813,7 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
             strBonus = bonusNode["dataprocessing"]?.InnerTextViaPool(token);
             if (!string.IsNullOrEmpty(strBonus))
             {
-                strBonus = strBonus.ProcessFixedValuesString(_intRating);
+                strBonus = strBonus.ProcessFixedValuesString(_intRating, token);
                 strBonus = strBonus.Replace("Rating", _intRating.ToString(GlobalSettings.InvariantCultureInfo));
                 if (int.TryParse(strBonus, out int intTemp) && intTemp > 0)
                     strBonus = "+" + strBonus;
@@ -2783,7 +2824,7 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
             strBonus = bonusNode["firewall"]?.InnerTextViaPool(token);
             if (!string.IsNullOrEmpty(strBonus))
             {
-                strBonus = strBonus.ProcessFixedValuesString(_intRating);
+                strBonus = strBonus.ProcessFixedValuesString(_intRating, token);
                 strBonus = strBonus.Replace("Rating", _intRating.ToString(GlobalSettings.InvariantCultureInfo));
                 if (int.TryParse(strBonus, out int intTemp) && intTemp > 0)
                     strBonus = "+" + strBonus;
@@ -2794,7 +2835,7 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
             strBonus = bonusNode["matrixcm"]?.InnerTextViaPool(token);
             if (!string.IsNullOrEmpty(strBonus))
             {
-                strBonus = strBonus.ProcessFixedValuesString(_intRating);
+                strBonus = strBonus.ProcessFixedValuesString(_intRating, token);
                 strBonus = strBonus.Replace("Rating", _intRating.ToString(GlobalSettings.InvariantCultureInfo));
                 if (int.TryParse(strBonus, out int intTemp) && intTemp > 0)
                     strBonus = "+" + strBonus;
@@ -3695,7 +3736,7 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
                     }
 
                     string strDescription = !string.IsNullOrEmpty(_strFriendlyName)
-                        ? string.Format(GlobalSettings.CultureInfo,
+                        ? StringExtensions.FastFormat(
                             await LanguageManager.GetStringAsync("String_Improvement_SelectSkillNamed", token: token).ConfigureAwait(false), _strFriendlyName)
                         : await LanguageManager.GetStringAsync("Title_SelectWeaponCategory", token: token).ConfigureAwait(false);
                     using (ThreadSafeForm<SelectItem> frmPickCategory = await ThreadSafeForm<SelectItem>.GetAsync(() =>
@@ -3781,22 +3822,22 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
                 string strType = bonusNode.Attributes?["type"]?.InnerTextViaPool(token);
                 if (!string.IsNullOrEmpty(strType))
                 {
-                    await (await _objCharacter.GetWeaponsAsync(token).ConfigureAwait(false)).ForEachAsync(async objWeapon =>
+                    await (await _objCharacter.GetWeaponsAsync(token).ConfigureAwait(false)).ForEachAsync(async (objWeapon, t) =>
                     {
                         if (objWeapon.RangeType == strType)
                         {
-                            lstGeneralItems.Add(new ListItem(objWeapon.InternalId, await objWeapon.GetCurrentDisplayNameAsync(token).ConfigureAwait(false)));
+                            lstGeneralItems.Add(new ListItem(objWeapon.InternalId, await objWeapon.GetCurrentDisplayNameAsync(t).ConfigureAwait(false)));
                         }
                     }, token: token).ConfigureAwait(false);
                 }
                 else
                 {
-                    await (await _objCharacter.GetWeaponsAsync(token).ConfigureAwait(false)).ForEachAsync(async objWeapon => lstGeneralItems.Add(new ListItem(objWeapon.InternalId, await objWeapon.GetCurrentDisplayNameAsync(token).ConfigureAwait(false))), token).ConfigureAwait(false);
+                    await (await _objCharacter.GetWeaponsAsync(token).ConfigureAwait(false)).ForEachAsync(async (objWeapon, t) => lstGeneralItems.Add(new ListItem(objWeapon.InternalId, await objWeapon.GetCurrentDisplayNameAsync(t).ConfigureAwait(false))), token).ConfigureAwait(false);
                 }
 
                 Weapon objSelectedWeapon;
                 string strDescription = !string.IsNullOrEmpty(_strFriendlyName)
-                    ? string.Format(GlobalSettings.CultureInfo,
+                    ? StringExtensions.FastFormat(
                         await LanguageManager.GetStringAsync(
                             "String_Improvement_SelectSkillNamed", token: token).ConfigureAwait(false),
                         _strFriendlyName)
@@ -3820,11 +3861,8 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
 
                     string strSelected = await frmPickWeapon.MyForm.DoThreadSafeFuncAsync(x => x.SelectedItem, token).ConfigureAwait(false);
 
-                    objSelectedWeapon = await (await _objCharacter.GetWeaponsAsync(token).ConfigureAwait(false)).FirstOrDefaultAsync(x => x.InternalId == strSelected, token).ConfigureAwait(false);
-                    if (objSelectedWeapon == null)
-                    {
-                        throw new AbortedException();
-                    }
+                    objSelectedWeapon = await (await _objCharacter.GetWeaponsAsync(token).ConfigureAwait(false)).FirstOrDefaultAsync(x => x.InternalId == strSelected, token).ConfigureAwait(false)
+                        ?? throw new AbortedException();
                 }
 
                 SelectedValue = objSelectedWeapon.Name;
@@ -4113,7 +4151,7 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
             token.ThrowIfCancellationRequested();
             if (bonusNode == null)
                 throw new ArgumentNullException(nameof(bonusNode));
-            string strDescription = string.Format(GlobalSettings.CultureInfo, await LanguageManager.GetStringAsync("Label_SelectSide", token: token).ConfigureAwait(false), _strFriendlyName);
+            string strDescription = StringExtensions.FastFormat(await LanguageManager.GetStringAsync("Label_SelectSide", token: token).ConfigureAwait(false), _strFriendlyName);
             using (ThreadSafeForm<SelectSide> frmPickSide = await ThreadSafeForm<SelectSide>.GetAsync(() => new SelectSide
                    {
                        Description = strDescription
@@ -4176,7 +4214,7 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
                             throw new AbortedException();
                         string strNewPowerName = await objNewPower.GetNameAsync(token).ConfigureAwait(false);
                         string strNewPowerExtra = await objNewPower.GetExtraAsync(token).ConfigureAwait(false);
-                        objBoostedPower = await _objCharacter.Powers.FirstOrDefaultAsync(async objPower => await objPower.GetNameAsync(token).ConfigureAwait(false) == strNewPowerName && await objPower.GetExtraAsync(token).ConfigureAwait(false) == strNewPowerExtra, token: token).ConfigureAwait(false);
+                        objBoostedPower = await _objCharacter.Powers.FirstOrDefaultAsync(async (objPower, t) => await objPower.GetNameAsync(t).ConfigureAwait(false) == strNewPowerName && await objPower.GetExtraAsync(t).ConfigureAwait(false) == strNewPowerExtra, token: token).ConfigureAwait(false);
                     }
                     catch
                     {
@@ -4268,7 +4306,7 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
                                 strName = await objNewPower.GetNameAsync(token).ConfigureAwait(false);
                                 strExtra = await objNewPower.GetExtraAsync(token).ConfigureAwait(false);
                                 blnHasPower = await (await _objCharacter.GetPowersAsync(token).ConfigureAwait(false)).AnyAsync(
-                                    async objPower => await objPower.GetNameAsync(token).ConfigureAwait(false) == strName && await objPower.GetExtraAsync(token).ConfigureAwait(false) == strExtra, token: token).ConfigureAwait(false);
+                                    async (objPower, t) => await objPower.GetNameAsync(t).ConfigureAwait(false) == strName && await objPower.GetExtraAsync(t).ConfigureAwait(false) == strExtra, token: token).ConfigureAwait(false);
                             }
                             catch
                             {
@@ -4361,7 +4399,7 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
 
                         if (lstArts.Count == 0)
                         {
-                            await Program.ShowScrollableMessageBoxAsync(string.Format(GlobalSettings.CultureInfo,
+                            await Program.ShowScrollableMessageBoxAsync(StringExtensions.FastFormat(
                                 await LanguageManager.GetStringAsync(
                                     "Message_Improvement_EmptySelectionListNamed", token: token).ConfigureAwait(false),
                                 SourceName), token: token).ConfigureAwait(false);
@@ -4468,7 +4506,7 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
 
                         if (lstMetamagics.Count == 0)
                         {
-                            await Program.ShowScrollableMessageBoxAsync(string.Format(GlobalSettings.CultureInfo,
+                            await Program.ShowScrollableMessageBoxAsync(StringExtensions.FastFormat(
                                 await LanguageManager.GetStringAsync(
                                     "Message_Improvement_EmptySelectionListNamed", token: token).ConfigureAwait(false),
                                 SourceName), token: token).ConfigureAwait(false);
@@ -4584,7 +4622,7 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
 
                         if (lstEchoes.Count == 0)
                         {
-                            await Program.ShowScrollableMessageBoxAsync(string.Format(GlobalSettings.CultureInfo,
+                            await Program.ShowScrollableMessageBoxAsync(StringExtensions.FastFormat(
                                 await LanguageManager.GetStringAsync(
                                     "Message_Improvement_EmptySelectionListNamed", token: token).ConfigureAwait(false),
                                 SourceName), token: token).ConfigureAwait(false);
@@ -4665,6 +4703,8 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
                 throw new ArgumentNullException(nameof(bonusNode));
 
             string strSelectedValue = ForcedValue;
+            if (string.IsNullOrEmpty(strSelectedValue))
+                strSelectedValue = bonusNode.Attributes?["select"]?.InnerTextViaPool(token) ?? string.Empty;
             if (string.IsNullOrEmpty(strSelectedValue))
                 strSelectedValue = (await ImprovementManager.DoSelectSkillAsync(bonusNode, _objCharacter, _intRating, _strFriendlyName, token: token).ConfigureAwait(false)).Item1;
             SelectedValue = strSelectedValue;
@@ -5188,8 +5228,9 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
             token.ThrowIfCancellationRequested();
             if (bonusNode == null)
                 throw new ArgumentNullException(nameof(bonusNode));
+            string strCondition = bonusNode["condition"]?.InnerTextViaPool(token) ?? string.Empty;
             await CreateImprovementAsync(bonusNode["name"]?.InnerTextViaPool(token), _objImprovementSource, SourceName,
-                Improvement.ImprovementType.SpellCategory, _strUnique, await ImprovementManager.ValueToDecAsync(_objCharacter, bonusNode["val"]?.InnerTextViaPool(token), _intRating, token).ConfigureAwait(false), token: token).ConfigureAwait(false);
+                Improvement.ImprovementType.SpellCategory, _strUnique, await ImprovementManager.ValueToDecAsync(_objCharacter, bonusNode["val"]?.InnerTextViaPool(token), _intRating, token).ConfigureAwait(false), strCondition: strCondition, token: token).ConfigureAwait(false);
         }
 
         // Check for dicepool bonuses for a specific Spell.
@@ -5461,12 +5502,16 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
             SelectedValue = string.Empty;
             if (nodeList.Count > 0)
             {
-                string strDescription = string.Format(GlobalSettings.CultureInfo, await LanguageManager.GetStringAsync("String_Improvement_SelectText", token: token).ConfigureAwait(false), _strFriendlyName);
+                string strDescription = StringExtensions.FastFormat(await LanguageManager.GetStringAsync("String_Improvement_SelectText", token: token).ConfigureAwait(false), _strFriendlyName);
                 using (ThreadSafeForm<SelectItem> frmPickItem = await ThreadSafeForm<SelectItem>.GetAsync(() => new SelectItem(), token).ConfigureAwait(false))
                 {
                     await frmPickItem.MyForm.DoThreadSafeAsync(x => x.Description = strDescription, token).ConfigureAwait(false);
-                    frmPickItem.MyForm.SetGeneralItemsMode(nodeList.OfType<XPathNavigator>().Select(objNode =>
-                        new ListItem(objNode.Value, objNode.SelectSingleNodeAndCacheExpression("@translate", token)?.Value ?? objNode.Value)));
+                    List<ListItem> lstItems = new List<ListItem>();
+                    foreach (XPathNavigator xmlLoopNode in nodeList)
+                    {
+                        lstItems.Add(new ListItem(xmlLoopNode.Value, xmlLoopNode.SelectSingleNodeAndCacheExpression("@translate", token)?.Value ?? xmlLoopNode.Value));
+                    }
+                    frmPickItem.MyForm.SetGeneralItemsMode(lstItems);
 
                     if (!string.IsNullOrEmpty(LimitSelection))
                     {
@@ -5534,7 +5579,7 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
 
                 if (lstArmors.Count > 0)
                 {
-                    string strDescription = string.Format(GlobalSettings.CultureInfo, await LanguageManager.GetStringAsync("String_Improvement_SelectText", token: token).ConfigureAwait(false), _strFriendlyName);
+                    string strDescription = StringExtensions.FastFormat(await LanguageManager.GetStringAsync("String_Improvement_SelectText", token: token).ConfigureAwait(false), _strFriendlyName);
                     using (ThreadSafeForm<SelectItem> frmPickItem = await ThreadSafeForm<SelectItem>.GetAsync(() => new SelectItem(), token).ConfigureAwait(false))
                     {
                         await frmPickItem.MyForm.DoThreadSafeAsync(x => x.Description = strDescription, token).ConfigureAwait(false);
@@ -5593,7 +5638,7 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
 
                 if (list.Count == 0)
                     throw new AbortedException();
-                string strDescription = string.Format(GlobalSettings.CultureInfo,
+                string strDescription = StringExtensions.FastFormat(
                     await LanguageManager.GetStringAsync("String_Improvement_SelectText", token: token).ConfigureAwait(false),
                     _strFriendlyName);
                 using (ThreadSafeForm<SelectItem> frmPickItem = await ThreadSafeForm<SelectItem>.GetAsync(() => new SelectItem(), token).ConfigureAwait(false))
@@ -5634,7 +5679,7 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
             {
                 // If the character is null (this is a Vehicle), the user must enter their own string.
                 // Display the Select Item window and record the value that was entered.
-                string strDescription = string.Format(GlobalSettings.CultureInfo,
+                string strDescription = StringExtensions.FastFormat(
                     await LanguageManager.GetStringAsync("String_Improvement_SelectText", token: token).ConfigureAwait(false),
                     _strFriendlyName);
                 using (ThreadSafeForm<SelectText> frmPickText = await ThreadSafeForm<SelectText>.GetAsync(() => new SelectText
@@ -5682,14 +5727,14 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
                     {
                         if (lstWeapons.Count == 0)
                         {
-                            await Program.ShowScrollableMessageBoxAsync(string.Format(GlobalSettings.CultureInfo,
+                            await Program.ShowScrollableMessageBoxAsync(StringExtensions.FastFormat(
                                 await LanguageManager.GetStringAsync(
                                     "Message_Improvement_EmptySelectionListNamed", token: token).ConfigureAwait(false),
                                 SourceName), token: token).ConfigureAwait(false);
                             throw new AbortedException();
                         }
 
-                        string strDescription = string.Format(GlobalSettings.CultureInfo,
+                        string strDescription = StringExtensions.FastFormat(
                             await LanguageManager.GetStringAsync("String_Improvement_SelectText", token: token).ConfigureAwait(false),
                             _strFriendlyName);
                         using (ThreadSafeForm<SelectItem> frmPickItem = await ThreadSafeForm<SelectItem>.GetAsync(() => new SelectItem(), token).ConfigureAwait(false))
@@ -5890,7 +5935,7 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
 
                 if (lstItems.Count == 0)
                 {
-                    await Program.ShowScrollableMessageBoxAsync(string.Format(GlobalSettings.CultureInfo,
+                    await Program.ShowScrollableMessageBoxAsync(StringExtensions.FastFormat(
                         await LanguageManager.GetStringAsync(
                             "Message_Improvement_EmptySelectionListNamed", token: token).ConfigureAwait(false),
                         SourceName), token: token).ConfigureAwait(false);
@@ -6033,7 +6078,7 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
 
                 if (lstQualities.Count == 0)
                 {
-                    await Program.ShowScrollableMessageBoxAsync(string.Format(GlobalSettings.CultureInfo,
+                    await Program.ShowScrollableMessageBoxAsync(StringExtensions.FastFormat(
                         await LanguageManager.GetStringAsync(
                             "Message_Improvement_EmptySelectionListNamed", token: token).ConfigureAwait(false),
                         SourceName), token: token).ConfigureAwait(false);
@@ -6067,6 +6112,9 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
                     {
                         if (xmlQualityNodeList?.Count > 0)
                         {
+                            string strSpace = await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false);
+                            string strLeftPar = await LanguageManager.GetStringAsync("String_LeftPar", token: token).ConfigureAwait(false);
+                            string strRightPar = await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false);
                             foreach (XmlNode objXmlAddQuality in xmlQualityNodeList)
                             {
                                 strForceDiscountValue = objXmlAddQuality.SelectSingleNodeAndCacheExpressionAsNavigator("@select", token)?.Value ?? string.Empty;
@@ -6078,7 +6126,7 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
                                 {
                                     string strDisplayName = objXmlQuality["translate"]?.InnerTextViaPool(token) ?? strName;
                                     if (!string.IsNullOrWhiteSpace(strForceDiscountValue))
-                                        strDisplayName += " (" + strForceDiscountValue + ")";
+                                        strDisplayName += strSpace + strLeftPar + strForceDiscountValue + strRightPar;
                                     lstQualities.Add(new ListItem(strName, strDisplayName));
                                 }
                             }
@@ -6087,7 +6135,7 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
 
                     if (lstQualities.Count == 0)
                     {
-                        await Program.ShowScrollableMessageBoxAsync(string.Format(GlobalSettings.CultureInfo,
+                        await Program.ShowScrollableMessageBoxAsync(StringExtensions.FastFormat(
                             await LanguageManager.GetStringAsync(
                                 "Message_Improvement_EmptySelectionListNamed", token: token).ConfigureAwait(false),
                             SourceName), token: token).ConfigureAwait(false);
@@ -6137,7 +6185,7 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
                     }
                 }
                 string strForceValue = objXmlBonusQuality?.SelectSingleNodeAndCacheExpressionAsNavigator("@select", token)?.Value;
-                bool blnDoesNotContributeToBP = !string.Equals(objXmlSelectedQuality?.SelectSingleNodeAndCacheExpressionAsNavigator("@contributetobp", token)?.Value, bool.TrueString, StringComparison.OrdinalIgnoreCase);
+                bool blnDoesNotContributeToBP = !string.Equals(objXmlBonusQuality?.SelectSingleNodeAndCacheExpressionAsNavigator("@contributetobp", token)?.Value, bool.TrueString, StringComparison.OrdinalIgnoreCase);
                 bool blnForced = objXmlBonusQuality?.SelectSingleNodeAndCacheExpressionAsNavigator("@forced", token)?.Value == bool.TrueString;
                 string strRating = objXmlBonusQuality?.SelectSingleNodeAndCacheExpressionAsNavigator("@rating", token)?.Value;
                 int intCount = string.IsNullOrEmpty(strRating) ? 1 : await ImprovementManager.ValueToIntAsync(_objCharacter, strRating, _intRating, token).ConfigureAwait(false);
@@ -6382,13 +6430,14 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
 
         /// <summary>
         /// Improvement type that adds to the available spirit types a character can summon.
+        /// Optional attributes: skill (skill name) and ratingdivisor (integer, default 1) —
+        /// prompts once per (skill TotalBaseRating / ratingdivisor) full increments (e.g. Dedicated Conjurer).
         /// </summary>
-        public Task addspirit(XmlNode bonusNode, CancellationToken token = default)
+        public async Task addspirit(XmlNode bonusNode, CancellationToken token = default)
         {
-            if (token.IsCancellationRequested)
-                return Task.FromCanceled(token);
+            token.ThrowIfCancellationRequested();
             if (bonusNode == null)
-                return Task.FromException(new ArgumentNullException(nameof(bonusNode)));
+                throw new ArgumentNullException(nameof(bonusNode));
             XmlNodeList xmlAllowedSpirits = bonusNode.SelectNodes("spirit");
             bool blnAddToSelected = true;
             string strAddToSelected = bonusNode.SelectSingleNodeAndCacheExpressionAsNavigator("addtoselected", token)?.Value;
@@ -6396,7 +6445,36 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
             {
                 blnAddToSelected = Convert.ToBoolean(strAddToSelected, GlobalSettings.InvariantCultureInfo);
             }
-            return AddSpiritOrSprite("traditions.xml", xmlAllowedSpirits, Improvement.ImprovementType.AddSpirit, blnAddToSelected, "Spirits", token);
+            int intSelections = 1;
+            string strSkill = bonusNode.Attributes?["skill"]?.InnerTextViaPool(token);
+            if (!string.IsNullOrEmpty(strSkill))
+            {
+                int intDivisor = GetSpiritOrSpriteRatingDivisor(bonusNode, token);
+                await CreateImprovementAsync(strSkill, _objImprovementSource, SourceName,
+                    Improvement.ImprovementType.AddSpiritSkill, _strUnique, intRating: intDivisor, token: token).ConfigureAwait(false);
+                Skill objSkill = await (await _objCharacter.GetSkillsSectionAsync(token).ConfigureAwait(false))
+                    .GetActiveSkillAsync(strSkill, token).ConfigureAwait(false);
+                int intSkillRating = objSkill != null
+                    ? await objSkill.GetTotalBaseRatingAsync(token).ConfigureAwait(false)
+                    : 0;
+                intSelections = intSkillRating / intDivisor;
+            }
+            for (int i = 0; i < intSelections; ++i)
+            {
+                await AddSpiritOrSprite("traditions.xml", xmlAllowedSpirits, Improvement.ImprovementType.AddSpirit, blnAddToSelected, "Spirits", token).ConfigureAwait(false);
+            }
+        }
+
+        private static int GetSpiritOrSpriteRatingDivisor(XmlNode bonusNode, CancellationToken token = default)
+        {
+            string strDivisor = bonusNode.Attributes?["ratingdivisor"]?.InnerTextViaPool(token);
+            if (!string.IsNullOrEmpty(strDivisor)
+                && int.TryParse(strDivisor, NumberStyles.Integer, GlobalSettings.InvariantCultureInfo, out int intParsedDivisor)
+                && intParsedDivisor > 0)
+            {
+                return intParsedDivisor;
+            }
+            return 1;
         }
 
         /// <summary>
@@ -6464,7 +6542,13 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
                     using (ThreadSafeForm<SelectItem> frmSelect = await ThreadSafeForm<SelectItem>.GetAsync(() => new SelectItem(), token).ConfigureAwait(false))
                     {
                         frmSelect.MyForm.SetGeneralItemsMode(lstSpirits);
-                        frmSelect.MyForm.ForceItem(ForcedValue);
+                        frmSelect.MyForm.ForceItem(TakeNextForcedValue());
+                        string strDescription = !string.IsNullOrEmpty(_strFriendlyName)
+                            ? StringExtensions.FastFormat(
+                                await LanguageManager.GetStringAsync("String_Improvement_SelectSpiritType", token: token).ConfigureAwait(false),
+                                _strFriendlyName)
+                            : await LanguageManager.GetStringAsync("String_Improvement_SelectSpiritTypeGeneric", token: token).ConfigureAwait(false);
+                        await frmSelect.MyForm.DoThreadSafeAsync(x => x.Description = strDescription, token).ConfigureAwait(false);
                         if (await frmSelect.ShowDialogSafeAsync(_objCharacter, token).ConfigureAwait(false) == DialogResult.Cancel)
                         {
                             throw new AbortedException();
@@ -6668,11 +6752,11 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
                         }
                         else
                         {
-                            await (await (await _objCharacter.GetSkillsSectionAsync(token).ConfigureAwait(false)).GetSkillGroupsAsync(token).ConfigureAwait(false)).ForEachAsync(async objGroup =>
+                            await (await (await _objCharacter.GetSkillsSectionAsync(token).ConfigureAwait(false)).GetSkillGroupsAsync(token).ConfigureAwait(false)).ForEachAsync(async (objGroup, t) =>
                             {
-                                if (!await objGroup.GetIsDisabledAsync(token).ConfigureAwait(false))
+                                if (!await objGroup.GetIsDisabledAsync(t).ConfigureAwait(false))
                                     lstSkills.Add(new ListItem(objGroup.Name,
-                                        await objGroup.GetCurrentDisplayNameAsync(token).ConfigureAwait(false)));
+                                        await objGroup.GetCurrentDisplayNameAsync(t).ConfigureAwait(false)));
                             }, token).ConfigureAwait(false);
                         }
                     }
@@ -7479,8 +7563,17 @@ public async Task qualitylevel(XmlNode bonusNode, CancellationToken token = defa
             {
                 string strLimitToSpecialization = bonusNode.Attributes?["limittospecialization"]?.InnerTextViaPool(token);
                 if (!string.IsNullOrEmpty(strLimitToSpecialization))
-                    frmPickItem.MyForm.SetDropdownItemsMode(strLimitToSpecialization.SplitNoAlloc(',', StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim())
-                        .Where(x => objSkill.Specializations.All(y => y.Name != x, token)).Select(x => new ListItem(x, _objCharacter.TranslateExtra(x, GlobalSettings.Language, "skills.xml", token: token))));
+                {
+                    List<ListItem> lstItems = new List<ListItem>();
+                    foreach (string strSpec in strLimitToSpecialization.SplitNoAlloc(',', StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()))
+                    {
+                        if (!await objSkill.HasSpecializationAsync(strSpec, token).ConfigureAwait(false))
+                        {
+                            lstItems.Add(new ListItem(strSpec, _objCharacter.TranslateExtra(strSpec, GlobalSettings.Language, "skills.xml", token: token)));
+                        }
+                    }
+                    frmPickItem.MyForm.SetGeneralItemsMode(lstItems);
+                }
                 else
                     frmPickItem.MyForm.SetGeneralItemsMode(objSkill.CGLSpecializations);
                 if (!string.IsNullOrEmpty(ForcedValue))

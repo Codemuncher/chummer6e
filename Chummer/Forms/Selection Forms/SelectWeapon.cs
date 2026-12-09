@@ -84,7 +84,7 @@ namespace Chummer
             nudExactCost.KeyDown += NumericUpDown_KeyDown;
         }
 
-        private async void SelectWeapon_Load(object sender, EventArgs e)
+        private async void SelectWeapon_Load(object _, EventArgs e)
         {
             try
             {
@@ -106,20 +106,41 @@ namespace Chummer
                     // Populate the Category list.
                     string strFilterPrefix = "/chummer/weapons/weapon[" +
                                              await objSettings.BookXPathAsync(token: _objGenericToken)
-                                                 .ConfigureAwait(false) + " and category = ";
-                    using (XmlNodeList xmlCategoryList = _objXmlDocument.SelectNodes("/chummer/categories/category"))
+                                                 .ConfigureAwait(false) + " and ";
+                    bool blnLimitCategories = _setLimitToCategories.Count > 0;
+                    if (blnLimitCategories)
                     {
-                        if (xmlCategoryList != null)
+                        // Allowlists are matched against SizeCategory: sizecategory when set, otherwise category.
+                        foreach (string strCategory in _setLimitToCategories)
                         {
-                            foreach (XmlNode objXmlCategory in xmlCategoryList)
+                            if (!await BuildWeaponList(
+                                    _objXmlDocument.SelectNodes(strFilterPrefix
+                                                                + BuildWeaponCategoryPredicate(strCategory) + "]"),
+                                    true, _objGenericToken).ConfigureAwait(false))
+                                continue;
+                            XmlNode xmlCategory = _objXmlDocument.SelectSingleNode(
+                                "/chummer/categories/category[. = " + strCategory.CleanXPath() + "]");
+                            _lstCategory.Add(new ListItem(strCategory,
+                                xmlCategory?.Attributes?["translate"]?.InnerTextViaPool(_objGenericToken) ?? strCategory));
+                        }
+                    }
+                    else
+                    {
+                        using (XmlNodeList xmlCategoryList = _objXmlDocument.SelectNodes("/chummer/categories/category"))
+                        {
+                            if (xmlCategoryList != null)
                             {
-                                string strInnerText = objXmlCategory.InnerTextViaPool(_objGenericToken);
-                                if ((_setLimitToCategories.Count == 0 || _setLimitToCategories.Contains(strInnerText))
-                                    && await BuildWeaponList(
-                                        _objXmlDocument.SelectNodes(strFilterPrefix + strInnerText.CleanXPath() + "]"),
-                                        true, _objGenericToken).ConfigureAwait(false))
-                                    _lstCategory.Add(new ListItem(strInnerText,
-                                        objXmlCategory.Attributes?["translate"]?.InnerTextViaPool(_objGenericToken) ?? strInnerText));
+                                foreach (XmlNode objXmlCategory in xmlCategoryList)
+                                {
+                                    string strInnerText = objXmlCategory.InnerTextViaPool(_objGenericToken);
+                                    if (await BuildWeaponList(
+                                            _objXmlDocument.SelectNodes(strFilterPrefix
+                                                                        + BuildWeaponCategoryPredicate(strInnerText)
+                                                                        + "]"),
+                                            true, _objGenericToken).ConfigureAwait(false))
+                                        _lstCategory.Add(new ListItem(strInnerText,
+                                            objXmlCategory.Attributes?["translate"]?.InnerTextViaPool(_objGenericToken) ?? strInnerText));
+                                }
                             }
                         }
                     }
@@ -167,7 +188,7 @@ namespace Chummer
                         int intMaxAvail = await objSettings.GetMaximumAvailabilityAsync(_objGenericToken).ConfigureAwait(false);
                         await chkHideOverAvailLimit.DoThreadSafeAsync(x =>
                         {
-                            x.Text = string.Format(GlobalSettings.CultureInfo, x.Text, intMaxAvail);
+                            x.Text = StringExtensions.FastFormat(GlobalSettings.CultureInfo, x.Text, intMaxAvail);
                             x.Visible = true;
                             x.Checked = GlobalSettings.HideItemsOverAvailLimit;
                         }, _objGenericToken).ConfigureAwait(false);
@@ -210,7 +231,7 @@ namespace Chummer
             _objGenericCancellationTokenSource.Cancel(false);
         }
 
-        private async void RefreshCurrentList(object sender, EventArgs e)
+        private async void RefreshCurrentList(object _, EventArgs e)
         {
             try
             {
@@ -222,7 +243,7 @@ namespace Chummer
             }
         }
 
-        private async void lstWeapon_SelectedIndexChanged(object sender, EventArgs e)
+        private async void lstWeapon_SelectedIndexChanged(object _, EventArgs e)
         {
             if (_intLoading > 0)
                 return;
@@ -444,10 +465,10 @@ namespace Chummer
                         using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
                                                                         out StringBuilder sbdAccessories))
                         {
-                            await objSelectedWeapon.WeaponAccessories.ForEachAsync(async objAccessory =>
+                            await objSelectedWeapon.WeaponAccessories.ForEachAsync(async (objAccessory, t) =>
                             {
                                 sbdAccessories.AppendLine(
-                                    await objAccessory.GetCurrentDisplayNameAsync(token).ConfigureAwait(false));
+                                    await objAccessory.GetCurrentDisplayNameAsync(t).ConfigureAwait(false));
                             }, token).ConfigureAwait(false);
 
                             if (sbdAccessories.Length > 0)
@@ -486,15 +507,15 @@ namespace Chummer
 
         private async Task<bool> BuildWeaponList(XmlNodeList objNodeList, bool blnForCategories = false, CancellationToken token = default)
         {
-            await this.DoThreadSafeAsync(x => x.SuspendLayout(), token: token).ConfigureAwait(false);
+            await this.DoThreadSafeAsync(x => x.SuspendLayout(), token).ConfigureAwait(false);
             try
             {
-                bool blnHideOverAvailLimit = await chkHideOverAvailLimit.DoThreadSafeFuncAsync(x => x.Checked, token: token).ConfigureAwait(false);
-                bool blnShowOnlyAffordItems = await chkShowOnlyAffordItems.DoThreadSafeFuncAsync(x => x.Checked, token: token).ConfigureAwait(false);
-                bool blnFreeItem = await chkFreeItem.DoThreadSafeFuncAsync(x => x.Checked, token: token).ConfigureAwait(false);
+                bool blnHideOverAvailLimit = await chkHideOverAvailLimit.DoThreadSafeFuncAsync(x => x.Checked, token).ConfigureAwait(false);
+                bool blnShowOnlyAffordItems = await chkShowOnlyAffordItems.DoThreadSafeFuncAsync(x => x.Checked, token).ConfigureAwait(false);
+                bool blnFreeItem = await chkFreeItem.DoThreadSafeFuncAsync(x => x.Checked, token).ConfigureAwait(false);
                 decimal decNuyen = !blnFreeItem && blnShowOnlyAffordItems ? await _objCharacter.GetAvailableNuyenAsync(token: token).ConfigureAwait(false) : decimal.MaxValue;
-                decimal decBaseCostMultiplier = 1 + await nudMarkup.DoThreadSafeFuncAsync(x => x.Value, token: token).ConfigureAwait(false) / 100.0m;
-                if (await tabControl.DoThreadSafeFuncAsync(x => x.SelectedIndex, token: token).ConfigureAwait(false) == 1 && !blnForCategories)
+                decimal decBaseCostMultiplier = 1 + await nudMarkup.DoThreadSafeFuncAsync(x => x.Value, token).ConfigureAwait(false) / 100.0m;
+                if (await tabControl.DoThreadSafeFuncAsync(x => x.SelectedIndex, token).ConfigureAwait(false) == 1 && !blnForCategories)
                 {
                     DataTable tabWeapons = new DataTable("weapons");
                     tabWeapons.Columns.Add("WeaponGuid");
@@ -521,128 +542,136 @@ namespace Chummer
                     XmlNode xmlParentWeaponDataNode = ParentWeapon != null
                         ? _objXmlDocument.TryGetNodeById("/chummer/weapons/weapon", ParentWeapon.SourceID)
                         : null;
-                    IAsyncDisposable objLocker = await _objCharacter.LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
+                    CursorWait objCursorWait = await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
                     try
                     {
-                        token.ThrowIfCancellationRequested();
-                        foreach (XmlNode objXmlWeapon in objNodeList)
+                        IAsyncDisposable objLocker = await _objCharacter.LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
+                        try
                         {
-                            if (!await objXmlWeapon.CreateNavigator()
-                                    .RequirementsMetAsync(_objCharacter, ParentWeapon, token: token)
-                                    .ConfigureAwait(false))
-                                continue;
-
-                            XPathNavigator xmlTestNode =
-                                objXmlWeapon.SelectSingleNodeAndCacheExpressionAsNavigator("forbidden/weapondetails",
-                                    token);
-                            if (xmlTestNode != null
-                                && await xmlParentWeaponDataNode
-                                    .ProcessFilterOperationNodeAsync(xmlTestNode, false, token).ConfigureAwait(false))
+                            token.ThrowIfCancellationRequested();
+                            foreach (XmlNode objXmlWeapon in objNodeList)
                             {
-                                // Assumes topmost parent is an AND node
-                                continue;
-                            }
-
-                            xmlTestNode =
-                                objXmlWeapon.SelectSingleNodeAndCacheExpressionAsNavigator("required/weapondetails",
-                                    token);
-                            if (xmlTestNode != null
-                                && !await xmlParentWeaponDataNode
-                                    .ProcessFilterOperationNodeAsync(xmlTestNode, false, token).ConfigureAwait(false))
-                            {
-                                // Assumes topmost parent is an AND node
-                                continue;
-                            }
-
-                            if (objXmlWeapon["cyberware"]?.InnerTextIsTrueString() == true)
-                                continue;
-                            string strTest = objXmlWeapon["mount"]?.InnerTextViaPool(token);
-                            if (!string.IsNullOrEmpty(strTest) && !Mounts.Contains(strTest))
-                                continue;
-                            strTest = objXmlWeapon["extramount"]?.InnerTextViaPool(token);
-                            if (!string.IsNullOrEmpty(strTest) && !Mounts.Contains(strTest))
-                                continue;
-                            if (blnHideOverAvailLimit
-                                && !await SelectionShared
-                                    .CheckAvailRestrictionAsync(objXmlWeapon, _objCharacter, (await ImprovementManager.ValueOfAsync(_objCharacter, Improvement.ImprovementType.Availability, strImprovedName: objXmlWeapon["id"]?.InnerTextViaPool(token), blnIncludeNonImproved: true, token: token).ConfigureAwait(false)).StandardRound(), token: token)
-                                    .ConfigureAwait(false))
-                                continue;
-                            if (!blnFreeItem && blnShowOnlyAffordItems)
-                            {
-                                decimal decCostMultiplier = decBaseCostMultiplier;
-                                if (_setBlackMarketMaps.Contains(objXmlWeapon["category"]?.InnerTextViaPool(token)))
-                                    decCostMultiplier *= 0.9m;
-                                if (!await SelectionShared.CheckNuyenRestrictionAsync(objXmlWeapon, _objCharacter, decNuyen,
-                                        decCostMultiplier, token: token).ConfigureAwait(false))
+                                if (!await objXmlWeapon.CreateNavigator()
+                                        .RequirementsMetAsync(_objCharacter, ParentWeapon, token: token)
+                                        .ConfigureAwait(false))
                                     continue;
-                            }
 
-                            Weapon objWeapon = new Weapon(_objCharacter);
-                            try
-                            {
-                                await objWeapon.CreateAsync(objXmlWeapon, null, true, false, true, token: token)
-                                    .ConfigureAwait(false);
-                                await objWeapon.SetParentAsync(ParentWeapon, token).ConfigureAwait(false);
-                                if (objWeapon.RangeType == "Ranged")
-                                    blnAnyRanged = true;
-                                else
-                                    blnAnyMelee = true;
-                                string strID = objWeapon.SourceIDString;
-                                string strWeaponName =
-                                    await objWeapon.GetCurrentDisplayNameAsync(token).ConfigureAwait(false);
-                                string strDice =
-                                    (await objWeapon.GetDicePoolAsync(token: token).ConfigureAwait(false)).ToString(
-                                        GlobalSettings.CultureInfo);
-                                string strAccuracy = await objWeapon.GetDisplayAccuracyAsync(token).ConfigureAwait(false);
-                                string strDamage = await objWeapon.GetDisplayDamageAsync(token).ConfigureAwait(false);
-                                string strAP = await objWeapon.GetDisplayTotalAPAsync(token).ConfigureAwait(false);
-                                if (strAP == "-")
-                                    strAP = "0";
-                                (string strRC, _) = await objWeapon.TotalRCAsync(GlobalSettings.CultureInfo, GlobalSettings.Language, token: token).ConfigureAwait(false);
-                                string strAmmo = await objWeapon.GetDisplayAmmoAsync(token).ConfigureAwait(false);
-                                string strMode = await objWeapon.GetDisplayModeAsync(token).ConfigureAwait(false);
-                                string strReach =
-                                    (await objWeapon.GetTotalReachAsync(token).ConfigureAwait(false)).ToString(
-                                        GlobalSettings.CultureInfo);
-                                string strConceal = await objWeapon.GetDisplayConcealabilityAsync(token).ConfigureAwait(false);
-                                using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
-                                           out StringBuilder sbdAccessories))
+                                XPathNavigator xmlTestNode =
+                                    objXmlWeapon.SelectSingleNodeAndCacheExpressionAsNavigator("forbidden/weapondetails",
+                                        token);
+                                if (xmlTestNode != null
+                                    && await xmlParentWeaponDataNode
+                                        .ProcessFilterOperationNodeAsync(xmlTestNode, false, token).ConfigureAwait(false))
                                 {
-                                    await objWeapon.WeaponAccessories.ForEachAsync(async objAccessory =>
-                                    {
-                                        sbdAccessories.AppendLine(await objAccessory.GetCurrentDisplayNameAsync(token)
-                                            .ConfigureAwait(false));
-                                    }, token).ConfigureAwait(false);
+                                    // Assumes topmost parent is an AND node
+                                    continue;
+                                }
 
-                                    if (sbdAccessories.Length > 0)
-                                        sbdAccessories.Length -= Environment.NewLine.Length;
-                                    AvailabilityValue objAvail = await objWeapon.TotalAvailTupleAsync(token: token)
+                                xmlTestNode =
+                                    objXmlWeapon.SelectSingleNodeAndCacheExpressionAsNavigator("required/weapondetails",
+                                        token);
+                                if (xmlTestNode != null
+                                    && !await xmlParentWeaponDataNode
+                                        .ProcessFilterOperationNodeAsync(xmlTestNode, false, token).ConfigureAwait(false))
+                                {
+                                    // Assumes topmost parent is an AND node
+                                    continue;
+                                }
+
+                                if (objXmlWeapon["cyberware"]?.InnerTextIsTrueString() == true)
+                                    continue;
+                                string strTest = objXmlWeapon["mount"]?.InnerTextViaPool(token);
+                                if (!string.IsNullOrEmpty(strTest) && !Mounts.Contains(strTest))
+                                    continue;
+                                strTest = objXmlWeapon["extramount"]?.InnerTextViaPool(token);
+                                if (!string.IsNullOrEmpty(strTest) && !Mounts.Contains(strTest))
+                                    continue;
+                                if (blnHideOverAvailLimit
+                                    && !await SelectionShared
+                                        .CheckAvailRestrictionAsync(objXmlWeapon, _objCharacter, (await ImprovementManager.ValueOfAsync(_objCharacter, Improvement.ImprovementType.Availability, strImprovedName: objXmlWeapon["id"]?.InnerTextViaPool(token), blnIncludeNonImproved: true, token: token).ConfigureAwait(false)).StandardRound(), token: token)
+                                        .ConfigureAwait(false))
+                                    continue;
+                                if (!blnFreeItem && blnShowOnlyAffordItems)
+                                {
+                                    decimal decCostMultiplier = decBaseCostMultiplier;
+                                    if (_setBlackMarketMaps.Contains(objXmlWeapon["category"]?.InnerTextViaPool(token)))
+                                        decCostMultiplier *= 0.9m;
+                                    if (!await SelectionShared.CheckNuyenRestrictionAsync(objXmlWeapon, _objCharacter, decNuyen,
+                                            decCostMultiplier, token: token).ConfigureAwait(false))
+                                        continue;
+                                }
+
+                                Weapon objWeapon = new Weapon(_objCharacter);
+                                try
+                                {
+                                    await objWeapon.CreateAsync(objXmlWeapon, null, true, false, true, token: token)
                                         .ConfigureAwait(false);
-                                    SourceString strSource = await SourceString.GetSourceStringAsync(objWeapon.Source,
-                                        await objWeapon.DisplayPageAsync(GlobalSettings.Language, token)
-                                            .ConfigureAwait(false),
-                                        GlobalSettings.Language,
-                                        GlobalSettings.CultureInfo,
-                                        _objCharacter, token).ConfigureAwait(false);
-                                    NuyenString strCost = await NuyenString.GetNuyenStringAsync(
-                                        (await objWeapon.DisplayCost(token: token).ConfigureAwait(false)).Item1, token: token).ConfigureAwait(false);
+                                    await objWeapon.SetParentAsync(ParentWeapon, token).ConfigureAwait(false);
+                                    if (objWeapon.RangeType == "Ranged")
+                                        blnAnyRanged = true;
+                                    else
+                                        blnAnyMelee = true;
+                                    string strID = objWeapon.SourceIDString;
+                                    string strWeaponName =
+                                        await objWeapon.GetCurrentDisplayNameAsync(token).ConfigureAwait(false);
+                                    string strDice =
+                                        (await objWeapon.GetDicePoolAsync(token: token).ConfigureAwait(false)).ToString(
+                                            GlobalSettings.CultureInfo);
+                                    string strAccuracy = await objWeapon.GetDisplayAccuracyAsync(token).ConfigureAwait(false);
+                                    string strDamage = await objWeapon.GetDisplayDamageAsync(token).ConfigureAwait(false);
+                                    string strAP = await objWeapon.GetDisplayTotalAPAsync(token).ConfigureAwait(false);
+                                    if (strAP == "-")
+                                        strAP = "0";
+                                    (string strRC, _) = await objWeapon.TotalRCAsync(GlobalSettings.CultureInfo, GlobalSettings.Language, token: token).ConfigureAwait(false);
+                                    string strAmmo = await objWeapon.GetDisplayAmmoAsync(token).ConfigureAwait(false);
+                                    string strMode = await objWeapon.GetDisplayModeAsync(token).ConfigureAwait(false);
+                                    string strReach =
+                                        (await objWeapon.GetTotalReachAsync(token).ConfigureAwait(false)).ToString(
+                                            GlobalSettings.CultureInfo);
+                                    string strConceal = await objWeapon.GetDisplayConcealabilityAsync(token).ConfigureAwait(false);
+                                    using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
+                                               out StringBuilder sbdAccessories))
+                                    {
+                                        await objWeapon.WeaponAccessories.ForEachAsync(async (objAccessory, t) =>
+                                        {
+                                            sbdAccessories.AppendLine(await objAccessory.GetCurrentDisplayNameAsync(t)
+                                                .ConfigureAwait(false));
+                                        }, token).ConfigureAwait(false);
 
-                                    tabWeapons.Rows.Add(strID, strWeaponName, strDice, strAccuracy, strDamage, strAP,
-                                        strRC,
-                                        strAmmo, strMode, strReach, strConceal, sbdAccessories.ToString(),
-                                        objAvail,
-                                        strSource, strCost);
+                                        if (sbdAccessories.Length > 0)
+                                            sbdAccessories.Length -= Environment.NewLine.Length;
+                                        AvailabilityValue objAvail = await objWeapon.TotalAvailTupleAsync(token: token)
+                                            .ConfigureAwait(false);
+                                        SourceString strSource = await SourceString.GetSourceStringAsync(objWeapon.Source,
+                                            await objWeapon.DisplayPageAsync(GlobalSettings.Language, token)
+                                                .ConfigureAwait(false),
+                                            GlobalSettings.Language,
+                                            GlobalSettings.CultureInfo,
+                                            _objCharacter, token).ConfigureAwait(false);
+                                        NuyenString strCost = await NuyenString.GetNuyenStringAsync(
+                                            (await objWeapon.DisplayCost(token: token).ConfigureAwait(false)).Item1, token: token).ConfigureAwait(false);
+
+                                        tabWeapons.Rows.Add(strID, strWeaponName, strDice, strAccuracy, strDamage, strAP,
+                                            strRC,
+                                            strAmmo, strMode, strReach, strConceal, sbdAccessories.ToString(),
+                                            objAvail,
+                                            strSource, strCost);
+                                    }
+                                }
+                                finally
+                                {
+                                    await objWeapon.DisposeAsync().ConfigureAwait(false);
                                 }
                             }
-                            finally
-                            {
-                                await objWeapon.DisposeAsync().ConfigureAwait(false);
-                            }
+                        }
+                        finally
+                        {
+                            await objLocker.DisposeAsync().ConfigureAwait(false);
                         }
                     }
                     finally
                     {
-                        await objLocker.DisposeAsync().ConfigureAwait(false);
+                        await objCursorWait.DisposeAsync().ConfigureAwait(false);
                     }
 
                     DataSet set = new DataSet("weapons");
@@ -772,13 +801,13 @@ namespace Chummer
                         {
                             // Add after sort so that it's always at the end
                             lstWeapons.Add(new ListItem(string.Empty,
-                                                        string.Format(GlobalSettings.CultureInfo,
+                                                        StringExtensions.FastFormat(GlobalSettings.CultureInfo,
                                                                       await LanguageManager.GetStringAsync(
                                                                           "String_RestrictedItemsHidden", token: token).ConfigureAwait(false),
                                                                       intOverLimit)));
                         }
 
-                        string strOldSelected = await lstWeapon.DoThreadSafeFuncAsync(x => x.SelectedValue?.ToString(), token: token).ConfigureAwait(false);
+                        string strOldSelected = await lstWeapon.DoThreadSafeFuncAsync(x => x.SelectedValue?.ToString(), token).ConfigureAwait(false);
                         Interlocked.Increment(ref _intLoading);
                         try
                         {
@@ -794,31 +823,31 @@ namespace Chummer
                                 x.SelectedValue = strOldSelected;
                             else
                                 x.SelectedIndex = -1;
-                        }, token: token).ConfigureAwait(false);
+                        }, token).ConfigureAwait(false);
                     }
                 }
             }
             finally
             {
-                await this.DoThreadSafeAsync(x => x.ResumeLayout(), _objGenericToken).ConfigureAwait(false);
+                await this.DoThreadSafeAsync(x => x.ResumeLayout(), token).ConfigureAwait(false);
             }
 
             return true;
         }
 
-        private void cmdOK_Click(object sender, EventArgs e)
+        private void cmdOK_Click(object _, EventArgs e)
         {
             _blnAddAgain = false;
             AcceptForm();
         }
 
-        private void cmdCancel_Click(object sender, EventArgs e)
+        private void cmdCancel_Click(object _, EventArgs e)
         {
             DialogResult = DialogResult.Cancel;
             Close();
         }
 
-        private async void txtSearch_TextChanged(object sender, EventArgs e)
+        private async void txtSearch_TextChanged(object _, EventArgs e)
         {
             try
             {
@@ -830,13 +859,13 @@ namespace Chummer
             }
         }
 
-        private void cmdOKAdd_Click(object sender, EventArgs e)
+        private void cmdOKAdd_Click(object _, EventArgs e)
         {
             _blnAddAgain = true;
             AcceptForm();
         }
 
-        private async void chkFreeItem_CheckedChanged(object sender, EventArgs e)
+        private async void chkFreeItem_CheckedChanged(object _, EventArgs e)
         {
             try
             {
@@ -852,7 +881,7 @@ namespace Chummer
             }
         }
 
-        private async void nudMarkup_ValueChanged(object sender, EventArgs e)
+        private async void nudMarkup_ValueChanged(object _, EventArgs e)
         {
             try
             {
@@ -869,7 +898,7 @@ namespace Chummer
             }
         }
 
-        private async void CostFilter(object sender, EventArgs e)
+        private async void CostFilter(object sender, EventArgs _)
         {
             if (_intLoading > 0)
                 return;
@@ -991,7 +1020,7 @@ namespace Chummer
                 txtSearch.Select(txtSearch.TextLength, 0);
         }
 
-        private async void chkBlackMarketDiscount_CheckedChanged(object sender, EventArgs e)
+        private async void chkBlackMarketDiscount_CheckedChanged(object _, EventArgs e)
         {
             try
             {
@@ -1065,6 +1094,13 @@ namespace Chummer
 
         #region Methods
 
+        // Matches Weapon.SizeCategory: sizecategory when it has text, otherwise category.
+        private static string BuildWeaponCategoryPredicate(string strCategory)
+        {
+            string strClean = strCategory.CleanXPath();
+            return "(sizecategory = " + strClean + " or (not(normalize-space(sizecategory)) and category = " + strClean + "))";
+        }
+
         private async Task<bool> RefreshList(CancellationToken token = default)
         {
             CancellationTokenSource objNewCancellationTokenSource = new CancellationTokenSource();
@@ -1088,20 +1124,21 @@ namespace Chummer
                     using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdFilter))
                     {
                         sbdFilter.Append(await (await _objCharacter.GetSettingsAsync(token).ConfigureAwait(false)).BookXPathAsync(token: token).ConfigureAwait(false));
+                        bool blnLimitCategories = _setLimitToCategories?.Count > 0;
                         if (!string.IsNullOrEmpty(strCategory) && strCategory != "Show All"
                                                                && (GlobalSettings.SearchInCategoryOnly
                                                                    || txtSearch.TextLength == 0))
-                            sbdFilter.Append(" and category = ", strCategory.CleanXPath());
+                            sbdFilter.Append(" and ", BuildWeaponCategoryPredicate(strCategory));
                         else
                         {
                             using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
                                        out StringBuilder sbdCategoryFilter))
                             {
-                                if (_setLimitToCategories?.Count > 0)
+                                if (blnLimitCategories)
                                 {
                                     foreach (string strLoopCategory in _setLimitToCategories)
                                     {
-                                        sbdCategoryFilter.Append("category = ", strLoopCategory.CleanXPath(), " or ");
+                                        sbdCategoryFilter.Append(BuildWeaponCategoryPredicate(strLoopCategory), " or ");
                                     }
 
                                     sbdCategoryFilter.Length -= 4;
@@ -1118,8 +1155,9 @@ namespace Chummer
                             }
                         }
 
-                        if (!string.IsNullOrEmpty(txtSearch.Text))
-                            sbdFilter.Append(" and ", CommonFunctions.GenerateSearchXPath(txtSearch.Text));
+                        string strSearch = await txtSearch.DoThreadSafeFuncAsync(x => x.Text, token).ConfigureAwait(false);
+                        if (!string.IsNullOrEmpty(strSearch))
+                            sbdFilter.Append(" and ", CommonFunctions.GenerateSearchXPath(strSearch));
 
                         // Apply cost filtering
                         decimal decMinimumCost = await nudMinimumCost.DoThreadSafeFuncAsync(x => x.Value, token: token).ConfigureAwait(false);
@@ -1214,7 +1252,7 @@ namespace Chummer
             Close();
         }
 
-        private async void OpenSourceFromLabel(object sender, EventArgs e)
+        private async void OpenSourceFromLabel(object sender, EventArgs _)
         {
             try
             {
@@ -1226,7 +1264,7 @@ namespace Chummer
             }
         }
 
-        private void NumericUpDown_KeyDown(object sender, KeyEventArgs e)
+        private void NumericUpDown_KeyDown(object _, KeyEventArgs e)
         {
             if (e.KeyCode == Keys.Enter)
             {

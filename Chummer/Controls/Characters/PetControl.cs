@@ -62,7 +62,7 @@ namespace Chummer
             }
         }
 
-        private async void PetControl_Load(object sender, EventArgs e)
+        private async void PetControl_Load(object _, EventArgs e)
         {
             try
             {
@@ -88,7 +88,7 @@ namespace Chummer
                 objControl.ResetBindings();
         }
 
-        private void cboMetatype_TextChanged(object sender, EventArgs e)
+        private void cboMetatype_TextChanged(object _, EventArgs e)
         {
             if (_tmrMetatypeChangeTimer == null)
                 return;
@@ -99,7 +99,7 @@ namespace Chummer
             _tmrMetatypeChangeTimer.Start();
         }
 
-        private async void UpdateMetatype(object sender, EventArgs e)
+        private async void UpdateMetatype(object _, EventArgs e)
         {
             if (_intLoading > 0 || _intUpdatingMetatype > 0)
                 return;
@@ -131,7 +131,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdDelete_Click(object sender, EventArgs e)
+        private async void cmdDelete_Click(object _, EventArgs e)
         {
             // Raise the DeleteContact Event when the user has confirmed their desire to delete the Contact.
             // The entire ContactControl is passed as an argument so the handling event can evaluate its contents.
@@ -147,7 +147,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdLink_Click(object sender, EventArgs e)
+        private async void cmdLink_Click(object _, EventArgs e)
         {
             // Determine which options should be shown based on the FileName value.
             try
@@ -179,7 +179,7 @@ namespace Chummer
             }
         }
 
-        private async void tsContactOpen_Click(object sender, EventArgs e)
+        private async void tsContactOpen_Click(object _, EventArgs e)
         {
             try
             {
@@ -198,7 +198,7 @@ namespace Chummer
                         if (string.IsNullOrEmpty(strRelativeFileName) || !File.Exists(Path.GetFullPath(strRelativeFileName)))
                         {
                             await Program.ShowScrollableMessageBoxAsync(
-                                string.Format(GlobalSettings.CultureInfo,
+                                StringExtensions.FastFormat(
                                     await LanguageManager.GetStringAsync("Message_FileNotFound", token: _objMyToken)
                                         .ConfigureAwait(false), strFileName),
                                 await LanguageManager.GetStringAsync("MessageTitle_FileNotFound", token: _objMyToken).ConfigureAwait(false),
@@ -243,7 +243,7 @@ namespace Chummer
             }
         }
 
-        private async void tsAttachCharacter_Click(object sender, EventArgs e)
+        private async void tsAttachCharacter_Click(object _, EventArgs e)
         {
             try
             {
@@ -310,7 +310,7 @@ namespace Chummer
             }
         }
 
-        private async void tsRemoveCharacter_Click(object sender, EventArgs e)
+        private async void tsRemoveCharacter_Click(object _, EventArgs e)
         {
             try
             {
@@ -343,7 +343,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdNotes_Click(object sender, EventArgs e)
+        private async void cmdNotes_Click(object _, EventArgs e)
         {
             try
             {
@@ -363,8 +363,7 @@ namespace Chummer
                 string strTooltip = await LanguageManager.GetStringAsync("Tip_Contact_EditNotes", token: _objMyToken).ConfigureAwait(false);
                 strNotes = await _objContact.GetNotesAsync(_objMyToken).ConfigureAwait(false);
                 if (!string.IsNullOrEmpty(strNotes))
-                    strTooltip += Environment.NewLine + Environment.NewLine + strNotes;
-                strTooltip = strTooltip.WordWrap();
+                    strTooltip += Utils.DoubleNewLine + strNotes;
                 await cmdNotes.SetToolTipTextAsync(strTooltip, _objMyToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
@@ -419,8 +418,8 @@ namespace Chummer
                                     x => !strMetavariantName.Equals(x.Value?.ToString(),
                                                                    StringComparison.OrdinalIgnoreCase))))
                                 lstMetatypes.Add(new ListItem(strMetavariantName,
-                                                              string.Format(
-                                                                  GlobalSettings.CultureInfo, strMetavariantFormat,
+                                                              StringExtensions.FastFormat(
+                                                                  strMetavariantFormat,
                                                                   objXmlMetavariantNode
                                                                       .SelectSingleNodeAndCacheExpression("translate", token: token)
                                                                       ?.Value ?? strMetavariantName)));
@@ -452,9 +451,9 @@ namespace Chummer
                 _objContact,
                 nameof(Contact.Name),
                 (x, y) => x.TextChanged += y,
-                x => x.GetNameAsync(token),
-                (x, y) => x.SetNameAsync(y, token),
-                1000, token, token).ConfigureAwait(false);
+                (x, t) => x.GetNameAsync(t),
+                (x, y, t) => x.SetNameAsync(y, t),
+                1000, _objMyToken, token).ConfigureAwait(false);
             await this.RegisterOneWayAsyncDataBindingAsync((x, y) => x.BackColor = y, _objContact,
                     nameof(Contact.PreferredColor), x => x.GetPreferredColorAsync(_objMyToken), token)
                 .ConfigureAwait(false);

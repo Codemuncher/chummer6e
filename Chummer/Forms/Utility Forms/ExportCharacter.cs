@@ -77,43 +77,51 @@ namespace Chummer
             Program.MainForm.OpenCharacterExportForms?.Add(this);
         }
 
-        private async void ExportCharacter_Load(object sender, EventArgs e)
+        private async void ExportCharacter_Load(object _, EventArgs e)
         {
             try
             {
-                IAsyncDisposable objInnerLocker = await _objCharacter.LockObject.EnterWriteLockAsync(_objGenericToken)
-                                                                     .ConfigureAwait(false);
+                CursorWait objCursorWait = await CursorWait.NewAsync(this, token: _objGenericToken).ConfigureAwait(false);
                 try
                 {
-                    _objGenericToken.ThrowIfCancellationRequested();
-                    _objCharacter.MultiplePropertiesChangedAsync += ObjCharacterOnPropertyChanged;
-                    _objCharacter.SettingsPropertyChangedAsync += ObjCharacterOnSettingsPropertyChanged;
-                    // TODO: Make these also work for any children collection changes
-                    _objCharacter.Cyberware.CollectionChangedAsync += OnCharacterCollectionChanged;
-                    _objCharacter.Armor.CollectionChangedAsync += OnCharacterCollectionChanged;
-                    _objCharacter.Weapons.CollectionChangedAsync += OnCharacterCollectionChanged;
-                    _objCharacter.Gear.CollectionChangedAsync += OnCharacterCollectionChanged;
-                    _objCharacter.Contacts.CollectionChangedAsync += OnCharacterCollectionChanged;
-                    _objCharacter.ExpenseEntries.CollectionChangedAsync += OnCharacterCollectionChanged;
-                    _objCharacter.MentorSpirits.CollectionChangedAsync += OnCharacterCollectionChanged;
-                    _objCharacter.Powers.ListChangedAsync += OnCharacterListChanged;
-                    _objCharacter.Qualities.CollectionChangedAsync += OnCharacterCollectionChanged;
-                    _objCharacter.MartialArts.CollectionChangedAsync += OnCharacterCollectionChanged;
-                    _objCharacter.Metamagics.CollectionChangedAsync += OnCharacterCollectionChanged;
-                    _objCharacter.Spells.CollectionChangedAsync += OnCharacterCollectionChanged;
-                    _objCharacter.ComplexForms.CollectionChangedAsync += OnCharacterCollectionChanged;
-                    _objCharacter.CritterPowers.CollectionChangedAsync += OnCharacterCollectionChanged;
-                    _objCharacter.SustainedCollection.CollectionChangedAsync += OnCharacterCollectionChanged;
-                    _objCharacter.InitiationGrades.CollectionChangedAsync += OnCharacterCollectionChanged;
+                    IAsyncDisposable objInnerLocker = await _objCharacter.LockObject.EnterWriteLockAsync(_objGenericToken)
+                                                                     .ConfigureAwait(false);
+                    try
+                    {
+                        _objGenericToken.ThrowIfCancellationRequested();
+                        _objCharacter.MultiplePropertiesChangedAsync += ObjCharacterOnPropertyChanged;
+                        _objCharacter.SettingsPropertyChangedAsync += ObjCharacterOnSettingsPropertyChanged;
+                        // TODO: Make these also work for any children collection changes
+                        _objCharacter.Cyberware.CollectionChangedAsync += OnCharacterCollectionChanged;
+                        _objCharacter.Armor.CollectionChangedAsync += OnCharacterCollectionChanged;
+                        _objCharacter.Weapons.CollectionChangedAsync += OnCharacterCollectionChanged;
+                        _objCharacter.Gear.CollectionChangedAsync += OnCharacterCollectionChanged;
+                        _objCharacter.Contacts.CollectionChangedAsync += OnCharacterCollectionChanged;
+                        _objCharacter.ExpenseEntries.CollectionChangedAsync += OnCharacterCollectionChanged;
+                        _objCharacter.MentorSpirits.CollectionChangedAsync += OnCharacterCollectionChanged;
+                        _objCharacter.Powers.ListChangedAsync += OnCharacterListChanged;
+                        _objCharacter.Qualities.CollectionChangedAsync += OnCharacterCollectionChanged;
+                        _objCharacter.MartialArts.CollectionChangedAsync += OnCharacterCollectionChanged;
+                        _objCharacter.Metamagics.CollectionChangedAsync += OnCharacterCollectionChanged;
+                        _objCharacter.Spells.CollectionChangedAsync += OnCharacterCollectionChanged;
+                        _objCharacter.ComplexForms.CollectionChangedAsync += OnCharacterCollectionChanged;
+                        _objCharacter.CritterPowers.CollectionChangedAsync += OnCharacterCollectionChanged;
+                        _objCharacter.SustainedCollection.CollectionChangedAsync += OnCharacterCollectionChanged;
+                        _objCharacter.InitiationGrades.CollectionChangedAsync += OnCharacterCollectionChanged;
+                    }
+                    finally
+                    {
+                        await objInnerLocker.DisposeAsync().ConfigureAwait(false);
+                    }
                 }
                 finally
                 {
-                    await objInnerLocker.DisposeAsync().ConfigureAwait(false);
+                    await objCursorWait.DisposeAsync().ConfigureAwait(false);
                 }
 
                 await LanguageManager
                     .PopulateSheetLanguageListAsync(cboLanguage, GlobalSettings.DefaultCharacterSheet,
-                                                    _objCharacter.Yield(), _objExportCulture, token: _objGenericToken)
+                                                    _objCharacter, _objExportCulture, token: _objGenericToken)
                     .ConfigureAwait(false);
                 using (new FetchSafelyFromSafeObjectPool<List<ListItem>>(
                            Utils.ListItemListPool, out List<ListItem> lstExportMethods))
@@ -124,7 +132,7 @@ namespace Chummer
                     {
                         // We need to test this explicitly because .NET Framework has weird behavior with search patterns for asterisk and then a three-letter extension
                         // (It allows any files whose extension begins with those three letters through, so e.g. it would allow xslt files here)
-                        if (strFile.EndsWith(".xsl", StringComparison.OrdinalIgnoreCase))
+                        if (strFile.EndsWith(".xsl", Utils.PathStringComparison))
                         {
                             string strFileName = Path.GetFileNameWithoutExtension(strFile);
                             lstExportMethods.Add(new ListItem(strFileName, strFileName));
@@ -136,7 +144,7 @@ namespace Chummer
                         0,
                         new ListItem(
                             "JSON",
-                            string.Format(GlobalSettings.CultureInfo,
+                            StringExtensions.FastFormat(
                                           await LanguageManager
                                                 .GetStringAsync("String_Export_Blank", token: _objGenericToken)
                                                 .ConfigureAwait(false), "JSON")));
@@ -238,33 +246,41 @@ namespace Chummer
                 objTemp.Dispose();
             }
 
-            // ReSharper disable once MethodSupportsCancellation
-            IAsyncDisposable objInnerLocker = await _objCharacter.LockObject.EnterWriteLockAsync(CancellationToken.None)
-                                                                 .ConfigureAwait(false);
+            CursorWait objCursorWait = await CursorWait.NewAsync(this, token: CancellationToken.None).ConfigureAwait(false);
             try
             {
-                _objCharacter.MultiplePropertiesChangedAsync -= ObjCharacterOnPropertyChanged;
-                _objCharacter.SettingsPropertyChangedAsync -= ObjCharacterOnSettingsPropertyChanged;
-                _objCharacter.Cyberware.CollectionChangedAsync -= OnCharacterCollectionChanged;
-                _objCharacter.Armor.CollectionChangedAsync -= OnCharacterCollectionChanged;
-                _objCharacter.Weapons.CollectionChangedAsync -= OnCharacterCollectionChanged;
-                _objCharacter.Gear.CollectionChangedAsync -= OnCharacterCollectionChanged;
-                _objCharacter.Contacts.CollectionChangedAsync -= OnCharacterCollectionChanged;
-                _objCharacter.ExpenseEntries.CollectionChangedAsync -= OnCharacterCollectionChanged;
-                _objCharacter.MentorSpirits.CollectionChangedAsync -= OnCharacterCollectionChanged;
-                _objCharacter.Powers.ListChangedAsync -= OnCharacterListChanged;
-                _objCharacter.Qualities.CollectionChangedAsync -= OnCharacterCollectionChanged;
-                _objCharacter.MartialArts.CollectionChangedAsync -= OnCharacterCollectionChanged;
-                _objCharacter.Metamagics.CollectionChangedAsync -= OnCharacterCollectionChanged;
-                _objCharacter.Spells.CollectionChangedAsync -= OnCharacterCollectionChanged;
-                _objCharacter.ComplexForms.CollectionChangedAsync -= OnCharacterCollectionChanged;
-                _objCharacter.CritterPowers.CollectionChangedAsync -= OnCharacterCollectionChanged;
-                _objCharacter.SustainedCollection.CollectionChangedAsync -= OnCharacterCollectionChanged;
-                _objCharacter.InitiationGrades.CollectionChangedAsync -= OnCharacterCollectionChanged;
+                // ReSharper disable once MethodSupportsCancellation
+                IAsyncDisposable objInnerLocker = await _objCharacter.LockObject.EnterWriteLockAsync(CancellationToken.None)
+                                                                 .ConfigureAwait(false);
+                try
+                {
+                    _objCharacter.MultiplePropertiesChangedAsync -= ObjCharacterOnPropertyChanged;
+                    _objCharacter.SettingsPropertyChangedAsync -= ObjCharacterOnSettingsPropertyChanged;
+                    _objCharacter.Cyberware.CollectionChangedAsync -= OnCharacterCollectionChanged;
+                    _objCharacter.Armor.CollectionChangedAsync -= OnCharacterCollectionChanged;
+                    _objCharacter.Weapons.CollectionChangedAsync -= OnCharacterCollectionChanged;
+                    _objCharacter.Gear.CollectionChangedAsync -= OnCharacterCollectionChanged;
+                    _objCharacter.Contacts.CollectionChangedAsync -= OnCharacterCollectionChanged;
+                    _objCharacter.ExpenseEntries.CollectionChangedAsync -= OnCharacterCollectionChanged;
+                    _objCharacter.MentorSpirits.CollectionChangedAsync -= OnCharacterCollectionChanged;
+                    _objCharacter.Powers.ListChangedAsync -= OnCharacterListChanged;
+                    _objCharacter.Qualities.CollectionChangedAsync -= OnCharacterCollectionChanged;
+                    _objCharacter.MartialArts.CollectionChangedAsync -= OnCharacterCollectionChanged;
+                    _objCharacter.Metamagics.CollectionChangedAsync -= OnCharacterCollectionChanged;
+                    _objCharacter.Spells.CollectionChangedAsync -= OnCharacterCollectionChanged;
+                    _objCharacter.ComplexForms.CollectionChangedAsync -= OnCharacterCollectionChanged;
+                    _objCharacter.CritterPowers.CollectionChangedAsync -= OnCharacterCollectionChanged;
+                    _objCharacter.SustainedCollection.CollectionChangedAsync -= OnCharacterCollectionChanged;
+                    _objCharacter.InitiationGrades.CollectionChangedAsync -= OnCharacterCollectionChanged;
+                }
+                finally
+                {
+                    await objInnerLocker.DisposeAsync().ConfigureAwait(false);
+                }
             }
             finally
             {
-                await objInnerLocker.DisposeAsync().ConfigureAwait(false);
+                await objCursorWait.DisposeAsync().ConfigureAwait(false);
             }
 
             Task tskOld = Interlocked.Exchange(ref _tskXmlGenerator, null);
@@ -296,7 +312,7 @@ namespace Chummer
             _objGenericFormClosingCancellationTokenSource?.Cancel(false);
         }
 
-        private async void cmdExport_Click(object sender, EventArgs e)
+        private async void cmdExport_Click(object _, EventArgs e)
         {
             try
             {
@@ -308,7 +324,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdExportClose_Click(object sender, EventArgs e)
+        private async void cmdExportClose_Click(object _, EventArgs e)
         {
             try
             {
@@ -348,7 +364,7 @@ namespace Chummer
             }
         }
 
-        private async void cboLanguage_SelectedIndexChanged(object sender, EventArgs e)
+        private async void cboLanguage_SelectedIndexChanged(object _, EventArgs e)
         {
             try
             {
@@ -360,7 +376,7 @@ namespace Chummer
             }
         }
 
-        private async void cboXSLT_SelectedIndexChanged(object sender, EventArgs e)
+        private async void cboXSLT_SelectedIndexChanged(object _, EventArgs e)
         {
             try
             {
@@ -565,14 +581,14 @@ namespace Chummer
             }
         }
 
-        private void txtText_Leave(object sender, EventArgs e)
+        private void txtText_Leave(object _, EventArgs e)
         {
             if (_intLoading > 0)
                 return;
             _intSelected = 0;
         }
 
-        private void txtText_MouseUp(object sender, MouseEventArgs e)
+        private void txtText_MouseUp(object _, MouseEventArgs e)
         {
             if (_intLoading > 0 || _intSelected > 0 || txtText.SelectionLength != 0 || Interlocked.Exchange(ref _intSelected, 1) > 0)
                 return;
@@ -617,11 +633,14 @@ namespace Chummer
         protected async Task UpdateWindowTitleAsync(CancellationToken token = default)
         {
             string strSpace = await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false);
-            string strTitle = await LanguageManager.GetStringAsync("Title_ExportCharacter", token: token).ConfigureAwait(false) + ":" + strSpace
+            string strTitle = await LanguageManager.GetStringAsync("Title_ExportCharacter", token: token).ConfigureAwait(false)
+                              + await LanguageManager.GetStringAsync("String_Colon", token: token).ConfigureAwait(false) + strSpace
                               + await CharacterObject.GetCharacterNameAsync(token).ConfigureAwait(false) + strSpace + "-" + strSpace
                               + await LanguageManager.GetStringAsync(
                                   await CharacterObject.GetCreatedAsync(token).ConfigureAwait(false) ? "Title_CareerMode" : "Title_CreateNewCharacter", token: token).ConfigureAwait(false) + strSpace
-                              + "(" + await (await CharacterObject.GetSettingsAsync(token).ConfigureAwait(false)).GetNameAsync(token).ConfigureAwait(false) + ")";
+                              + await LanguageManager.GetStringAsync("String_LeftPar", token: token).ConfigureAwait(false)
+                              + await (await CharacterObject.GetSettingsAsync(token).ConfigureAwait(false)).GetNameAsync(token).ConfigureAwait(false)
+                              + await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false);
             await this.DoThreadSafeAsync(x => x.Text = strTitle, token).ConfigureAwait(false);
         }
 
@@ -673,9 +692,9 @@ namespace Chummer
                 strSaveFile = dlgSaveFile.FileName;
                 if (string.IsNullOrEmpty(strSaveFile))
                     return;
-                if (!strSaveFile.EndsWith("." + strExtensionLower, StringComparison.OrdinalIgnoreCase)
-                    && (!strExtensionLower.TrimEndOnce('l').Equals("htm", StringComparison.OrdinalIgnoreCase)
-                        || !strSaveFile.TrimEndOnce('l', 'L').EndsWith(".htm", StringComparison.OrdinalIgnoreCase)))
+                if (!strSaveFile.EndsWith("." + strExtensionLower, Utils.PathStringComparison)
+                    && (!strExtensionLower.TrimEndOnce('l').Equals("htm", Utils.PathStringComparison)
+                        || !strSaveFile.TrimEndOnce('l', 'L').EndsWith(".htm", Utils.PathStringComparison)))
                     strSaveFile += "." + strExtensionLower;
             }
             if (string.IsNullOrEmpty(strSaveFile))
@@ -897,7 +916,7 @@ namespace Chummer
                     return Task.FromCanceled(token);
                 _dicCache.AddOrUpdate(new ValueTuple<string, string>(_strExportLanguage, _strXslt),
                     new ValueTuple<string, string>(strText, strDisplayText),
-                    (a, b) => new ValueTuple<string, string>(strText, strDisplayText));
+                    (_, b) => new ValueTuple<string, string>(strText, strDisplayText));
             }
             catch (Exception e)
             {
@@ -923,7 +942,7 @@ namespace Chummer
                 strSaveFile = dlgSaveFile.FileName;
                 if (string.IsNullOrWhiteSpace(strSaveFile))
                     return;
-                if (!strSaveFile.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+                if (!strSaveFile.EndsWith(".json", Utils.PathStringComparison))
                     strSaveFile += ".json";
             }
             if (string.IsNullOrWhiteSpace(strSaveFile))
@@ -943,5 +962,22 @@ namespace Chummer
         #endregion JSON
 
         #endregion Methods
+
+        private void imgSheetLanguageFlag_DpiChangedAfterParent(object _, EventArgs e)
+        {
+            try
+            {
+                _objGenericToken.ThrowIfCancellationRequested();
+                Bitmap bmpFlag = FlagImageGetter.GetFlagFromCountryCode(
+                    _strExportLanguage.Substring(3, 2),
+                    Math.Min(imgSheetLanguageFlag.Width, imgSheetLanguageFlag.Height));
+                _objGenericToken.ThrowIfCancellationRequested();
+                imgSheetLanguageFlag.Image = bmpFlag;
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+        }
     }
 }

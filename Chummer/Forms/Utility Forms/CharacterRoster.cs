@@ -59,10 +59,32 @@ namespace Chummer
         {
             _objGenericToken = _objGenericFormClosingCancellationTokenSource.Token;
             InitializeComponent();
-            tabCharacterText.MouseWheel += CommonFunctions.ShiftTabsOnMouseScroll;
+            tabCharacterTexts.MouseWheel += CommonFunctions.ShiftTabsOnMouseScroll;
             this.UpdateLightDarkMode();
             this.TranslateWinForm();
             this.UpdateParentForToolTipControls();
+
+            foreach (ToolStripMenuItem tssItem in cmsRoster.Items.OfType<ToolStripMenuItem>())
+            {
+                tssItem.UpdateLightDarkMode();
+                tssItem.TranslateToolStripItemsRecursively();
+            }
+            foreach (ToolStripMenuItem tssItem in cmsRosterNoClose.Items.OfType<ToolStripMenuItem>())
+            {
+                tssItem.UpdateLightDarkMode();
+                tssItem.TranslateToolStripItemsRecursively();
+            }
+
+            int intItemHeight = treCharacterList.ItemHeight;
+            if (intItemHeight >= 32)
+            {
+                if (intItemHeight >= 48)
+                    treCharacterList.ImageList = intItemHeight >= 64 ? lstRosterImages64 : lstRosterImages48;
+                else
+                    treCharacterList.ImageList = lstRosterImages32;
+            }
+            else if (intItemHeight >= 20)
+                treCharacterList.ImageList = intItemHeight >= 24 ? lstRosterImages24 : lstRosterImages20;
 
             if (!string.IsNullOrEmpty(GlobalSettings.CharacterRosterPath) && Directory.Exists(GlobalSettings.CharacterRosterPath))
             {
@@ -184,7 +206,7 @@ namespace Chummer
 
         private async void DeleteSingleWatchNode(object sender, FileSystemEventArgs e)
         {
-            if (!e.Name.EndsWith(".chum5") && !e.Name.EndsWith(".chum5lz"))
+            if (!e.Name.EndsWith(".chum5", Utils.PathStringComparison) && !e.Name.EndsWith(".chum5lz", Utils.PathStringComparison))
                 return;
             try
             {
@@ -207,12 +229,24 @@ namespace Chummer
                         {
                             await treCharacterList.DoThreadSafeAsync(x =>
                             {
-                                foreach (TreeNode objNode in x.Nodes.OfType<TreeNode>()
-                                                              .DeepWhere(y => y.Nodes.OfType<TreeNode>(),
-                                                                         y => y.Tag == objCacheToRemove).ToList())
+                                List<TreeNode> lstToRemove = new List<TreeNode>(2);
+                                foreach (TreeNode objNode in x.Nodes)
                                 {
-                                    objNode.Remove();
+                                    if (objNode.Tag == objCacheToRemove)
+                                        lstToRemove.Add(objNode);
+                                    PopulateListToRemove(objNode);
                                 }
+                                void PopulateListToRemove(TreeNode objParent)
+                                {
+                                    foreach (TreeNode objNode in objParent.Nodes)
+                                    {
+                                        if (objNode.Tag == objCacheToRemove)
+                                            lstToRemove.Add(objNode);
+                                        PopulateListToRemove(objNode);
+                                    }
+                                }
+                                foreach (TreeNode objNode in lstToRemove)
+                                    objNode.Remove();
                             }, objTemp.Token).ConfigureAwait(false);
                             await objCacheToRemove.DisposeAsync().ConfigureAwait(false);
                         }
@@ -235,7 +269,7 @@ namespace Chummer
 
         private async void RefreshSingleWatchNode(object sender, FileSystemEventArgs e)
         {
-            if (!e.Name.EndsWith(".chum5") && !e.Name.EndsWith(".chum5lz"))
+            if (!e.Name.EndsWith(".chum5", Utils.PathStringComparison) && !e.Name.EndsWith(".chum5lz", Utils.PathStringComparison))
                 return;
             try
             {
@@ -318,7 +352,7 @@ namespace Chummer
             }
         }
 
-        private async void CharacterRoster_Load(object sender, EventArgs e)
+        private async void CharacterRoster_Load(object _, EventArgs e)
         {
             try
             {
@@ -397,7 +431,7 @@ namespace Chummer
                                      .ConfigureAwait(false);
                         if (lstPlugins.Count > 0)
                         {
-                            await ParallelExtensions.ForEachAsync(lstPlugins, objPlugin => RefreshPluginNodesAsync(objPlugin, objTempToken), objTempToken).ConfigureAwait(false);
+                            await ParallelExtensions.ForEachAsync(lstPlugins, RefreshPluginNodesAsync, objTempToken).ConfigureAwait(false);
                         }
                     }
                     catch (OperationCanceledException)
@@ -531,7 +565,7 @@ namespace Chummer
             }
         }
 
-        private async void RefreshWatchList(object sender, EventArgs e)
+        private async void RefreshWatchList(object _, EventArgs e)
         {
             CancellationTokenSource objNewSource = new CancellationTokenSource();
             CancellationToken innerToken = objNewSource.Token;
@@ -618,7 +652,7 @@ namespace Chummer
             }
         }
 
-        private async void RefreshMruLists(object sender, TextEventArgs e)
+        private async void RefreshMruLists(object _, TextEventArgs e)
         {
             try
             {
@@ -744,7 +778,7 @@ namespace Chummer
                     foreach (ExportCharacter objForm in e.OldItems)
                     {
                         token.ThrowIfCancellationRequested();
-                        string strFile = objForm.CharacterObject.FileName;
+                        string strFile = await objForm.CharacterObject.GetFileNameAsync(token).ConfigureAwait(false);
                         setToRefresh.Add(strFile);
                         if (await GlobalSettings.FavoriteCharacters.ContainsAsync(
                                 strFile, token: token).ConfigureAwait(false))
@@ -785,7 +819,7 @@ namespace Chummer
                             foreach (ExportCharacter objForm in e.NewItems)
                             {
                                 token.ThrowIfCancellationRequested();
-                                setToRefresh.Add(objForm.CharacterObject.FileName);
+                                setToRefresh.Add(await objForm.CharacterObject.GetFileNameAsync(token).ConfigureAwait(false));
                             }
 
                             await RefreshNodeTexts(token: token).ConfigureAwait(false);
@@ -805,7 +839,7 @@ namespace Chummer
                                 foreach (ExportCharacter objForm in e.OldItems)
                                 {
                                     token.ThrowIfCancellationRequested();
-                                    string strFile = objForm.CharacterObject.FileName;
+                                    string strFile = await objForm.CharacterObject.GetFileNameAsync(token).ConfigureAwait(false);
                                     setToRefresh.Add(strFile);
                                     if (await GlobalSettings.FavoriteCharacters.ContainsAsync(
                                             strFile, token: token).ConfigureAwait(false))
@@ -856,7 +890,8 @@ namespace Chummer
                         {
                             token.ThrowIfCancellationRequested();
                             setCharacters.Clear();
-                            setCharacters.AddRange(objForm.CharacterObjects.Select(x => x.FileName));
+                            foreach (Character objLoop in objForm.CharacterObjects)
+                                setCharacters.Add(await objLoop.GetFileNameAsync(token).ConfigureAwait(false));
                             setToRefresh.AddRange(setCharacters);
                             setCharacters.ExceptWith(GlobalSettings.FavoriteCharacters);
                             setCharacters.ExceptWith(GlobalSettings.MostRecentlyUsedCharacters);
@@ -897,7 +932,8 @@ namespace Chummer
                             foreach (CharacterSheetViewer objForm in e.NewItems)
                             {
                                 token.ThrowIfCancellationRequested();
-                                setToRefresh.AddRange(objForm.CharacterObjects.Select(x => x.FileName));
+                                foreach (Character objLoop in objForm.CharacterObjects)
+                                    setToRefresh.Add(await objLoop.GetFileNameAsync(token).ConfigureAwait(false));
                             }
                             await RefreshNodeTexts(setToRefresh, token).ConfigureAwait(false);
                         }
@@ -920,7 +956,8 @@ namespace Chummer
                                 {
                                     token.ThrowIfCancellationRequested();
                                     setCharacters.Clear();
-                                    setCharacters.AddRange(objForm.CharacterObjects.Select(x => x.FileName));
+                                    foreach (Character objLoop in objForm.CharacterObjects)
+                                        setCharacters.Add(await objLoop.GetFileNameAsync(token).ConfigureAwait(false));
                                     setToRefresh.AddRange(setCharacters);
                                     setCharacters.ExceptWith(GlobalSettings.FavoriteCharacters);
                                     setCharacters.ExceptWith(GlobalSettings.MostRecentlyUsedCharacters);
@@ -967,7 +1004,7 @@ namespace Chummer
                     foreach (CharacterShared objForm in e.OldItems)
                     {
                         token.ThrowIfCancellationRequested();
-                        string strFile = objForm.CharacterObject.FileName;
+                        string strFile = await objForm.CharacterObject.GetFileNameAsync(token).ConfigureAwait(false);
                         setToRefresh.Add(strFile);
                         if (await GlobalSettings.FavoriteCharacters.ContainsAsync(
                                 strFile, token: token).ConfigureAwait(false))
@@ -1008,7 +1045,7 @@ namespace Chummer
                             foreach (CharacterShared objForm in e.NewItems)
                             {
                                 token.ThrowIfCancellationRequested();
-                                setToRefresh.Add(objForm.CharacterObject.FileName);
+                                setToRefresh.Add(await objForm.CharacterObject.GetFileNameAsync(token).ConfigureAwait(false));
                             }
 
                             await RefreshNodeTexts(token: token).ConfigureAwait(false);
@@ -1027,14 +1064,14 @@ namespace Chummer
                             foreach (CharacterShared objForm in e.OldItems)
                             {
                                 token.ThrowIfCancellationRequested();
-                                string strFile = objForm.CharacterObject.FileName;
+                                string strFile = await objForm.CharacterObject.GetFileNameAsync(token).ConfigureAwait(false);
                                 setToRefresh.Add(strFile);
                                 if (await GlobalSettings.FavoriteCharacters.ContainsAsync(
-                                                            objForm.CharacterObject.FileName, token: token)
+                                                            strFile, token: token)
                                                         .ConfigureAwait(false))
                                     continue;
                                 if (await GlobalSettings.MostRecentlyUsedCharacters.ContainsAsync(
-                                                            objForm.CharacterObject.FileName, token: token)
+                                                            strFile, token: token)
                                                         .ConfigureAwait(false))
                                     continue;
                                 blnRefreshMru = true;
@@ -1100,8 +1137,8 @@ namespace Chummer
                     string strFilePath = objCache.FilePath;
                     if (!string.IsNullOrEmpty(strFilePath))
                     {
-                        strTooltip = strFilePath.Replace(Utils.GetStartupPath,
-                                                               "<" + Application.ProductName + ">");
+                        strTooltip = strFilePath.CheapReplace(Utils.GetStartupPath,
+                                                              () => "<" + Application.ProductName + ">");
                     }
 
                     string strErrorText = objCache.ErrorText;
@@ -1109,7 +1146,7 @@ namespace Chummer
                     {
                         objCharacterNode.ForeColor = ColorManager.ErrorColor;
                         if (!string.IsNullOrEmpty(strFilePath))
-                            strTooltip += Environment.NewLine + Environment.NewLine;
+                            strTooltip += Utils.DoubleNewLine;
                         strTooltip += strErrorPrefix + strErrorText;
                     }
                     else
@@ -1127,20 +1164,30 @@ namespace Chummer
             if (treCharacterList.IsNullOrDisposed())
                 return;
 
-            List<string> lstFavorites = (await GlobalSettings.FavoriteCharacters.ToArrayAsync(token).ConfigureAwait(false)).ToList();
+            List<string> lstFavorites = await GlobalSettings.FavoriteCharacters.ToListAsync(token).ConfigureAwait(false);
             bool blnAddFavoriteNode = false;
+            int intRecentsNodeInsertIndex = 1;
             TreeNode objFavoriteNode = await treCharacterList.DoThreadSafeFuncAsync(x => x.FindNode("Favorite", false), token).ConfigureAwait(false);
-            if (objFavoriteNode == null && blnRefreshFavorites)
+            if (!blnRefreshFavorites)
+            {
+                intRecentsNodeInsertIndex = (objFavoriteNode != null).ToInt32();
+                objFavoriteNode = null;
+            }
+            else if (objFavoriteNode == null)
             {
                 objFavoriteNode = new TreeNode(await LanguageManager.GetStringAsync("Treenode_Roster_FavoriteCharacters", token: token).ConfigureAwait(false))
-                    {Tag = "Favorite"};
+                {
+                    Tag = "Favorite",
+                    ImageIndex = 4,
+                    SelectedImageIndex = 4
+                };
                 blnAddFavoriteNode = true;
             }
 
             token.ThrowIfCancellationRequested();
 
             bool blnAddRecentNode = false;
-            List<string> lstRecents = (await GlobalSettings.MostRecentlyUsedCharacters.ToArrayAsync(token).ConfigureAwait(false)).ToList();
+            List<string> lstRecents = await GlobalSettings.MostRecentlyUsedCharacters.ToListAsync(token).ConfigureAwait(false);
             // Add any characters that are open to the displayed list so we can have more than 10 characters listed
             foreach (Character objCharacter in Program.MainForm.OpenFormsWithCharacters.SelectMany(
                          x => x.CharacterObjects))
@@ -1156,10 +1203,14 @@ namespace Chummer
             if (!blnRefreshFavorites)
                 lstFavorites.Clear();
             TreeNode objRecentNode = await treCharacterList.DoThreadSafeFuncAsync(x => x.FindNode("Recent", false), token).ConfigureAwait(false);
-            if (objRecentNode == null && lstRecents.Count > 0)
+            if (objRecentNode == null)
             {
                 objRecentNode = new TreeNode(await LanguageManager.GetStringAsync("Treenode_Roster_RecentCharacters", token: token).ConfigureAwait(false))
-                    {Tag = "Recent"};
+                {
+                    Tag = "Recent",
+                    ImageIndex = 5,
+                    SelectedImageIndex = 5
+                };
                 blnAddRecentNode = true;
             }
 
@@ -1180,8 +1231,8 @@ namespace Chummer
 
                     try
                     {
-                        await ParallelExtensions.ForAsync(0, intFavoritesCount, async i => lstFavoritesNodes[i] = await CacheCharacter(lstFavorites[i], token: token).ConfigureAwait(false), token).ConfigureAwait(false);
-                        await ParallelExtensions.ForAsync(0, intRecentsCount, async i => lstRecentsNodes[i] = await CacheCharacter(lstRecents[i], token: token).ConfigureAwait(false), token).ConfigureAwait(false);
+                        await ParallelExtensions.ForAsync(0, intFavoritesCount, async (i, t) => lstFavoritesNodes[i] = await CacheCharacter(lstFavorites[i], token: t).ConfigureAwait(false), token).ConfigureAwait(false);
+                        await ParallelExtensions.ForAsync(0, intRecentsCount, async (i, t) => lstRecentsNodes[i] = await CacheCharacter(lstRecents[i], token: t).ConfigureAwait(false), token).ConfigureAwait(false);
                     }
                     catch (OperationCanceledException)
                     {
@@ -1190,44 +1241,46 @@ namespace Chummer
 
                     token.ThrowIfCancellationRequested();
 
-                    if (lstFavoritesNodes.Length > 0 && objFavoriteNode != null)
+                    if (objFavoriteNode != null)
                     {
-                        foreach (TreeNode objNode in lstFavoritesNodes)
+                        if (lstFavoritesNodes.Length > 0)
                         {
-                            token.ThrowIfCancellationRequested();
-                            if (objNode == null)
-                                continue;
-                            TreeView treFavoriteNode = objFavoriteNode.TreeView;
-                            if (treFavoriteNode != null)
-                            {
-                                if (treFavoriteNode.IsNullOrDisposed())
-                                    continue;
-                                await treFavoriteNode.DoThreadSafeAsync(
-                                    () => objFavoriteNode.Nodes.Add(objNode), token).ConfigureAwait(false);
-                            }
-                            else
-                                objFavoriteNode.Nodes.Add(objNode);
+                            await objFavoriteNode.DoThreadSafeAsync(
+                                x => x.Nodes.AddRange(lstFavoritesNodes), token).ConfigureAwait(false);
+                        }
+                        else if (!blnAddFavoriteNode)
+                        {
+                            await objFavoriteNode.DoThreadSafeAsync(
+                                x => x.Nodes.Clear(), token).ConfigureAwait(false);
                         }
                     }
 
-                    if (lstRecentsNodes.Length > 0 && objRecentNode != null)
+                    if (objRecentNode != null)
                     {
-                        foreach (TreeNode objNode in lstRecentsNodes)
+                        if (lstRecentsNodes.Length > 0)
                         {
-                            token.ThrowIfCancellationRequested();
-                            if (objNode == null)
-                                continue;
-                            TreeView treRecentNode = objRecentNode.TreeView;
-                            if (treRecentNode != null)
-                            {
-                                if (treRecentNode.IsNullOrDisposed())
-                                    continue;
-                                await treRecentNode.DoThreadSafeAsync(
-                                    () => objRecentNode.Nodes.Add(objNode), token).ConfigureAwait(false);
-                            }
-                            else
-                                objRecentNode.Nodes.Add(objNode);
+                            await objRecentNode.DoThreadSafeAsync(
+                                x => x.Nodes.AddRange(lstRecentsNodes), token).ConfigureAwait(false);
                         }
+                        else if (!blnAddRecentNode)
+                        {
+                            await objRecentNode.DoThreadSafeAsync(
+                                x => x.Nodes.Clear(), token).ConfigureAwait(false);
+                        }
+                    }
+                }
+                else
+                {
+                    if (objFavoriteNode != null && !blnAddFavoriteNode)
+                    {
+                        await objFavoriteNode.DoThreadSafeAsync(
+                            x => x.Nodes.Clear(), token).ConfigureAwait(false);
+                    }
+
+                    if (objRecentNode != null && !blnAddRecentNode)
+                    {
+                        await objRecentNode.DoThreadSafeAsync(
+                            x => x.Nodes.Clear(), token).ConfigureAwait(false);
                     }
                 }
 
@@ -1242,7 +1295,7 @@ namespace Chummer
                     treList.SuspendLayout();
                     try
                     {
-                        if (blnRefreshFavorites && objFavoriteNode != null)
+                        if (objFavoriteNode != null)
                         {
                             if (blnAddFavoriteNode)
                             {
@@ -1253,11 +1306,7 @@ namespace Chummer
                                 try
                                 {
                                     objFavoriteNode.Nodes.Clear();
-                                    foreach (TreeNode objNode in lstFavoritesNodes)
-                                    {
-                                        if (objNode != null)
-                                            objFavoriteNode.Nodes.Add(objNode);
-                                    }
+                                    objFavoriteNode.Nodes.AddRange(lstFavoritesNodes);
                                 }
                                 catch (ObjectDisposedException e)
                                 {
@@ -1272,18 +1321,14 @@ namespace Chummer
                         {
                             if (blnAddRecentNode)
                             {
-                                treList.Nodes.Insert((objFavoriteNode != null).ToInt32(), objRecentNode);
+                                treList.Nodes.Insert(intRecentsNodeInsertIndex, objRecentNode);
                             }
                             else if (lstRecentsNodes.Length > 0)
                             {
                                 try
                                 {
                                     objRecentNode.Nodes.Clear();
-                                    foreach (TreeNode objNode in lstRecentsNodes)
-                                    {
-                                        if (objNode != null)
-                                            objRecentNode.Nodes.Add(objNode);
-                                    }
+                                    objRecentNode.Nodes.AddRange(lstRecentsNodes);
                                 }
                                 catch (ObjectDisposedException e)
                                 {
@@ -1325,7 +1370,7 @@ namespace Chummer
                                                                SearchOption.AllDirectories))
                     {
                         token.ThrowIfCancellationRequested();
-                        if (!strFile.EndsWith(".chum5") && !strFile.EndsWith(".chum5lz"))
+                        if (!strFile.EndsWith(".chum5", Utils.PathStringComparison) && !strFile.EndsWith(".chum5lz", Utils.PathStringComparison))
                             continue;
                         FileInfo objInfo = new FileInfo(strFile);
                         string strDirectoryFullName = objInfo.Directory?.FullName ?? string.Empty;
@@ -1367,29 +1412,35 @@ namespace Chummer
                 if (!string.IsNullOrEmpty(strErrorText))
                     strWatchText
                         += await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false)
-                           + "(" + await LanguageManager.GetStringAsync("String_Error", token: token)
-                                                        .ConfigureAwait(false) + ")";
+                           + await LanguageManager.GetStringAsync("String_LeftPar", token: token).ConfigureAwait(false)
+                           + await LanguageManager.GetStringAsync("String_Error", token: token).ConfigureAwait(false)
+                           + await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false);
                 if (objWatchNode != null)
                 {
-                    await treCharacterList.DoThreadSafeAsync(() =>
+                    await objWatchNode.DoThreadSafeAsync(x =>
                                           {
-                                              objWatchNode.Nodes.Clear();
+                                              x.Nodes.Clear();
                                               if (string.IsNullOrEmpty(strErrorText))
                                               {
-                                                  objWatchNode.ForeColor = ColorManager.WindowText;
-                                                  objWatchNode.ToolTipText = string.Empty;
+                                                  x.ForeColor = ColorManager.WindowText;
+                                                  x.ToolTipText = string.Empty;
                                               }
                                               else
                                               {
-                                                  objWatchNode.ForeColor = ColorManager.ErrorColor;
-                                                  objWatchNode.ToolTipText = strErrorText;
+                                                  x.ForeColor = ColorManager.ErrorColor;
+                                                  x.ToolTipText = strErrorText;
                                               }
                                           }, token)
                                           .ConfigureAwait(false);
                 }
                 else
                 {
-                    objWatchNode = new TreeNode(strWatchText) {Tag = "Watch"};
+                    objWatchNode = new TreeNode(strWatchText)
+                    {
+                        Tag = "Watch",
+                        ImageIndex = 6,
+                        SelectedImageIndex = 6
+                    };
                     if (!string.IsNullOrEmpty(strErrorText))
                     {
                         objWatchNode.ForeColor = ColorManager.ErrorColor;
@@ -1398,7 +1449,7 @@ namespace Chummer
                 }
             }
             else if (objWatchNode != null)
-                await treCharacterList.DoThreadSafeAsync(() => objWatchNode.Remove(), token).ConfigureAwait(false);
+                await objWatchNode.DoThreadSafeAsync(x => x.Remove(), token).ConfigureAwait(false);
 
             token.ThrowIfCancellationRequested();
 
@@ -1410,11 +1461,11 @@ namespace Chummer
             try
             {
                 token.ThrowIfCancellationRequested();
-                await ParallelExtensions.ForEachAsync(dicWatch.Keys, async strKey =>
+                await ParallelExtensions.ForEachAsync(dicWatch.Keys, async (strKey, t) =>
                 {
-                    TreeNode objNode = await CacheCharacter(strKey, token: token).ConfigureAwait(false);
+                    TreeNode objNode = await CacheCharacter(strKey, token: t).ConfigureAwait(false);
                     if (objNode.Tag is CharacterCache objCache && !objCache.IsDisposed)
-                        dicWatchNodes.Add(objNode, dicWatch[await objCache.GetFilePathAsync(token).ConfigureAwait(false)]);
+                        dicWatchNodes.Add(objNode, dicWatch[await objCache.GetFilePathAsync(t).ConfigureAwait(false)]);
                 }, token).ConfigureAwait(false);
                 
                 foreach (string s in new SortedSet<string>(dicWatchNodes.Values))
@@ -1422,15 +1473,8 @@ namespace Chummer
                     token.ThrowIfCancellationRequested();
                     if (s == "Watch")
                         continue;
-                    if (objWatchNode.TreeView != null)
-                    {
-                        if (objWatchNode.TreeView.IsDisposed)
-                            continue;
-                        await objWatchNode.TreeView.DoThreadSafeAsync(
-                            () => objWatchNode.Nodes.Add(new TreeNode(s) { Tag = s }), token).ConfigureAwait(false);
-                    }
-                    else
-                        objWatchNode.Nodes.Add(new TreeNode(s) { Tag = s });
+                    await objWatchNode.DoThreadSafeAsync(
+                        x => x.Nodes.Add(new TreeNode(s) { Tag = s, ImageIndex = 7, SelectedImageIndex = 7 }), token).ConfigureAwait(false);
                 }
 
                 foreach (KeyValuePair<TreeNode, string> kvtNode in dicWatchNodes.OrderBy(x => x.Key.Text))
@@ -1438,14 +1482,7 @@ namespace Chummer
                     token.ThrowIfCancellationRequested();
                     if (kvtNode.Value == "Watch")
                     {
-                        if (objWatchNode.TreeView != null)
-                        {
-                            if (objWatchNode.TreeView.IsDisposed)
-                                continue;
-                            await objWatchNode.TreeView.DoThreadSafeAsync(() => objWatchNode.Nodes.Add(kvtNode.Key), token).ConfigureAwait(false);
-                        }
-                        else
-                            objWatchNode.Nodes.Add(kvtNode.Key);
+                        await objWatchNode.DoThreadSafeAsync(x => x.Nodes.Add(kvtNode.Key), token).ConfigureAwait(false);
                     }
                     else
                     {
@@ -1460,17 +1497,10 @@ namespace Chummer
                                 strTag = await objCache.GetFilePathAsync(token).ConfigureAwait(false);
                             }
                             else
-                                strTag = objNode.Tag.ToString();
+                                strTag = objNode.Tag?.ToString() ?? string.Empty;
                             if (strTag != kvtNode.Value)
                                 continue;
-                            if (objWatchNode.TreeView != null)
-                            {
-                                if (objWatchNode.TreeView.IsDisposed)
-                                    continue;
-                                await objWatchNode.TreeView.DoThreadSafeAsync(() => objWatchNode.Nodes.Add(kvtNode.Key), token).ConfigureAwait(false);
-                            }
-                            else
-                                objNode.Nodes.Add(kvtNode.Key);
+                            await objNode.DoThreadSafeAsync(x => x.Nodes.Add(kvtNode.Key), token).ConfigureAwait(false);
                         }
                     }
                 }
@@ -1539,24 +1569,23 @@ namespace Chummer
                             try
                             {
                                 int i1 = i;
-                                await treCharacterList.DoThreadSafeAsync(treList =>
+                                await treCharacterList.DoThreadSafeAsync((treList, t) =>
                                 {
-                                    token.ThrowIfCancellationRequested();
+                                    t.ThrowIfCancellationRequested();
                                     if (objExistingNode != null)
                                     {
                                         treList.Nodes.Remove(objExistingNode);
-                                        token.ThrowIfCancellationRequested();
+                                        t.ThrowIfCancellationRequested();
                                     }
 
-                                    if (node.Nodes.Count > 0 || !string.IsNullOrEmpty(node.ToolTipText)
-                                                             || objNodeTag != null)
+                                    if (node.GetNodeCount(false) > 0 || !string.IsNullOrEmpty(node.ToolTipText) || objNodeTag != null)
                                     {
                                         if (treList.Nodes.ContainsKey(node.Name))
                                             treList.Nodes.RemoveByKey(node.Name);
                                         TreeNode objFavoriteNode = treList.FindNode("Favorite", false);
                                         TreeNode objRecentNode = treList.FindNode("Recent", false);
                                         TreeNode objWatchNode = treList.FindNode("Watch", false);
-                                        token.ThrowIfCancellationRequested();
+                                        t.ThrowIfCancellationRequested();
                                         if (objFavoriteNode != null && objRecentNode != null
                                                                     && objWatchNode != null)
                                             treList.Nodes.Insert(i1 + intNodeOffset + 3, node);
@@ -1675,14 +1704,14 @@ namespace Chummer
                             objCache = await _dicSavedCharacterCaches
                                              .AddOrUpdateAsync(
                                                  strFile,
-                                                 async x => objTemp = await objGeneratedCache.GetValueAsync(token)
+                                                 async (_, t) => objTemp = await objGeneratedCache.GetValueAsync(t)
                                                      .ConfigureAwait(false),
-                                                 async (x, y) =>
+                                                 async (x, y, t) =>
                                                  {
-                                                     if (!await y.LoadFromFileAsync(strFile, token).ConfigureAwait(false))
+                                                     if (!await y.LoadFromFileAsync(x, t).ConfigureAwait(false))
                                                      {
                                                          objToDispose = y;
-                                                         return objTemp = await objGeneratedCache.GetValueAsync(token).ConfigureAwait(false);
+                                                         return objTemp = await objGeneratedCache.GetValueAsync(t).ConfigureAwait(false);
                                                      }
                                                      return y;
                                                  }, token)
@@ -1695,7 +1724,7 @@ namespace Chummer
                             objCache = await _dicSavedCharacterCaches
                                              .GetOrAddAsync(
                                                  strFile,
-                                                 async x => objTemp = await objGeneratedCache.GetValueAsync(token).ConfigureAwait(false),
+                                                 async (_, t) => objTemp = await objGeneratedCache.GetValueAsync(t).ConfigureAwait(false),
                                                  token)
                                              .ConfigureAwait(false);
                         }
@@ -1725,24 +1754,33 @@ namespace Chummer
                 return new TreeNode
                 {
                     Text = await LanguageManager.GetStringAsync("String_Error", token: token).ConfigureAwait(false),
-                    ForeColor = ColorManager.ErrorColor
+                    ForeColor = ColorManager.ErrorColor,
+                    ImageIndex = 3,
+                    SelectedImageIndex = 3
                 };
             }
 
             token.ThrowIfCancellationRequested();
+            int intImageIndex = await objCache.GetIsCritterAsync(token).ConfigureAwait(false)
+                ? 2
+                : await objCache.GetCreatedAsync(token).ConfigureAwait(false)
+                    ? 1
+                    : 0;
             TreeNode objNode = new TreeNode
             {
                 Text = await objCache.CalculatedNameAsync(token: token).ConfigureAwait(false),
                 ToolTipText = await (await objCache.GetFilePathAsync(token).ConfigureAwait(false))
                     .CheapReplaceAsync(Utils.GetStartupPath, () => "<" + Application.ProductName + ">", token: token).ConfigureAwait(false),
-                Tag = objCache
+                Tag = objCache,
+                ImageIndex = intImageIndex,
+                SelectedImageIndex = intImageIndex
             };
             string strErrorText = await objCache.GetErrorTextAsync(token).ConfigureAwait(false);
             if (!string.IsNullOrEmpty(strErrorText))
             {
                 objNode.ForeColor = ColorManager.ErrorColor;
                 if (!string.IsNullOrEmpty(objNode.ToolTipText))
-                    objNode.ToolTipText += Environment.NewLine + Environment.NewLine;
+                    objNode.ToolTipText += Utils.DoubleNewLine;
                 objNode.ToolTipText += await LanguageManager.GetStringAsync("String_Error", token: token).ConfigureAwait(false) +
                                        await LanguageManager.GetStringAsync("String_Colon", token: token).ConfigureAwait(false) + Environment.NewLine +
                                        strErrorText;
@@ -1785,7 +1823,7 @@ namespace Chummer
                             {
                                 token.ThrowIfCancellationRequested();
                                 string strTemp1 = await (await objCache.GetDescriptionAsync(token).ConfigureAwait(false)).RtfToPlainTextAsync(token).ConfigureAwait(false);
-                                await txtCharacterBio.DoThreadSafeAsync(x => x.Text = strTemp1, token).ConfigureAwait(false);
+                                await txtCharacterDescription.DoThreadSafeAsync(x => x.Text = strTemp1, token).ConfigureAwait(false);
                                 string strTemp2 = await (await objCache.GetBackgroundAsync(token).ConfigureAwait(false)).RtfToPlainTextAsync(token).ConfigureAwait(false);
                                 await txtCharacterBackground.DoThreadSafeAsync(x => x.Text = strTemp2, token).ConfigureAwait(false);
                                 string strTemp3 = await (await objCache.GetCharacterNotesAsync(token).ConfigureAwait(false)).RtfToPlainTextAsync(token).ConfigureAwait(false);
@@ -1794,33 +1832,38 @@ namespace Chummer
                                 await txtGameNotes.DoThreadSafeAsync(x => x.Text = strTemp4, token).ConfigureAwait(false);
                                 string strTemp5 = await (await objCache.GetConceptAsync(token).ConfigureAwait(false)).RtfToPlainTextAsync(token).ConfigureAwait(false);
                                 await txtCharacterConcept.DoThreadSafeAsync(x => x.Text = strTemp5, token).ConfigureAwait(false);
-                                string strText = await objCache.GetKarmaAsync(token).ConfigureAwait(false);
-                                if (string.IsNullOrEmpty(strText) || strText == 0.ToString(GlobalSettings.CultureInfo))
-                                    strText = await LanguageManager.GetStringAsync("String_None", token: token).ConfigureAwait(false);
-                                await lblCareerKarma.DoThreadSafeAsync(x => x.Text = strText, token).ConfigureAwait(false);
+                                string strCareerKarma = await objCache.GetKarmaAsync(token).ConfigureAwait(false);
+                                if (string.IsNullOrEmpty(strCareerKarma) || strCareerKarma == 0.ToString(GlobalSettings.CultureInfo))
+                                    strCareerKarma = await LanguageManager.GetStringAsync("String_None", token: token).ConfigureAwait(false);
+                                await lblCareerKarma.DoThreadSafeAsync(x => x.Text = strCareerKarma, token).ConfigureAwait(false);
                                 string strPlayerName = await objCache.GetPlayerNameAsync(token).ConfigureAwait(false);
                                 await lblPlayerName.DoThreadSafeAsync(x =>
-                                x.Text = string.IsNullOrEmpty(strPlayerName) ? strUnknown : strPlayerName, token).ConfigureAwait(false);
+                                    x.Text = string.IsNullOrEmpty(strPlayerName) ? strUnknown : strPlayerName, token).ConfigureAwait(false);
                                 string strCharacterName = await objCache.GetCharacterNameAsync(token).ConfigureAwait(false);
                                 await lblCharacterName.DoThreadSafeAsync(x =>
-                                x.Text = string.IsNullOrEmpty(strCharacterName) ? strUnknown : strCharacterName, token).ConfigureAwait(false);
+                                    x.Text = string.IsNullOrEmpty(strCharacterName) ? strUnknown : strCharacterName, token).ConfigureAwait(false);
                                 string strCharacterAlias = await objCache.GetCharacterAliasAsync(token).ConfigureAwait(false);
                                 await lblCharacterAlias.DoThreadSafeAsync(x =>
-                                x.Text = string.IsNullOrEmpty(strCharacterAlias) ? strUnknown : strCharacterAlias, token).ConfigureAwait(false);
+                                    x.Text = string.IsNullOrEmpty(strCharacterAlias) ? strUnknown : strCharacterAlias, token).ConfigureAwait(false);
                                 string strEssence = await objCache.GetEssenceAsync(token).ConfigureAwait(false);
                                 await lblEssence.DoThreadSafeAsync(x =>
-                                x.Text = string.IsNullOrEmpty(strEssence) ? strUnknown : strEssence, token).ConfigureAwait(false);
-                                string strText2 = await objCache.GetFileNameAsync(token).ConfigureAwait(false);
-                                if (string.IsNullOrEmpty(strText2))
-                                    strText2 = await LanguageManager.GetStringAsync("MessageTitle_FileNotFound", token: token).ConfigureAwait(false);
-                                await lblFilePath.DoThreadSafeAsync(x => x.Text = strText2, token).ConfigureAwait(false);
-                                string strSettingsFile = await objCache.GetSettingsFileAsync(token).ConfigureAwait(false);
-                                await lblSettings.DoThreadSafeAsync(x =>
-                                x.Text = string.IsNullOrEmpty(strSettingsFile) ? strUnknown : strSettingsFile, token).ConfigureAwait(false);
+                                    x.Text = string.IsNullOrEmpty(strEssence) ? strUnknown : strEssence, token).ConfigureAwait(false);
+                                string strFilePath = await objCache.GetFileNameAsync(token).ConfigureAwait(false);
+                                if (string.IsNullOrEmpty(strFilePath))
+                                    strFilePath = await LanguageManager.GetStringAsync("MessageTitle_FileNotFound", token: token).ConfigureAwait(false);
+                                await lblFilePath.DoThreadSafeAsync(x => x.Text = strFilePath, token).ConfigureAwait(false);
                                 await lblFilePath.SetToolTipTextAsync(
                                     await (await objCache.GetFilePathAsync(token).ConfigureAwait(false))
                                         .CheapReplaceAsync(Utils.GetStartupPath, () => "<" + Application.ProductName + ">", token: token).ConfigureAwait(false),
                                     token).ConfigureAwait(false);
+                                string strSettingsFile = await objCache.GetSettingsFileAsync(token).ConfigureAwait(false);
+                                await lblSettings.DoThreadSafeAsync(x =>
+                                    x.Text = string.IsNullOrEmpty(strSettingsFile) ? strUnknown : strSettingsFile, token).ConfigureAwait(false);
+                                string strBuildMethod = await objCache.GetBuildMethodAsync(token).ConfigureAwait(false);
+                                if (!string.IsNullOrEmpty(strBuildMethod))
+                                    strBuildMethod = await LanguageManager.GetStringAsync("String_" + strBuildMethod, false, token).ConfigureAwait(false);
+                                await lblBuildMethod.DoThreadSafeAsync(x =>
+                                    x.Text = string.IsNullOrEmpty(strBuildMethod) ? strUnknown : strBuildMethod, token).ConfigureAwait(false);
                                 Image objMugshot = await objCache.GetMugshotAsync(token).ConfigureAwait(false);
                                 await picMugshot.DoThreadSafeAsync(x => x.Image = objMugshot, token).ConfigureAwait(false);
                                 // Populate character information fields.
@@ -1848,8 +1891,10 @@ namespace Chummer
                                         objMetatypeNode = objMetatypeNode?.SelectSingleNode(
                                             "metavariants/metavariant[name = " + strMetavariant.CleanXPath() + "]");
 
-                                        strMetatypeText += await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false) + "("
-                                            + (objMetatypeNode?.SelectSingleNodeAndCacheExpression("translate", token: token)?.Value ?? strMetavariant) + ")";
+                                        strMetatypeText += await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false)
+                                            + await LanguageManager.GetStringAsync("String_LeftPar", token: token).ConfigureAwait(false)
+                                            + (objMetatypeNode?.SelectSingleNodeAndCacheExpression("translate", token: token)?.Value ?? strMetavariant)
+                                            + await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false);
                                     }
 
                                     await lblMetatype.DoThreadSafeAsync(x => x.Text = strMetatypeText, token).ConfigureAwait(false);
@@ -1860,11 +1905,11 @@ namespace Chummer
                                     await lblMetatype.DoThreadSafeAsync(x => x.Text = strTemp, token).ConfigureAwait(false);
                                 }
 
-                                await tabCharacterText.DoThreadSafeAsync(x => x.Visible = true, token).ConfigureAwait(false);
+                                await tabCharacterTexts.DoThreadSafeAsync(x => x.Visible = true, token).ConfigureAwait(false);
                                 string strErrorText = await objCache.GetErrorTextAsync(token).ConfigureAwait(false);
                                 if (!string.IsNullOrEmpty(strErrorText))
                                 {
-                                    await txtCharacterBio.DoThreadSafeAsync(x =>
+                                    await txtCharacterDescription.DoThreadSafeAsync(x =>
                                     {
                                         x.Text = strErrorText;
                                         x.ForeColor = ColorManager.ErrorColor;
@@ -1873,7 +1918,7 @@ namespace Chummer
                                 }
                                 else
                                 {
-                                    await txtCharacterBio.DoThreadSafeAsync(x => x.ForeColor = ColorManager.WindowText, token).ConfigureAwait(false);
+                                    await txtCharacterDescription.DoThreadSafeAsync(x => x.ForeColor = ColorManager.WindowText, token).ConfigureAwait(false);
                                 }
                             }
                             finally
@@ -1883,8 +1928,8 @@ namespace Chummer
                         }
                         else
                         {
-                            await tabCharacterText.DoThreadSafeAsync(x => x.Visible = false, token).ConfigureAwait(false);
-                            await txtCharacterBio.DoThreadSafeAsync(x => x.Clear(), token).ConfigureAwait(false);
+                            await tabCharacterTexts.DoThreadSafeAsync(x => x.Visible = false, token).ConfigureAwait(false);
+                            await txtCharacterDescription.DoThreadSafeAsync(x => x.Clear(), token).ConfigureAwait(false);
                             await txtCharacterBackground.DoThreadSafeAsync(x => x.Clear(), token).ConfigureAwait(false);
                             await txtCharacterNotes.DoThreadSafeAsync(x => x.Clear(), token).ConfigureAwait(false);
                             await txtGameNotes.DoThreadSafeAsync(x => x.Clear(), token).ConfigureAwait(false);
@@ -1898,6 +1943,7 @@ namespace Chummer
                             await lblFilePath.DoThreadSafeAsync(x => x.Text = string.Empty, token).ConfigureAwait(false);
                             await lblFilePath.SetToolTipTextAsync(string.Empty, token).ConfigureAwait(false);
                             await lblSettings.DoThreadSafeAsync(x => x.Text = string.Empty, token).ConfigureAwait(false);
+                            await lblBuildMethod.DoThreadSafeAsync(x => x.Text = string.Empty, token).ConfigureAwait(false);
                             await picMugshot.DoThreadSafeAsync(x => x.Image = null, token).ConfigureAwait(false);
                         }
 
@@ -1916,6 +1962,8 @@ namespace Chummer
                         await lblFilePathLabel.DoThreadSafeAsync(x => x.Visible = !string.IsNullOrEmpty(lblFilePath.Text),
                                                                  token).ConfigureAwait(false);
                         await lblSettingsLabel.DoThreadSafeAsync(x => x.Visible = !string.IsNullOrEmpty(lblSettings.Text),
+                                                                 token).ConfigureAwait(false);
+                        await lblBuildMethodLabel.DoThreadSafeAsync(x => x.Visible = !string.IsNullOrEmpty(lblBuildMethod.Text),
                                                                  token).ConfigureAwait(false);
                         await ProcessMugshotSizeMode(token).ConfigureAwait(false);
                     }
@@ -1946,17 +1994,25 @@ namespace Chummer
                     return;
                 if (objSelectedNode.Tag is CharacterCache objCache)
                 {
-                    System.IAsyncDisposable objLocker = await objCache.LockObject.EnterUpgradeableReadLockAsync(_objGenericToken).ConfigureAwait(false);
+                    CursorWait objCursorWait = await CursorWait.NewAsync(this, true, token: _objGenericToken).ConfigureAwait(false);
                     try
                     {
-                        _objGenericToken.ThrowIfCancellationRequested();
-                        if (objCache.OnMyAfterSelect != null)
-                            await objCache.OnMyAfterSelect(sender, e, _objGenericToken).ConfigureAwait(false);
-                        await UpdateCharacter(objCache, _objGenericToken).ConfigureAwait(false);
+                        System.IAsyncDisposable objLocker = await objCache.LockObject.EnterUpgradeableReadLockAsync(_objGenericToken).ConfigureAwait(false);
+                        try
+                        {
+                            _objGenericToken.ThrowIfCancellationRequested();
+                            if (objCache.OnMyAfterSelect != null)
+                                await objCache.OnMyAfterSelect(sender, e, _objGenericToken).ConfigureAwait(false);
+                            await UpdateCharacter(objCache, _objGenericToken).ConfigureAwait(false);
+                        }
+                        finally
+                        {
+                            await objLocker.DisposeAsync().ConfigureAwait(false);
+                        }
                     }
                     finally
                     {
-                        await objLocker.DisposeAsync().ConfigureAwait(false);
+                        await objCursorWait.DisposeAsync().ConfigureAwait(false);
                     }
                 }
                 await treCharacterList.DoThreadSafeAsync(x => x.ClearNodeBackground(x.SelectedNode), _objGenericToken).ConfigureAwait(false);
@@ -2117,12 +2173,12 @@ namespace Chummer
             }
         }
 
-        private void treCharacterList_OnDefaultItemDrag(object sender, ItemDragEventArgs e)
+        private void treCharacterList_OnDefaultItemDrag(object _, ItemDragEventArgs e)
         {
             DoDragDrop(e.Item, DragDropEffects.Move);
         }
 
-        private async void picMugshot_SizeChanged(object sender, EventArgs e)
+        private async void picMugshot_SizeChanged(object _, EventArgs e)
         {
             try
             {
@@ -2146,7 +2202,8 @@ namespace Chummer
                     return;
                 try
                 {
-                    x.SizeMode = x.Image != null && x.Height >= x.Image.Height && x.Width >= x.Image.Width
+                    Image imgValue = x.Image;
+                    x.SizeMode = imgValue != null && x.Height >= imgValue.Height && x.Width >= imgValue.Width
                         ? PictureBoxSizeMode.CenterImage
                         : PictureBoxSizeMode.Zoom;
                 }
@@ -2159,7 +2216,7 @@ namespace Chummer
 
         #endregion Form Methods
 
-        public async void tsDelete_Click(object sender, EventArgs e)
+        public async void tsDelete_Click(object _, EventArgs e)
         {
             if (treCharacterList.IsNullOrDisposed() || _objGenericToken.IsCancellationRequested)
                 return;
@@ -2178,7 +2235,7 @@ namespace Chummer
             }
         }
 
-        private void tsSort_Click(object sender, EventArgs e)
+        private void tsSort_Click(object _, EventArgs e)
         {
             if (treCharacterList.IsNullOrDisposed() || _objGenericToken.IsCancellationRequested)
                 return;
@@ -2214,7 +2271,7 @@ namespace Chummer
             treCharacterList.SelectedNode = t;
         }
 
-        private async void tsOpen_Click(object sender, EventArgs e)
+        private async void tsOpen_Click(object _, EventArgs e)
         {
             if (treCharacterList.IsNullOrDisposed() || _objGenericToken.IsCancellationRequested)
                 return;
@@ -2231,7 +2288,8 @@ namespace Chummer
                         string strFileName = await objCache.GetFileNameAsync(_objGenericToken).ConfigureAwait(false);
                         Character objCharacter
                             = await Program.OpenCharacters.FirstOrDefaultAsync(
-                                x => x.FileName == strFileName, _objGenericToken).ConfigureAwait(false);
+                                async (x, t2) => string.Equals(await x.GetFileNameAsync(t2).ConfigureAwait(false), strFileName, Utils.PathStringComparison),
+                                _objGenericToken).ConfigureAwait(false);
                         if (objCharacter == null)
                         {
                             string strFilePath = await objCache.GetFilePathAsync(_objGenericToken).ConfigureAwait(false);
@@ -2262,7 +2320,7 @@ namespace Chummer
             }
         }
 
-        private async void tsOpenForPrinting_Click(object sender, EventArgs e)
+        private async void tsOpenForPrinting_Click(object _, EventArgs e)
         {
             if (treCharacterList.IsNullOrDisposed() || _objGenericToken.IsCancellationRequested)
                 return;
@@ -2278,7 +2336,8 @@ namespace Chummer
                     string strFileName = await objCache.GetFileNameAsync(_objGenericToken).ConfigureAwait(false);
                     Character objCharacter
                         = await Program.OpenCharacters.FirstOrDefaultAsync(
-                            x => x.FileName == strFileName, _objGenericToken).ConfigureAwait(false);
+                            async (x, t2) => string.Equals(await x.GetFileNameAsync(t2).ConfigureAwait(false), strFileName, Utils.PathStringComparison),
+                            _objGenericToken).ConfigureAwait(false);
                     if (objCharacter == null)
                     {
                         string strFilePath = await objCache.GetFilePathAsync(_objGenericToken).ConfigureAwait(false);
@@ -2308,7 +2367,7 @@ namespace Chummer
             }
         }
 
-        private async void tsOpenForExport_Click(object sender, EventArgs e)
+        private async void tsOpenForExport_Click(object _, EventArgs e)
         {
             if (treCharacterList.IsNullOrDisposed() || _objGenericToken.IsCancellationRequested)
                 return;
@@ -2324,7 +2383,8 @@ namespace Chummer
                     string strFileName = await objCache.GetFileNameAsync(_objGenericToken).ConfigureAwait(false);
                     Character objCharacter
                         = await Program.OpenCharacters.FirstOrDefaultAsync(
-                            x => x.FileName == strFileName, _objGenericToken).ConfigureAwait(false);
+                            async (x, t2) => string.Equals(await x.GetFileNameAsync(t2).ConfigureAwait(false), strFileName, Utils.PathStringComparison),
+                            _objGenericToken).ConfigureAwait(false);
                     if (objCharacter == null)
                     {
                         string strFilePath = await objCache.GetFilePathAsync(_objGenericToken).ConfigureAwait(false);
@@ -2354,7 +2414,7 @@ namespace Chummer
             }
         }
 
-        private async void tsToggleFav_Click(object sender, EventArgs e)
+        private async void tsToggleFav_Click(object _, EventArgs e)
         {
             if (treCharacterList.IsNullOrDisposed() || _objGenericToken.IsCancellationRequested)
                 return;
@@ -2431,7 +2491,7 @@ namespace Chummer
             }
         }
 
-        private async void tsCloseOpenCharacter_Click(object sender, EventArgs e)
+        private async void tsCloseOpenCharacter_Click(object _, EventArgs e)
         {
             if (treCharacterList.IsNullOrDisposed() || _objGenericToken.IsCancellationRequested)
                 return;
@@ -2450,7 +2510,7 @@ namespace Chummer
                 try
                 {
                     Character objOpenCharacter
-                        = await Program.OpenCharacters.FirstOrDefaultAsync(x => x.FileName == strFile, _objGenericToken)
+                        = await Program.OpenCharacters.FirstOrDefaultAsync(async (x, t) => string.Equals(await x.GetFileNameAsync(t).ConfigureAwait(false), strFile, Utils.PathStringComparison), _objGenericToken)
                                        .ConfigureAwait(false);
                     if (objOpenCharacter != null)
                     {
@@ -2492,30 +2552,32 @@ namespace Chummer
                                           .ConfigureAwait(false);
                 }
 
-                if (e.Node.Tag != null)
+                if (e.Node.Tag is CharacterCache objCache)
                 {
-                    string strTag = e.Node.Tag.ToString();
-                    if (!string.IsNullOrEmpty(strTag))
+                    string strFile = await objCache.GetFilePathAsync(_objGenericToken).ConfigureAwait(false);
+                    if (!string.IsNullOrEmpty(strFile))
                     {
-                        bool blnIncludeCloseOpenCharacter
-                            = (strTag.EndsWith(".chum5", StringComparison.OrdinalIgnoreCase)
-                               || strTag.EndsWith(
-                                   ".chum5lz", StringComparison.OrdinalIgnoreCase))
-                              && Program.MainForm.OpenFormsWithCharacters.Any(
-                                  x => x.CharacterObjects.Any(y => y.FileName == strTag));
-                        ContextMenuStrip objStrip =
-                            await CreateContextMenuStripAsync(blnIncludeCloseOpenCharacter, _objGenericToken)
-                                .ConfigureAwait(false);
-                        await this.DoThreadSafeAsync(() => e.Node.ContextMenuStrip = objStrip, token: _objGenericToken)
+                        ContextMenuStrip cmsToUse =
+                            (strFile.EndsWith(".chum5", Utils.PathStringComparison)
+                               || strFile.EndsWith(
+                                   ".chum5lz", Utils.PathStringComparison))
+                              && await Program.MainForm.OpenFormsWithCharacters.AnyAsync(
+                                  (x, t1) => x.CharacterObjects.AnyAsync(async (y, t2) => string.Equals(await y.GetFileNameAsync(t2).ConfigureAwait(false), strFile, Utils.PathStringComparison), t1), _objGenericToken).ConfigureAwait(false)
+                                  ? cmsRoster
+                                  : cmsRosterNoClose;
+                        await this.DoThreadSafeAsync(() => e.Node.ContextMenuStrip = cmsToUse, token: _objGenericToken)
                             .ConfigureAwait(false);
                     }
                     else
                     {
-                        ContextMenuStrip objStrip = await CreateContextMenuStripAsync(false, _objGenericToken)
-                            .ConfigureAwait(false);
-                        await this.DoThreadSafeAsync(() => e.Node.ContextMenuStrip = objStrip, token: _objGenericToken)
+                        await this.DoThreadSafeAsync(() => e.Node.ContextMenuStrip = cmsRosterNoClose, token: _objGenericToken)
                             .ConfigureAwait(false);
                     }
+                }
+                else
+                {
+                    await this.DoThreadSafeAsync(() => e.Node.ContextMenuStrip = null, token: _objGenericToken)
+                        .ConfigureAwait(false);
                 }
 
                 foreach (IPlugin plugin in await Program.PluginLoader.GetMyActivePluginsAsync(_objGenericToken)
@@ -2531,161 +2593,23 @@ namespace Chummer
             }
         }
 
-        public ContextMenuStrip CreateContextMenuStrip(bool blnIncludeCloseOpenCharacter, CancellationToken token = default)
-        {
-            const int ToolStripWidth = 180;
-            const int ToolStripHeight = 22;
-
-            return this.DoThreadSafeFunc(x => CreateContextMenuStripCore(blnIncludeCloseOpenCharacter, ToolStripWidth, ToolStripHeight, x), token);
-        }
-
-        public Task<ContextMenuStrip> CreateContextMenuStripAsync(bool blnIncludeCloseOpenCharacter, CancellationToken token = default)
-        {
-            const int ToolStripWidth = 180;
-            const int ToolStripHeight = 22;
-
-            return this.DoThreadSafeFuncAsync(x => CreateContextMenuStripCore(blnIncludeCloseOpenCharacter, ToolStripWidth, ToolStripHeight, x), token);
-        }
-
-        private ContextMenuStrip CreateContextMenuStripCore(bool blnIncludeCloseOpenCharacter, int intToolStripWidth, int intToolStripHeight, CancellationToken token = default)
-        {
-            using (Graphics g = CreateGraphics())
-            {
-                intToolStripWidth = (int)(intToolStripWidth * g.DpiX / 96.0f);
-                intToolStripHeight = (int)(intToolStripHeight * g.DpiY / 96.0f);
-            }
-            //
-            // tsToggleFav
-            //
-            DpiFriendlyToolStripMenuItem tsToggleFav = new DpiFriendlyToolStripMenuItem
-            {
-                Name = "tsToggleFav",
-                Size = new Size(intToolStripWidth, intToolStripHeight),
-                Tag = "Menu_ToggleFavorite"
-            };
-            tsToggleFav.BatchSetImages(Properties.Resources.asterisk_orange_16,
-                Properties.Resources.asterisk_orange_20, Properties.Resources.asterisk_orange_24,
-                Properties.Resources.asterisk_orange_32, Properties.Resources.asterisk_orange_48,
-                Properties.Resources.asterisk_orange_64);
-            tsToggleFav.Click += tsToggleFav_Click;
-            //
-            // tsSort
-            //
-            DpiFriendlyToolStripMenuItem tsSort = new DpiFriendlyToolStripMenuItem
-            {
-                Name = "tsSort",
-                Size = new Size(intToolStripWidth, intToolStripHeight),
-                Tag = "Menu_Sort"
-            };
-            tsSort.BatchSetImages(Properties.Resources.page_refresh_16,
-                Properties.Resources.page_refresh_20, Properties.Resources.page_refresh_24,
-                Properties.Resources.page_refresh_32, Properties.Resources.page_refresh_48,
-                Properties.Resources.page_refresh_64);
-            tsSort.Click += tsSort_Click;
-            //
-            // tsOpen
-            //
-            DpiFriendlyToolStripMenuItem tsOpen = new DpiFriendlyToolStripMenuItem
-            {
-                Name = "tsOpen",
-                Size = new Size(intToolStripWidth, intToolStripHeight),
-                Tag = "Menu_Main_Open"
-            };
-            tsOpen.BatchSetImages(Properties.Resources.folder_page_16,
-                Properties.Resources.folder_page_20, Properties.Resources.folder_page_24,
-                Properties.Resources.folder_page_32, Properties.Resources.folder_page_48,
-                Properties.Resources.folder_page_64);
-            tsOpen.Click += tsOpen_Click;
-            //
-            // tsOpenForPrinting
-            //
-            DpiFriendlyToolStripMenuItem tsOpenForPrinting = new DpiFriendlyToolStripMenuItem
-            {
-                Name = "tsOpenForPrinting",
-                Size = new Size(intToolStripWidth, intToolStripHeight),
-                Tag = "Menu_Main_OpenForPrinting"
-            };
-            tsOpenForPrinting.BatchSetImages(Properties.Resources.folder_print_16,
-                Properties.Resources.folder_print_20, Properties.Resources.folder_print_24,
-                Properties.Resources.folder_print_32, Properties.Resources.folder_print_48,
-                Properties.Resources.folder_print_64);
-            tsOpenForPrinting.Click += tsOpenForPrinting_Click;
-            //
-            // tsOpenForExport
-            //
-            DpiFriendlyToolStripMenuItem tsOpenForExport = new DpiFriendlyToolStripMenuItem
-            {
-                Name = "tsOpenForExport",
-                Size = new Size(intToolStripWidth, intToolStripHeight),
-                Tag = "Menu_Main_OpenForExport"
-            };
-            tsOpenForExport.BatchSetImages(Properties.Resources.folder_script_go_16,
-                Properties.Resources.folder_script_go_20, Properties.Resources.folder_script_go_24,
-                Properties.Resources.folder_script_go_32, Properties.Resources.folder_script_go_48,
-                Properties.Resources.folder_script_go_64);
-            tsOpenForExport.Click += tsOpenForExport_Click;
-            //
-            // tsDelete
-            //
-            DpiFriendlyToolStripMenuItem tsDelete = new DpiFriendlyToolStripMenuItem
-            {
-                Name = "tsDelete",
-                Size = new Size(intToolStripWidth, intToolStripHeight),
-                Tag = "Menu_Delete"
-            };
-            tsDelete.BatchSetImages(Properties.Resources.delete_16,
-                Properties.Resources.delete_20, Properties.Resources.delete_24,
-                Properties.Resources.delete_32, Properties.Resources.delete_48,
-                Properties.Resources.delete_64);
-            tsDelete.Click += tsDelete_Click;
-            //
-            // cmsRoster
-            //
-            ContextMenuStrip cmsRoster = new ContextMenuStrip(components)
-            {
-                Name = "cmsRoster",
-                Size = new Size(intToolStripWidth, intToolStripHeight * 5)
-            };
-            cmsRoster.Items.Add(tsToggleFav);
-            cmsRoster.Items.Add(tsSort);
-            cmsRoster.Items.Add(tsOpen);
-            cmsRoster.Items.Add(tsOpenForPrinting);
-            cmsRoster.Items.Add(tsOpenForExport);
-            cmsRoster.Items.Add(tsDelete);
-            tsToggleFav.TranslateToolStripItemsRecursively(token: token);
-            tsSort.TranslateToolStripItemsRecursively(token: token);
-            tsOpen.TranslateToolStripItemsRecursively(token: token);
-            tsOpenForPrinting.TranslateToolStripItemsRecursively(token: token);
-            tsOpenForExport.TranslateToolStripItemsRecursively(token: token);
-            tsDelete.TranslateToolStripItemsRecursively(token: token);
-
-            if (blnIncludeCloseOpenCharacter)
-            {
-                //
-                // tsCloseOpenCharacter
-                //
-                DpiFriendlyToolStripMenuItem tsCloseOpenCharacter = new DpiFriendlyToolStripMenuItem
-                {
-                    Name = "tsCloseOpenCharacter",
-                    Size = new Size(intToolStripWidth, intToolStripHeight),
-                    Tag = "Menu_Close"
-                };
-                tsCloseOpenCharacter.BatchSetImages(Properties.Resources.door_out_16,
-                    Properties.Resources.door_out_20, Properties.Resources.door_out_24,
-                    Properties.Resources.door_out_32, Properties.Resources.door_out_48,
-                    Properties.Resources.door_out_64);
-                tsCloseOpenCharacter.Click += tsCloseOpenCharacter_Click;
-                cmsRoster.Items.Add(tsCloseOpenCharacter);
-                tsCloseOpenCharacter.TranslateToolStripItemsRecursively(token: token);
-            }
-
-            cmsRoster.UpdateLightDarkMode(token);
-            return cmsRoster;
-        }
-
         /// <summary>
         /// Set to True at the end of the OnLoad method. Useful because the load method is executed asynchronously, so form might end up getting closed before it fully loads.
         /// </summary>
         public bool IsFinishedLoading { get; private set; }
+
+        private void treCharacterList_DpiChangedAfterParent(object _, EventArgs e)
+        {
+            int intItemHeight = treCharacterList.ItemHeight;
+            if (intItemHeight >= 32)
+            {
+                if (intItemHeight >= 48)
+                    treCharacterList.ImageList = intItemHeight >= 64 ? lstRosterImages64 : lstRosterImages48;
+                else
+                    treCharacterList.ImageList = lstRosterImages32;
+            }
+            else if (intItemHeight >= 20)
+                treCharacterList.ImageList = intItemHeight >= 24 ? lstRosterImages24 : lstRosterImages20;
+        }
     }
 }

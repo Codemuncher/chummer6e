@@ -596,6 +596,14 @@
       <drain>{WIL} + {MAG}</drain>
       <source>FA</source>
       <page>76</page>
+      <required>
+        <oneof>
+          <quality>Dracoform (Eastern Drake)</quality>
+          <quality>Dracoform (Feathered Drake)</quality>
+          <quality>Dracoform (Sea Drake)</quality>
+          <quality>Dracoform (Western Drake)</quality>
+        </oneof>
+      </required>
       <spirits>
         <spiritcombat>All</spiritcombat>
         <spiritdetection>All</spiritdetection>
@@ -664,6 +672,13 @@
       <id>61819d3f-2ca6-4e1e-9d66-5d94c1560733</id>
       <name>Green Magic</name>
       <drain>{WIL} + {CHA}</drain>
+      <bonus>
+        <specificskill>
+          <name>Summoning</name>
+          <bonus>2</bonus>
+          <condition>LimitCondition_SpiritsPlant</condition>
+        </specificskill>
+      </bonus>
       <source>FA</source>
       <page>80</page>
       <spirits>
@@ -774,6 +789,9 @@
       <id>2ea02939-030b-407b-b569-c2f39f301999</id>
       <name>Norse [Godi/Runemaster]</name>
       <drain>{WIL} + {CHA}</drain>
+      <bonus>
+        <skillgroupdisable>Conjuring</skillgroupdisable>
+      </bonus>
       <source>FA</source>
       <page>68</page>
       <spirits>
@@ -903,6 +921,13 @@
       <id>a5c6f673-bd53-4e70-a574-af2f5a1c2e60</id>
       <name>Red Magic</name>
       <drain>{WIL} + {INT}</drain>
+      <bonus>
+        <specificskill>
+          <name>Summoning</name>
+          <bonus>2</bonus>
+          <condition>LimitCondition_SpiritsOfBeasts</condition>
+        </specificskill>
+      </bonus>
       <source>FA</source>
       <page>88</page>
       <spirits>
@@ -934,7 +959,9 @@
       <source>FA</source>
       <page>74</page>
       <bonus>
-        <addquality select="Harmony with Nature, the Shaman’s Code">Code of Honor</addquality>
+        <addqualities>
+          <addquality forced="True" select="Harmony with Nature, the Shaman's Code">Code of Honor</addquality>
+        </addqualities>
         <!-- TODO: Disable binding spirits -->
         <!-- TODO: Add Spirit Affinity at IG 2. Easiest proxy is to have an additional quality that requires IG2 + this tradition -->
         <!-- TODO: Add +2 Dicepool when summoning choice of spirit at IG5. Proxy quality easiest again -->
@@ -956,6 +983,18 @@
       <id>10c2a345-3bbf-4368-b093-e1da08530f12</id>
       <name>Ancestor Shaman</name>
       <drain>{WIL} + {CHA}</drain>
+      <bonus>
+        <specificskill>
+          <name>Summoning</name>
+          <bonus>2</bonus>
+          <condition>LimitCondition_SpiritsOfMan</condition>
+        </specificskill>
+        <specificskill>
+          <name>Summoning</name>
+          <bonus>-2</bonus>
+          <condition>LimitCondition_SpiritsNotMan</condition>
+        </specificskill>
+      </bonus>
       <source>FA</source>
       <page>74</page>
       <spirits>
@@ -1040,7 +1079,7 @@
     </tradition>
     <tradition>
       <id>4eaf37d8-1fa9-4ba3-898a-3130a62fe09e</id>
-      <name>Svetoid</name>
+      <name>Svetovid</name>
       <drain>{WIL} + {CHA}</drain>
       <source>SAG</source>
       <page>115</page>
@@ -1566,7 +1605,7 @@
       <int>1</int>
       <log>1</log>
       <wil>1</wil>
-      <ini>0</ini>
+      <ini>(F+1)</ini>
       <edg>F</edg>
       <mag>F</mag>
       <res>0</res>
@@ -1576,10 +1615,10 @@
       <run>4/0/0</run>
       <sprint>1/1/0</sprint>
       <skills>
-        <skill rating="F/2">Assensing</skill>
-        <skill rating="F/2">Astral Combat</skill>
-        <skill rating="F/2">Perception</skill>
-        <skill rating="F/2">Unarmed Combat</skill>
+        <skill attr="int" rating="F/2">Assensing</skill>
+        <skill attr="wil" rating="F/2">Astral Combat</skill>
+        <skill attr="int" rating="F/2">Perception</skill>
+        <skill attr="agi" rating="F/2">Unarmed Combat</skill>
       </skills>
       <powers>
         <power>Sapience</power>
@@ -1589,6 +1628,7 @@
           <name>critter</name>
         </enabletab>
       </bonus>
+      <ignoreboundspiritlimit>True</ignoreboundspiritlimit>
       <source>SR5</source>
       <page>298</page>
     </spirit>
@@ -1603,7 +1643,7 @@
       <int>1</int>
       <log>1</log>
       <wil>1</wil>
-      <ini>0</ini>
+      <ini>(F+1)</ini>
       <edg>F</edg>
       <mag>F</mag>
       <res>0</res>
@@ -1613,10 +1653,10 @@
       <run>4/0/0</run>
       <sprint>1/1/0</sprint>
       <skills>
-        <skill rating="F/2">Assensing</skill>
-        <skill rating="F/2">Astral Combat</skill>
-        <skill rating="F/2">Perception</skill>
-        <skill rating="F/2">Unarmed Combat</skill>
+        <skill attr="int" rating="F/2">Assensing</skill>
+        <skill attr="wil" rating="F/2">Astral Combat</skill>
+        <skill attr="int" rating="F/2">Perception</skill>
+        <skill attr="agi" rating="F/2">Unarmed Combat</skill>
       </skills>
       <powers>
         <power>Sapience</power>
@@ -1626,13 +1666,14 @@
           <name>critter</name>
         </enabletab>
       </bonus>
+      <ignoreboundspiritlimit>True</ignoreboundspiritlimit>
       <source>SR5</source>
       <page>298</page>
     </spirit>
     <spirit>
       <id>2ed43bda-6773-462d-b850-db4b82d9bac0</id>
       <name>Homunculus (Average Material)</name>
-      <bod>1</bod>
+      <bod>4</bod>
       <agi>F-2</agi>
       <rea>F-2</rea>
       <str>F</str>
@@ -1640,7 +1681,7 @@
       <int>1</int>
       <log>1</log>
       <wil>1</wil>
-      <ini>0</ini>
+      <ini>(F+1)</ini>
       <edg>F</edg>
       <mag>F</mag>
       <res>0</res>
@@ -1650,10 +1691,10 @@
       <run>4/0/0</run>
       <sprint>1/1/0</sprint>
       <skills>
-        <skill rating="F/2">Assensing</skill>
-        <skill rating="F/2">Astral Combat</skill>
-        <skill rating="F/2">Perception</skill>
-        <skill rating="F/2">Unarmed Combat</skill>
+        <skill attr="int" rating="F/2">Assensing</skill>
+        <skill attr="wil" rating="F/2">Astral Combat</skill>
+        <skill attr="int" rating="F/2">Perception</skill>
+        <skill attr="agi" rating="F/2">Unarmed Combat</skill>
       </skills>
       <powers>
         <power>Sapience</power>
@@ -1663,6 +1704,7 @@
           <name>critter</name>
         </enabletab>
       </bonus>
+      <ignoreboundspiritlimit>True</ignoreboundspiritlimit>
       <source>SR5</source>
       <page>298</page>
     </spirit>
@@ -1677,7 +1719,7 @@
       <int>1</int>
       <log>1</log>
       <wil>1</wil>
-      <ini>0</ini>
+      <ini>(F+1)</ini>
       <edg>F</edg>
       <mag>F</mag>
       <res>0</res>
@@ -1687,10 +1729,10 @@
       <run>4/0/0</run>
       <sprint>1/1/0</sprint>
       <skills>
-        <skill rating="F/2">Assensing</skill>
-        <skill rating="F/2">Astral Combat</skill>
-        <skill rating="F/2">Perception</skill>
-        <skill rating="F/2">Unarmed Combat</skill>
+        <skill attr="int" rating="F/2">Assensing</skill>
+        <skill attr="wil" rating="F/2">Astral Combat</skill>
+        <skill attr="int" rating="F/2">Perception</skill>
+        <skill attr="agi" rating="F/2">Unarmed Combat</skill>
       </skills>
       <powers>
         <power>Sapience</power>
@@ -1700,6 +1742,7 @@
           <name>critter</name>
         </enabletab>
       </bonus>
+      <ignoreboundspiritlimit>True</ignoreboundspiritlimit>
       <source>SR5</source>
       <page>298</page>
     </spirit>
@@ -1714,7 +1757,7 @@
       <int>1</int>
       <log>1</log>
       <wil>1</wil>
-      <ini>0</ini>
+      <ini>(F+1)</ini>
       <edg>F</edg>
       <mag>F</mag>
       <res>0</res>
@@ -1724,10 +1767,10 @@
       <run>4/0/0</run>
       <sprint>1/1/0</sprint>
       <skills>
-        <skill rating="F/2">Assensing</skill>
-        <skill rating="F/2">Astral Combat</skill>
-        <skill rating="F/2">Perception</skill>
-        <skill rating="F/2">Unarmed Combat</skill>
+        <skill attr="int" rating="F/2">Assensing</skill>
+        <skill attr="wil" rating="F/2">Astral Combat</skill>
+        <skill attr="int" rating="F/2">Perception</skill>
+        <skill attr="agi" rating="F/2">Unarmed Combat</skill>
       </skills>
       <powers>
         <power>Sapience</power>
@@ -1737,13 +1780,14 @@
           <name>critter</name>
         </enabletab>
       </bonus>
+      <ignoreboundspiritlimit>True</ignoreboundspiritlimit>
       <source>SR5</source>
       <page>298</page>
     </spirit>
     <spirit>
       <id>ce4e5b8b-3d15-4cbe-b0ed-3ed150300779</id>
       <name>Homunculus (Structural Material)</name>
-      <bod>1</bod>
+      <bod>10</bod>
       <agi>F-2</agi>
       <rea>F-2</rea>
       <str>F</str>
@@ -1751,7 +1795,7 @@
       <int>1</int>
       <log>1</log>
       <wil>1</wil>
-      <ini>0</ini>
+      <ini>(F+1)</ini>
       <edg>F</edg>
       <mag>F</mag>
       <res>0</res>
@@ -1761,10 +1805,10 @@
       <run>4/0/0</run>
       <sprint>1/1/0</sprint>
       <skills>
-        <skill rating="F/2">Assensing</skill>
-        <skill rating="F/2">Astral Combat</skill>
-        <skill rating="F/2">Perception</skill>
-        <skill rating="F/2">Unarmed Combat</skill>
+        <skill attr="int" rating="F/2">Assensing</skill>
+        <skill attr="wil" rating="F/2">Astral Combat</skill>
+        <skill attr="int" rating="F/2">Perception</skill>
+        <skill attr="agi" rating="F/2">Unarmed Combat</skill>
       </skills>
       <powers>
         <power>Sapience</power>
@@ -1774,13 +1818,14 @@
           <name>critter</name>
         </enabletab>
       </bonus>
+      <ignoreboundspiritlimit>True</ignoreboundspiritlimit>
       <source>SR5</source>
       <page>298</page>
     </spirit>
     <spirit>
       <id>d19a52fe-1c68-4032-9459-662b0b80a633</id>
       <name>Homunculus (Heavy Structural Material)</name>
-      <bod>1</bod>
+      <bod>12</bod>
       <agi>F-2</agi>
       <rea>F-2</rea>
       <str>F</str>
@@ -1788,7 +1833,7 @@
       <int>1</int>
       <log>1</log>
       <wil>1</wil>
-      <ini>0</ini>
+      <ini>(F+1)</ini>
       <edg>F</edg>
       <mag>F</mag>
       <res>0</res>
@@ -1798,8 +1843,10 @@
       <run>4/0/0</run>
       <sprint>1/1/0</sprint>
       <skills>
-        <skill>Assensing</skill>
-        <skill>Astral Combat</skill>
+        <skill attr="int" rating="F/2">Assensing</skill>
+        <skill attr="wil" rating="F/2">Astral Combat</skill>
+        <skill attr="int" rating="F/2">Perception</skill>
+        <skill attr="agi" rating="F/2">Unarmed Combat</skill>
       </skills>
       <powers>
         <power>Sapience</power>
@@ -1809,13 +1856,14 @@
           <name>critter</name>
         </enabletab>
       </bonus>
+      <ignoreboundspiritlimit>True</ignoreboundspiritlimit>
       <source>SR5</source>
       <page>298</page>
     </spirit>
     <spirit>
       <id>d8a0781e-c5bf-451a-939c-97f68a3ceacb</id>
       <name>Homunculus (Armored Material)</name>
-      <bod>1</bod>
+      <bod>14</bod>
       <agi>F-2</agi>
       <rea>F-2</rea>
       <str>F</str>
@@ -1823,7 +1871,7 @@
       <int>1</int>
       <log>1</log>
       <wil>1</wil>
-      <ini>0</ini>
+      <ini>(F+1)</ini>
       <edg>F</edg>
       <mag>F</mag>
       <res>0</res>
@@ -1833,10 +1881,10 @@
       <run>4/0/0</run>
       <sprint>1/1/0</sprint>
       <skills>
-        <skill rating="F/2">Assensing</skill>
-        <skill rating="F/2">Astral Combat</skill>
-        <skill rating="F/2">Perception</skill>
-        <skill rating="F/2">Unarmed Combat</skill>
+        <skill attr="int" rating="F/2">Assensing</skill>
+        <skill attr="wil" rating="F/2">Astral Combat</skill>
+        <skill attr="int" rating="F/2">Perception</skill>
+        <skill attr="agi" rating="F/2">Unarmed Combat</skill>
       </skills>
       <powers>
         <power>Sapience</power>
@@ -1846,13 +1894,14 @@
           <name>critter</name>
         </enabletab>
       </bonus>
+      <ignoreboundspiritlimit>True</ignoreboundspiritlimit>
       <source>SR5</source>
       <page>298</page>
     </spirit>
     <spirit>
       <id>01cea6c7-1b92-4e71-a56c-4059ab105382</id>
       <name>Homunculus (Hardened Material)</name>
-      <bod>1</bod>
+      <bod>16</bod>
       <agi>F-2</agi>
       <rea>F-2</rea>
       <str>F</str>
@@ -1860,7 +1909,7 @@
       <int>1</int>
       <log>1</log>
       <wil>1</wil>
-      <ini>0</ini>
+      <ini>(F+1)</ini>
       <edg>F</edg>
       <mag>F</mag>
       <res>0</res>
@@ -1870,10 +1919,10 @@
       <run>4/0/0</run>
       <sprint>1/1/0</sprint>
       <skills>
-        <skill rating="F/2">Assensing</skill>
-        <skill rating="F/2">Astral Combat</skill>
-        <skill rating="F/2">Perception</skill>
-        <skill rating="F/2">Unarmed Combat</skill>
+        <skill attr="int" rating="F/2">Assensing</skill>
+        <skill attr="wil" rating="F/2">Astral Combat</skill>
+        <skill attr="int" rating="F/2">Perception</skill>
+        <skill attr="agi" rating="F/2">Unarmed Combat</skill>
       </skills>
       <powers>
         <power>Sapience</power>
@@ -1883,6 +1932,7 @@
           <name>critter</name>
         </enabletab>
       </bonus>
+      <ignoreboundspiritlimit>True</ignoreboundspiritlimit>
       <source>SR5</source>
       <page>298</page>
     </spirit>
@@ -1898,27 +1948,34 @@
       <int>F-2</int>
       <log>F-2</log>
       <wil>F-2</wil>
-      <ini>0</ini>
+      <ini>F*2</ini>
       <edg>F</edg>
       <mag>F</mag>
       <res>0</res>
       <dep>0</dep>
       <ess>F</ess>
       <skills>
-        <skill>Assensing</skill>
-        <skill>Astral Combat</skill>
+        <skill attr="int" rating="F/2">Assensing</skill>
+        <skill attr="wil" rating="F/2">Astral Combat</skill>
+        <skill attr="int" rating="F/2">Perception</skill>
       </skills>
       <powers>
         <power>Astral Form</power>
         <power>Manifest</power>
         <power>Search</power>
+        <power>Sapience</power>
       </powers>
       <bonus>
         <enabletab>
           <name>critter</name>
         </enabletab>
       </bonus>
+<<<<<<< HEAD
       <source>SR6</source>
+=======
+      <ignoreboundspiritlimit>True</ignoreboundspiritlimit>
+      <source>SR5</source>
+>>>>>>> upstream/master
       <page>298</page>
     </spirit>
     <!-- End Region -->
@@ -2128,11 +2185,12 @@
         <power>Sense Link</power>
       </powers>
       <skills>
-        <skill>Assensing</skill>
-        <skill>Astral Combat</skill>
-        <skill>Perception</skill>
-        <skill>Unarmed Combat</skill>
+        <skill attr="int">Assensing</skill>
+        <skill attr="wil">Astral Combat</skill>
+        <skill attr="int">Perception</skill>
+        <skill attr="agi">Unarmed Combat</skill>
       </skills>
+      <ignoreboundspiritlimit>True</ignoreboundspiritlimit>
       <source>SG</source>
       <page>200</page>
     </spirit>
@@ -2151,7 +2209,7 @@
       <wil>F+0</wil>
       <ini>(F*2)+4</ini>
       <source>SG</source>
-      <page>387</page>
+      <page>87</page>
       <optionalpowers>
         <power>Fear</power>
         <power>Guard</power>
@@ -2263,7 +2321,7 @@
         <skill attr="agi">Exotic Ranged Weapon</skill>
         <skill attr="agi">Gymnastics</skill>
         <skill attr="int">Perception</skill>
-        <skill attr="agi">Running</skill>
+        <skill attr="str">Running</skill>
         <skill attr="agi">Unarmed Combat</skill>
       </skills>
     </spirit>
@@ -2350,7 +2408,7 @@
     <spirit>
       <id>b986e478-0d37-4175-a144-9e59f4b2c88c</id>
       <name>Sludge</name>
-      <bod>F+0</bod>
+      <bod>F+1</bod>
       <agi>F+1</agi>
       <rea>F+2</rea>
       <str>F+0</str>
@@ -2511,7 +2569,7 @@
         <skill attr="wil">Astral Combat</skill>
         <skill attr="int">Perception</skill>
         <skill attr="agi">Gymnastics</skill>
-        <skill attr="int">Spellcasting</skill>
+        <skill attr="mag">Spellcasting</skill>
         <skill attr="agi">Unarmed Combat</skill>
       </skills>
       <weaknesses>
@@ -2593,7 +2651,8 @@
         <power>Fear</power>
         <power>Hive Mind</power>
         <power>Inhabitation (Living Vessels)</power>
-        <power>Natural Weapon  Sapience</power>
+        <power>Natural Weapon</power>
+        <power>Sapience</power>
       </powers>
       <skills>
         <skill attr="int">Assensing</skill>
@@ -2829,7 +2888,7 @@
       <int>F</int>
       <log>F</log>
       <wil>F</wil>
-      <ini>0</ini>
+      <ini>(F*2)</ini>
       <edg>F/2</edg>
       <mag>F</mag>
       <res>0</res>
@@ -2842,6 +2901,16 @@
           <name>critter</name>
         </enabletab>
       </bonus>
+      <optionalpowers>
+        <power>Concealment</power>
+        <power>Confusion</power>
+        <power>Guard</power>
+        <power>Natural Weapon</power>
+        <power>Noxious Breath</power>
+        <power>Paralyzing Touch</power>
+        <power>Search</power>
+        <power>Venom</power>
+      </optionalpowers>
       <powers>
         <power>Animal Control</power>
         <power>Astral Form</power>
@@ -2875,7 +2944,7 @@
       <int>F+1</int>
       <log>F</log>
       <wil>F</wil>
-      <ini>0</ini>
+      <ini>(F*2)+2</ini>
       <edg>F/2</edg>
       <mag>F</mag>
       <res>0</res>
@@ -2888,6 +2957,17 @@
           <name>critter</name>
         </enabletab>
       </bonus>
+      <optionalpowers>
+        <power>Concealment</power>
+        <power>Confusion</power>
+        <power>Fear</power>
+        <power>Guard</power>
+        <power>Movement</power>
+        <power>Noxious Breath</power>
+        <power>Paralyzing Touch</power>
+        <power>Psychokinesis</power>
+        <power>Search</power>
+      </optionalpowers>
       <powers>
         <power>Accident</power>
         <power>Astral Form</power>
@@ -2895,7 +2975,7 @@
         <power>Confusion</power>
         <power>Deathly Aura</power>
         <power select="Low-Light">Enhanced Senses</power>
-        <power>Thermographic Vision</power>
+        <power select="Thermographic Vision">Enhanced Senses</power>
         <power>Guard</power>
         <power select="Normal Weapons">Immunity</power>
         <power select="Pathogens">Immunity</power>
@@ -2903,7 +2983,7 @@
         <power>Influence</power>
         <power>Possession</power>
         <power>Sapience</power>
-        <power>Search </power>
+        <power>Search</power>
       </powers>
       <skills>
         <skill attr="int">Assensing</skill>
@@ -2923,7 +3003,7 @@
       <int>F</int>
       <log>F-1</log>
       <wil>F</wil>
-      <ini>0</ini>
+      <ini>(F*2)</ini>
       <edg>F/2</edg>
       <mag>F</mag>
       <res>0</res>
@@ -2936,6 +3016,14 @@
           <name>critter</name>
         </enabletab>
       </bonus>
+      <optionalpowers>
+        <power>Accident</power>
+        <power>Confusion</power>
+        <power>Movement</power>
+        <power>Noxious Breath</power>
+        <power>Paralyzing Touch</power>
+        <power>Search</power>
+      </optionalpowers>
       <powers>
         <power>Astral Form</power>
         <power>Concealment</power>
@@ -2950,7 +3038,7 @@
         <power>Magical Guard</power>
         <power>Possession</power>
         <power>Sapience</power>
-        <power>Silence </power>
+        <power>Silence</power>
       </powers>
       <skills>
         <skill attr="int">Assensing</skill>
@@ -2972,7 +3060,7 @@
       <int>F+1</int>
       <log>F</log>
       <wil>F</wil>
-      <ini>0</ini>
+      <ini>(F*2)+3</ini>
       <edg>F/2</edg>
       <mag>F</mag>
       <res>0</res>
@@ -2985,6 +3073,13 @@
           <name>critter</name>
         </enabletab>
       </bonus>
+      <optionalpowers>
+        <power>Fear</power>
+        <power>Guard</power>
+        <power>Noxious Breath</power>
+        <power>Paralyzing Touch</power>
+        <power>Search</power>
+      </optionalpowers>
       <powers>
         <power>Accident</power>
         <power>Astral Form</power>
@@ -3002,9 +3097,9 @@
         <skill attr="int">Assensing</skill>
         <skill attr="wil">Astral Combat</skill>
         <skill attr="agi">Exotic Ranged Weapon</skill>
-        <skill attr="str">Flight</skill>
+        <skill attr="agi">Flight</skill>
         <skill attr="int">Perception</skill>
-        <skill attr="agi">Unarmed Combat </skill>
+        <skill attr="agi">Unarmed Combat</skill>
       </skills>
     </spirit>
     <spirit>
@@ -3018,7 +3113,7 @@
       <int>F</int>
       <log>F-1</log>
       <wil>F</wil>
-      <ini>0</ini>
+      <ini>(F*2)-1</ini>
       <edg>F/2</edg>
       <mag>F</mag>
       <res>0</res>
@@ -3031,6 +3126,13 @@
           <name>critter</name>
         </enabletab>
       </bonus>
+      <optionalpowers>
+        <power>Elemental Attack</power>
+        <power>Engulf</power>
+        <power>Fear</power>
+        <power>Paralyzing Touch</power>
+        <power>Search</power>
+      </optionalpowers>
       <powers>
         <power>Astral Form</power>
         <power>Binding</power>
@@ -3077,6 +3179,7 @@
       <powers>
         <power>Astral Form</power>
         <power>Concealment</power>
+        <power>Confusion</power>
         <power>Engulf</power>
         <power>Materialization</power>
         <power>Movement</power>
@@ -3155,6 +3258,7 @@
         <power>Confusion</power>
         <power>Elemental Attack</power>
         <power>Energy Aura</power>
+        <power>Engulf</power>
         <power>Materialization</power>
         <power>Sapience</power>
       </powers>
@@ -3206,7 +3310,7 @@
         <skill attr="agi">Exotic Ranged Weapon</skill>
         <skill attr="cha">Impersonation</skill>
         <skill attr="int">Perception</skill>
-        <skill attr="cha">Running</skill>
+        <skill attr="str">Running</skill>
         <skill attr="agi">Unarmed Combat</skill>
       </skills>
     </spirit>
@@ -3240,7 +3344,7 @@
         <skill attr="int">Navigation</skill>
         <skill attr="int">Perception</skill>
         <skill attr="rea">Pilot Watercraft</skill>
-        <skill attr="int">Survival</skill>
+        <skill attr="wil">Survival</skill>
         <skill attr="str">Swimming</skill>
         <skill attr="agi">Unarmed Combat</skill>
       </skills>
@@ -3301,8 +3405,8 @@
       </optionalpowers>
       <powers>
         <power>Accident</power>
-        <power>Armor (F)</power>
         <power>Evasion</power>
+        <power>Maneuvering</power>
         <power>Materialization</power>
         <power>Sapience</power>
       </powers>
@@ -3437,10 +3541,10 @@
       <agi>F+2</agi>
       <rea>F+3</rea>
       <str>F-2</str>
-      <cha>F-2</cha>
+      <cha>F/2</cha>
       <int>(F/2)+1</int>
-      <log>F+0</log>
-      <wil>F+0</wil>
+      <log>F/2</log>
+      <wil>F/2</wil>
       <ini>F+(F/2)+3</ini>
       <source>FA</source>
       <page>181</page>
@@ -3527,7 +3631,7 @@
       <int>F</int>
       <log>F</log>
       <wil>F+2</wil>
-      <ini>0</ini>
+      <ini>(F*2)-1</ini>
       <edg>F/2</edg>
       <mag>F</mag>
       <res>0</res>
@@ -3538,14 +3642,23 @@
       <sprint>2/1/0</sprint>
       <armor>0</armor>
       <skills>
-        <group>Close Combat</group>
-        <skill>Assensing</skill>
-        <skill>Astral Combat</skill>
+        <skill attr="int">Assensing</skill>
+        <skill attr="wil">Astral Combat</skill>
+        <skill attr="agi">Blades</skill>
+        <skill attr="agi">Clubs</skill>
+        <skill attr="agi">Unarmed Combat</skill>
+        <skill attr="agi">Gymnastics</skill>
+        <skill attr="int">Perception</skill>
       </skills>
       <powers>
         <power>Astral Form</power>
         <power>Aura Masking</power>
         <power>Banishing Resistance</power>
+        <power>Entropic Aura</power>
+        <power>Flight</power>
+        <power>Materialization</power>
+        <power select="Thorns: DV (Force + 2)P, AP 0">Natural Weapon</power>
+        <power>Sapience</power>
       </powers>
       <bonus>
         <enabletab>
@@ -3569,7 +3682,7 @@
       <int>F</int>
       <log>F</log>
       <wil>F</wil>
-      <ini>0</ini>
+      <ini>(F*2)+2</ini>
       <edg>F/2</edg>
       <mag>F</mag>
       <res>0</res>
@@ -3587,13 +3700,13 @@
       <powers>
         <power>Astral Form</power>
         <power>Deathly Aura</power>
-        <power>Energy Drain</power>
+        <power select="Karma, Touch range, Physical damage">Energy Drain</power>
         <power>Fear</power>
         <power select="Age">Immunity</power>
         <power select="Pathogens">Immunity</power>
         <power select="Toxins">Immunity</power>
         <power>Paralyzing Touch</power>
-        <power>Possession</power>
+        <power select="Dead or Abandoned Vessels">Possession</power>
         <power>Sapience</power>
         <power select="Sunlight, Mild">Allergy</power>
         <power>Evanescence</power>
@@ -3608,10 +3721,10 @@
         <optionalpower>Silence</optionalpower>
       </optionalpowers>
       <skills>
-        <skill rating="F">Assensing</skill>
-        <skill rating="F">Astral Combat</skill>
-        <skill rating="F">Perception</skill>
-        <skill rating="F">Unarmed Combat</skill>
+        <skill attr="int" rating="F">Assensing</skill>
+        <skill attr="wil" rating="F">Astral Combat</skill>
+        <skill attr="int" rating="F">Perception</skill>
+        <skill attr="agi" rating="F">Unarmed Combat</skill>
       </skills>
       <source>SG</source>
       <page>93</page>
@@ -3628,7 +3741,7 @@
       <int>F+1</int>
       <log>F+1</log>
       <wil>F+1</wil>
-      <ini>3</ini>
+      <ini>(F*2)+3</ini>
       <edg>F/2</edg>
       <mag>F</mag>
       <res>0</res>
@@ -3655,12 +3768,12 @@
         <power>Banishing Resistance</power>
         <power>Compulsion</power>
         <power>Deathly Aura</power>
-        <power>Energy Drain</power>
+        <power select="Karma, Touch range, Physical damage">Energy Drain</power>
         <power>Fear</power>
         <power select="Age">Immunity</power>
         <power select="Pathogens">Immunity</power>
         <power select="Toxins">Immunity</power>
-        <power>Possession</power>
+        <power select="Dead or Abandoned Vessels">Possession</power>
         <power>Regeneration</power>
         <power>Sapience</power>
         <power>Shadow Cloak</power>
@@ -3675,13 +3788,13 @@
         <optionalpower>Silence</optionalpower>
       </optionalpowers>
       <skills>
-        <skill rating="F">Assensing</skill>
-        <skill rating="F">Astral Combat</skill>
-        <skill rating="F">Counterspelling</skill>
-        <skill rating="F">Gymnastics</skill>
-        <skill rating="F">Perception</skill>
-        <skill rating="F">Spellcasting</skill>
-        <skill rating="F">Unarmed Combat</skill>
+        <skill attr="int" rating="F">Assensing</skill>
+        <skill attr="wil" rating="F">Astral Combat</skill>
+        <skill attr="mag" rating="F">Counterspelling</skill>
+        <skill attr="agi" rating="F">Gymnastics</skill>
+        <skill attr="int" rating="F">Perception</skill>
+        <skill attr="mag" rating="F">Spellcasting</skill>
+        <skill attr="agi" rating="F">Unarmed Combat</skill>
       </skills>
       <source>SG</source>
       <page>93</page>

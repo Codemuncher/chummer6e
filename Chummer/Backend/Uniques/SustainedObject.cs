@@ -35,7 +35,7 @@ namespace Chummer
     {
         private static readonly Lazy<Logger> s_ObjLogger = new Lazy<Logger>(LogManager.GetCurrentClassLogger);
         private static Logger Log => s_ObjLogger.Value;
-        private Guid _guiID;
+        private readonly Guid _guiID;
         private readonly Character _objCharacter;
         private bool _blnSelfSustained = true;
         private int _intForce;
@@ -628,7 +628,7 @@ namespace Chummer
         public void OnPropertyChanged([CallerMemberName] string strPropertyName = null)
         {
             PropertyChangedEventArgs objArgs = new PropertyChangedEventArgs(strPropertyName);
-            if (_setPropertyChangedAsync.Count > 0)
+            if (!_setPropertyChangedAsync.IsEmpty)
                 Utils.RunWithoutThreadLock(_setPropertyChangedAsync.Select(x => new Func<Task>(() => x.Invoke(this, objArgs))));
             if (PropertyChanged != null)
                 Utils.RunOnMainThread(() => PropertyChanged?.Invoke(this, objArgs));
@@ -640,8 +640,8 @@ namespace Chummer
         {
             token.ThrowIfCancellationRequested();
             PropertyChangedEventArgs objArgs = new PropertyChangedEventArgs(strPropertyName);
-            if (_setPropertyChangedAsync.Count > 0)
-                await ParallelExtensions.ForEachAsync(_setPropertyChangedAsync, x => x.Invoke(this, objArgs, token), token).ConfigureAwait(false);
+            if (!_setPropertyChangedAsync.IsEmpty)
+                await ParallelExtensions.ForEachAsync(_setPropertyChangedAsync, (x, t) => x.Invoke(this, objArgs, t), token).ConfigureAwait(false);
             token.ThrowIfCancellationRequested();
             if (PropertyChanged != null)
                 await Utils.RunOnMainThreadAsync(() => PropertyChanged?.Invoke(this, objArgs), token).ConfigureAwait(false);

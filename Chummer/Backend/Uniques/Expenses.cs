@@ -86,7 +86,8 @@ namespace Chummer
         AddWeaponGear,
         ImproveInitiateGrade,
         AddVehicleWeaponMountMod,
-        ModifyVehicleWeaponMount
+        ModifyVehicleWeaponMount,
+        AddDrug
     }
 
     /// <summary>
@@ -317,9 +318,9 @@ namespace Chummer
         /// Load the KarmaLogEntry from the XmlNode.
         /// </summary>
         /// <param name="objNode">XmlNode to load.</param>
-        public void Load(XmlNode objNode)
+        public void Load(XmlNode objNode, CancellationToken token = default)
         {
-            Utils.SafelyRunSynchronously(() => LoadCoreAsync(true, objNode));
+            Utils.SafelyRunSynchronously(t => LoadCoreAsync(true, objNode, t), token);
         }
 
         /// <summary>
@@ -342,7 +343,15 @@ namespace Chummer
             objNode.TryGetDecFieldQuickly("amount", ref _decAmount);
             if (objNode.TryGetStringFieldQuickly("reason", ref _strReason))
                 // ReSharper disable once MethodHasAsyncOverload
-                _strReason = _strReason.TrimEndOnce(" (" + (blnSync ? LanguageManager.GetString("String_Expense_Refund", token: token) : await LanguageManager.GetStringAsync("String_Expense_Refund", token: token).ConfigureAwait(false)) + ")").Replace("🡒", "->");
+                _strReason = _strReason.TrimEndOnce(blnSync
+                    ? LanguageManager.GetString("String_Space", token: token)
+                        + LanguageManager.GetString("String_LeftPar", token: token)
+                        + LanguageManager.GetString("String_Expense_Refund", token: token)
+                        + LanguageManager.GetString("String_RightPar", token: token)
+                    : await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false)
+                        + await LanguageManager.GetStringAsync("String_LeftPar", token: token).ConfigureAwait(false)
+                        + await LanguageManager.GetStringAsync("String_Expense_Refund", token: token).ConfigureAwait(false)
+                        + await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false)).Replace("🡒", "->");
             if (objNode["type"] != null)
                 _eExpenseType = ConvertToExpenseType(objNode["type"].InnerTextViaPool(token));
             objNode.TryGetBoolFieldQuickly("refund", ref _blnRefund);
@@ -456,7 +465,10 @@ namespace Chummer
         public string DisplayReason(string strLanguage)
         {
             if (Refund)
-                return Reason + LanguageManager.GetString("String_Space", strLanguage) + "(" + LanguageManager.GetString("String_Expense_Refund", strLanguage) + ")";
+                return Reason.ConcatFast(LanguageManager.GetString("String_Space", strLanguage),
+                    LanguageManager.GetString("String_LeftPar", strLanguage),
+                    LanguageManager.GetString("String_Expense_Refund", strLanguage),
+                    LanguageManager.GetString("String_RightPar", strLanguage));
             return Reason;
         }
 
@@ -466,7 +478,10 @@ namespace Chummer
         public async Task<string> DisplayReasonAsync(string strLanguage, CancellationToken token = default)
         {
             if (Refund)
-                return Reason + await LanguageManager.GetStringAsync("String_Space", strLanguage, token: token).ConfigureAwait(false) + "(" + await LanguageManager.GetStringAsync("String_Expense_Refund", strLanguage, token: token).ConfigureAwait(false) + ")";
+                return Reason.ConcatFast(await LanguageManager.GetStringAsync("String_Space", strLanguage, token: token).ConfigureAwait(false),
+                    await LanguageManager.GetStringAsync("String_LeftPar", strLanguage, token: token).ConfigureAwait(false),
+                    await LanguageManager.GetStringAsync("String_Expense_Refund", strLanguage, token: token).ConfigureAwait(false),
+                    await LanguageManager.GetStringAsync("String_RightPar", strLanguage, token: token).ConfigureAwait(false));
             return Reason;
         }
 
@@ -569,7 +584,7 @@ namespace Chummer
 
         public int CompareTo(ExpenseLogEntry other)
         {
-            if (Equals(_objCharacter, other._objCharacter))
+            if (ReferenceEquals(_objCharacter, other._objCharacter))
             {
                 int intReturn = Date.CompareTo(other.Date);
                 if (intReturn == 0)
@@ -594,7 +609,7 @@ namespace Chummer
                 return -intReturn;
             }
 
-            int intBackupReturn = string.Compare(_objCharacter?.FileName ?? string.Empty, other._objCharacter?.FileName ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+            int intBackupReturn = string.Compare(_objCharacter?.FileName ?? string.Empty, other._objCharacter?.FileName ?? string.Empty, Utils.PathStringComparison);
             if (intBackupReturn == 0)
             {
                 intBackupReturn = string.CompareOrdinal(_objCharacter?.CharacterName ?? string.Empty, other._objCharacter?.CharacterName ?? string.Empty);
@@ -627,7 +642,7 @@ namespace Chummer
 
         public override int GetHashCode()
         {
-            return (_objCharacter, Date, Amount, Reason, Refund, ForceCareerVisible).GetHashCode();
+            return HashCode.Combine(_objCharacter, Date, Amount, Reason, Refund, ForceCareerVisible);
         }
 
         public static bool operator ==(ExpenseLogEntry left, ExpenseLogEntry right)

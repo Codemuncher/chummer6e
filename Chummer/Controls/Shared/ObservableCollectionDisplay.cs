@@ -35,7 +35,7 @@ namespace Chummer.Controls.Shared
 {
     public partial class ObservableCollectionDisplay<TType> : UserControl
     {
-        private static readonly Logger Log = LogManager.GetCurrentClassLogger(typeof(ObservableCollectionDisplay<TType>));
+        private static readonly Logger Log = LogManager.GetCurrentClassLogger();
         public PropertyChangedEventHandler ChildPropertyChanged { get; set; }
         private readonly ConcurrentHashSet<PropertyChangedAsyncEventHandler> _setChildPropertyChangedAsync =
             new ConcurrentHashSet<PropertyChangedAsyncEventHandler>();
@@ -48,35 +48,39 @@ namespace Chummer.Controls.Shared
 
         private int _intSuspendLayoutCount;
         private readonly Func<TType, Control> _funcCreateControl;  //Function to create a control out of a item
+        private readonly Func<TType, CancellationToken, Control> _funcCreateControlWithCancel;  //Function to create a control out of a item
         private readonly bool _blnLoadVisibleOnly;
         private readonly List<ControlWithMetaData> _lstContentList = new List<ControlWithMetaData>(10);
         private readonly List<int> _lstDisplayIndex = new List<int>(10);
         private readonly IndexComparer _indexComparer;
         private bool[] _ablnRendered; // Not BitArray because read/write performance is much more important here than memory footprint
-        private int _intOffScreenChunkSize = 1;
+        private int _intOffScreenChunkSize = 8;
         private int _intListItemControlHeight;
         private bool _blnAllRendered;
-        private Predicate<TType> _visibleFilter = x => true;
+        private Predicate<TType> _visibleFilter = _ => true;
         private Func<TType, CancellationToken, Task<bool>> _visibleFilterAsync = DefaultVisibleAsync;
         private IComparer<TType> _comparison;
         private IAsyncComparer<TType> _comparisonAsync;
         private CancellationTokenSource _objFilterCancellationTokenSource;
         private CancellationTokenSource _objSortCancellationTokenSource;
 
-        public ObservableCollectionDisplay(ThreadSafeObservableCollection<TType> contents, Func<TType, Control> funcCreateControl, bool blnLoadVisibleOnly = true)
+        public ObservableCollectionDisplay(ThreadSafeObservableCollection<TType> contents, Func<TType, Control> funcCreateControl, bool blnLoadVisibleOnly = true, CancellationToken token = default)
         {
+            token.ThrowIfCancellationRequested();
             InitializeComponent();
             Contents = contents ?? throw new ArgumentNullException(nameof(contents));
             _funcCreateControl = funcCreateControl;
+            _funcCreateControlWithCancel = null;
             _blnLoadVisibleOnly = blnLoadVisibleOnly;
             if (Interlocked.Increment(ref _intSuspendLayoutCount) == 1)
                 pnlDisplay.SuspendLayout();
             try
             {
+                token.ThrowIfCancellationRequested();
                 int intMaxControlHeight = 0;
                 foreach (TType objLoopTType in Contents.AsEnumerableWithSideEffects())
                 {
-                    ControlWithMetaData objNewControl = new ControlWithMetaData(objLoopTType, this, false);
+                    ControlWithMetaData objNewControl = new ControlWithMetaData(objLoopTType, this, false, token);
                     intMaxControlHeight = Math.Max(objNewControl.Control.PreferredSize.Height, intMaxControlHeight);
                     _lstContentList.Add(objNewControl);
                 }
@@ -84,14 +88,18 @@ namespace Chummer.Controls.Shared
                 if (intMaxControlHeight > 0)
                     ListItemControlHeight = intMaxControlHeight;
 
-                pnlDisplay.Controls.AddRange(_lstContentList.Select(x => x.Control).ToArray());
+                int intLength = _lstContentList.Count;
+                Control[] aobjControls = new Control[intLength];
+                for (int i = 0; i < intLength; ++i)
+                    aobjControls[i] = _lstContentList[i].Control;
+                pnlDisplay.Controls.AddRange(aobjControls);
                 _indexComparer = new IndexComparer(Contents);
                 _comparison = _comparison ?? _indexComparer;
                 _comparisonAsync = null;
 
                 Contents.CollectionChangedAsync += OnCollectionChanged;
-                ComputeDisplayIndex();
-                LoadScreenContent();
+                ComputeDisplayIndex(token);
+                LoadScreenContent(token);
                 ObservableCollectionDisplay_SizeChanged(null, null);
             }
             finally
@@ -101,7 +109,52 @@ namespace Chummer.Controls.Shared
             }
         }
 
-        private void ObservableCollectionDisplay_Load(object sender, EventArgs e)
+        public ObservableCollectionDisplay(ThreadSafeObservableCollection<TType> contents, Func<TType, CancellationToken, Control> funcCreateControl, bool blnLoadVisibleOnly = true, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            InitializeComponent();
+            Contents = contents ?? throw new ArgumentNullException(nameof(contents));
+            _funcCreateControl = null;
+            _funcCreateControlWithCancel = funcCreateControl;
+            _blnLoadVisibleOnly = blnLoadVisibleOnly;
+            if (Interlocked.Increment(ref _intSuspendLayoutCount) == 1)
+                pnlDisplay.SuspendLayout();
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                int intMaxControlHeight = 0;
+                foreach (TType objLoopTType in Contents.AsEnumerableWithSideEffects())
+                {
+                    ControlWithMetaData objNewControl = new ControlWithMetaData(objLoopTType, this, false, token);
+                    intMaxControlHeight = Math.Max(objNewControl.Control.PreferredSize.Height, intMaxControlHeight);
+                    _lstContentList.Add(objNewControl);
+                }
+
+                if (intMaxControlHeight > 0)
+                    ListItemControlHeight = intMaxControlHeight;
+
+                int intLength = _lstContentList.Count;
+                Control[] aobjControls = new Control[intLength];
+                for (int i = 0; i < intLength; ++i)
+                    aobjControls[i] = _lstContentList[i].Control;
+                pnlDisplay.Controls.AddRange(aobjControls);
+                _indexComparer = new IndexComparer(Contents);
+                _comparison = _comparison ?? _indexComparer;
+                _comparisonAsync = null;
+
+                Contents.CollectionChangedAsync += OnCollectionChanged;
+                ComputeDisplayIndex(token);
+                LoadScreenContent(token);
+                ObservableCollectionDisplay_SizeChanged(null, null);
+            }
+            finally
+            {
+                if (Interlocked.Decrement(ref _intSuspendLayoutCount) == 0)
+                    pnlDisplay.ResumeLayout();
+            }
+        }
+
+        private void ObservableCollectionDisplay_Load(object _, EventArgs e)
         {
             Application.Idle += ApplicationOnIdle;
             Disposed += (o, args) => Application.Idle -= ApplicationOnIdle;
@@ -273,9 +326,9 @@ namespace Chummer.Controls.Shared
             }
 
             if (_comparisonAsync != null)
-                await objTTypeList.SortAsync((x, y) => _comparisonAsync.CompareAsync(x.Item1, y.Item1, token), token).ConfigureAwait(false);
+                await objTTypeList.SortAsync((x, y, t) => _comparisonAsync.CompareAsync(x.Item1, y.Item1, t), token).ConfigureAwait(false);
             else
-                await objTTypeList.SortAsync((x, y) => DefaultCompareAsync(_comparison, x.Item1, y.Item1, token), token).ConfigureAwait(false);
+                await objTTypeList.SortAsync((x, y, t) => DefaultCompareAsync(_comparison, x.Item1, y.Item1, t), token).ConfigureAwait(false);
 
             // Can't use stackalloc in async methods, so always use array pool instead
             using (new FetchSafelyFromArrayPool<int>(ArrayPool<int>.Shared, _lstDisplayIndex.Count, out int[] aintOldDisplayIndex))
@@ -363,6 +416,21 @@ namespace Chummer.Controls.Shared
                 token: token).ConfigureAwait(false);
         }
 
+        private void RedrawControl(ControlWithMetaData item, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            _blnAllRendered = false;
+            int intNumVisible = _lstContentList.Count(x => x.Visible);
+            if (item.Visible)
+                --intNumVisible;
+            item.RefreshVisible(token);
+            if (item.Visible)
+                ++intNumVisible;
+            ResetDisplayPanelHeight(intNumVisible, token);
+            ComputeDisplayIndex(token);
+            LoadScreenContent(token);
+        }
+
         private void RedrawControls(IEnumerable<ControlWithMetaData> lstToClear, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
@@ -379,6 +447,21 @@ namespace Chummer.Controls.Shared
             ResetDisplayPanelHeight(intNumVisible, token);
             ComputeDisplayIndex(token);
             LoadScreenContent(token);
+        }
+
+        private async Task RedrawControlAsync(ControlWithMetaData item, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            _blnAllRendered = false;
+            int intNumVisible = _lstContentList.Count(x => x.Visible);
+            if (item.Visible)
+                --intNumVisible;
+            await item.RefreshVisibleAsync(token).ConfigureAwait(false);
+            if (item.Visible)
+                ++intNumVisible;
+            await ResetDisplayPanelHeightAsync(intNumVisible, token).ConfigureAwait(false);
+            await ComputeDisplayIndexAsync(token).ConfigureAwait(false);
+            await LoadScreenContentAsync(token).ConfigureAwait(false);
         }
 
         private async Task RedrawControlsAsync(IEnumerable<ControlWithMetaData> lstToClear, CancellationToken token = default)
@@ -443,18 +526,25 @@ namespace Chummer.Controls.Shared
 
                         sw.Stop();
 
-                        if (sw.Elapsed > TimeSpan.FromSeconds(0.1f))
+                        if (sw.ElapsedMilliseconds > 100)
                         {
                             if (_intOffScreenChunkSize > 1)
                             {
-                                _intOffScreenChunkSize /= 2;
+                                int intDivisor = 2;
+                                for (long lngTemp = sw.ElapsedMilliseconds / 2; lngTemp > 100 && intDivisor < int.MaxValue / 2; lngTemp /= 2)
+                                    intDivisor *= 2;
+                                _intOffScreenChunkSize = _intOffScreenChunkSize.DivAwayFromZero(intDivisor);
                                 Log.Trace("Offscreen chunk render size decreased to " +
                                           _intOffScreenChunkSize.ToString(GlobalSettings.InvariantCultureInfo));
                             }
                         }
-                        else if (sw.Elapsed < TimeSpan.FromSeconds(0.05f) && _intOffScreenChunkSize < ushort.MaxValue)
+                        else if (sw.ElapsedMilliseconds < 50 && _intOffScreenChunkSize < ushort.MaxValue)
                         {
-                            _intOffScreenChunkSize *= 2;
+                            int intMaxFactor = ((int)ushort.MaxValue).DivAwayFromZero(_intOffScreenChunkSize);
+                            int intFactor = 2;
+                            for (long lngTemp = sw.ElapsedMilliseconds * 2; lngTemp < 50 && intFactor < intMaxFactor; lngTemp *= 2)
+                                intFactor *= 2;
+                            _intOffScreenChunkSize = Math.Min(_intOffScreenChunkSize * intFactor, ushort.MaxValue);
                             Log.Trace("Offscreen chunk render size increased to " +
                                       _intOffScreenChunkSize.ToString(GlobalSettings.InvariantCultureInfo));
                         }
@@ -702,13 +792,13 @@ namespace Chummer.Controls.Shared
 
                             List<Control> lstControls = new List<Control>(_lstContentList.Count);
                             _lstContentList.Clear();
-                            await Contents.ForEachWithSideEffectsAsync(async objLoopTType =>
+                            await Contents.ForEachWithSideEffectsAsync(async (objLoopTType, t) =>
                             {
                                 ControlWithMetaData objControlWithMetadata =
-                                    await ControlWithMetaData.GetNewAsync(objLoopTType, this, false, token)
+                                    await ControlWithMetaData.GetNewAsync(objLoopTType, this, false, t)
                                         .ConfigureAwait(false);
                                 _lstContentList.Add(objControlWithMetadata);
-                                lstControls.Add(await objControlWithMetadata.GetControlAsync(token)
+                                lstControls.Add(await objControlWithMetadata.GetControlAsync(t)
                                     .ConfigureAwait(false));
                             }, token: token).ConfigureAwait(false);
 
@@ -732,9 +822,9 @@ namespace Chummer.Controls.Shared
                 try
                 {
                     PropertyChangedEventArgs objArgs = new PropertyChangedEventArgs(nameof(Contents));
-                    if (_setChildPropertyChangedAsync.Count > 0)
+                    if (!_setChildPropertyChangedAsync.IsEmpty)
                     {
-                        await ParallelExtensions.ForEachAsync(_setChildPropertyChangedAsync, objEvent => objEvent.Invoke(this, objArgs, token), token).ConfigureAwait(false);
+                        await ParallelExtensions.ForEachAsync(_setChildPropertyChangedAsync, (objEvent, t) => objEvent.Invoke(this, objArgs, t), token).ConfigureAwait(false);
                     }
                     if (ChildPropertyChanged != null)
                         await Utils.RunOnMainThreadAsync(() => ChildPropertyChanged?.Invoke(this, objArgs), token: token).ConfigureAwait(false);
@@ -764,7 +854,7 @@ namespace Chummer.Controls.Shared
             }
         }
 
-        private void ObservableCollectionDisplay_SizeChanged(object sender, EventArgs e)
+        private void ObservableCollectionDisplay_SizeChanged(object _, EventArgs e)
         {
             if (Interlocked.Increment(ref _intSuspendLayoutCount) == 1)
                 pnlDisplay.SuspendLayout();
@@ -818,19 +908,19 @@ namespace Chummer.Controls.Shared
             private Control _control;
             private bool? _visible;
 
-            public ControlWithMetaData(TType item, ObservableCollectionDisplay<TType> parent, bool blnAddControlAfterCreation) : this(item, parent)
+            public ControlWithMetaData(TType item, ObservableCollectionDisplay<TType> parent, bool blnAddControlAfterCreation, CancellationToken token = default) : this(item, parent)
             {
                 // Because binding list displays generally involve syncing the name label of child controls after-the-fact,
                 // we need to create the control in the constructor (even if it isn't rendered) so that we can measure its
                 // elements' widths and/or heights
-                CreateControl(blnAddControlAfterCreation);
+                CreateControl(blnAddControlAfterCreation, token);
                 if (item is INotifyPropertyChangedAsync objItem)
                 {
                     if (objItem is IHasLockObject objHasLock)
                     {
                         try
                         {
-                            using (objHasLock.LockObject.EnterWriteLock())
+                            using (objHasLock.LockObject.EnterWriteLock(token))
                                 objItem.PropertyChangedAsync += item_ChangedEventAsync;
                         }
                         catch (ObjectDisposedException)
@@ -847,7 +937,7 @@ namespace Chummer.Controls.Shared
                     {
                         try
                         {
-                            using (objHasLock.LockObject.EnterWriteLock())
+                            using (objHasLock.LockObject.EnterWriteLock(token))
                                 prop.PropertyChanged += item_ChangedEvent;
                         }
                         catch (ObjectDisposedException)
@@ -945,7 +1035,7 @@ namespace Chummer.Controls.Shared
                     _visible = !_visible;
                 }
 
-                if (_parent._setChildPropertyChangedAsync.Count > 0)
+                if (!_parent._setChildPropertyChangedAsync.IsEmpty)
                 {
                     List<Func<Task>> lstFuncs = new List<Func<Task>>(_parent._setChildPropertyChangedAsync.Count);
                     foreach (PropertyChangedAsyncEventHandler objEvent in _parent._setChildPropertyChangedAsync)
@@ -956,7 +1046,7 @@ namespace Chummer.Controls.Shared
                     Utils.RunOnMainThread(() => _parent.ChildPropertyChanged?.Invoke(sender, e));
                 if (changes)
                 {
-                    _parent.RedrawControls(this.Yield());
+                    _parent.RedrawControl(this);
                 }
             }
 
@@ -970,13 +1060,13 @@ namespace Chummer.Controls.Shared
                     _visible = !_visible;
                 }
 
-                if (_parent._setChildPropertyChangedAsync.Count > 0)
-                    await ParallelExtensions.ForEachAsync(_parent._setChildPropertyChangedAsync, objEvent => objEvent.Invoke(this, e, token), token).ConfigureAwait(false);
+                if (!_parent._setChildPropertyChangedAsync.IsEmpty)
+                    await ParallelExtensions.ForEachAsync(_parent._setChildPropertyChangedAsync, (objEvent, t) => objEvent.Invoke(this, e, t), token).ConfigureAwait(false);
                 if (_parent.ChildPropertyChanged != null)
                     await Utils.RunOnMainThreadAsync(() => _parent.ChildPropertyChanged?.Invoke(sender, e), token).ConfigureAwait(false);
                 if (changes)
                 {
-                    await _parent.RedrawControlsAsync(this.Yield(), token).ConfigureAwait(false);
+                    await _parent.RedrawControlAsync(this, token).ConfigureAwait(false);
                 }
             }
 
@@ -1033,16 +1123,17 @@ namespace Chummer.Controls.Shared
                 }
             }
 
-            private Control CreateControl(bool blnAddControlAfterCreation = true)
+            private Control CreateControl(bool blnAddControlAfterCreation = true, CancellationToken token = default)
             {
-                Control objNewControl = _parent.DoThreadSafeFunc(x => x._funcCreateControl(Item));
+                token.ThrowIfCancellationRequested();
+                Control objNewControl = _parent.DoThreadSafeFunc((x, t) => x._funcCreateControlWithCancel != null ? x._funcCreateControlWithCancel(Item, t) : x._funcCreateControl(Item), token);
                 Control objOldControl = Interlocked.CompareExchange(ref _control, objNewControl, null);
                 if (objOldControl != null)
                 {
-                    objNewControl.DoThreadSafe(x => x.Dispose());
+                    objNewControl.DoThreadSafe(x => x.Dispose(), token);
                     objNewControl = objOldControl;
                 }
-                int intHeight = objNewControl.DoThreadSafeFunc(x => x.PreferredSize.Height);
+                int intHeight = objNewControl.DoThreadSafeFunc(x => x.PreferredSize.Height, token);
                 objNewControl.DoThreadSafe(x =>
                 {
                     x.SuspendLayout();
@@ -1066,17 +1157,17 @@ namespace Chummer.Controls.Shared
                     {
                         x.ResumeLayout();
                     }
-                });
+                }, token);
                 _parent.ListItemControlHeight = intHeight;
                 if (blnAddControlAfterCreation)
-                    _parent.DisplayPanel.DoThreadSafe(x => x.Controls.Add(objNewControl));
+                    _parent.DisplayPanel.DoThreadSafe(x => x.Controls.Add(objNewControl), token);
                 return objNewControl;
             }
 
             private async Task<Control> CreateControlAsync(bool blnAddControlAfterCreation = true, CancellationToken token = default)
             {
                 token.ThrowIfCancellationRequested();
-                Control objNewControl = await _parent.DoThreadSafeFuncAsync(x => x._funcCreateControl(Item), token: token).ConfigureAwait(false);
+                Control objNewControl = await _parent.DoThreadSafeFuncAsync((x, t) => x._funcCreateControlWithCancel != null ? x._funcCreateControlWithCancel(Item, t) : x._funcCreateControl(Item), token: token).ConfigureAwait(false);
                 Control objOldControl = Interlocked.CompareExchange(ref _control, objNewControl, null);
                 if (objOldControl != null)
                 {
@@ -1084,14 +1175,14 @@ namespace Chummer.Controls.Shared
                     objNewControl = objOldControl;
                 }
                 int intHeight = await objNewControl.DoThreadSafeFuncAsync(x => x.PreferredSize.Height, token: token).ConfigureAwait(false);
-                await objNewControl.DoThreadSafeAsync(x =>
+                await objNewControl.DoThreadSafeAsync((x, t) =>
                 {
                     x.SuspendLayout();
                     try
                     {
                         x.Visible = false;
                         intHeight = Math.Max(_parent.ListItemControlHeight, intHeight);
-                        int intWidth = _parent.DisplayPanel.DoThreadSafeFunc(y => y.Width, token);
+                        int intWidth = _parent.DisplayPanel.DoThreadSafeFunc(y => y.Width, t);
                         if (x.AutoSize)
                         {
                             x.MinimumSize = new Size(intWidth, intHeight);
@@ -1166,11 +1257,11 @@ namespace Chummer.Controls.Shared
                 Control objControl = _control;
                 if (objControl != null)
                 {
-                    await objControl.DoThreadSafeAsync(x =>
+                    await objControl.DoThreadSafeAsync((x, t) =>
                     {
                         x.Visible = false;
                         x.Location = new Point(0, 0);
-                        int intWidth = _parent.DisplayPanel.DoThreadSafeFunc(y => y.Width, token);
+                        int intWidth = _parent.DisplayPanel.DoThreadSafeFunc(y => y.Width, t);
                         int intHeight = _parent.ListItemControlHeight;
                         if (x.AutoSize)
                         {
@@ -1313,9 +1404,9 @@ namespace Chummer.Controls.Shared
 
             public int Compare(TType x, TType y)
             {
-                if (!Equals(x, default(TType)) && _dicIndeces.TryGetValue(x, out int xindex))
+                if (x?.Equals(default(TType)) == false && _dicIndeces.TryGetValue(x, out int xindex))
                 {
-                    if (!Equals(y, default(TType)) && _dicIndeces.TryGetValue(y, out int yindex))
+                    if (y?.Equals(default(TType)) == false && _dicIndeces.TryGetValue(y, out int yindex))
                     {
                         return xindex.CompareTo(yindex);
                     }
@@ -1325,7 +1416,7 @@ namespace Chummer.Controls.Shared
                 }
 
                 Utils.BreakIfDebug();
-                if (!Equals(y, default(TType)) && (Equals(x, default(TType)) || _dicIndeces.ContainsKey(y)))
+                if (y?.Equals(default(TType)) == false && (x?.Equals(default(TType)) != false || _dicIndeces.ContainsKey(y)))
                     return -1;
 
                 return 0;
@@ -1341,7 +1432,7 @@ namespace Chummer.Controls.Shared
                 _dicIndeces.Clear();
                 for (int i = 0; i < source.Count; i++)
                 {
-                    _dicIndeces.AddOrUpdate(source[i], i, (x, y) => i);
+                    _dicIndeces.AddOrUpdate(source[i], i, (_, y) => i);
                 }
             }
 
@@ -1351,7 +1442,7 @@ namespace Chummer.Controls.Shared
                 _dicIndeces.Clear();
                 for (int i = 0; i < await source.GetCountAsync(token).ConfigureAwait(false); i++)
                 {
-                    _dicIndeces.AddOrUpdate(await source.GetValueAtAsync(i, token).ConfigureAwait(false), i, (x, y) => i);
+                    _dicIndeces.AddOrUpdate(await source.GetValueAtAsync(i, token).ConfigureAwait(false), i, (_, y) => i);
                 }
             }
         }
@@ -1375,7 +1466,7 @@ namespace Chummer.Controls.Shared
                 : Task.FromResult(predicate.Invoke(x));
         }
 
-        private async void ObservableCollectionDisplay_DpiChangedAfterParent(object sender, EventArgs e)
+        private async void ObservableCollectionDisplay_DpiChangedAfterParent(object _, EventArgs e)
         {
             int intMaxControlHeight = 0;
             foreach (ControlWithMetaData objControl in _lstContentList)

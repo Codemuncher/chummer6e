@@ -21,6 +21,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.ComponentModel;
+using System.Data;
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Imaging;
@@ -36,6 +37,7 @@ using System.Xml.XPath;
 using Chummer.Backend.Attributes;
 using Chummer.Backend.Enums;
 using Chummer.Backend.Equipment;
+using Chummer.Backend.Uniques;
 using Chummer.UI.Attributes;
 using Microsoft.ApplicationInsights;
 using Microsoft.ApplicationInsights.DataContracts;
@@ -61,6 +63,12 @@ namespace Chummer
         private int _intUpdatingCount;
         private FileSystemWatcher _objCharacterFileWatcher;
         protected readonly SaveFileDialog dlgSaveFile;
+
+        private Label _lblLifestyleRatingsLabel;
+        private FlowLayoutPanel _flpLifestyleRatings;
+        private LabelWithToolTip _lblLifestyleComfortsValue;
+        private LabelWithToolTip _lblLifestyleNeighborhoodValue;
+        private LabelWithToolTip _lblLifestyleSecurityValue;
 
         private CancellationTokenSource _objGenericCancellationTokenSource;
 
@@ -132,7 +140,1359 @@ namespace Chummer
             }
         }
 
-        private async void AutosaveRequestTimerOnElapsed(object sender, ElapsedEventArgs e)
+        /// <summary>
+        /// Gets the currently selected <see cref="Weapon"/> from the specified tree, or shows a localized
+        /// selection prompt when the current node is not a weapon.
+        /// </summary>
+        /// <param name="objTree">Tree to read the current selection from.</param>
+        /// <param name="strSelectMessageKey">Localization key for the selection-required message body.</param>
+        /// <param name="strSelectTitleKey">Localization key for the selection-required message title.</param>
+        /// <param name="token">Cancellation token for UI and data operations.</param>
+        protected async Task<Weapon> TryGetSelectedWeaponFromTreeAsync(TreeView objTree,
+                                                                        string strSelectMessageKey,
+                                                                        string strSelectTitleKey,
+                                                                        CancellationToken token = default)
+        {
+            if (await objTree.DoThreadSafeFuncAsync(x => x.SelectedNode?.Tag, token).ConfigureAwait(false) is Weapon objWeapon)
+                return objWeapon;
+
+            await Program.ShowScrollableMessageBoxAsync(
+                this,
+                await LanguageManager.GetStringAsync(strSelectMessageKey, token: token).ConfigureAwait(false),
+                await LanguageManager.GetStringAsync(strSelectTitleKey, token: token).ConfigureAwait(false),
+                MessageBoxButtons.OK, MessageBoxIcon.Information, token: token).ConfigureAwait(false);
+            return null;
+        }
+
+        /// <summary>
+        /// Gets the currently selected <see cref="Cyberware"/> from the specified tree only when it supports
+        /// subsystem plugins, otherwise shows the supplied localized selection prompt.
+        /// </summary>
+        /// <param name="objTree">Tree to read the current selection from.</param>
+        /// <param name="strSelectMessageKey">Localization key for the selection-required message body.</param>
+        /// <param name="strSelectTitleKey">Localization key for the selection-required message title.</param>
+        /// <param name="token">Cancellation token for UI and data operations.</param>
+        protected async Task<Cyberware> TryGetSelectedCyberwareWithSubsystemFromTreeAsync(TreeView objTree,
+                                                                                            string strSelectMessageKey,
+                                                                                            string strSelectTitleKey,
+                                                                                            CancellationToken token = default)
+        {
+            if (await objTree.DoThreadSafeFuncAsync(x => x.SelectedNode?.Tag, token).ConfigureAwait(false) is Cyberware objCyberware
+                && !string.IsNullOrWhiteSpace(objCyberware.AllowedSubsystems))
+            {
+                return objCyberware;
+            }
+
+            await Program.ShowScrollableMessageBoxAsync(
+                this,
+                await LanguageManager.GetStringAsync(strSelectMessageKey, token: token).ConfigureAwait(false),
+                await LanguageManager.GetStringAsync(strSelectTitleKey, token: token).ConfigureAwait(false),
+                MessageBoxButtons.OK, MessageBoxIcon.Information, token: token).ConfigureAwait(false);
+            return null;
+        }
+
+        /// <summary>
+        /// Gets the currently selected <see cref="Cyberware"/> from the specified tree only when it can accept
+        /// gear children, otherwise shows the appropriate localized message.
+        /// </summary>
+        /// <param name="objTree">Tree to read the current selection from.</param>
+        /// <param name="strSelectMessageKey">Localization key for the selection-required message body.</param>
+        /// <param name="strSelectTitleKey">Localization key for the selection-required message title.</param>
+        /// <param name="strAllowGearMessageKey">Localization key when selected cyberware cannot host gear.</param>
+        /// <param name="strAllowGearTitleKey">Localization key for the cannot-host-gear title.</param>
+        /// <param name="token">Cancellation token for UI and data operations.</param>
+        protected async Task<Cyberware> TryGetSelectedCyberwareAllowingGearFromTreeAsync(TreeView objTree,
+                                                                                           string strSelectMessageKey,
+                                                                                           string strSelectTitleKey,
+                                                                                           string strAllowGearMessageKey,
+                                                                                           string strAllowGearTitleKey,
+                                                                                           CancellationToken token = default)
+        {
+            if (!(await objTree.DoThreadSafeFuncAsync(x => x.SelectedNode?.Tag, token).ConfigureAwait(false) is Cyberware objCyberware))
+            {
+                await Program.ShowScrollableMessageBoxAsync(
+                    this,
+                    await LanguageManager.GetStringAsync(strSelectMessageKey, token: token).ConfigureAwait(false),
+                    await LanguageManager.GetStringAsync(strSelectTitleKey, token: token).ConfigureAwait(false),
+                    MessageBoxButtons.OK, MessageBoxIcon.Information, token: token).ConfigureAwait(false);
+                return null;
+            }
+
+            if (objCyberware.AllowGear == null)
+            {
+                await Program.ShowScrollableMessageBoxAsync(
+                    this,
+                    await LanguageManager.GetStringAsync(strAllowGearMessageKey, token: token).ConfigureAwait(false),
+                    await LanguageManager.GetStringAsync(strAllowGearTitleKey, token: token).ConfigureAwait(false),
+                    MessageBoxButtons.OK, MessageBoxIcon.Information, token: token).ConfigureAwait(false);
+                return null;
+            }
+
+            return objCyberware;
+        }
+
+        /// <summary>
+        /// Resolves the selected cyberware/bioware that accepts nested drugs via <see cref="Cyberware.AllowDrug"/>.
+        /// </summary>
+        /// <param name="objTree">Tree to read the current selection from.</param>
+        /// <param name="strSelectMessageKey">Localization key for the selection-required message body.</param>
+        /// <param name="strSelectTitleKey">Localization key for the selection-required message title.</param>
+        /// <param name="strAllowDrugMessageKey">Localization key when selected cyberware cannot host drugs.</param>
+        /// <param name="strAllowDrugTitleKey">Localization key for the cannot-host-drug title.</param>
+        /// <param name="token">Cancellation token for UI and data operations.</param>
+        protected async Task<Cyberware> TryGetSelectedCyberwareAllowingDrugFromTreeAsync(TreeView objTree,
+                                                                                           string strSelectMessageKey,
+                                                                                           string strSelectTitleKey,
+                                                                                           string strAllowDrugMessageKey,
+                                                                                           string strAllowDrugTitleKey,
+                                                                                           CancellationToken token = default)
+        {
+            if (!(await objTree.DoThreadSafeFuncAsync(x => x.SelectedNode?.Tag, token).ConfigureAwait(false) is Cyberware objCyberware))
+            {
+                await Program.ShowScrollableMessageBoxAsync(
+                    this,
+                    await LanguageManager.GetStringAsync(strSelectMessageKey, token: token).ConfigureAwait(false),
+                    await LanguageManager.GetStringAsync(strSelectTitleKey, token: token).ConfigureAwait(false),
+                    MessageBoxButtons.OK, MessageBoxIcon.Information, token: token).ConfigureAwait(false);
+                return null;
+            }
+
+            if (objCyberware.AllowDrug == null)
+            {
+                await Program.ShowScrollableMessageBoxAsync(
+                    this,
+                    await LanguageManager.GetStringAsync(strAllowDrugMessageKey, token: token).ConfigureAwait(false),
+                    await LanguageManager.GetStringAsync(strAllowDrugTitleKey, token: token).ConfigureAwait(false),
+                    MessageBoxButtons.OK, MessageBoxIcon.Information, token: token).ConfigureAwait(false);
+                return null;
+            }
+
+            return objCyberware;
+        }
+
+        /// <summary>
+        /// Resolves the vehicle root node associated with the current vehicle-tree selection and returns its
+        /// <see cref="Vehicle"/> object, or shows a localized selection prompt if none is available.
+        /// </summary>
+        /// <param name="treVehicles">Vehicle tree to inspect.</param>
+        /// <param name="strSelectMessageKey">Localization key for the selection-required message body.</param>
+        /// <param name="strSelectTitleKey">Localization key for the selection-required message title.</param>
+        /// <param name="token">Cancellation token for UI and data operations.</param>
+        protected async Task<Vehicle> TryGetSelectedVehicleFromVehicleTreeAsync(TreeView treVehicles,
+                                                                                 string strSelectMessageKey,
+                                                                                 string strSelectTitleKey,
+                                                                                 CancellationToken token = default)
+        {
+            TreeNode objSelectedNode = await treVehicles.DoThreadSafeFuncAsync(x =>
+            {
+                TreeNode objVehicleNode = x.SelectedNode;
+                while (objVehicleNode?.Level > 1)
+                    objVehicleNode = objVehicleNode.Parent;
+                return objVehicleNode;
+            }, token).ConfigureAwait(false);
+
+            if (objSelectedNode?.Tag is Vehicle objVehicle)
+                return objVehicle;
+
+            await Program.ShowScrollableMessageBoxAsync(
+                this,
+                await LanguageManager.GetStringAsync(strSelectMessageKey, token: token).ConfigureAwait(false),
+                await LanguageManager.GetStringAsync(strSelectTitleKey, token: token).ConfigureAwait(false),
+                MessageBoxButtons.OK, MessageBoxIcon.Information, token: token).ConfigureAwait(false);
+            return null;
+        }
+
+        /// <summary>
+        /// Runs the underbarrel-weapon selection and attachment flow for a parent weapon with configurable
+        /// purchase behavior (charging/logging vs free-cost editing semantics).
+        /// </summary>
+        /// <param name="objSelectedWeapon">Parent weapon that will receive the underbarrel child weapon.</param>
+        /// <param name="blnChargeCost">Whether to apply cost checks and deduct/log nuyen.</param>
+        /// <param name="strExpenseString">Localized expense prefix used when charging cost.</param>
+        /// <param name="eUndoType">Undo entry type to create for charged purchases.</param>
+        /// <param name="blnSetCostToZeroWhenFree">Whether free selections should force item cost to zero.</param>
+        /// <param name="token">Cancellation token for UI and data operations.</param>
+        protected async Task<bool> AddUnderbarrelWeaponAsync(Weapon objSelectedWeapon,
+                                                              bool blnChargeCost,
+                                                              string strExpenseString,
+                                                              NuyenExpenseType eUndoType,
+                                                              bool blnSetCostToZeroWhenFree,
+                                                              CancellationToken token = default)
+        {
+            CursorWait objCursorWait = await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
+            try
+            {
+                IAsyncDisposable objLocker = await CharacterObject.LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
+                try
+                {
+                    token.ThrowIfCancellationRequested();
+                    using (ThreadSafeForm<SelectWeapon> frmPickWeapon = await ThreadSafeForm<SelectWeapon>.GetAsync(
+                               () => new SelectWeapon(CharacterObject)
+                               {
+                                   LimitToCategories = "Underbarrel Weapons",
+                                   ParentWeapon = objSelectedWeapon
+                               }, token).ConfigureAwait(false))
+                    {
+                        frmPickWeapon.MyForm.Mounts.UnionWith(
+                            await objSelectedWeapon.GetAccessoryMountsAsync(token: token).ConfigureAwait(false));
+
+                        if (await frmPickWeapon.ShowDialogSafeAsync(this, token).ConfigureAwait(false) == DialogResult.Cancel)
+                            return false;
+
+                        XmlDocument objXmlDocument
+                            = await CharacterObject.LoadDataAsync("weapons.xml", token: token).ConfigureAwait(false);
+                        XmlNode objXmlWeapon = objXmlDocument.TryGetNodeByNameOrId(
+                            "/chummer/weapons/weapon", frmPickWeapon.MyForm.SelectedWeapon);
+
+                        List<Weapon> lstWeapons = new List<Weapon>(1);
+                        Weapon objWeapon = new Weapon(CharacterObject);
+                        try
+                        {
+                            await objWeapon.SetParentAsync(objSelectedWeapon, token).ConfigureAwait(false);
+                            await objWeapon.CreateAsync(objXmlWeapon, lstWeapons, token: token).ConfigureAwait(false);
+                            objWeapon.DiscountCost = frmPickWeapon.MyForm.BlackMarketDiscount;
+
+                            if (!objSelectedWeapon.AllowAccessory)
+                                objWeapon.AllowAccessory = false;
+
+                            if (frmPickWeapon.MyForm.FreeCost && blnSetCostToZeroWhenFree)
+                                objWeapon.Cost = "0";
+
+                            if (blnChargeCost && !frmPickWeapon.MyForm.FreeCost)
+                            {
+                                decimal decCost = await objWeapon.GetTotalCostAsync(token).ConfigureAwait(false);
+                                if (frmPickWeapon.MyForm.Markup != 0)
+                                    decCost *= 1 + frmPickWeapon.MyForm.Markup / 100.0m;
+
+                                char chrAvail = (await objWeapon.TotalAvailTupleAsync(token: token).ConfigureAwait(false)).Suffix;
+                                switch (chrAvail)
+                                {
+                                    case 'R' when CharacterObjectSettings.MultiplyRestrictedCost:
+                                        decCost *= CharacterObjectSettings.RestrictedCostMultiplier;
+                                        break;
+                                    case 'F' when CharacterObjectSettings.MultiplyForbiddenCost:
+                                        decCost *= CharacterObjectSettings.ForbiddenCostMultiplier;
+                                        break;
+                                }
+
+                                if (decCost > await CharacterObject.GetNuyenAsync(token).ConfigureAwait(false))
+                                {
+                                    await Program.ShowScrollableMessageBoxAsync(
+                                        this,
+                                        await LanguageManager.GetStringAsync("Message_NotEnoughNuyen", token: token).ConfigureAwait(false),
+                                        await LanguageManager.GetStringAsync("MessageTitle_NotEnoughNuyen", token: token).ConfigureAwait(false),
+                                        MessageBoxButtons.OK, MessageBoxIcon.Information, token: token).ConfigureAwait(false);
+                                    return frmPickWeapon.MyForm.AddAgain;
+                                }
+
+                                ExpenseLogEntry objExpense = new ExpenseLogEntry(CharacterObject);
+                                objExpense.Create(decCost * -1,
+                                    strExpenseString + await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false)
+                                    + await objWeapon.GetCurrentDisplayNameShortAsync(token).ConfigureAwait(false),
+                                    ExpenseType.Nuyen, DateTime.Now);
+                                await CharacterObject.ExpenseEntries.AddWithSortAsync(objExpense, token: token).ConfigureAwait(false);
+                                await CharacterObject.ModifyNuyenAsync(-decCost, token).ConfigureAwait(false);
+
+                                ExpenseUndo objUndo = new ExpenseUndo();
+                                objUndo.CreateNuyen(eUndoType, objWeapon.InternalId);
+                                objExpense.Undo = objUndo;
+                            }
+
+                            await objSelectedWeapon.UnderbarrelWeapons.AddAsync(objWeapon, token).ConfigureAwait(false);
+                            foreach (Weapon objLoopWeapon in lstWeapons)
+                            {
+                                if (!objSelectedWeapon.AllowAccessory)
+                                    objLoopWeapon.AllowAccessory = false;
+                                await objSelectedWeapon.UnderbarrelWeapons.AddAsync(objLoopWeapon, token).ConfigureAwait(false);
+                            }
+
+                            return frmPickWeapon.MyForm.AddAgain;
+                        }
+                        catch
+                        {
+                            foreach (Weapon objLoopWeapon in lstWeapons)
+                                await objLoopWeapon.DeleteWeaponAsync(token: CancellationToken.None).ConfigureAwait(false);
+                            await objWeapon.DeleteWeaponAsync(token: CancellationToken.None).ConfigureAwait(false);
+                            throw;
+                        }
+                    }
+                }
+                finally
+                {
+                    await objLocker.DisposeAsync().ConfigureAwait(false);
+                }
+            }
+            finally
+            {
+                await objCursorWait.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
+        /// <summary>
+        /// Prompts the user to specify a base weapon when a newly-added custom cyber implant weapon does not yet have one.
+        /// </summary>
+        /// <param name="objCyberware">Cyberware that may require a base weapon specification.</param>
+        /// <param name="token">Cancellation token for UI and data operations.</param>
+        protected async Task PromptAttachBaseWeaponToCyberwareIfNeededAsync(Cyberware objCyberware,
+                                                                             CancellationToken token = default)
+        {
+            if (objCyberware == null || objCyberware.InternalId.IsEmptyGuid() || !objCyberware.CanSpecifyBaseWeapon
+                || !objCyberware.WeaponID.IsEmptyGuid())
+            {
+                return;
+            }
+
+            await AttachBaseWeaponToCyberwareAsync(objCyberware, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Runs the weapon selection and attachment flow for a vehicle weapon mount.
+        /// </summary>
+        /// <param name="objWeaponMount">Weapon mount that will receive the selected weapon.</param>
+        /// <param name="objMod">Optional vehicle mod hosting the weapon mount.</param>
+        /// <param name="blnChargeCost">Whether to apply cost checks and deduct/log nuyen.</param>
+        /// <param name="token">Cancellation token for UI and data operations.</param>
+        protected async Task<bool> AddWeaponToWeaponMountAsync(WeaponMount objWeaponMount,
+                                                                 VehicleMod objMod,
+                                                                 bool blnChargeCost,
+                                                                 CancellationToken token = default)
+        {
+            CursorWait objCursorWait = await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
+            try
+            {
+                IAsyncDisposable objLocker = await CharacterObject.LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
+                try
+                {
+                    token.ThrowIfCancellationRequested();
+                    using (ThreadSafeForm<SelectWeapon> frmPickWeapon = await ThreadSafeForm<SelectWeapon>.GetAsync(
+                               () => new SelectWeapon(CharacterObject)
+                               {
+                                   LimitToCategories = objMod == null
+                                       ? objWeaponMount.AllowedWeaponCategories
+                                       : objMod.WeaponMountCategories,
+                                   WeaponFilter = objMod == null
+                                       ? objWeaponMount.WeaponFilter
+                                       : string.Empty
+                               }, token).ConfigureAwait(false))
+                    {
+                        if (await frmPickWeapon.ShowDialogSafeAsync(this, token).ConfigureAwait(false) == DialogResult.Cancel)
+                            return false;
+
+                        XmlDocument objXmlDocument
+                            = await CharacterObject.LoadDataAsync("weapons.xml", token: token).ConfigureAwait(false);
+                        XmlNode objXmlWeapon = objXmlDocument.TryGetNodeByNameOrId("/chummer/weapons/weapon",
+                            frmPickWeapon.MyForm.SelectedWeapon);
+
+                        List<Weapon> lstWeapons = new List<Weapon>(1);
+                        Weapon objWeapon = new Weapon(CharacterObject);
+                        try
+                        {
+                            if (objMod != null)
+                                await objWeapon.SetParentVehicleModAsync(objMod, token).ConfigureAwait(false);
+                            else
+                                await objWeapon.SetParentMountAsync(objWeaponMount, token).ConfigureAwait(false);
+                            await objWeapon.CreateAsync(objXmlWeapon, lstWeapons, token: token).ConfigureAwait(false);
+
+                            if (blnChargeCost && !frmPickWeapon.MyForm.FreeCost)
+                            {
+                                decimal decCost = await objWeapon.GetTotalCostAsync(token).ConfigureAwait(false);
+                                if (frmPickWeapon.MyForm.Markup != 0)
+                                    decCost *= 1 + frmPickWeapon.MyForm.Markup / 100.0m;
+
+                                char chrAvail = (await objWeapon.TotalAvailTupleAsync(token: token).ConfigureAwait(false)).Suffix;
+                                switch (chrAvail)
+                                {
+                                    case 'R' when CharacterObjectSettings.MultiplyRestrictedCost:
+                                        decCost *= CharacterObjectSettings.RestrictedCostMultiplier;
+                                        break;
+                                    case 'F' when CharacterObjectSettings.MultiplyForbiddenCost:
+                                        decCost *= CharacterObjectSettings.ForbiddenCostMultiplier;
+                                        break;
+                                }
+
+                                if (decCost > await CharacterObject.GetNuyenAsync(token).ConfigureAwait(false))
+                                {
+                                    await Program.ShowScrollableMessageBoxAsync(
+                                        this,
+                                        await LanguageManager.GetStringAsync("Message_NotEnoughNuyen", token: token).ConfigureAwait(false),
+                                        await LanguageManager.GetStringAsync("MessageTitle_NotEnoughNuyen", token: token).ConfigureAwait(false),
+                                        MessageBoxButtons.OK, MessageBoxIcon.Information, token: token).ConfigureAwait(false);
+                                    return frmPickWeapon.MyForm.AddAgain;
+                                }
+
+                                ExpenseLogEntry objExpense = new ExpenseLogEntry(CharacterObject);
+                                objExpense.Create(decCost * -1,
+                                    await LanguageManager.GetStringAsync("String_ExpensePurchaseVehicleWeapon", token: token).ConfigureAwait(false)
+                                    + await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false)
+                                    + await objWeapon.GetCurrentDisplayNameShortAsync(token).ConfigureAwait(false),
+                                    ExpenseType.Nuyen,
+                                    DateTime.Now);
+                                await CharacterObject.ExpenseEntries.AddWithSortAsync(objExpense, token: token).ConfigureAwait(false);
+                                await CharacterObject.ModifyNuyenAsync(-decCost, token).ConfigureAwait(false);
+
+                                ExpenseUndo objUndo = new ExpenseUndo();
+                                objUndo.CreateNuyen(NuyenExpenseType.AddVehicleWeapon, objWeapon.InternalId);
+                                objExpense.Undo = objUndo;
+                            }
+
+                            if (objMod != null)
+                                await objMod.Weapons.AddAsync(objWeapon, token).ConfigureAwait(false);
+                            else
+                                await objWeaponMount.Weapons.AddAsync(objWeapon, token).ConfigureAwait(false);
+
+                            foreach (Weapon objLoopWeapon in lstWeapons)
+                            {
+                                if (objMod != null)
+                                    await objMod.Weapons.AddAsync(objLoopWeapon, token).ConfigureAwait(false);
+                                else
+                                    await objWeaponMount.Weapons.AddAsync(objLoopWeapon, token).ConfigureAwait(false);
+                            }
+
+                            return frmPickWeapon.MyForm.AddAgain && (objMod != null || !objWeaponMount.IsWeaponsFull);
+                        }
+                        catch
+                        {
+                            foreach (Weapon objLoopWeapon in lstWeapons)
+                                await objLoopWeapon.DeleteWeaponAsync(token: CancellationToken.None).ConfigureAwait(false);
+                            await objWeapon.DeleteWeaponAsync(token: CancellationToken.None).ConfigureAwait(false);
+                            throw;
+                        }
+                    }
+                }
+                finally
+                {
+                    await objLocker.DisposeAsync().ConfigureAwait(false);
+                }
+            }
+            finally
+            {
+                await objCursorWait.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
+        /// <summary>
+        /// Runs the weapon selection and attachment flow for a custom cyber implant weapon.
+        /// </summary>
+        /// <param name="objCyberware">Custom cyber implant weapon that will receive the selected base weapon.</param>
+        /// <param name="token">Cancellation token for UI and data operations.</param>
+        protected async Task<bool> AttachBaseWeaponToCyberwareAsync(Cyberware objCyberware,
+                                                                     CancellationToken token = default)
+        {
+            if (objCyberware == null || !objCyberware.CanSpecifyBaseWeapon)
+                return false;
+
+            CursorWait objCursorWait = await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
+            try
+            {
+                IAsyncDisposable objLocker = await CharacterObject.LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
+                try
+                {
+                    token.ThrowIfCancellationRequested();
+                    using (ThreadSafeForm<SelectWeapon> frmPickWeapon = await ThreadSafeForm<SelectWeapon>.GetAsync(
+                               () => new SelectWeapon(CharacterObject)
+                               {
+                                   LimitToCategories = objCyberware.AllowedWeaponCategories,
+                                   WeaponFilter = objCyberware.WeaponFilter
+                               }, token).ConfigureAwait(false))
+                    {
+                        if (await frmPickWeapon.ShowDialogSafeAsync(this, token).ConfigureAwait(false) == DialogResult.Cancel)
+                            return false;
+
+                        XmlDocument objXmlDocument
+                            = await CharacterObject.LoadDataAsync("weapons.xml", token: token).ConfigureAwait(false);
+                        XmlNode objXmlWeapon = objXmlDocument.TryGetNodeByNameOrId("/chummer/weapons/weapon",
+                            frmPickWeapon.MyForm.SelectedWeapon);
+                        if (objXmlWeapon == null)
+                            return frmPickWeapon.MyForm.AddAgain;
+
+                        List<Weapon> lstWeapons = new List<Weapon>(1);
+                        Weapon objWeapon = new Weapon(CharacterObject);
+                        try
+                        {
+                            await objWeapon.CreateAsync(objXmlWeapon, lstWeapons, token: token).ConfigureAwait(false);
+                            objWeapon.DiscountCost = frmPickWeapon.MyForm.BlackMarketDiscount;
+                            if (frmPickWeapon.MyForm.FreeCost)
+                                objWeapon.Cost = "0";
+
+                            bool blnCareerMode = await CharacterObject.GetCreatedAsync(token).ConfigureAwait(false);
+                            bool blnChargeCost = blnCareerMode && !frmPickWeapon.MyForm.FreeCost;
+                            decimal decCost = 0;
+                            if (blnChargeCost)
+                            {
+                                decCost = await objWeapon.GetTotalCostAsync(token).ConfigureAwait(false);
+                                if (frmPickWeapon.MyForm.Markup != 0)
+                                    decCost *= 1 + frmPickWeapon.MyForm.Markup / 100.0m;
+
+                                char chrAvail = (await objWeapon.TotalAvailTupleAsync(token: token).ConfigureAwait(false)).Suffix;
+                                switch (chrAvail)
+                                {
+                                    case 'R' when CharacterObjectSettings.MultiplyRestrictedCost:
+                                        decCost *= CharacterObjectSettings.RestrictedCostMultiplier;
+                                        break;
+                                    case 'F' when CharacterObjectSettings.MultiplyForbiddenCost:
+                                        decCost *= CharacterObjectSettings.ForbiddenCostMultiplier;
+                                        break;
+                                }
+
+                                if (decCost > await CharacterObject.GetNuyenAsync(token).ConfigureAwait(false))
+                                {
+                                    await Program.ShowScrollableMessageBoxAsync(
+                                        this,
+                                        await LanguageManager.GetStringAsync("Message_NotEnoughNuyen", token: token).ConfigureAwait(false),
+                                        await LanguageManager.GetStringAsync("MessageTitle_NotEnoughNuyen", token: token).ConfigureAwait(false),
+                                        MessageBoxButtons.OK, MessageBoxIcon.Information, token: token).ConfigureAwait(false);
+                                    foreach (Weapon objLoopWeapon in lstWeapons)
+                                        await objLoopWeapon.DeleteWeaponAsync(token: CancellationToken.None).ConfigureAwait(false);
+                                    await objWeapon.DeleteWeaponAsync(token: CancellationToken.None).ConfigureAwait(false);
+                                    return frmPickWeapon.MyForm.AddAgain;
+                                }
+                            }
+
+                            if (!objCyberware.WeaponID.IsEmptyGuid())
+                            {
+                                Weapon objOldWeapon = await (await CharacterObject.GetWeaponsAsync(token).ConfigureAwait(false))
+                                    .DeepFindByIdAsync(objCyberware.WeaponID, token).ConfigureAwait(false);
+                                if (objOldWeapon != null)
+                                    await objOldWeapon.DeleteWeaponAsync(token: token).ConfigureAwait(false);
+                            }
+
+                            objWeapon.Cyberware = true;
+                            objWeapon.ParentID = objCyberware.InternalId;
+                            objCyberware.WeaponID = objWeapon.InternalId;
+                            objCyberware.Extra = await objWeapon.GetCurrentDisplayNameShortAsync(token).ConfigureAwait(false);
+
+                            await (await CharacterObject.GetWeaponsAsync(token).ConfigureAwait(false))
+                                .AddAsync(objWeapon, token).ConfigureAwait(false);
+                            foreach (Weapon objLoopWeapon in lstWeapons)
+                            {
+                                objLoopWeapon.Cyberware = true;
+                                objLoopWeapon.ParentID = objCyberware.InternalId;
+                                await (await CharacterObject.GetWeaponsAsync(token).ConfigureAwait(false))
+                                    .AddAsync(objLoopWeapon, token).ConfigureAwait(false);
+                            }
+
+                            if (blnChargeCost)
+                            {
+                                ExpenseLogEntry objExpense = new ExpenseLogEntry(CharacterObject);
+                                objExpense.Create(decCost * -1,
+                                    await LanguageManager.GetStringAsync("String_ExpensePurchaseWeapon", token: token).ConfigureAwait(false)
+                                    + await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false)
+                                    + await objWeapon.GetCurrentDisplayNameShortAsync(token).ConfigureAwait(false),
+                                    ExpenseType.Nuyen,
+                                    DateTime.Now);
+                                await CharacterObject.ExpenseEntries.AddWithSortAsync(objExpense, token: token).ConfigureAwait(false);
+                                await CharacterObject.ModifyNuyenAsync(-decCost, token).ConfigureAwait(false);
+
+                                ExpenseUndo objUndo = new ExpenseUndo();
+                                objUndo.CreateNuyen(NuyenExpenseType.AddWeapon, objWeapon.InternalId);
+                                objExpense.Undo = objUndo;
+                            }
+
+                            return false;
+                        }
+                        catch
+                        {
+                            foreach (Weapon objLoopWeapon in lstWeapons)
+                                await objLoopWeapon.DeleteWeaponAsync(token: CancellationToken.None).ConfigureAwait(false);
+                            await objWeapon.DeleteWeaponAsync(token: CancellationToken.None).ConfigureAwait(false);
+                            throw;
+                        }
+                    }
+                }
+                finally
+                {
+                    await objLocker.DisposeAsync().ConfigureAwait(false);
+                }
+            }
+            finally
+            {
+                await objCursorWait.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
+        /// <summary>
+        /// Runs the vehicle-mod selection and attachment flow for a vehicle with configurable purchase and
+        /// capacity-enforcement behavior.
+        /// </summary>
+        /// <param name="objVehicle">Vehicle that will receive the selected mod.</param>
+        /// <param name="blnChargeCost">Whether to apply cost checks and deduct/log nuyen.</param>
+        /// <param name="strExpenseString">Localized expense prefix used when charging cost.</param>
+        /// <param name="eUndoType">Undo entry type to create for charged purchases.</param>
+        /// <param name="blnSetCostToZeroWhenFree">Whether free selections should force mod cost to zero.</param>
+        /// <param name="blnEnforceCapacity">Whether capacity rules should be validated immediately.</param>
+        /// <param name="token">Cancellation token for UI and data operations.</param>
+        protected async Task<bool> AddVehicleModAsync(Vehicle objVehicle,
+                                                       bool blnChargeCost,
+                                                       string strExpenseString,
+                                                       NuyenExpenseType eUndoType,
+                                                       bool blnSetCostToZeroWhenFree,
+                                                       bool blnEnforceCapacity,
+                                                       CancellationToken token = default)
+        {
+            XmlDocument objXmlDocument = await CharacterObject.LoadDataAsync("vehicles.xml", token: token).ConfigureAwait(false);
+            using (ThreadSafeForm<SelectVehicleMod> frmPickVehicleMod
+                   = await ThreadSafeForm<SelectVehicleMod>.GetAsync(
+                       () => new SelectVehicleMod(CharacterObject, objVehicle), token).ConfigureAwait(false))
+            {
+                if (await frmPickVehicleMod.ShowDialogSafeAsync(this, token).ConfigureAwait(false) == DialogResult.Cancel)
+                    return false;
+
+                XmlNode objXmlMod = objXmlDocument.TryGetNodeByNameOrId("/chummer/mods/mod", frmPickVehicleMod.MyForm.SelectedMod);
+                VehicleMod objMod = new VehicleMod(CharacterObject);
+                try
+                {
+                    objMod.DiscountCost = frmPickVehicleMod.MyForm.BlackMarketDiscount;
+                    await objMod.CreateAsync(objXmlMod, frmPickVehicleMod.MyForm.SelectedRating, objVehicle, token: token).ConfigureAwait(false);
+
+                    decimal decOriginalCost = 0;
+                    if (blnChargeCost)
+                        decOriginalCost = await objVehicle.GetTotalCostAsync(token).ConfigureAwait(false);
+
+                    if (frmPickVehicleMod.MyForm.FreeCost && blnSetCostToZeroWhenFree)
+                        objMod.Cost = "0";
+
+                    await objVehicle.Mods.AddAsync(objMod, token).ConfigureAwait(false);
+
+                    if (blnEnforceCapacity && await CharacterObjectSettings.GetEnforceCapacityAsync(token).ConfigureAwait(false))
+                    {
+                        bool blnOverCapacity;
+                        if (await CharacterObjectSettings.BookEnabledAsync("R5", token).ConfigureAwait(false))
+                        {
+                            if (objVehicle.IsDrone && await CharacterObjectSettings.GetDroneModsAsync(token).ConfigureAwait(false))
+                            {
+                                blnOverCapacity = await objVehicle.GetDroneModSlotsUsedAsync(token).ConfigureAwait(false)
+                                                  > await objVehicle.GetDroneModSlotsAsync(token).ConfigureAwait(false);
+                            }
+                            else
+                            {
+                                blnOverCapacity = await objVehicle.OverR5CapacityAsync(objMod.Category, token).ConfigureAwait(false);
+                            }
+                        }
+                        else
+                        {
+                            blnOverCapacity = await objVehicle.GetSlotsAsync(token).ConfigureAwait(false)
+                                              < await objVehicle.GetSlotsUsedAsync(token).ConfigureAwait(false);
+                        }
+
+                        if (blnOverCapacity)
+                        {
+                            await Program.ShowScrollableMessageBoxAsync(
+                                this,
+                                await LanguageManager.GetStringAsync("Message_CapacityReached", token: token).ConfigureAwait(false),
+                                await LanguageManager.GetStringAsync("MessageTitle_CapacityReached", token: token).ConfigureAwait(false),
+                                MessageBoxButtons.OK, MessageBoxIcon.Information, token: token).ConfigureAwait(false);
+                            await objVehicle.Mods.RemoveAsync(objMod, token).ConfigureAwait(false);
+                            return frmPickVehicleMod.MyForm.AddAgain;
+                        }
+                    }
+
+                    if (blnChargeCost && !frmPickVehicleMod.MyForm.FreeCost)
+                    {
+                        decimal decCost = await objVehicle.GetTotalCostAsync(token).ConfigureAwait(false) - decOriginalCost;
+                        if (frmPickVehicleMod.MyForm.Markup != 0)
+                            decCost *= 1 + frmPickVehicleMod.MyForm.Markup / 100.0m;
+
+                        char chrAvail = (await objMod.TotalAvailTupleAsync(token: token).ConfigureAwait(false)).Suffix;
+                        switch (chrAvail)
+                        {
+                            case 'R' when CharacterObjectSettings.MultiplyRestrictedCost:
+                                decCost *= CharacterObjectSettings.RestrictedCostMultiplier;
+                                break;
+                            case 'F' when CharacterObjectSettings.MultiplyForbiddenCost:
+                                decCost *= CharacterObjectSettings.ForbiddenCostMultiplier;
+                                break;
+                        }
+
+                        if (decCost > await CharacterObject.GetNuyenAsync(token).ConfigureAwait(false))
+                        {
+                            await objVehicle.Mods.RemoveAsync(objMod, token).ConfigureAwait(false);
+                            await Program.ShowScrollableMessageBoxAsync(
+                                this,
+                                await LanguageManager.GetStringAsync("Message_NotEnoughNuyen", token: token).ConfigureAwait(false),
+                                await LanguageManager.GetStringAsync("MessageTitle_NotEnoughNuyen", token: token).ConfigureAwait(false),
+                                MessageBoxButtons.OK, MessageBoxIcon.Information, token: token).ConfigureAwait(false);
+                            return frmPickVehicleMod.MyForm.AddAgain;
+                        }
+
+                        ExpenseLogEntry objExpense = new ExpenseLogEntry(CharacterObject);
+                        objExpense.Create(decCost * -1,
+                            strExpenseString + await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false)
+                            + await objMod.GetCurrentDisplayNameShortAsync(token).ConfigureAwait(false),
+                            ExpenseType.Nuyen, DateTime.Now);
+                        await CharacterObject.ExpenseEntries.AddWithSortAsync(objExpense, token: token).ConfigureAwait(false);
+                        await CharacterObject.ModifyNuyenAsync(-decCost, token).ConfigureAwait(false);
+
+                        ExpenseUndo objUndo = new ExpenseUndo();
+                        objUndo.CreateNuyen(eUndoType, objMod.InternalId);
+                        objExpense.Undo = objUndo;
+                    }
+                }
+                catch
+                {
+                    await objMod.DeleteVehicleModAsync(token: CancellationToken.None).ConfigureAwait(false);
+                    throw;
+                }
+
+                return frmPickVehicleMod.MyForm.AddAgain;
+            }
+        }
+
+        /// <summary>
+        /// Runs the weapon-accessory selection and attachment flow for a weapon with configurable purchase
+        /// behavior.
+        /// </summary>
+        /// <param name="objWeapon">Weapon that will receive the selected accessory.</param>
+        /// <param name="blnChargeCost">Whether to apply cost checks and deduct/log nuyen.</param>
+        /// <param name="strExpenseString">Localized expense prefix used when charging cost.</param>
+        /// <param name="eUndoType">Undo entry type to create for charged purchases.</param>
+        /// <param name="blnSetCostToZeroWhenFree">Whether free selections should force accessory cost to zero.</param>
+        /// <param name="token">Cancellation token for UI and data operations.</param>
+        protected async Task<bool> AddWeaponAccessoryAsync(Weapon objWeapon,
+                                                            bool blnChargeCost,
+                                                            string strExpenseString,
+                                                            NuyenExpenseType eUndoType,
+                                                            bool blnSetCostToZeroWhenFree,
+                                                            CancellationToken token = default)
+        {
+            if (!objWeapon.AllowAccessory)
+            {
+                await Program.ShowScrollableMessageBoxAsync(
+                    this,
+                    await LanguageManager.GetStringAsync("Message_CannotModifyWeapon", token: token).ConfigureAwait(false),
+                    await LanguageManager.GetStringAsync("MessageTitle_CannotModifyWeapon", token: token).ConfigureAwait(false),
+                    MessageBoxButtons.OK, MessageBoxIcon.Information, token: token).ConfigureAwait(false);
+                return false;
+            }
+
+            XmlDocument objXmlDocument = await CharacterObject.LoadDataAsync("weapons.xml", token: token).ConfigureAwait(false);
+            using (ThreadSafeForm<SelectWeaponAccessory> frmPickWeaponAccessory
+                   = await ThreadSafeForm<SelectWeaponAccessory>.GetAsync(
+                       () => new SelectWeaponAccessory(CharacterObject), token).ConfigureAwait(false))
+            {
+                await frmPickWeaponAccessory.MyForm.SetWeapon(objWeapon, token).ConfigureAwait(false);
+                if (await frmPickWeaponAccessory.ShowDialogSafeAsync(this, token).ConfigureAwait(false) == DialogResult.Cancel)
+                    return false;
+
+                XmlNode objXmlAccessory = objXmlDocument.TryGetNodeByNameOrId(
+                    "/chummer/accessories/accessory", frmPickWeaponAccessory.MyForm.SelectedAccessory);
+                WeaponAccessory objAccessory = new WeaponAccessory(CharacterObject);
+                try
+                {
+                    await objAccessory.CreateAsync(
+                        objXmlAccessory,
+                        frmPickWeaponAccessory.MyForm.SelectedMount,
+                        frmPickWeaponAccessory.MyForm.SelectedRating,
+                        token: token).ConfigureAwait(false);
+                    await objAccessory.SetParentAsync(objWeapon, token).ConfigureAwait(false);
+                    objAccessory.DiscountCost = frmPickWeaponAccessory.MyForm.BlackMarketDiscount;
+
+                    decimal decOriginalCost = 0;
+                    if (blnChargeCost)
+                        decOriginalCost = await objWeapon.GetTotalCostAsync(token).ConfigureAwait(false);
+
+                    if (frmPickWeaponAccessory.MyForm.FreeCost && blnSetCostToZeroWhenFree)
+                        objAccessory.Cost = "0";
+
+                    await objWeapon.WeaponAccessories.AddAsync(objAccessory, token).ConfigureAwait(false);
+
+                    if (blnChargeCost && !frmPickWeaponAccessory.MyForm.FreeCost)
+                    {
+                        decimal decCost = await objWeapon.GetTotalCostAsync(token).ConfigureAwait(false) - decOriginalCost;
+                        if (frmPickWeaponAccessory.MyForm.Markup != 0)
+                            decCost *= 1 + frmPickWeaponAccessory.MyForm.Markup / 100.0m;
+
+                        char chrAvail = (await objAccessory.TotalAvailTupleAsync(token: token).ConfigureAwait(false)).Suffix;
+                        switch (chrAvail)
+                        {
+                            case 'R' when CharacterObjectSettings.MultiplyRestrictedCost:
+                                decCost *= CharacterObjectSettings.RestrictedCostMultiplier;
+                                break;
+                            case 'F' when CharacterObjectSettings.MultiplyForbiddenCost:
+                                decCost *= CharacterObjectSettings.ForbiddenCostMultiplier;
+                                break;
+                        }
+
+                        if (decCost > await CharacterObject.GetNuyenAsync(token).ConfigureAwait(false))
+                        {
+                            await objWeapon.WeaponAccessories.RemoveAsync(objAccessory, token).ConfigureAwait(false);
+                            await Program.ShowScrollableMessageBoxAsync(
+                                this,
+                                await LanguageManager.GetStringAsync("Message_NotEnoughNuyen", token: token).ConfigureAwait(false),
+                                await LanguageManager.GetStringAsync("MessageTitle_NotEnoughNuyen", token: token).ConfigureAwait(false),
+                                MessageBoxButtons.OK, MessageBoxIcon.Information, token: token).ConfigureAwait(false);
+                            return frmPickWeaponAccessory.MyForm.AddAgain;
+                        }
+
+                        ExpenseLogEntry objExpense = new ExpenseLogEntry(CharacterObject);
+                        objExpense.Create(decCost * -1,
+                            strExpenseString + await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false)
+                            + await objAccessory.GetCurrentDisplayNameShortAsync(token).ConfigureAwait(false),
+                            ExpenseType.Nuyen, DateTime.Now);
+                        await CharacterObject.ExpenseEntries.AddWithSortAsync(objExpense, token: token).ConfigureAwait(false);
+                        await CharacterObject.ModifyNuyenAsync(-decCost, token).ConfigureAwait(false);
+
+                        ExpenseUndo objUndo = new ExpenseUndo();
+                        objUndo.CreateNuyen(eUndoType, objAccessory.InternalId);
+                        objExpense.Undo = objUndo;
+                    }
+
+                    return frmPickWeaponAccessory.MyForm.AddAgain;
+                }
+                catch
+                {
+                    await objAccessory.DeleteWeaponAccessoryAsync(token: CancellationToken.None).ConfigureAwait(false);
+                    throw;
+                }
+            }
+        }
+        /// <summary>
+        /// Handles adding cyberware to a vehicle mod/cyberware node selected in the vehicle tree, including
+        /// modular-mount filtering and purchase execution.
+        /// </summary>
+        /// <param name="treVehicles">Vehicle tree whose selected node drives the add target.</param>
+        /// <param name="token">Cancellation token for UI and data operations.</param>
+        protected async Task AddVehicleCyberwareFromTreeSelectionAsync(TreeView treVehicles,
+                                                                        CancellationToken token = default)
+        {
+            object objSelectedTag = await treVehicles.DoThreadSafeFuncAsync(x => x.SelectedNode?.Tag, token).ConfigureAwait(false);
+            if (!(objSelectedTag is IHasInternalId objSelectedId) || objSelectedTag is string)
+            {
+                await Program.ShowScrollableMessageBoxAsync(
+                    this,
+                    await LanguageManager.GetStringAsync("Message_VehicleCyberwarePlugin", token: token).ConfigureAwait(false),
+                    await LanguageManager.GetStringAsync("MessageTitle_NoCyberware", token: token).ConfigureAwait(false),
+                    MessageBoxButtons.OK, MessageBoxIcon.Information, token: token).ConfigureAwait(false);
+                return;
+            }
+
+            Cyberware objCyberwareParent = null;
+            (VehicleMod objMod, Vehicle objVehicle, _)
+                = await CharacterObject.Vehicles.FindVehicleModAsync(x => x.InternalId == objSelectedId.InternalId, token).ConfigureAwait(false);
+            if (objMod == null)
+            {
+                (objCyberwareParent, objMod)
+                    = await CharacterObject.Vehicles.FindVehicleCyberwareAsync(x => x.InternalId == objSelectedId.InternalId, token).ConfigureAwait(false);
+            }
+
+            if (objCyberwareParent == null && objMod?.AllowCyberware != true)
+            {
+                await Program.ShowScrollableMessageBoxAsync(
+                    this,
+                    await LanguageManager.GetStringAsync("Message_VehicleCyberwarePlugin", token: token).ConfigureAwait(false),
+                    await LanguageManager.GetStringAsync("MessageTitle_NoCyberware", token: token).ConfigureAwait(false),
+                    MessageBoxButtons.OK, MessageBoxIcon.Information, token: token).ConfigureAwait(false);
+                return;
+            }
+
+            XmlDocument objXmlDocument = await CharacterObject.LoadDataAsync("cyberware.xml", token: token).ConfigureAwait(false);
+            CursorWait objCursorWait = await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
+            try
+            {
+                bool blnAddAgain;
+                do
+                {
+                    using (ThreadSafeForm<SelectCyberware> frmPickCyberware
+                           = await ThreadSafeForm<SelectCyberware>.GetAsync(
+                               () => new SelectCyberware(
+                                   CharacterObject,
+                                   Improvement.ImprovementSource.Cyberware,
+                                   objCyberwareParent ?? (object)objMod),
+                               token).ConfigureAwait(false))
+                    {
+                        if (objCyberwareParent == null)
+                        {
+                            await frmPickCyberware.MyForm.SetMaximumCapacityAsync(
+                                await objMod.GetCapacityRemainingAsync(token).ConfigureAwait(false), token).ConfigureAwait(false);
+                            frmPickCyberware.MyForm.Subsystems = objMod.Subsystems;
+                            using (new FetchSafelyFromSafeObjectPool<HashSet<string>>(Utils.StringHashSetPool,
+                                       out HashSet<string> setDisallowedMounts))
+                            using (new FetchSafelyFromSafeObjectPool<HashSet<string>>(Utils.StringHashSetPool,
+                                       out HashSet<string> setHasMounts))
+                            {
+                                foreach (Cyberware objLoopCyberware in await objMod.Cyberware.DeepWhereAsync(
+                                             (x, t) => x.GetChildrenAsync(t),
+                                             async (x, t) => string.IsNullOrEmpty(await x.GetPlugsIntoModularMountAsync(t).ConfigureAwait(false)),
+                                             token).ConfigureAwait(false))
+                                {
+                                    foreach (string strLoop in (await objLoopCyberware.GetBlocksMountsAsync(token).ConfigureAwait(false))
+                                                 .SplitNoAlloc(',', StringSplitOptions.RemoveEmptyEntries))
+                                    {
+                                        setDisallowedMounts.Add(strLoop + await objLoopCyberware.GetLocationAsync(token).ConfigureAwait(false));
+                                    }
+
+                                    string strLoopHasModularMount = await objLoopCyberware.GetHasModularMountAsync(token).ConfigureAwait(false);
+                                    if (!string.IsNullOrEmpty(strLoopHasModularMount))
+                                        setHasMounts.Add(strLoopHasModularMount);
+                                }
+
+                                using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdDisallowedMounts))
+                                {
+                                    foreach (string strLoop in setDisallowedMounts)
+                                    {
+                                        if (!strLoop.EndsWith("Right", StringComparison.Ordinal)
+                                            && (!strLoop.EndsWith("Left", StringComparison.Ordinal)
+                                                || setDisallowedMounts.Contains(strLoop.Substring(0, strLoop.Length - 4) + "Right")))
+                                        {
+                                            sbdDisallowedMounts.Append(strLoop.TrimEndOnce("Left"), ',');
+                                        }
+                                    }
+
+                                    if (sbdDisallowedMounts.Length > 0)
+                                        --sbdDisallowedMounts.Length;
+                                    frmPickCyberware.MyForm.DisallowedMounts = sbdDisallowedMounts.ToString();
+                                }
+
+                                using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdHasMounts))
+                                {
+                                    foreach (string strLoop in setHasMounts)
+                                        sbdHasMounts.Append(strLoop, ',');
+                                    if (sbdHasMounts.Length > 0)
+                                        --sbdHasMounts.Length;
+                                    frmPickCyberware.MyForm.HasModularMounts = sbdHasMounts.ToString();
+                                }
+                            }
+                        }
+                        else
+                        {
+                            frmPickCyberware.MyForm.ForcedGrade = await objCyberwareParent.GetGradeAsync(token).ConfigureAwait(false);
+                            if (!objCyberwareParent.Capacity.Contains('[') || objCyberwareParent.Capacity.Contains("/["))
+                            {
+                                await frmPickCyberware.MyForm.SetMaximumCapacityAsync(
+                                    await objCyberwareParent.GetCapacityRemainingAsync(token).ConfigureAwait(false), token).ConfigureAwait(false);
+
+                                if (await CharacterObjectSettings.GetEnforceCapacityAsync(token).ConfigureAwait(false)
+                                    && frmPickCyberware.MyForm.MaximumCapacity < 0)
+                                {
+                                    await Program.ShowScrollableMessageBoxAsync(
+                                        this,
+                                        await LanguageManager.GetStringAsync("Message_CapacityReached", token: token).ConfigureAwait(false),
+                                        await LanguageManager.GetStringAsync("MessageTitle_CapacityReached", token: token).ConfigureAwait(false),
+                                        MessageBoxButtons.OK, MessageBoxIcon.Information, token: token).ConfigureAwait(false);
+                                    break;
+                                }
+                            }
+
+                            frmPickCyberware.MyForm.Subsystems = objCyberwareParent.AllowedSubsystems;
+                            using (new FetchSafelyFromSafeObjectPool<HashSet<string>>(Utils.StringHashSetPool,
+                                       out HashSet<string> setDisallowedMounts))
+                            using (new FetchSafelyFromSafeObjectPool<HashSet<string>>(Utils.StringHashSetPool,
+                                       out HashSet<string> setHasMounts))
+                            {
+                                string strLoopHasModularMount = await objCyberwareParent.GetHasModularMountAsync(token).ConfigureAwait(false);
+                                if (!string.IsNullOrEmpty(strLoopHasModularMount))
+                                    setHasMounts.Add(strLoopHasModularMount);
+                                foreach (Cyberware objLoopCyberware in await (await objCyberwareParent.GetChildrenAsync(token).ConfigureAwait(false))
+                                             .DeepWhereAsync(
+                                                 (x, t) => x.GetChildrenAsync(t),
+                                                 async (x, t) => string.IsNullOrEmpty(await x.GetPlugsIntoModularMountAsync(t).ConfigureAwait(false)),
+                                                 token).ConfigureAwait(false))
+                                {
+                                    foreach (string strLoop in (await objLoopCyberware.GetBlocksMountsAsync(token).ConfigureAwait(false))
+                                                 .SplitNoAlloc(',', StringSplitOptions.RemoveEmptyEntries))
+                                    {
+                                        setDisallowedMounts.Add(strLoop + await objLoopCyberware.GetLocationAsync(token).ConfigureAwait(false));
+                                    }
+
+                                    strLoopHasModularMount = await objLoopCyberware.GetHasModularMountAsync(token).ConfigureAwait(false);
+                                    if (!string.IsNullOrEmpty(strLoopHasModularMount))
+                                        setHasMounts.Add(strLoopHasModularMount);
+                                }
+
+                                using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdDisallowedMounts))
+                                {
+                                    foreach (string strLoop in setDisallowedMounts)
+                                    {
+                                        if (!strLoop.EndsWith("Right", StringComparison.Ordinal)
+                                            && (!strLoop.EndsWith("Left", StringComparison.Ordinal)
+                                                || setDisallowedMounts.Contains(strLoop.Substring(0, strLoop.Length - 4) + "Right")))
+                                        {
+                                            sbdDisallowedMounts.Append(strLoop.TrimEndOnce("Left"), ',');
+                                        }
+                                    }
+
+                                    if (sbdDisallowedMounts.Length > 0)
+                                        --sbdDisallowedMounts.Length;
+                                    frmPickCyberware.MyForm.DisallowedMounts = sbdDisallowedMounts.ToString();
+                                }
+
+                                using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdHasMounts))
+                                {
+                                    foreach (string strLoop in setHasMounts)
+                                        sbdHasMounts.Append(strLoop, ',');
+                                    if (sbdHasMounts.Length > 0)
+                                        --sbdHasMounts.Length;
+                                    frmPickCyberware.MyForm.HasModularMounts = sbdHasMounts.ToString();
+                                }
+                            }
+                        }
+
+                        frmPickCyberware.MyForm.LockGrade();
+                        frmPickCyberware.MyForm.ParentVehicle = objVehicle ?? objMod.Parent;
+                        frmPickCyberware.MyForm.ParentVehicleMod = objMod;
+
+                        if (await frmPickCyberware.ShowDialogSafeAsync(this, token).ConfigureAwait(false) == DialogResult.Cancel)
+                            break;
+                        blnAddAgain = frmPickCyberware.MyForm.AddAgain;
+
+                        XmlNode objXmlCyberware = objXmlDocument.TryGetNodeByNameOrId(
+                            "/chummer/cyberwares/cyberware", frmPickCyberware.MyForm.SelectedCyberware);
+                        Cyberware objCyberware = new Cyberware(CharacterObject);
+                        try
+                        {
+                            Vehicle objPurchaseVehicle = objVehicle ?? objMod.Parent;
+                            if (!await objCyberware.Purchase(
+                                    objXmlCyberware,
+                                    Improvement.ImprovementSource.Cyberware,
+                                    frmPickCyberware.MyForm.SelectedGrade,
+                                    frmPickCyberware.MyForm.SelectedRating,
+                                    objPurchaseVehicle,
+                                    objMod.Cyberware,
+                                    await CharacterObject.GetVehiclesAsync(token).ConfigureAwait(false),
+                                    objPurchaseVehicle.Weapons,
+                                    frmPickCyberware.MyForm.Markup,
+                                    frmPickCyberware.MyForm.FreeCost,
+                                    frmPickCyberware.MyForm.BlackMarketDiscount,
+                                    true,
+                                    "String_ExpensePurchaseVehicleCyberware",
+                                    objCyberwareParent,
+                                    token).ConfigureAwait(false))
+                            {
+                                await objCyberware.DeleteCyberwareAsync(token: token).ConfigureAwait(false);
+                            }
+                            else
+                            {
+                                await PromptAttachBaseWeaponToCyberwareIfNeededAsync(objCyberware, token).ConfigureAwait(false);
+                            }
+                        }
+                        catch
+                        {
+                            await objCyberware.DeleteCyberwareAsync(token: CancellationToken.None).ConfigureAwait(false);
+                            throw;
+                        }
+                    }
+                } while (blnAddAgain);
+            }
+            finally
+            {
+                await objCursorWait.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
+        /// <summary>
+        /// Runs the gear-selection flow for a cyberware parent with configurable filtering, modular-state
+        /// propagation, and purchase behavior.
+        /// </summary>
+        /// <param name="objCyberware">Cyberware that will receive the selected gear child.</param>
+        /// <param name="blnChargeCost">Whether to apply cost checks and deduct/log nuyen.</param>
+        /// <param name="blnSetCostToZeroWhenFree">Whether free selections should force gear cost to zero.</param>
+        /// <param name="blnSetDiscountCostFromDialog">Whether to persist the dialog's black-market discount.</param>
+        /// <param name="blnUseAllowedNamesFilter">Whether to filter selectable gear by explicit allowed names.</param>
+        /// <param name="blnUseModularEquippedState">Whether to pass through modular equipped-state on create.</param>
+        /// <param name="strExpenseString">Localized expense prefix used when charging cost.</param>
+        /// <param name="eUndoType">Undo entry type to create for charged purchases.</param>
+        /// <param name="token">Cancellation token for UI and data operations.</param>
+        protected async Task<bool> AddGearToCyberwareAsync(Cyberware objCyberware,
+                                                            bool blnChargeCost,
+                                                            bool blnSetCostToZeroWhenFree,
+                                                            bool blnSetDiscountCostFromDialog,
+                                                            bool blnUseAllowedNamesFilter,
+                                                            bool blnUseModularEquippedState,
+                                                            string strExpenseString,
+                                                            NuyenExpenseType eUndoType,
+                                                            CancellationToken token = default)
+        {
+            string strCategories = string.Empty;
+            string strGearNames = string.Empty;
+            using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdCategories))
+            {
+                if (blnUseAllowedNamesFilter)
+                {
+                    using (XmlNodeList xmlGearCategoryList = objCyberware.AllowGear?.SelectNodes("gearcategory"))
+                    {
+                        if (xmlGearCategoryList != null)
+                        {
+                            foreach (XmlNode objXmlCategory in xmlGearCategoryList)
+                                sbdCategories.Append(objXmlCategory.InnerTextViaPool(token), ',');
+                        }
+                    }
+                }
+                else
+                {
+                    foreach (XmlNode objXmlCategory in objCyberware.AllowGear)
+                        sbdCategories.Append(objXmlCategory.InnerTextViaPool(token), ',');
+                }
+
+                if (sbdCategories.Length > 0)
+                {
+                    --sbdCategories.Length;
+                    strCategories = sbdCategories.ToString();
+                }
+            }
+
+            if (blnUseAllowedNamesFilter)
+            {
+                using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdGearNames))
+                using (XmlNodeList xmlGearNameList = objCyberware.AllowGear?.SelectNodes("gearname"))
+                {
+                    if (xmlGearNameList?.Count > 0)
+                    {
+                        foreach (XmlNode objXmlName in xmlGearNameList)
+                            sbdGearNames.Append(objXmlName.InnerTextViaPool(token), ',');
+                        --sbdGearNames.Length;
+                        strGearNames = sbdGearNames.ToString();
+                    }
+                }
+            }
+
+            CursorWait objCursorWait = await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
+            try
+            {
+                IAsyncDisposable objLocker = await CharacterObject.LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
+                try
+                {
+                    token.ThrowIfCancellationRequested();
+                    using (ThreadSafeForm<SelectGear> frmPickGear
+                           = await ThreadSafeForm<SelectGear>.GetAsync(
+                               () => new SelectGear(
+                                   CharacterObject,
+                                   objGearParent: objCyberware,
+                                   strAllowedCategories: strCategories,
+                                   strAllowedNames: strGearNames), token).ConfigureAwait(false))
+                    {
+                        if (!string.IsNullOrEmpty(strCategories)
+                            && !string.IsNullOrEmpty(objCyberware.Capacity)
+                            && objCyberware.Capacity != "0"
+                            && (!objCyberware.Capacity.Contains('[') || objCyberware.Capacity.Contains("/[")))
+                        {
+                            frmPickGear.MyForm.ShowNegativeCapacityOnly = true;
+                        }
+
+                        if (await frmPickGear.ShowDialogSafeAsync(this, token).ConfigureAwait(false) == DialogResult.Cancel)
+                            return false;
+
+                        XmlDocument objXmlDocument = await CharacterObject.LoadDataAsync("gear.xml", token: token).ConfigureAwait(false);
+                        XmlNode objXmlGear = objXmlDocument.TryGetNodeByNameOrId("/chummer/gears/gear", frmPickGear.MyForm.SelectedGear);
+
+                        List<Weapon> lstWeapons = new List<Weapon>(1);
+                        Gear objNewGear = new Gear(CharacterObject);
+                        await objNewGear.CreateAsync(
+                            objXmlGear,
+                            frmPickGear.MyForm.SelectedRating,
+                            lstWeapons,
+                            string.Empty,
+                            blnUseModularEquippedState
+                                && await objCyberware.GetIsModularCurrentlyEquippedAsync(token).ConfigureAwait(false),
+                            objParent: objCyberware,
+                            token: token).ConfigureAwait(false);
+
+                        if (objNewGear.InternalId.IsEmptyGuid())
+                            return frmPickGear.MyForm.AddAgain;
+
+                        await objNewGear.SetQuantityAsync(frmPickGear.MyForm.SelectedQty, token).ConfigureAwait(false);
+                        if (blnSetDiscountCostFromDialog)
+                            objNewGear.DiscountCost = frmPickGear.MyForm.BlackMarketDiscount;
+
+                        if (frmPickGear.MyForm.DoItYourself)
+                            objNewGear.Cost = "(" + objNewGear.Cost + ") * 0.5";
+                        if (frmPickGear.MyForm.FreeCost && blnSetCostToZeroWhenFree)
+                            objNewGear.Cost = "0";
+
+                        if (blnChargeCost && !frmPickGear.MyForm.FreeCost)
+                        {
+                            decimal decCost = await objNewGear.GetTotalCostAsync(token).ConfigureAwait(false);
+                            if (frmPickGear.MyForm.Markup != 0)
+                                decCost *= 1 + frmPickGear.MyForm.Markup / 100.0m;
+
+                            char chrAvail = (await objNewGear.TotalAvailTupleAsync(token: token).ConfigureAwait(false)).Suffix;
+                            switch (chrAvail)
+                            {
+                                case 'R' when CharacterObjectSettings.MultiplyRestrictedCost:
+                                    decCost *= CharacterObjectSettings.RestrictedCostMultiplier;
+                                    break;
+                                case 'F' when CharacterObjectSettings.MultiplyForbiddenCost:
+                                    decCost *= CharacterObjectSettings.ForbiddenCostMultiplier;
+                                    break;
+                            }
+
+                            if (decCost > await CharacterObject.GetNuyenAsync(token).ConfigureAwait(false))
+                            {
+                                await objNewGear.DeleteGearAsync(token: token).ConfigureAwait(false);
+                                await Program.ShowScrollableMessageBoxAsync(
+                                    this,
+                                    await LanguageManager.GetStringAsync("Message_NotEnoughNuyen", token: token).ConfigureAwait(false),
+                                    await LanguageManager.GetStringAsync("MessageTitle_NotEnoughNuyen", token: token).ConfigureAwait(false),
+                                    MessageBoxButtons.OK, MessageBoxIcon.Information, token: token).ConfigureAwait(false);
+                                return frmPickGear.MyForm.AddAgain;
+                            }
+
+                            ExpenseLogEntry objExpense = new ExpenseLogEntry(CharacterObject);
+                            objExpense.Create(decCost * -1,
+                                strExpenseString + await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false)
+                                + await objNewGear.GetCurrentDisplayNameShortAsync(token).ConfigureAwait(false),
+                                ExpenseType.Nuyen, DateTime.Now);
+                            await CharacterObject.ExpenseEntries.AddWithSortAsync(objExpense, token: token).ConfigureAwait(false);
+                            await CharacterObject.ModifyNuyenAsync(-decCost, token).ConfigureAwait(false);
+
+                            ExpenseUndo objUndo = new ExpenseUndo();
+                            objUndo.CreateNuyen(eUndoType, objNewGear.InternalId, 1);
+                            objExpense.Undo = objUndo;
+                        }
+
+                        foreach (Weapon objWeapon in lstWeapons)
+                            await CharacterObject.Weapons.AddAsync(objWeapon, token).ConfigureAwait(false);
+
+                        await objCyberware.GearChildren.AddAsync(objNewGear, token).ConfigureAwait(false);
+                        return frmPickGear.MyForm.AddAgain;
+                    }
+                }
+                finally
+                {
+                    await objLocker.DisposeAsync().ConfigureAwait(false);
+                }
+            }
+            finally
+            {
+                await objCursorWait.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
+        /// <summary>
+        /// Opens SelectDrug filtered by the cyberware's allowdrug categories and nests the result under DrugChildren.
+        /// Does not add the drug to Character.Drugs. Creates a distinct disabled improvement group for the nested dose.
+        /// </summary>
+        /// <param name="objCyberware">Parent ware that hosts the drug.</param>
+        /// <param name="blnChargeCost">Whether to deduct nuyen in career mode.</param>
+        /// <param name="strExpenseString">Localized expense prefix used when charging cost.</param>
+        /// <param name="eUndoType">Undo entry type to create for charged purchases.</param>
+        /// <param name="token">Cancellation token for UI and data operations.</param>
+        /// <returns>True when the picker requests Add Again.</returns>
+        protected async Task<bool> AddDrugToCyberwareAsync(Cyberware objCyberware,
+                                                            bool blnChargeCost,
+                                                            string strExpenseString,
+                                                            NuyenExpenseType eUndoType,
+                                                            CancellationToken token = default)
+        {
+            if (objCyberware == null)
+                throw new ArgumentNullException(nameof(objCyberware));
+
+            string strCategories = string.Empty;
+            using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdCategories))
+            {
+                using (XmlNodeList xmlDrugCategoryList = objCyberware.AllowDrug?.SelectNodes("drugcategory"))
+                {
+                    if (xmlDrugCategoryList != null)
+                    {
+                        foreach (XmlNode objXmlCategory in xmlDrugCategoryList)
+                            sbdCategories.Append(objXmlCategory.InnerTextViaPool(token), ',');
+                    }
+                }
+
+                if (sbdCategories.Length > 0)
+                {
+                    --sbdCategories.Length;
+                    strCategories = sbdCategories.ToString();
+                }
+            }
+
+            CursorWait objCursorWait = await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
+            try
+            {
+                IAsyncDisposable objLocker = await CharacterObject.LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
+                try
+                {
+                    token.ThrowIfCancellationRequested();
+                    using (ThreadSafeForm<SelectDrug> frmPickDrug
+                           = await ThreadSafeForm<SelectDrug>.GetAsync(
+                               () => new SelectDrug(CharacterObject, strCategories), token).ConfigureAwait(false))
+                    {
+                        if (await frmPickDrug.ShowDialogSafeAsync(this, token).ConfigureAwait(false) == DialogResult.Cancel)
+                            return false;
+
+                        SelectDrug frmDrug = frmPickDrug.MyForm;
+                        Drug objDrug = frmDrug.SelectedCustomDrug;
+                        if (objDrug == null)
+                        {
+                            if (string.IsNullOrEmpty(frmDrug.SelectedDrug))
+                                return frmDrug.AddAgain;
+                            objDrug = await Drug.CreateFromCatalogAsync(
+                                CharacterObject, frmDrug.SelectedDrug, frmDrug.SelectedGrade, frmDrug.SelectedRating, token)
+                                .ConfigureAwait(false);
+                            if (objDrug == null)
+                                return frmDrug.AddAgain;
+                            objDrug.DiscountCost = frmDrug.BlackMarketDiscount;
+                        }
+
+                        try
+                        {
+                            if (blnChargeCost && !frmDrug.FreeCost)
+                            {
+                                decimal decCost = await objDrug.GetTotalCostAsync(token).ConfigureAwait(false);
+                                if (frmDrug.Markup != 0)
+                                    decCost *= 1 + frmDrug.Markup / 100.0m;
+
+                                char chrAvail = (await objDrug.TotalAvailTupleAsync(token: token).ConfigureAwait(false)).Suffix;
+                                switch (chrAvail)
+                                {
+                                    case 'R' when CharacterObjectSettings.MultiplyRestrictedCost:
+                                        decCost *= CharacterObjectSettings.RestrictedCostMultiplier;
+                                        break;
+                                    case 'F' when CharacterObjectSettings.MultiplyForbiddenCost:
+                                        decCost *= CharacterObjectSettings.ForbiddenCostMultiplier;
+                                        break;
+                                }
+
+                                if (decCost > await CharacterObject.GetNuyenAsync(token).ConfigureAwait(false))
+                                {
+                                    await objDrug.DisposeAsync().ConfigureAwait(false);
+                                    await Program.ShowScrollableMessageBoxAsync(
+                                        this,
+                                        await LanguageManager.GetStringAsync("Message_NotEnoughNuyen", token: token)
+                                            .ConfigureAwait(false),
+                                        await LanguageManager.GetStringAsync("MessageTitle_NotEnoughNuyen", token: token)
+                                            .ConfigureAwait(false),
+                                        MessageBoxButtons.OK, MessageBoxIcon.Information, token: token).ConfigureAwait(false);
+                                    return frmDrug.AddAgain;
+                                }
+
+                                ExpenseLogEntry objExpense = new ExpenseLogEntry(CharacterObject);
+                                objExpense.Create(decCost * -1,
+                                    strExpenseString + await LanguageManager.GetStringAsync("String_Space", token: token)
+                                        .ConfigureAwait(false)
+                                    + await objDrug.GetCurrentDisplayNameAsync(token).ConfigureAwait(false),
+                                    ExpenseType.Nuyen, DateTime.Now);
+                                await CharacterObject.ExpenseEntries.AddWithSortAsync(objExpense, token: token)
+                                    .ConfigureAwait(false);
+                                await CharacterObject.ModifyNuyenAsync(-decCost, token).ConfigureAwait(false);
+
+                                ExpenseUndo objUndo = new ExpenseUndo();
+                                objUndo.CreateNuyen(eUndoType, objDrug.InternalId, 1);
+                                objExpense.Undo = objUndo;
+                            }
+
+                            await objCyberware.DrugChildren.AddAsync(objDrug, token).ConfigureAwait(false);
+                            await objDrug.GenerateImprovementsAsync(token).ConfigureAwait(false);
+                        }
+                        catch
+                        {
+                            await objDrug.DisposeAsync().ConfigureAwait(false);
+                            throw;
+                        }
+
+                        return frmDrug.AddAgain;
+                    }
+                }
+                finally
+                {
+                    await objLocker.DisposeAsync().ConfigureAwait(false);
+                }
+            }
+            finally
+            {
+                await objCursorWait.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
+        private async void AutosaveRequestTimerOnElapsed(object _, ElapsedEventArgs e)
         {
             try
             {
@@ -153,7 +1513,7 @@ namespace Chummer
         {
         }
 
-        private async void OnLoad(object sender, EventArgs e)
+        private async void OnLoad(object _, EventArgs e)
         {
             try
             {
@@ -167,11 +1527,11 @@ namespace Chummer
             }
         }
 
-        protected virtual void LiveUpdateFromCharacterFile(object sender, FileSystemEventArgs e)
+        protected virtual void LiveUpdateFromCharacterFile(object _, FileSystemEventArgs e)
         {
         }
 
-        private async Task CharacterPropertyChanged(object sender, MultiplePropertiesChangedEventArgs e, CancellationToken token = default)
+        private async Task CharacterPropertyChanged(object _, MultiplePropertiesChangedEventArgs e, CancellationToken token = default)
         {
             if (e.PropertyNames.Contains(nameof(Character.FileName)))
             {
@@ -288,18 +1648,23 @@ namespace Chummer
         /// <summary>
         /// Wrapper for relocating contact forms.
         /// </summary>
-        protected readonly struct TransportWrapper : IEquatable<TransportWrapper>
+        protected readonly struct TransportWrapper : IEquatable<TransportWrapper>, IEquatable<Control>
         {
             public Control Control { get; }
 
             public TransportWrapper(Control objControl)
             {
-                Control = objControl;
+                Control = objControl ?? throw new ArgumentNullException(nameof(objControl));
             }
 
             public bool Equals(TransportWrapper other)
             {
                 return Control.Equals(other.Control);
+            }
+
+            public bool Equals(Control other)
+            {
+                return Control.Equals(other);
             }
 
             public override bool Equals(object obj)
@@ -329,10 +1694,30 @@ namespace Chummer
 
             public static bool operator ==(object objX, TransportWrapper objY)
             {
-                return objX?.Equals(objY) ?? false;
+                return objY.Equals(objX);
             }
 
             public static bool operator !=(object objX, TransportWrapper objY)
+            {
+                return objY.Equals(objX);
+            }
+
+            public static bool operator ==(TransportWrapper objX, Control objY)
+            {
+                return objX.Equals(objY);
+            }
+
+            public static bool operator !=(TransportWrapper objX, Control objY)
+            {
+                return !objX.Equals(objY);
+            }
+
+            public static bool operator ==(Control objX, TransportWrapper objY)
+            {
+                return objX?.Equals(objY) ?? false;
+            }
+
+            public static bool operator !=(Control objX, TransportWrapper objY)
             {
                 return objX?.Equals(objY) ?? false;
             }
@@ -562,7 +1947,7 @@ namespace Chummer
                 Color objColor = await objNotes.GetNotesColorAsync(token).ConfigureAwait(false);
                 using (ThreadSafeForm<EditNotes> frmItemNotes =
                        await ThreadSafeForm<EditNotes>.GetAsync(
-                           () => new EditNotes(strNotes, objColor, token), token).ConfigureAwait(false))
+                           t => new EditNotes(strNotes, objColor, t), token).ConfigureAwait(false))
                 {
                     if (await frmItemNotes.ShowDialogSafeAsync(this, token).ConfigureAwait(false) != DialogResult.OK)
                         return;
@@ -572,20 +1957,11 @@ namespace Chummer
                 await SetDirty(true, token).ConfigureAwait(false);
                 strNotes = (await objNotes.GetNotesAsync(token).ConfigureAwait(false)).WordWrap();
                 objColor = await objNotes.GetPreferredColorAsync(token).ConfigureAwait(false);
-                TreeView objTreeView = treNode.TreeView;
-                if (objTreeView != null)
+                await treNode.DoThreadSafeAsync(x =>
                 {
-                    await objTreeView.DoThreadSafeAsync(() =>
-                    {
-                        treNode.ForeColor = objColor;
-                        treNode.ToolTipText = strNotes;
-                    }, token).ConfigureAwait(false);
-                }
-                else
-                {
-                    treNode.ForeColor = objColor;
-                    treNode.ToolTipText = strNotes;
-                }
+                    x.ForeColor = objColor;
+                    x.ToolTipText = strNotes;
+                }, token).ConfigureAwait(false);
             }
             finally
             {
@@ -644,7 +2020,7 @@ namespace Chummer
                             return;
                         }
 
-                        await pnlAttributes.DoThreadSafeAsync(x =>
+                        await pnlAttributes.DoThreadSafeAsync((x, t) =>
                         {
                             x.SuspendLayout();
                             try
@@ -670,7 +2046,7 @@ namespace Chummer
                                     lblName.MinimumSize = new Size(intNameWidth, lblName.MinimumSize.Height);
                                 foreach (AttributeControl objControl in aobjControls.OfType<AttributeControl>())
                                     objControl.UpdateWidths(intNameWidth, intBaseWidth, intKarmaWidth, intValueWidth,
-                                        intLimitsWidth, token);
+                                        intLimitsWidth, t);
                                 x.Controls.AddRange(aobjControls);
                             }
                             finally
@@ -692,7 +2068,7 @@ namespace Chummer
                         {
                             int intNewNameWidth = -1;
                             Control[] aobjControls = new Control[e.NewItems.Count];
-                            await pnlAttributes.DoThreadSafeAsync(x =>
+                            await pnlAttributes.DoThreadSafeAsync((x, t) =>
                             {
                                 for (int i = 0; i < e.NewItems.Count; ++i)
                                 {
@@ -730,13 +2106,13 @@ namespace Chummer
                                     x.Controls.AddRange(aobjControls);
                                     foreach (AttributeControl objControl in x.Controls)
                                         objControl.UpdateWidths(intNewNameWidth, intBaseWidth, intKarmaWidth, intValueWidth,
-                                                                intLimitsWidth, token);
+                                                                intLimitsWidth, t);
                                 }
                                 else
                                 {
                                     foreach (AttributeControl objControl in aobjControls.OfType<AttributeControl>())
                                         objControl.UpdateWidths(intOldNameWidth, intBaseWidth, intKarmaWidth, intValueWidth,
-                                                                intLimitsWidth, token);
+                                                                intLimitsWidth, t);
                                     x.Controls.AddRange(aobjControls);
                                 }
                             }, token).ConfigureAwait(false);
@@ -816,7 +2192,7 @@ namespace Chummer
 
                             int intNewNameWidth = -1;
                             Control[] aobjControls = new Control[e.NewItems.Count];
-                            await pnlAttributes.DoThreadSafeAsync(x =>
+                            await pnlAttributes.DoThreadSafeAsync((x, t) =>
                             {
                                 for (int i = 0; i < e.NewItems.Count; ++i)
                                 {
@@ -854,13 +2230,13 @@ namespace Chummer
                                     x.Controls.AddRange(aobjControls);
                                     foreach (AttributeControl objControl in x.Controls)
                                         objControl.UpdateWidths(intNewNameWidth, intBaseWidth, intKarmaWidth, intValueWidth,
-                                                                intLimitsWidth, token);
+                                                                intLimitsWidth, t);
                                 }
                                 else
                                 {
                                     foreach (AttributeControl objControl in aobjControls.OfType<AttributeControl>())
                                         objControl.UpdateWidths(intOldNameWidth, intBaseWidth, intKarmaWidth, intValueWidth,
-                                                                intLimitsWidth, token);
+                                                                intLimitsWidth, t);
                                     x.Controls.AddRange(aobjControls);
                                 }
                             }, token).ConfigureAwait(false);
@@ -916,15 +2292,15 @@ namespace Chummer
                     await treSpells.DoThreadSafeAsync(x => x.Nodes.Clear(), token).ConfigureAwait(false);
 
                     // Add the Spells that exist.
-                    await CharacterObject.Spells.ForEachAsync(async objSpell =>
+                    await CharacterObject.Spells.ForEachAsync(async (objSpell, t) =>
                     {
                         if (objSpell.Grade > 0 && treMetamagic != null)
                         {
                             await treMetamagic.DoThreadSafeAsync(x => x.FindNodeByTag(objSpell)?.Remove(),
-                                                                 token).ConfigureAwait(false);
+                                                                 t).ConfigureAwait(false);
                         }
 
-                        await AddToTree(objSpell, false).ConfigureAwait(false);
+                        await AddToTree(objSpell, false, t).ConfigureAwait(false);
                     }, token).ConfigureAwait(false);
 
                     await treSpells.DoThreadSafeAsync(x => x.SortCustomAlphabetically(strSelectedId), token).ConfigureAwait(false);
@@ -950,7 +2326,7 @@ namespace Chummer
                         {
                             foreach (Spell objSpell in e.NewItems)
                             {
-                                await AddToTree(objSpell).ConfigureAwait(false);
+                                await AddToTree(objSpell, innerToken: token).ConfigureAwait(false);
                             }
 
                             break;
@@ -966,7 +2342,7 @@ namespace Chummer
                                     {
                                         TreeNode objParent = objNode.Parent;
                                         objNode.Remove();
-                                        if (objParent.Level == 0 && objParent.Nodes.Count == 0)
+                                        if (objParent.Level == 0 && objParent.GetNodeCount(false) == 0)
                                             objParent.Remove();
                                     }
                                 }, token).ConfigureAwait(false);
@@ -1005,14 +2381,14 @@ namespace Chummer
 
                             foreach (Spell objSpell in e.NewItems)
                             {
-                                await AddToTree(objSpell).ConfigureAwait(false);
+                                await AddToTree(objSpell, innerToken: token).ConfigureAwait(false);
                             }
 
                             await treSpells.DoThreadSafeAsync(() =>
                             {
                                 foreach (TreeNode objOldParent in lstOldParents)
                                 {
-                                    if (objOldParent.Level == 0 && objOldParent.Nodes.Count == 0)
+                                    if (objOldParent.Level == 0 && objOldParent.GetNodeCount(false) == 0)
                                         objOldParent.Remove();
                                 }
                             }, token).ConfigureAwait(false);
@@ -1028,9 +2404,9 @@ namespace Chummer
                 await objCursorWait.DisposeAsync().ConfigureAwait(false);
             }
 
-            async Task AddToTree(Spell objSpell, bool blnSingleAdd = true)
+            async Task AddToTree(Spell objSpell, bool blnSingleAdd = true, CancellationToken innerToken = default)
             {
-                TreeNode objNode = await objSpell.CreateTreeNode(cmsSpell, token: token).ConfigureAwait(false);
+                TreeNode objNode = await objSpell.CreateTreeNode(cmsSpell, token: innerToken).ConfigureAwait(false);
                 if (objNode == null)
                     return;
                 TreeNode objParentNode;
@@ -1042,14 +2418,14 @@ namespace Chummer
                             objCombatNode = new TreeNode
                             {
                                 Tag = "Node_SelectedCombatSpells",
-                                Text = await LanguageManager.GetStringAsync("Node_SelectedCombatSpells", token: token).ConfigureAwait(false)
+                                Text = await LanguageManager.GetStringAsync("Node_SelectedCombatSpells", token: innerToken).ConfigureAwait(false)
                             };
                             await treSpells.DoThreadSafeAsync(x =>
                             {
                                 // ReSharper disable once AssignNullToNotNullAttribute
                                 x.Nodes.Insert(0, objCombatNode);
                                 objCombatNode.Expand();
-                            }, token).ConfigureAwait(false);
+                            }, innerToken).ConfigureAwait(false);
                         }
                         objParentNode = objCombatNode;
                         break;
@@ -1060,14 +2436,14 @@ namespace Chummer
                             objDetectionNode = new TreeNode
                             {
                                 Tag = "Node_SelectedDetectionSpells",
-                                Text = await LanguageManager.GetStringAsync("Node_SelectedDetectionSpells", token: token).ConfigureAwait(false)
+                                Text = await LanguageManager.GetStringAsync("Node_SelectedDetectionSpells", token: innerToken).ConfigureAwait(false)
                             };
                             await treSpells.DoThreadSafeAsync(x =>
                             {
                                 // ReSharper disable once AssignNullToNotNullAttribute
                                 x.Nodes.Insert((objCombatNode != null).ToInt32(), objDetectionNode);
                                 objDetectionNode.Expand();
-                            }, token).ConfigureAwait(false);
+                            }, innerToken).ConfigureAwait(false);
                         }
                         objParentNode = objDetectionNode;
                         break;
@@ -1078,7 +2454,7 @@ namespace Chummer
                             objHealthNode = new TreeNode
                             {
                                 Tag = "Node_SelectedHealthSpells",
-                                Text = await LanguageManager.GetStringAsync("Node_SelectedHealthSpells", token: token).ConfigureAwait(false)
+                                Text = await LanguageManager.GetStringAsync("Node_SelectedHealthSpells", token: innerToken).ConfigureAwait(false)
                             };
                             await treSpells.DoThreadSafeAsync(x =>
                             {
@@ -1086,7 +2462,7 @@ namespace Chummer
                                                // ReSharper disable once AssignNullToNotNullAttribute
                                                (objDetectionNode != null).ToInt32(), objHealthNode);
                                 objHealthNode.Expand();
-                            }, token).ConfigureAwait(false);
+                            }, innerToken).ConfigureAwait(false);
                         }
                         objParentNode = objHealthNode;
                         break;
@@ -1097,7 +2473,7 @@ namespace Chummer
                             objIllusionNode = new TreeNode
                             {
                                 Tag = "Node_SelectedIllusionSpells",
-                                Text = await LanguageManager.GetStringAsync("Node_SelectedIllusionSpells", token: token).ConfigureAwait(false)
+                                Text = await LanguageManager.GetStringAsync("Node_SelectedIllusionSpells", token: innerToken).ConfigureAwait(false)
                             };
                             await treSpells.DoThreadSafeAsync(x =>
                             {
@@ -1106,7 +2482,7 @@ namespace Chummer
                                                // ReSharper disable once AssignNullToNotNullAttribute
                                                (objHealthNode != null).ToInt32(), objIllusionNode);
                                 objIllusionNode.Expand();
-                            }, token).ConfigureAwait(false);
+                            }, innerToken).ConfigureAwait(false);
                         }
                         objParentNode = objIllusionNode;
                         break;
@@ -1117,7 +2493,7 @@ namespace Chummer
                             objManipulationNode = new TreeNode
                             {
                                 Tag = "Node_SelectedManipulationSpells",
-                                Text = await LanguageManager.GetStringAsync("Node_SelectedManipulationSpells", token: token).ConfigureAwait(false)
+                                Text = await LanguageManager.GetStringAsync("Node_SelectedManipulationSpells", token: innerToken).ConfigureAwait(false)
                             };
                             await treSpells.DoThreadSafeAsync(x =>
                             {
@@ -1127,7 +2503,7 @@ namespace Chummer
                                                // ReSharper disable once AssignNullToNotNullAttribute
                                                (objIllusionNode != null).ToInt32(), objManipulationNode);
                                 objManipulationNode.Expand();
-                            }, token).ConfigureAwait(false);
+                            }, innerToken).ConfigureAwait(false);
                         }
                         objParentNode = objManipulationNode;
                         break;
@@ -1138,7 +2514,7 @@ namespace Chummer
                             objRitualsNode = new TreeNode
                             {
                                 Tag = "Node_SelectedGeomancyRituals",
-                                Text = await LanguageManager.GetStringAsync("Node_SelectedGeomancyRituals", token: token).ConfigureAwait(false)
+                                Text = await LanguageManager.GetStringAsync("Node_SelectedGeomancyRituals", token: innerToken).ConfigureAwait(false)
                             };
                             await treSpells.DoThreadSafeAsync(x =>
                             {
@@ -1149,7 +2525,7 @@ namespace Chummer
                                                // ReSharper disable once AssignNullToNotNullAttribute
                                                (objManipulationNode != null).ToInt32(), objRitualsNode);
                                 objRitualsNode.Expand();
-                            }, token).ConfigureAwait(false);
+                            }, innerToken).ConfigureAwait(false);
                         }
                         objParentNode = objRitualsNode;
                         break;
@@ -1160,14 +2536,14 @@ namespace Chummer
                             objEnchantmentsNode = new TreeNode
                             {
                                 Tag = "Node_SelectedEnchantments",
-                                Text = await LanguageManager.GetStringAsync("Node_SelectedEnchantments", token: token).ConfigureAwait(false)
+                                Text = await LanguageManager.GetStringAsync("Node_SelectedEnchantments", token: innerToken).ConfigureAwait(false)
                             };
                             await treSpells.DoThreadSafeAsync(x =>
                             {
                                 // ReSharper disable once AssignNullToNotNullAttribute
                                 x.Nodes.Add(objEnchantmentsNode);
                                 objEnchantmentsNode.Expand();
-                            }, token).ConfigureAwait(false);
+                            }, innerToken).ConfigureAwait(false);
                         }
                         objParentNode = objEnchantmentsNode;
                         break;
@@ -1178,33 +2554,33 @@ namespace Chummer
                             objSpellNode = new TreeNode
                             {
                                 Tag = objSpell.Category,
-                                Text = await objSpell.DisplayCategoryAsync(GlobalSettings.Language, token).ConfigureAwait(false)
+                                Text = await objSpell.DisplayCategoryAsync(GlobalSettings.Language, innerToken).ConfigureAwait(false)
                             };
                             await treSpells.DoThreadSafeAsync(x =>
                             {
                                 // ReSharper disable once AssignNullToNotNullAttribute
                                 x.Nodes.Add(objSpellNode);
                                 objSpellNode.Expand();
-                            }, token).ConfigureAwait(false);
+                            }, innerToken).ConfigureAwait(false);
                         }
                         objParentNode = objSpellNode;
                         break;
                 }
                 if (objSpell.Grade > 0)
                 {
-                    InitiationGrade objGrade = await CharacterObject.InitiationGrades.FirstOrDefaultAsync(x => x.Grade == objSpell.Grade, token).ConfigureAwait(false);
+                    InitiationGrade objGrade = await CharacterObject.InitiationGrades.FirstOrDefaultAsync(x => x.Grade == objSpell.Grade, innerToken).ConfigureAwait(false);
                     if (objGrade != null && treMetamagic != null)
                     {
-                        TreeNode nodMetamagicParent = await treMetamagic.DoThreadSafeFuncAsync(x => x.FindNodeByTag(objGrade), token).ConfigureAwait(false);
+                        TreeNode nodMetamagicParent = await treMetamagic.DoThreadSafeFuncAsync(x => x.FindNodeByTag(objGrade), innerToken).ConfigureAwait(false);
                         if (nodMetamagicParent != null)
                         {
-                            TreeNode objNodeForInitiations = await objSpell.CreateTreeNode(cmsInitiationNotes, true, token).ConfigureAwait(false);
+                            TreeNode objNodeForInitiations = await objSpell.CreateTreeNode(cmsInitiationNotes, true, innerToken).ConfigureAwait(false);
                             if (objNodeForInitiations == null)
                                 return;
                             await treMetamagic.DoThreadSafeAsync(x =>
                             {
                                 TreeNodeCollection nodMetamagicParentChildren = nodMetamagicParent.Nodes;
-                                int intNodesCount = nodMetamagicParentChildren.Count;
+                                int intNodesCount = nodMetamagicParent.GetNodeCount(false);
                                 int intTargetIndex = 0;
                                 for (; intTargetIndex < intNodesCount; ++intTargetIndex)
                                 {
@@ -1219,7 +2595,7 @@ namespace Chummer
                                 nodMetamagicParent.Expand();
                                 if (blnSingleAdd)
                                     x.SelectedNode = objNodeForInitiations;
-                            }, token).ConfigureAwait(false);
+                            }, innerToken).ConfigureAwait(false);
                         }
                     }
                 }
@@ -1231,7 +2607,7 @@ namespace Chummer
                     if (blnSingleAdd)
                     {
                         TreeNodeCollection lstParentNodeChildren = objParentNode.Nodes;
-                        int intNodesCount = lstParentNodeChildren.Count;
+                        int intNodesCount = objParentNode.GetNodeCount(false);
                         int intTargetIndex = 0;
                         for (; intTargetIndex < intNodesCount; ++intTargetIndex)
                         {
@@ -1246,7 +2622,7 @@ namespace Chummer
                     }
                     else
                         objParentNode.Nodes.Add(objNode);
-                }, token).ConfigureAwait(false);
+                }, innerToken).ConfigureAwait(false);
             }
         }
 
@@ -1270,7 +2646,7 @@ namespace Chummer
 
                     // Add AI Programs.
                     await CharacterObject.AIPrograms
-                                         .ForEachAsync(objAIProgram => AddToTree(objAIProgram, false), token)
+                                         .ForEachAsync((objAIProgram, t) => AddToTree(objAIProgram, false, t), token)
                                          .ConfigureAwait(false);
 
                     await treAIPrograms.DoThreadSafeAsync(x => x.SortCustomAlphabetically(strSelectedId), token).ConfigureAwait(false);
@@ -1286,7 +2662,7 @@ namespace Chummer
                         {
                             foreach (AIProgram objAIProgram in e.NewItems)
                             {
-                                await AddToTree(objAIProgram).ConfigureAwait(false);
+                                await AddToTree(objAIProgram, innerToken: token).ConfigureAwait(false);
                             }
 
                             break;
@@ -1302,7 +2678,7 @@ namespace Chummer
                                     {
                                         TreeNode objParent = objNode.Parent;
                                         objNode.Remove();
-                                        if (objParent.Level == 0 && objParent.Nodes.Count == 0)
+                                        if (objParent.Level == 0 && objParent.GetNodeCount(false) == 0)
                                             objParent.Remove();
                                     }
                                 }
@@ -1329,14 +2705,14 @@ namespace Chummer
 
                             foreach (AIProgram objAIProgram in e.NewItems)
                             {
-                                await AddToTree(objAIProgram).ConfigureAwait(false);
+                                await AddToTree(objAIProgram, innerToken: token).ConfigureAwait(false);
                             }
 
                             await treAIPrograms.DoThreadSafeAsync(() =>
                             {
                                 foreach (TreeNode objOldParent in lstOldParents)
                                 {
-                                    if (objOldParent.Level == 0 && objOldParent.Nodes.Count == 0)
+                                    if (objOldParent.Level == 0 && objOldParent.GetNodeCount(false) == 0)
                                         objOldParent.Remove();
                                 }
                             }, token).ConfigureAwait(false);
@@ -1352,9 +2728,9 @@ namespace Chummer
                 await objCursorWait.DisposeAsync().ConfigureAwait(false);
             }
 
-            async Task AddToTree(AIProgram objAIProgram, bool blnSingleAdd = true)
+            async Task AddToTree(AIProgram objAIProgram, bool blnSingleAdd = true, CancellationToken innerToken = default)
             {
-                TreeNode objNode = await objAIProgram.CreateTreeNode(cmsAdvancedProgram, token).ConfigureAwait(false);
+                TreeNode objNode = await objAIProgram.CreateTreeNode(cmsAdvancedProgram, innerToken).ConfigureAwait(false);
                 if (objNode == null)
                     return;
 
@@ -1363,7 +2739,7 @@ namespace Chummer
                     objParentNode = new TreeNode
                     {
                         Tag = "Node_SelectedAIPrograms",
-                        Text = await LanguageManager.GetStringAsync("Node_SelectedAIPrograms", token: token)
+                        Text = await LanguageManager.GetStringAsync("Node_SelectedAIPrograms", token: innerToken)
                             .ConfigureAwait(false)
                     };
                     await treAIPrograms.DoThreadSafeAsync(x =>
@@ -1371,7 +2747,7 @@ namespace Chummer
                         // ReSharper disable once AssignNullToNotNullAttribute
                         x.Nodes.Add(objParentNode);
                         objParentNode.Expand();
-                    }, token).ConfigureAwait(false);
+                    }, innerToken).ConfigureAwait(false);
                 }
 
                 await treAIPrograms.DoThreadSafeAsync(x =>
@@ -1381,7 +2757,7 @@ namespace Chummer
                     if (blnSingleAdd)
                     {
                         TreeNodeCollection lstParentNodeChildren = objParentNode.Nodes;
-                        int intNodesCount = lstParentNodeChildren.Count;
+                        int intNodesCount = objParentNode.GetNodeCount(false);
                         int intTargetIndex = 0;
                         for (; intTargetIndex < intNodesCount; ++intTargetIndex)
                         {
@@ -1396,7 +2772,7 @@ namespace Chummer
                     }
                     else
                         objParentNode.Nodes.Add(objNode);
-                }, token).ConfigureAwait(false);
+                }, innerToken).ConfigureAwait(false);
             }
         }
 
@@ -1424,15 +2800,15 @@ namespace Chummer
                     await treComplexForms.DoThreadSafeAsync(x => x.Nodes.Clear(), token).ConfigureAwait(false);
 
                     // Add Complex Forms.
-                    await CharacterObject.ComplexForms.ForEachAsync(async objComplexForm =>
+                    await CharacterObject.ComplexForms.ForEachAsync(async (objComplexForm, t) =>
                     {
                         if (objComplexForm.Grade > 0 && treMetamagic != null)
                         {
                             await treMetamagic.DoThreadSafeAsync(x => x.FindNodeByTag(objComplexForm)?.Remove(),
-                                                                 token).ConfigureAwait(false);
+                                                                 t).ConfigureAwait(false);
                         }
 
-                        await AddToTree(objComplexForm, false).ConfigureAwait(false);
+                        await AddToTree(objComplexForm, false, t).ConfigureAwait(false);
                     }, token).ConfigureAwait(false);
 
                     await treComplexForms.DoThreadSafeAsync(x => x.SortCustomAlphabetically(strSelectedId),
@@ -1452,7 +2828,7 @@ namespace Chummer
                         {
                             foreach (ComplexForm objComplexForm in e.NewItems)
                             {
-                                await AddToTree(objComplexForm).ConfigureAwait(false);
+                                await AddToTree(objComplexForm, innerToken: token).ConfigureAwait(false);
                             }
 
                             break;
@@ -1468,7 +2844,7 @@ namespace Chummer
                                     {
                                         TreeNode objParent = objNode.Parent;
                                         objNode.Remove();
-                                        if (objParent.Level == 0 && objParent.Nodes.Count == 0)
+                                        if (objParent.Level == 0 && objParent.GetNodeCount(false) == 0)
                                             objParent.Remove();
                                     }
                                 }, token).ConfigureAwait(false);
@@ -1507,14 +2883,14 @@ namespace Chummer
 
                             foreach (ComplexForm objComplexForm in e.NewItems)
                             {
-                                await AddToTree(objComplexForm).ConfigureAwait(false);
+                                await AddToTree(objComplexForm, innerToken: token).ConfigureAwait(false);
                             }
 
                             await treComplexForms.DoThreadSafeAsync(() =>
                             {
                                 foreach (TreeNode objOldParent in lstOldParents)
                                 {
-                                    if (objOldParent.Level == 0 && objOldParent.Nodes.Count == 0)
+                                    if (objOldParent.Level == 0 && objOldParent.GetNodeCount(false) == 0)
                                         objOldParent.Remove();
                                 }
                             }, token).ConfigureAwait(false);
@@ -1530,9 +2906,9 @@ namespace Chummer
                 await objCursorWait.DisposeAsync().ConfigureAwait(false);
             }
 
-            async Task AddToTree(ComplexForm objComplexForm, bool blnSingleAdd = true)
+            async Task AddToTree(ComplexForm objComplexForm, bool blnSingleAdd = true, CancellationToken innerToken = default)
             {
-                TreeNode objNode = await objComplexForm.CreateTreeNode(cmsComplexForm, token: token).ConfigureAwait(false);
+                TreeNode objNode = await objComplexForm.CreateTreeNode(cmsComplexForm, token: innerToken).ConfigureAwait(false);
                 if (objNode == null)
                     return;
                 if (objParentNode == null)
@@ -1540,30 +2916,30 @@ namespace Chummer
                     objParentNode = new TreeNode
                     {
                         Tag = "Node_SelectedAdvancedComplexForms",
-                        Text = await LanguageManager.GetStringAsync("Node_SelectedAdvancedComplexForms", token: token).ConfigureAwait(false)
+                        Text = await LanguageManager.GetStringAsync("Node_SelectedAdvancedComplexForms", token: innerToken).ConfigureAwait(false)
                     };
                     await treComplexForms.DoThreadSafeAsync(x =>
                     {
                         // ReSharper disable once AssignNullToNotNullAttribute
                         x.Nodes.Add(objParentNode);
                         objParentNode.Expand();
-                    }, token).ConfigureAwait(false);
+                    }, innerToken).ConfigureAwait(false);
                 }
                 if (objComplexForm.Grade > 0)
                 {
-                    InitiationGrade objGrade = await CharacterObject.InitiationGrades.FirstOrDefaultAsync(x => x.Grade == objComplexForm.Grade, token).ConfigureAwait(false);
+                    InitiationGrade objGrade = await CharacterObject.InitiationGrades.FirstOrDefaultAsync(x => x.Grade == objComplexForm.Grade, innerToken).ConfigureAwait(false);
                     if (objGrade != null && treMetamagic != null)
                     {
-                        TreeNode nodMetamagicParent = await treMetamagic.DoThreadSafeFuncAsync(x => x.FindNodeByTag(objGrade), token).ConfigureAwait(false);
+                        TreeNode nodMetamagicParent = await treMetamagic.DoThreadSafeFuncAsync(x => x.FindNodeByTag(objGrade), innerToken).ConfigureAwait(false);
                         if (nodMetamagicParent != null)
                         {
-                            TreeNode objNodeForInitiations = await objComplexForm.CreateTreeNode(cmsInitiationNotes, true, token).ConfigureAwait(false);
+                            TreeNode objNodeForInitiations = await objComplexForm.CreateTreeNode(cmsInitiationNotes, true, innerToken).ConfigureAwait(false);
                             if (objNodeForInitiations == null)
                                 return;
                             await treMetamagic.DoThreadSafeAsync(x =>
                             {
                                 TreeNodeCollection nodMetamagicParentChildren = nodMetamagicParent.Nodes;
-                                int intNodesCount = nodMetamagicParentChildren.Count;
+                                int intNodesCount = nodMetamagicParent.GetNodeCount(false);
                                 int intTargetIndex = 0;
                                 for (; intTargetIndex < intNodesCount; ++intTargetIndex)
                                 {
@@ -1578,7 +2954,7 @@ namespace Chummer
                                 nodMetamagicParent.Expand();
                                 if (blnSingleAdd)
                                     x.SelectedNode = objNodeForInitiations;
-                            }, token).ConfigureAwait(false);
+                            }, innerToken).ConfigureAwait(false);
                         }
                     }
                 }
@@ -1590,7 +2966,7 @@ namespace Chummer
                     if (blnSingleAdd)
                     {
                         TreeNodeCollection lstParentNodeChildren = objParentNode.Nodes;
-                        int intNodesCount = lstParentNodeChildren.Count;
+                        int intNodesCount = objParentNode.GetNodeCount(false);
                         int intTargetIndex = 0;
                         for (; intTargetIndex < intNodesCount; ++intTargetIndex)
                         {
@@ -1605,7 +2981,7 @@ namespace Chummer
                     }
                     else
                         objParentNode.Nodes.Add(objNode);
-                }, token).ConfigureAwait(false);
+                }, innerToken).ConfigureAwait(false);
             }
         }
 
@@ -1630,14 +3006,14 @@ namespace Chummer
                             return new ValueTuple<string, TreeNodeCollection>(strReturn, lstReturn);
                         }, token).ConfigureAwait(false);
 
-                    await CharacterObject.InitiationGrades.ForEachAsync(objGrade => AddToTree(objGrade), token)
+                    await CharacterObject.InitiationGrades.ForEachAsync((objGrade, t) => AddToTree(objGrade, innerToken: t), token)
                                          .ConfigureAwait(false);
                     int intOffset = lstRootNodes.Count;
-                    await CharacterObject.Metamagics.ForEachAsync(async objMetamagic =>
+                    await CharacterObject.Metamagics.ForEachAsync(async (objMetamagic, t) =>
                     {
                         if (objMetamagic.Grade < 0)
                         {
-                            TreeNode objNode = await objMetamagic.CreateTreeNode(cmsInitiationNotes, true, token).ConfigureAwait(false);
+                            TreeNode objNode = await objMetamagic.CreateTreeNode(cmsInitiationNotes, true, t).ConfigureAwait(false);
                             if (objNode != null)
                             {
                                 int intNodesCount = lstRootNodes.Count;
@@ -1666,7 +3042,7 @@ namespace Chummer
                             int intNewIndex = e.NewStartingIndex;
                             foreach (InitiationGrade objGrade in e.NewItems)
                             {
-                                await AddToTree(objGrade, intNewIndex).ConfigureAwait(false);
+                                await AddToTree(objGrade, intNewIndex, innerToken: token).ConfigureAwait(false);
                                 ++intNewIndex;
                             }
                         }
@@ -1697,7 +3073,7 @@ namespace Chummer
                             int intNewIndex = e.NewStartingIndex;
                             foreach (InitiationGrade objGrade in e.NewItems)
                             {
-                                await AddToTree(objGrade, intNewIndex).ConfigureAwait(false);
+                                await AddToTree(objGrade, intNewIndex, innerToken: token).ConfigureAwait(false);
                                 ++intNewIndex;
                             }
                         }
@@ -1730,15 +3106,15 @@ namespace Chummer
                 await objCursorWait.DisposeAsync().ConfigureAwait(false);
             }
 
-            async Task AddToTree(InitiationGrade objInitiationGrade, int intIndex = -1)
+            async Task AddToTree(InitiationGrade objInitiationGrade, int intIndex = -1, CancellationToken innerToken = default)
             {
-                TreeNode nodGrade = await objInitiationGrade.CreateTreeNode(cmsMetamagic, token).ConfigureAwait(false);
+                TreeNode nodGrade = await objInitiationGrade.CreateTreeNode(cmsMetamagic, innerToken).ConfigureAwait(false);
                 TreeNodeCollection lstParentNodeChildren = nodGrade.Nodes;
-                await CharacterObject.Arts.ForEachAsync(async objArt =>
+                await CharacterObject.Arts.ForEachAsync(async (objArt, t) =>
                 {
                     if (objArt.Grade == objInitiationGrade.Grade)
                     {
-                        TreeNode objNode = await objArt.CreateTreeNode(cmsInitiationNotes, true, token).ConfigureAwait(false);
+                        TreeNode objNode = await objArt.CreateTreeNode(cmsInitiationNotes, true, t).ConfigureAwait(false);
                         if (objNode == null)
                             return;
                         int intNodesCount = lstParentNodeChildren.Count;
@@ -1753,13 +3129,13 @@ namespace Chummer
 
                         lstParentNodeChildren.Insert(intTargetIndex, objNode);
                     }
-                }, token).ConfigureAwait(false);
+                }, innerToken).ConfigureAwait(false);
 
-                await CharacterObject.Metamagics.ForEachAsync(async objMetamagic =>
+                await CharacterObject.Metamagics.ForEachAsync(async (objMetamagic, t) =>
                 {
                     if (objMetamagic.Grade == objInitiationGrade.Grade)
                     {
-                        TreeNode objNode = await objMetamagic.CreateTreeNode(cmsInitiationNotes, true, token).ConfigureAwait(false);
+                        TreeNode objNode = await objMetamagic.CreateTreeNode(cmsInitiationNotes, true, t).ConfigureAwait(false);
                         if (objNode == null)
                             return;
                         int intNodesCount = lstParentNodeChildren.Count;
@@ -1774,13 +3150,13 @@ namespace Chummer
 
                         lstParentNodeChildren.Insert(intTargetIndex, objNode);
                     }
-                }, token).ConfigureAwait(false);
+                }, innerToken).ConfigureAwait(false);
 
-                await CharacterObject.Spells.ForEachAsync(async objSpell =>
+                await CharacterObject.Spells.ForEachAsync(async (objSpell, t) =>
                 {
                     if (objSpell.Grade == objInitiationGrade.Grade)
                     {
-                        TreeNode objNode = await objSpell.CreateTreeNode(cmsInitiationNotes, true, token).ConfigureAwait(false);
+                        TreeNode objNode = await objSpell.CreateTreeNode(cmsInitiationNotes, true, t).ConfigureAwait(false);
                         if (objNode == null)
                             return;
                         int intNodesCount = lstParentNodeChildren.Count;
@@ -1795,20 +3171,20 @@ namespace Chummer
 
                         lstParentNodeChildren.Insert(intTargetIndex, objNode);
                     }
-                }, token).ConfigureAwait(false);
+                }, innerToken).ConfigureAwait(false);
 
-                await CharacterObject.ComplexForms.ForEachAsync(async objComplexForm =>
+                await CharacterObject.ComplexForms.ForEachAsync(async (objComplexForm, t) =>
                 {
                     if (objComplexForm.Grade == objInitiationGrade.Grade)
                     {
-                        TreeNode objNode = await objComplexForm.CreateTreeNode(cmsInitiationNotes, true, token).ConfigureAwait(false);
+                        TreeNode objNode = await objComplexForm.CreateTreeNode(cmsInitiationNotes, true, t).ConfigureAwait(false);
                         if (objNode == null)
                             return;
                         int intNodesCount = lstParentNodeChildren.Count;
                         int intTargetIndex = 0;
                         for (; intTargetIndex < intNodesCount; ++intTargetIndex)
                         {
-                            token.ThrowIfCancellationRequested();
+                            t.ThrowIfCancellationRequested();
                             if (CompareTreeNodes.CompareText(lstParentNodeChildren[intTargetIndex], objNode) >= 0)
                             {
                                 break;
@@ -1817,13 +3193,13 @@ namespace Chummer
 
                         lstParentNodeChildren.Insert(intTargetIndex, objNode);
                     }
-                }, token).ConfigureAwait(false);
+                }, innerToken).ConfigureAwait(false);
 
-                await CharacterObject.Enhancements.ForEachAsync(async objEnhancement =>
+                await CharacterObject.Enhancements.ForEachAsync(async (objEnhancement, t) =>
                 {
                     if (objEnhancement.Grade == objInitiationGrade.Grade)
                     {
-                        TreeNode objNode = await objEnhancement.CreateTreeNode(cmsInitiationNotes, true, token).ConfigureAwait(false);
+                        TreeNode objNode = await objEnhancement.CreateTreeNode(cmsInitiationNotes, true, t).ConfigureAwait(false);
                         if (objNode == null)
                             return;
                         int intNodesCount = lstParentNodeChildren.Count;
@@ -1838,15 +3214,15 @@ namespace Chummer
 
                         lstParentNodeChildren.Insert(intTargetIndex, objNode);
                     }
-                }, token).ConfigureAwait(false);
+                }, innerToken).ConfigureAwait(false);
 
-                await CharacterObject.Powers.ForEachAsync(objPower =>
+                await CharacterObject.Powers.ForEachAsync((objPower, t1) =>
                 {
-                    return objPower.Enhancements.ForEachAsync(async objEnhancement =>
+                    return objPower.Enhancements.ForEachAsync(async (objEnhancement, t2) =>
                     {
                         if (objEnhancement.Grade == objInitiationGrade.Grade)
                         {
-                            TreeNode objNode = await objEnhancement.CreateTreeNode(cmsInitiationNotes, true, token).ConfigureAwait(false);
+                            TreeNode objNode = await objEnhancement.CreateTreeNode(cmsInitiationNotes, true, t2).ConfigureAwait(false);
                             if (objNode == null)
                                 return;
                             int intNodesCount = lstParentNodeChildren.Count;
@@ -1861,8 +3237,8 @@ namespace Chummer
 
                             lstParentNodeChildren.Insert(intTargetIndex, objNode);
                         }
-                    }, token);
-                }, token).ConfigureAwait(false);
+                    }, t1);
+                }, innerToken).ConfigureAwait(false);
 
                 nodGrade.Expand();
                 await treMetamagic.DoThreadSafeAsync(x =>
@@ -1871,7 +3247,7 @@ namespace Chummer
                         x.Nodes.Add(nodGrade);
                     else
                         x.Nodes.Insert(intIndex, nodGrade);
-                }, token).ConfigureAwait(false);
+                }, innerToken).ConfigureAwait(false);
             }
         }
 
@@ -1889,7 +3265,7 @@ namespace Chummer
                     {
                         foreach (Art objArt in e.NewItems)
                         {
-                            await AddToTree(objArt).ConfigureAwait(false);
+                            await AddToTree(objArt, token).ConfigureAwait(false);
                         }
                     }
                         break;
@@ -1918,7 +3294,7 @@ namespace Chummer
 
                         foreach (Art objArt in e.NewItems)
                         {
-                            await AddToTree(objArt).ConfigureAwait(false);
+                            await AddToTree(objArt, token).ConfigureAwait(false);
                         }
                     }
                         break;
@@ -1936,16 +3312,16 @@ namespace Chummer
                 await objCursorWait.DisposeAsync().ConfigureAwait(false);
             }
 
-            async Task AddToTree(Art objArt, bool blnSingleAdd = true)
+            async Task AddToTree(Art objArt, CancellationToken innerToken)
             {
-                InitiationGrade objGrade = await CharacterObject.InitiationGrades.FirstOrDefaultAsync(x => x.Grade == objArt.Grade, token).ConfigureAwait(false);
+                InitiationGrade objGrade = await CharacterObject.InitiationGrades.FirstOrDefaultAsync(x => x.Grade == objArt.Grade, innerToken).ConfigureAwait(false);
 
                 if (objGrade != null)
                 {
-                    TreeNode nodMetamagicParent = await treMetamagic.DoThreadSafeFuncAsync(x => x.FindNodeByTag(objGrade), token).ConfigureAwait(false);
+                    TreeNode nodMetamagicParent = await treMetamagic.DoThreadSafeFuncAsync(x => x.FindNodeByTag(objGrade), innerToken).ConfigureAwait(false);
                     if (nodMetamagicParent != null)
                     {
-                        TreeNode objNode = await objArt.CreateTreeNode(cmsInitiationNotes, true, token).ConfigureAwait(false);
+                        TreeNode objNode = await objArt.CreateTreeNode(cmsInitiationNotes, true, innerToken).ConfigureAwait(false);
                         if (objNode == null)
                             return;
                         await treMetamagic.DoThreadSafeAsync(x =>
@@ -1964,9 +3340,8 @@ namespace Chummer
 
                             nodMetamagicParentChildren.Insert(intTargetIndex, objNode);
                             nodMetamagicParent.Expand();
-                            if (blnSingleAdd)
-                                x.SelectedNode = objNode;
-                        }, token).ConfigureAwait(false);
+                            x.SelectedNode = objNode;
+                        }, innerToken).ConfigureAwait(false);
                     }
                 }
             }
@@ -1987,7 +3362,7 @@ namespace Chummer
                     {
                         foreach (Enhancement objEnhancement in e.NewItems)
                         {
-                            await AddToTree(objEnhancement).ConfigureAwait(false);
+                            await AddToTree(objEnhancement, token).ConfigureAwait(false);
                         }
                     }
                         break;
@@ -2016,7 +3391,7 @@ namespace Chummer
 
                         foreach (Enhancement objEnhancement in e.NewItems)
                         {
-                            await AddToTree(objEnhancement).ConfigureAwait(false);
+                            await AddToTree(objEnhancement, token).ConfigureAwait(false);
                         }
                     }
                         break;
@@ -2034,16 +3409,16 @@ namespace Chummer
                 await objCursorWait.DisposeAsync().ConfigureAwait(false);
             }
 
-            async Task AddToTree(Enhancement objEnhancement, bool blnSingleAdd = true)
+            async Task AddToTree(Enhancement objEnhancement, CancellationToken innerToken)
             {
-                InitiationGrade objGrade = await CharacterObject.InitiationGrades.FirstOrDefaultAsync(x => x.Grade == objEnhancement.Grade, token).ConfigureAwait(false);
+                InitiationGrade objGrade = await CharacterObject.InitiationGrades.FirstOrDefaultAsync(x => x.Grade == objEnhancement.Grade, innerToken).ConfigureAwait(false);
 
                 if (objGrade != null)
                 {
-                    TreeNode nodMetamagicParent = await treMetamagic.DoThreadSafeFuncAsync(x => x.FindNodeByTag(objGrade), token).ConfigureAwait(false);
+                    TreeNode nodMetamagicParent = await treMetamagic.DoThreadSafeFuncAsync(x => x.FindNodeByTag(objGrade), innerToken).ConfigureAwait(false);
                     if (nodMetamagicParent != null)
                     {
-                        TreeNode objNode = await objEnhancement.CreateTreeNode(cmsInitiationNotes, true, token).ConfigureAwait(false);
+                        TreeNode objNode = await objEnhancement.CreateTreeNode(cmsInitiationNotes, true, innerToken).ConfigureAwait(false);
                         if (objNode == null)
                             return;
                         await treMetamagic.DoThreadSafeAsync(x =>
@@ -2062,9 +3437,8 @@ namespace Chummer
 
                             nodMetamagicParentChildren.Insert(intTargetIndex, objNode);
                             nodMetamagicParent.Expand();
-                            if (blnSingleAdd)
-                                x.SelectedNode = objNode;
-                        }, token).ConfigureAwait(false);
+                            x.SelectedNode = objNode;
+                        }, innerToken).ConfigureAwait(false);
                     }
                 }
             }
@@ -2086,7 +3460,7 @@ namespace Chummer
                         CharacterObject.Powers[e.NewIndex].Enhancements
                                              .AddTaggedCollectionChanged(treMetamagic, FuncDelegateToAdd);
 
-                        Task FuncDelegateToAdd(object x, NotifyCollectionChangedEventArgs y, CancellationToken innerToken = default) =>
+                        Task FuncDelegateToAdd(object _, NotifyCollectionChangedEventArgs y, CancellationToken innerToken = default) =>
                             RefreshEnhancementCollection(treMetamagic, cmsMetamagic, cmsInitiationNotes,
                                 y, innerToken);
                     }
@@ -2115,7 +3489,7 @@ namespace Chummer
                             objPower.Enhancements.AddTaggedCollectionChanged(
                                 treMetamagic, FuncDelegateToAdd);
 
-                            Task FuncDelegateToAdd(object x, NotifyCollectionChangedEventArgs y, CancellationToken innerToken = default) =>
+                            Task FuncDelegateToAdd(object _, NotifyCollectionChangedEventArgs y, CancellationToken innerToken = default) =>
                                 RefreshEnhancementCollection(treMetamagic, cmsMetamagic, cmsInitiationNotes,
                                     y, innerToken);
                         }, token).ConfigureAwait(false);
@@ -2164,7 +3538,7 @@ namespace Chummer
                     {
                         foreach (Metamagic objMetamagic in e.NewItems)
                         {
-                            await AddToTree(objMetamagic).ConfigureAwait(false);
+                            await AddToTree(objMetamagic, token).ConfigureAwait(false);
                         }
                     }
                         break;
@@ -2193,7 +3567,7 @@ namespace Chummer
 
                         foreach (Metamagic objMetamagic in e.NewItems)
                         {
-                            await AddToTree(objMetamagic).ConfigureAwait(false);
+                            await AddToTree(objMetamagic, token).ConfigureAwait(false);
                         }
                     }
                         break;
@@ -2211,14 +3585,14 @@ namespace Chummer
                 await objCursorWait.DisposeAsync().ConfigureAwait(false);
             }
 
-            async Task AddToTree(Metamagic objMetamagic, bool blnSingleAdd = true)
+            async Task AddToTree(Metamagic objMetamagic, CancellationToken innerToken)
             {
                 if (objMetamagic.Grade < 0)
                 {
-                    TreeNode objNode = await objMetamagic.CreateTreeNode(cmsInitiationNotes, true, token).ConfigureAwait(false);
+                    TreeNode objNode = await objMetamagic.CreateTreeNode(cmsInitiationNotes, true, innerToken).ConfigureAwait(false);
                     if (objNode == null)
                         return;
-                    int intInitiateGrades = await (await CharacterObject.GetInitiationGradesAsync(token).ConfigureAwait(false)).GetCountAsync(token).ConfigureAwait(false);
+                    int intInitiateGrades = await (await CharacterObject.GetInitiationGradesAsync(innerToken).ConfigureAwait(false)).GetCountAsync(innerToken).ConfigureAwait(false);
                     await treMetamagic.DoThreadSafeAsync(x =>
                     {
                         TreeNodeCollection nodMetamagicParentChildren = x.Nodes;
@@ -2235,20 +3609,19 @@ namespace Chummer
 
                         nodMetamagicParentChildren.Insert(intTargetIndex, objNode);
                         objNode.Expand();
-                        if (blnSingleAdd)
-                            x.SelectedNode = objNode;
-                    }, token).ConfigureAwait(false);
+                        x.SelectedNode = objNode;
+                    }, innerToken).ConfigureAwait(false);
                 }
                 else
                 {
-                    InitiationGrade objGrade = await CharacterObject.InitiationGrades.FirstOrDefaultAsync(x => x.Grade == objMetamagic.Grade, token).ConfigureAwait(false);
+                    InitiationGrade objGrade = await CharacterObject.InitiationGrades.FirstOrDefaultAsync(x => x.Grade == objMetamagic.Grade, innerToken).ConfigureAwait(false);
 
                     if (objGrade != null)
                     {
-                        TreeNode nodMetamagicParent = await treMetamagic.DoThreadSafeFuncAsync(x => x.FindNodeByTag(objGrade), token).ConfigureAwait(false);
+                        TreeNode nodMetamagicParent = await treMetamagic.DoThreadSafeFuncAsync(x => x.FindNodeByTag(objGrade), innerToken).ConfigureAwait(false);
                         if (nodMetamagicParent != null)
                         {
-                            TreeNode objNode = await objMetamagic.CreateTreeNode(cmsInitiationNotes, true, token).ConfigureAwait(false);
+                            TreeNode objNode = await objMetamagic.CreateTreeNode(cmsInitiationNotes, true, innerToken).ConfigureAwait(false);
                             if (objNode == null)
                                 return;
                             await treMetamagic.DoThreadSafeAsync(x =>
@@ -2267,9 +3640,8 @@ namespace Chummer
 
                                 nodMetamagicParentChildren.Insert(intTargetIndex, objNode);
                                 nodMetamagicParent.Expand();
-                                if (blnSingleAdd)
-                                    x.SelectedNode = objNode;
-                            }, token).ConfigureAwait(false);
+                                x.SelectedNode = objNode;
+                            }, innerToken).ConfigureAwait(false);
                         }
                     }
                 }
@@ -2303,7 +3675,7 @@ namespace Chummer
                           string.Empty;
                     await treCritterPowers.DoThreadSafeAsync(x => x.Nodes.Clear(), token).ConfigureAwait(false);
                     // Add the Critter Powers that exist.
-                    await CharacterObject.CritterPowers.ForEachAsync(objPower => AddToTree(objPower, false), token)
+                    await CharacterObject.CritterPowers.ForEachAsync((objPower, t) => AddToTree(objPower, false, t), token)
                                          .ConfigureAwait(false);
 
                     await treCritterPowers.DoThreadSafeAsync(x => x.SortCustomAlphabetically(strSelectedId),
@@ -2322,7 +3694,7 @@ namespace Chummer
                         {
                             foreach (CritterPower objPower in e.NewItems)
                             {
-                                await AddToTree(objPower).ConfigureAwait(false);
+                                await AddToTree(objPower, innerToken: token).ConfigureAwait(false);
                             }
 
                             break;
@@ -2338,7 +3710,7 @@ namespace Chummer
                                     {
                                         TreeNode objParent = objNode.Parent;
                                         objNode.Remove();
-                                        if (objParent.Level == 0 && objParent.Nodes.Count == 0)
+                                        if (objParent.Level == 0 && objParent.GetNodeCount(false) == 0)
                                             objParent.Remove();
                                     }
                                 }
@@ -2365,14 +3737,14 @@ namespace Chummer
 
                             foreach (CritterPower objPower in e.NewItems)
                             {
-                                await AddToTree(objPower).ConfigureAwait(false);
+                                await AddToTree(objPower, innerToken: token).ConfigureAwait(false);
                             }
 
                             await treCritterPowers.DoThreadSafeAsync(() =>
                             {
                                 foreach (TreeNode objOldParent in lstOldParents)
                                 {
-                                    if (objOldParent.Level == 0 && objOldParent.Nodes.Count == 0)
+                                    if (objOldParent.Level == 0 && objOldParent.GetNodeCount(false) == 0)
                                         objOldParent.Remove();
                                 }
                             }, token).ConfigureAwait(false);
@@ -2388,9 +3760,9 @@ namespace Chummer
                 await objCursorWait.DisposeAsync().ConfigureAwait(false);
             }
 
-            async Task AddToTree(CritterPower objPower, bool blnSingleAdd = true)
+            async Task AddToTree(CritterPower objPower, bool blnSingleAdd = true, CancellationToken innerToken = default)
             {
-                TreeNode objNode = await objPower.CreateTreeNode(cmsCritterPowers, token).ConfigureAwait(false);
+                TreeNode objNode = await objPower.CreateTreeNode(cmsCritterPowers, innerToken).ConfigureAwait(false);
                 if (objNode == null)
                     return;
                 TreeNode objParentNode;
@@ -2402,14 +3774,14 @@ namespace Chummer
                             objWeaknessesNode = new TreeNode
                             {
                                 Tag = "Node_CritterWeaknesses",
-                                Text = await LanguageManager.GetStringAsync("Node_CritterWeaknesses", token: token).ConfigureAwait(false)
+                                Text = await LanguageManager.GetStringAsync("Node_CritterWeaknesses", token: innerToken).ConfigureAwait(false)
                             };
                             await treCritterPowers.DoThreadSafeAsync(x =>
                             {
                                 // ReSharper disable once AssignNullToNotNullAttribute
                                 x.Nodes.Add(objWeaknessesNode);
                                 objWeaknessesNode.Expand();
-                            }, token).ConfigureAwait(false);
+                            }, innerToken).ConfigureAwait(false);
                         }
                         objParentNode = objWeaknessesNode;
                         break;
@@ -2420,14 +3792,14 @@ namespace Chummer
                             objPowersNode = new TreeNode
                             {
                                 Tag = "Node_CritterPowers",
-                                Text = await LanguageManager.GetStringAsync("Node_CritterPowers", token: token).ConfigureAwait(false)
+                                Text = await LanguageManager.GetStringAsync("Node_CritterPowers", token: innerToken).ConfigureAwait(false)
                             };
                             await treCritterPowers.DoThreadSafeAsync(x =>
                             {
                                 // ReSharper disable once AssignNullToNotNullAttribute
                                 x.Nodes.Insert(0, objPowersNode);
                                 objPowersNode.Expand();
-                            }, token).ConfigureAwait(false);
+                            }, innerToken).ConfigureAwait(false);
                         }
                         objParentNode = objPowersNode;
                         break;
@@ -2455,7 +3827,7 @@ namespace Chummer
                     }
                     else
                         objParentNode.Nodes.Add(objNode);
-                }, token).ConfigureAwait(false);
+                }, innerToken).ConfigureAwait(false);
             }
         }
 
@@ -2496,26 +3868,26 @@ namespace Chummer
                     using (new FetchSafelyFromSafeObjectPool<HashSet<string>>(Utils.StringHashSetPool,
                                                                     out HashSet<string> setQualitiesToPrint))
                     {
-                        await CharacterObject.Qualities.ForEachAsync(async objQuality =>
+                        await CharacterObject.Qualities.ForEachAsync(async (objQuality, t) =>
                         {
                             setQualitiesToPrint.Add(objQuality.SourceIDString + "|" +
-                                                    await objQuality.DisplaySourceNameAsync(GlobalSettings.Language, token)
+                                                    await objQuality.DisplaySourceNameAsync(GlobalSettings.Language, t)
                                                                     .ConfigureAwait(false) + "|" +
                                                     objQuality.Extra);
                         }, token).ConfigureAwait(false);
 
                         // Add Qualities
-                        await CharacterObject.Qualities.ForEachAsync(async objQuality =>
+                        await CharacterObject.Qualities.ForEachAsync(async (objQuality, t) =>
                         {
                             if (!setQualitiesToPrint.Remove(objQuality.SourceIDString + "|" +
                                                             await objQuality
-                                                                  .DisplaySourceNameAsync(GlobalSettings.Language, token)
+                                                                  .DisplaySourceNameAsync(GlobalSettings.Language, t)
                                                                   .ConfigureAwait(false)
                                                             + "|" +
                                                             objQuality.Extra))
                                 return;
 
-                            await AddToTree(objQuality, false).ConfigureAwait(false);
+                            await AddToTree(objQuality, false, t).ConfigureAwait(false);
                         }, token).ConfigureAwait(false);
                     }
 
@@ -2540,7 +3912,7 @@ namespace Chummer
                                 if (await objQuality.GetLevelsAsync(token).ConfigureAwait(false) > 1)
                                     blnDoNameRefresh = true;
                                 else
-                                    await AddToTree(objQuality).ConfigureAwait(false);
+                                    await AddToTree(objQuality, innerToken: token).ConfigureAwait(false);
                             }
 
                             break;
@@ -2560,7 +3932,7 @@ namespace Chummer
                                         {
                                             TreeNode objParent = objNode.Parent;
                                             objNode.Remove();
-                                            if (objParent.Level == 0 && objParent.Nodes.Count == 0)
+                                            if (objParent.Level == 0 && objParent.GetNodeCount(false) == 0)
                                                 objParent.Remove();
                                         }
                                     }, token).ConfigureAwait(false);
@@ -2605,14 +3977,14 @@ namespace Chummer
                                 if (await objQuality.GetLevelsAsync(token).ConfigureAwait(false) > 1)
                                     blnDoNameRefresh = true;
                                 else
-                                    await AddToTree(objQuality).ConfigureAwait(false);
+                                    await AddToTree(objQuality, innerToken: token).ConfigureAwait(false);
                             }
 
                             await treQualities.DoThreadSafeAsync(() =>
                             {
                                 foreach (TreeNode objOldParent in lstOldParents)
                                 {
-                                    if (objOldParent.Level == 0 && objOldParent.Nodes.Count == 0)
+                                    if (objOldParent.Level == 0 && objOldParent.GetNodeCount(false) == 0)
                                         objOldParent.Remove();
                                 }
                             }, token).ConfigureAwait(false);
@@ -2631,9 +4003,9 @@ namespace Chummer
                 await objCursorWait.DisposeAsync().ConfigureAwait(false);
             }
 
-            async Task AddToTree(Quality objQuality, bool blnSingleAdd = true)
+            async Task AddToTree(Quality objQuality, bool blnSingleAdd = true, CancellationToken innerToken = default)
             {
-                TreeNode objNode = await objQuality.CreateTreeNode(cmsQuality, treQualities, token).ConfigureAwait(false);
+                TreeNode objNode = await objQuality.CreateTreeNode(cmsQuality, treQualities, innerToken).ConfigureAwait(false);
                 if (objNode == null)
                     return;
                 TreeNode objParentNode = null;
@@ -2645,14 +4017,14 @@ namespace Chummer
                             objPositiveQualityRoot = new TreeNode
                             {
                                 Tag = "Node_SelectedPositiveQualities",
-                                Text = await LanguageManager.GetStringAsync("Node_SelectedPositiveQualities", token: token).ConfigureAwait(false)
+                                Text = await LanguageManager.GetStringAsync("Node_SelectedPositiveQualities", token: innerToken).ConfigureAwait(false)
                             };
                             await treQualities.DoThreadSafeAsync(x =>
                             {
                                 // ReSharper disable once AssignNullToNotNullAttribute
                                 x.Nodes.Insert(0, objPositiveQualityRoot);
                                 objPositiveQualityRoot.Expand();
-                            }, token).ConfigureAwait(false);
+                            }, innerToken).ConfigureAwait(false);
                         }
                         objParentNode = objPositiveQualityRoot;
                         break;
@@ -2663,7 +4035,7 @@ namespace Chummer
                             objNegativeQualityRoot = new TreeNode
                             {
                                 Tag = "Node_SelectedNegativeQualities",
-                                Text = await LanguageManager.GetStringAsync("Node_SelectedNegativeQualities", token: token).ConfigureAwait(false)
+                                Text = await LanguageManager.GetStringAsync("Node_SelectedNegativeQualities", token: innerToken).ConfigureAwait(false)
                             };
                             await treQualities.DoThreadSafeAsync(x =>
                             {
@@ -2671,7 +4043,7 @@ namespace Chummer
                                     // ReSharper disable once AssignNullToNotNullAttribute
                                     objNegativeQualityRoot);
                                 objNegativeQualityRoot.Expand();
-                            }, token).ConfigureAwait(false);
+                            }, innerToken).ConfigureAwait(false);
                         }
                         objParentNode = objNegativeQualityRoot;
                         break;
@@ -2682,14 +4054,14 @@ namespace Chummer
                             objLifeModuleRoot = new TreeNode
                             {
                                 Tag = "String_LifeModules",
-                                Text = await LanguageManager.GetStringAsync("String_LifeModules", token: token).ConfigureAwait(false)
+                                Text = await LanguageManager.GetStringAsync("String_LifeModules", token: innerToken).ConfigureAwait(false)
                             };
                             await treQualities.DoThreadSafeAsync(x =>
                             {
                                 // ReSharper disable once AssignNullToNotNullAttribute
                                 x.Nodes.Add(objLifeModuleRoot);
                                 objLifeModuleRoot.Expand();
-                            }, token).ConfigureAwait(false);
+                            }, innerToken).ConfigureAwait(false);
                         }
                         objParentNode = objLifeModuleRoot;
                         break;
@@ -2717,7 +4089,7 @@ namespace Chummer
                         }
                         else
                             objParentNode.Nodes.Add(objNode);
-                    }, token).ConfigureAwait(false);
+                    }, innerToken).ConfigureAwait(false);
                     objQuality.MultiplePropertiesChangedAsync += AddedQualityOnPropertyChanged;
                 }
             }
@@ -2763,7 +4135,7 @@ namespace Chummer
             try
             {
                 List<ValueTuple<TreeNode, Task<string>>> lstNames = new List<ValueTuple<TreeNode, Task<string>>>(intTopLevelNodeCount);
-                TreeNode objSelectedNode = await treQualities.DoThreadSafeFuncAsync(x =>
+                TreeNode objSelectedNode = await treQualities.DoThreadSafeFuncAsync((x, t) =>
                 {
                     foreach (TreeNode objQualityTypeNode in x.Nodes)
                     {
@@ -2772,7 +4144,7 @@ namespace Chummer
                             if (objQualityNode.Tag is Quality objLoopQuality)
                                 lstNames.Add(new ValueTuple<TreeNode, Task<string>>(
                                                  objQualityNode,
-                                                 objLoopQuality.GetCurrentDisplayNameAsync(token)));
+                                                 objLoopQuality.GetCurrentDisplayNameAsync(t)));
                         }
                     }
 
@@ -2928,6 +4300,31 @@ namespace Chummer
             }
         }
 
+        protected async Task RefreshLocationsInVehicle(TreeView treVehicles, Vehicle objVehicle, ContextMenuStrip cmsVehicleLocation, Func<CancellationToken, Task<int>> funcOffset, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
+        {
+            if (treVehicles == null || objVehicle == null || e == null)
+                return;
+
+            CursorWait objCursorWait = await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
+            try
+            {
+                string strSelectedId
+                    = (await treVehicles.DoThreadSafeFuncAsync(x => x.SelectedNode?.Tag,
+                                                               token).ConfigureAwait(false) as IHasInternalId)?.InternalId
+                      ?? string.Empty;
+
+                TreeNode nodRoot
+                    = await treVehicles.DoThreadSafeFuncAsync(x => x.FindNodeByTag(objVehicle), token).ConfigureAwait(false);
+                await RefreshLocation(treVehicles, nodRoot, cmsVehicleLocation, funcOffset, objVehicle.Locations,
+                                      e,
+                                      strSelectedId, "Node_SelectedVehicles", false, token).ConfigureAwait(false);
+            }
+            finally
+            {
+                await objCursorWait.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
         protected async Task RefreshWeaponLocations(TreeView treWeapons, ContextMenuStrip cmsWeaponLocation, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
         {
             if (treWeapons == null || e == null)
@@ -2998,7 +4395,7 @@ namespace Chummer
                             if (objNode != null)
                             {
                                 await treImprovements.DoThreadSafeAsync(() => objNode.Remove(), token).ConfigureAwait(false);
-                                if (objNode.Nodes.Count > 0)
+                                if (objNode.GetNodeCount(false) > 0)
                                 {
                                     if (nodRoot == null)
                                     {
@@ -3015,7 +4412,7 @@ namespace Chummer
                                     TreeNode root2 = nodRoot;
                                     await treImprovements.DoThreadSafeAsync(() =>
                                     {
-                                        for (int i = objNode.Nodes.Count - 1; i >= 0; --i)
+                                        for (int i = objNode.GetNodeCount(false) - 1; i >= 0; --i)
                                         {
                                             TreeNode nodImprovement = objNode.Nodes[i];
                                             nodImprovement.Remove();
@@ -3088,16 +4485,16 @@ namespace Chummer
 
                     case NotifyCollectionChangedAction.Reset:
                     {
-                        await (await CharacterObject.GetImprovementGroupsAsync(token).ConfigureAwait(false)).ForEachAsync(async strLocation =>
+                        await (await CharacterObject.GetImprovementGroupsAsync(token).ConfigureAwait(false)).ForEachAsync(async (strLocation, t) =>
                         {
                             TreeNode objLocation
                                 = await treImprovements.DoThreadSafeFuncAsync(
-                                    x => x.FindNode(strLocation, false), token).ConfigureAwait(false);
+                                    x => x.FindNode(strLocation, false), t).ConfigureAwait(false);
                             if (objLocation != null)
                             {
-                                await treImprovements.DoThreadSafeAsync(() => objLocation.Remove(), token)
+                                await treImprovements.DoThreadSafeAsync(() => objLocation.Remove(), t)
                                                      .ConfigureAwait(false);
-                                if (objLocation.Nodes.Count > 0)
+                                if (objLocation.GetNodeCount(false) > 0)
                                 {
                                     if (nodRoot == null)
                                     {
@@ -3105,24 +4502,24 @@ namespace Chummer
                                         {
                                             Tag = "Node_SelectedImprovements",
                                             Text = await LanguageManager
-                                                         .GetStringAsync("Node_SelectedImprovements", token: token)
+                                                         .GetStringAsync("Node_SelectedImprovements", token: t)
                                                          .ConfigureAwait(false)
                                         };
                                         TreeNode root = nodRoot;
                                         await treImprovements.DoThreadSafeAsync(
-                                            x => x.Nodes.Insert(0, root), token).ConfigureAwait(false);
+                                            x => x.Nodes.Insert(0, root), t).ConfigureAwait(false);
                                     }
 
                                     TreeNode root2 = nodRoot;
                                     await treImprovements.DoThreadSafeAsync(() =>
                                     {
-                                        for (int i = objLocation.Nodes.Count - 1; i >= 0; --i)
+                                        for (int i = objLocation.GetNodeCount(false) - 1; i >= 0; --i)
                                         {
                                             TreeNode nodImprovement = objLocation.Nodes[i];
                                             nodImprovement.Remove();
                                             root2.Nodes.Add(nodImprovement);
                                         }
-                                    }, token).ConfigureAwait(false);
+                                    }, t).ConfigureAwait(false);
                                 }
                             }
                         }, token).ConfigureAwait(false);
@@ -3144,12 +4541,205 @@ namespace Chummer
                                                 string strSelectedId, string strNodeName,
                                                 CancellationToken token = default)
         {
-            return RefreshLocation(treSelected, nodRoot, cmsLocation, () => Task.FromResult((nodRoot != null).ToInt32()), lstLocations,
+            return RefreshLocation(treSelected, nodRoot, cmsLocation, GenerateOffset, lstLocations,
                 e, strSelectedId, strNodeName, token: token);
+
+            Task<int> GenerateOffset(CancellationToken innerToken)
+            {
+                if (innerToken.IsCancellationRequested)
+                    return Task.FromCanceled<int>(innerToken);
+                int intOffset = (nodRoot != null).ToInt32();
+                return Task.FromResult(intOffset);
+            }
         }
 
         private async Task RefreshLocation(TreeView treSelected, TreeNode nodRoot, ContextMenuStrip cmsLocation,
-                                                Func<Task<int>> funcOffset, ICollection<Location> lstLocations,
+                                                Func<Task<int>> funcOffset, TaggedObservableCollection<Location> lstLocations,
+                                                NotifyCollectionChangedEventArgs e, string strSelectedId, string strNodeName,
+                                                bool rootSibling = true, CancellationToken token = default)
+        {
+            CursorWait objCursorWait = await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
+            try
+            {
+                switch (e.Action)
+                {
+                    case NotifyCollectionChangedAction.Add:
+                        {
+                            int intNewIndex = e.NewStartingIndex;
+                            if (funcOffset != null)
+                                Interlocked.Add(ref intNewIndex, await funcOffset.Invoke().ConfigureAwait(false));
+                            foreach (Location objLocation in e.NewItems)
+                            {
+                                TreeNode objNode = await objLocation.CreateTreeNode(cmsLocation, token).ConfigureAwait(false);
+                                await treSelected.DoThreadSafeAsync(x =>
+                                {
+                                    int index = Interlocked.Increment(ref intNewIndex) - 1;
+                                    if (rootSibling)
+                                    {
+                                        x.Nodes.Insert(index, objNode);
+                                    }
+                                    else
+                                    {
+                                        nodRoot.Nodes.Insert(index, objNode);
+                                    }
+                                }, token).ConfigureAwait(false);
+                            }
+                        }
+                        break;
+
+                    case NotifyCollectionChangedAction.Remove:
+                        {
+                            foreach (Location objLocation in e.OldItems)
+                            {
+                                TreeNode nodLocation
+                                    = await treSelected.DoThreadSafeFuncAsync(
+                                        x => x.FindNodeByTag(objLocation, false), token).ConfigureAwait(false);
+                                if (nodLocation == null)
+                                    continue;
+                                if (nodLocation.GetNodeCount(false) > 0)
+                                {
+                                    if (nodRoot == null)
+                                    {
+                                        nodRoot = new TreeNode
+                                        {
+                                            Tag = strNodeName,
+                                            Text = await LanguageManager.GetStringAsync(strNodeName, token: token).ConfigureAwait(false)
+                                        };
+                                        TreeNode root = nodRoot;
+                                        await treSelected.DoThreadSafeAsync(x => x.Nodes.Insert(0, root), token).ConfigureAwait(false);
+                                    }
+
+                                    TreeNode root2 = nodRoot;
+                                    await treSelected.DoThreadSafeAsync(() =>
+                                    {
+                                        for (int i = nodLocation.GetNodeCount(false) - 1; i >= 0; --i)
+                                        {
+                                            TreeNode nodWeapon = nodLocation.Nodes[i];
+                                            nodWeapon.Remove();
+                                            root2.Nodes.Add(nodWeapon);
+                                        }
+                                    }, token).ConfigureAwait(false);
+                                }
+
+                                await treSelected.DoThreadSafeAsync(() => nodLocation.Remove(), token).ConfigureAwait(false);
+                            }
+                        }
+                        break;
+
+                    case NotifyCollectionChangedAction.Replace:
+                        {
+                            int intNewItemsIndex = 0;
+                            foreach (Location objLocation in e.OldItems)
+                            {
+                                TreeNode objNode
+                                    = await treSelected.DoThreadSafeFuncAsync(
+                                        x => x.FindNodeByTag(objLocation, false), token).ConfigureAwait(false);
+                                if (objNode != null)
+                                {
+                                    if (e.NewItems[intNewItemsIndex] is Location
+                                        objNewLocation)
+                                    {
+                                        string strText = await objNewLocation.GetCurrentDisplayNameAsync(token).ConfigureAwait(false);
+                                        await treSelected.DoThreadSafeAsync(() =>
+                                        {
+                                            objNode.Tag = objNewLocation;
+                                            objNode.Text = strText;
+                                        }, token).ConfigureAwait(false);
+                                    }
+
+                                    Interlocked.Increment(ref intNewItemsIndex);
+                                }
+                            }
+                        }
+                        break;
+
+                    case NotifyCollectionChangedAction.Move:
+                        {
+                            List<ValueTuple<Location, TreeNode>> lstMoveNodes =
+                                new List<ValueTuple<Location, TreeNode>>(e.OldItems.Count);
+                            foreach (Location objLocation in e.OldItems)
+                            {
+                                TreeNode objNode
+                                    = await treSelected.DoThreadSafeFuncAsync(
+                                        x => x.FindNodeByTag(objLocation, false), token).ConfigureAwait(false);
+                                if (objNode != null)
+                                {
+                                    lstMoveNodes.Add(new ValueTuple<Location, TreeNode>(objLocation, objNode));
+                                    await treSelected.DoThreadSafeAsync(() => objNode.Remove(), token).ConfigureAwait(false);
+                                }
+                            }
+
+                            int intNewIndex = e.NewStartingIndex;
+                            if (funcOffset != null)
+                                Interlocked.Add(ref intNewIndex, await funcOffset.Invoke().ConfigureAwait(false));
+                            foreach (Location objLocation in e.NewItems)
+                            {
+                                ValueTuple<Location, TreeNode> objLocationTuple =
+                                    lstMoveNodes.Find(x => x.Item1 == objLocation);
+                                if (objLocationTuple != default)
+                                {
+                                    int index = Interlocked.Increment(ref intNewIndex) - 1;
+                                    await treSelected.DoThreadSafeAsync(
+                                        x => x.Nodes.Insert(index, objLocationTuple.Item2), token).ConfigureAwait(false);
+                                    lstMoveNodes.Remove(objLocationTuple);
+                                }
+                            }
+                        }
+                        break;
+
+                    case NotifyCollectionChangedAction.Reset:
+                        {
+                            List<TreeNode> lstNodesNeedingProcessing = new List<TreeNode>(lstLocations.Count);
+                            await treSelected.DoThreadSafeAsync(x =>
+                            {
+                                for (int i = x.GetNodeCount(false) - 1; i >= 0; --i)
+                                {
+                                    TreeNode objLoop = x.Nodes[i];
+                                    if (objLoop?.Tag is Location objLocation && !lstLocations.Contains(objLocation))
+                                    {
+                                        foreach (TreeNode objInnerLoop in objLoop.Nodes)
+                                        {
+                                            lstNodesNeedingProcessing.Add(objInnerLoop);
+                                            objInnerLoop.Remove();
+                                        }
+                                        objLoop.Remove();
+                                    }
+                                }
+                            }, token).ConfigureAwait(false);
+                            if (lstNodesNeedingProcessing.Count > 0)
+                            {
+                                if (nodRoot == null)
+                                {
+                                    nodRoot = new TreeNode
+                                    {
+                                        Tag = strNodeName,
+                                        Text = await LanguageManager.GetStringAsync(strNodeName, token: token).ConfigureAwait(false)
+                                    };
+                                    TreeNode root = nodRoot;
+                                    await treSelected.DoThreadSafeAsync(x => x.Nodes.Insert(0, root), token).ConfigureAwait(false);
+                                }
+
+                                TreeNode root2 = nodRoot;
+                                await treSelected.DoThreadSafeAsync(() =>
+                                {
+                                    foreach (TreeNode objNode in lstNodesNeedingProcessing)
+                                        root2.Nodes.Add(objNode);
+                                }, token).ConfigureAwait(false);
+                            }
+                        }
+                        break;
+                }
+
+                await treSelected.DoThreadSafeAsync(x => x.SelectedNode = x.FindNode(strSelectedId), token).ConfigureAwait(false);
+            }
+            finally
+            {
+                await objCursorWait.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
+        private async Task RefreshLocation(TreeView treSelected, TreeNode nodRoot, ContextMenuStrip cmsLocation,
+                                                Func<CancellationToken, Task<int>> funcOffset, ICollection<Location> lstLocations,
                                                 NotifyCollectionChangedEventArgs e, string strSelectedId, string strNodeName,
                                                 bool rootSibling = true, CancellationToken token = default)
         {
@@ -3162,7 +4752,7 @@ namespace Chummer
                     {
                         int intNewIndex = e.NewStartingIndex;
                         if (funcOffset != null)
-                            Interlocked.Add(ref intNewIndex, await funcOffset.Invoke().ConfigureAwait(false));
+                            Interlocked.Add(ref intNewIndex, await funcOffset.Invoke(token).ConfigureAwait(false));
                         foreach (Location objLocation in e.NewItems)
                         {
                             TreeNode objNode = await objLocation.CreateTreeNode(cmsLocation, token).ConfigureAwait(false);
@@ -3191,7 +4781,7 @@ namespace Chummer
                                     x => x.FindNodeByTag(objLocation, false), token).ConfigureAwait(false);
                             if (nodLocation == null)
                                 continue;
-                            if (nodLocation.Nodes.Count > 0)
+                            if (nodLocation.GetNodeCount(false) > 0)
                             {
                                 if (nodRoot == null)
                                 {
@@ -3207,7 +4797,7 @@ namespace Chummer
                                 TreeNode root2 = nodRoot;
                                 await treSelected.DoThreadSafeAsync(() =>
                                 {
-                                    for (int i = nodLocation.Nodes.Count - 1; i >= 0; --i)
+                                    for (int i = nodLocation.GetNodeCount(false) - 1; i >= 0; --i)
                                     {
                                         TreeNode nodWeapon = nodLocation.Nodes[i];
                                         nodWeapon.Remove();
@@ -3266,7 +4856,7 @@ namespace Chummer
 
                         int intNewIndex = e.NewStartingIndex;
                         if (funcOffset != null)
-                            Interlocked.Add(ref intNewIndex, await funcOffset.Invoke().ConfigureAwait(false));
+                            Interlocked.Add(ref intNewIndex, await funcOffset.Invoke(token).ConfigureAwait(false));
                         foreach (Location objLocation in e.NewItems)
                         {
                             ValueTuple<Location, TreeNode> objLocationTuple =
@@ -3287,7 +4877,7 @@ namespace Chummer
                         List<TreeNode> lstNodesNeedingProcessing = new List<TreeNode>(lstLocations.Count);
                         await treSelected.DoThreadSafeAsync(x =>
                         {
-                            for (int i = x.Nodes.Count - 1; i >= 0; --i)
+                            for (int i = x.GetNodeCount(false) - 1; i >= 0; --i)
                             {
                                 TreeNode objLoop = x.Nodes[i];
                                 if (objLoop?.Tag is Location objLocation && !lstLocations.Contains(objLocation))
@@ -3347,8 +4937,8 @@ namespace Chummer
                 try
                 {
                     await CharacterObject.Weapons.ForEachWithSideEffectsAsync(
-                        objWeapon =>
-                            objWeapon.SetupChildrenWeaponsCollectionChangedAsync(false, treWeapons, token: token),
+                        (objWeapon, t) =>
+                            objWeapon.SetupChildrenWeaponsCollectionChangedAsync(false, treWeapons, token: t),
                         token).ConfigureAwait(false);
                 }
                 finally
@@ -3388,20 +4978,20 @@ namespace Chummer
                         // Start by populating Locations.
                         await CharacterObject.WeaponLocations
                             .ForEachAsync(
-                                async objLocation =>
+                                async (objLocation, t) =>
                                 {
-                                    TreeNode objNode = await objLocation.CreateTreeNode(cmsWeaponLocation, token).ConfigureAwait(false);
+                                    TreeNode objNode = await objLocation.CreateTreeNode(cmsWeaponLocation, t).ConfigureAwait(false);
                                     await treWeapons.DoThreadSafeAsync(
                                         x => x.Nodes.Add(objNode),
-                                        token).ConfigureAwait(false);
+                                        t).ConfigureAwait(false);
                                 }, token).ConfigureAwait(false);
 
-                        await CharacterObject.Weapons.ForEachWithSideEffectsAsync(async objWeapon =>
+                        await CharacterObject.Weapons.ForEachWithSideEffectsAsync(async (objWeapon, t) =>
                         {
-                            await AddToTree(objWeapon, -1, false).ConfigureAwait(false);
+                            await AddToTree(objWeapon, -1, false, t).ConfigureAwait(false);
                             await objWeapon.SetupChildrenWeaponsCollectionChangedAsync(
                                 true, treWeapons, cmsWeapon, cmsWeaponAccessory,
-                                cmsWeaponAccessoryGear, MakeDirtyWithCharacterUpdate, token).ConfigureAwait(false);
+                                cmsWeaponAccessoryGear, MakeDirtyWithCharacterUpdate, t).ConfigureAwait(false);
                         }, token).ConfigureAwait(false);
 
                         await treWeapons.DoThreadSafeAsync(x => x.SelectedNode = x.FindNode(strSelectedId),
@@ -3424,7 +5014,7 @@ namespace Chummer
                             int intNewIndex = e.NewStartingIndex;
                             foreach (Weapon objWeapon in e.NewItems)
                             {
-                                await AddToTree(objWeapon, intNewIndex).ConfigureAwait(false);
+                                await AddToTree(objWeapon, intNewIndex, innerToken: token).ConfigureAwait(false);
                                 ++intNewIndex;
                                 await objWeapon.SetupChildrenWeaponsCollectionChangedAsync(true, treWeapons, cmsWeapon,
                                     cmsWeaponAccessory, cmsWeaponAccessoryGear, MakeDirtyWithCharacterUpdate, token).ConfigureAwait(false);
@@ -3443,7 +5033,7 @@ namespace Chummer
 
                             await treWeapons.DoThreadSafeAsync(() =>
                             {
-                                if (nodRoot != null && nodRoot.Nodes.Count == 0)
+                                if (nodRoot != null && nodRoot.GetNodeCount(false) == 0)
                                 {
                                     nodRoot.Remove();
                                 }
@@ -3463,7 +5053,7 @@ namespace Chummer
                             int intNewIndex = e.NewStartingIndex;
                             foreach (Weapon objWeapon in e.NewItems)
                             {
-                                await AddToTree(objWeapon, intNewIndex).ConfigureAwait(false);
+                                await AddToTree(objWeapon, intNewIndex, innerToken: token).ConfigureAwait(false);
                                 ++intNewIndex;
                                 await objWeapon.SetupChildrenWeaponsCollectionChangedAsync(true, treWeapons, cmsWeapon,
                                     cmsWeaponAccessory, cmsWeaponAccessoryGear, MakeDirtyWithCharacterUpdate, token).ConfigureAwait(false);
@@ -3471,7 +5061,7 @@ namespace Chummer
 
                             await treWeapons.DoThreadSafeAsync(x =>
                             {
-                                if (nodRoot != null && nodRoot.Nodes.Count == 0)
+                                if (nodRoot != null && nodRoot.GetNodeCount(false) == 0)
                                 {
                                     nodRoot.Remove();
                                 }
@@ -3494,13 +5084,13 @@ namespace Chummer
                             int intNewIndex = e.NewStartingIndex;
                             foreach (Weapon objWeapon in e.NewItems)
                             {
-                                await AddToTree(objWeapon, intNewIndex).ConfigureAwait(false);
+                                await AddToTree(objWeapon, intNewIndex, innerToken: token).ConfigureAwait(false);
                                 ++intNewIndex;
                             }
 
                             await treWeapons.DoThreadSafeAsync(x =>
                             {
-                                if (nodRoot != null && nodRoot.Nodes.Count == 0)
+                                if (nodRoot != null && nodRoot.GetNodeCount(false) == 0)
                                 {
                                     nodRoot.Remove();
                                 }
@@ -3512,16 +5102,16 @@ namespace Chummer
                     }
                 }
 
-                async ValueTask AddToTree(Weapon objWeapon, int intIndex = -1, bool blnSingleAdd = true)
+                async ValueTask AddToTree(Weapon objWeapon, int intIndex = -1, bool blnSingleAdd = true, CancellationToken innerToken = default)
                 {
-                    TreeNode objNode = await objWeapon.CreateTreeNode(cmsWeapon, cmsWeaponAccessory, cmsWeaponAccessoryGear, token).ConfigureAwait(false);
+                    TreeNode objNode = await objWeapon.CreateTreeNode(cmsWeapon, cmsWeaponAccessory, cmsWeaponAccessoryGear, innerToken).ConfigureAwait(false);
                     if (objNode == null)
                         return;
                     TreeNode nodParent = null;
                     if (objWeapon.Location != null)
                     {
                         nodParent = await treWeapons.DoThreadSafeFuncAsync(
-                            x => x.FindNode(objWeapon.Location.InternalId, false), token).ConfigureAwait(false);
+                            x => x.FindNode(objWeapon.Location.InternalId, false), innerToken).ConfigureAwait(false);
                     }
 
                     if (nodParent == null)
@@ -3531,10 +5121,10 @@ namespace Chummer
                             nodRoot = new TreeNode
                             {
                                 Tag = "Node_SelectedWeapons",
-                                Text = await LanguageManager.GetStringAsync("Node_SelectedWeapons", token: token).ConfigureAwait(false)
+                                Text = await LanguageManager.GetStringAsync("Node_SelectedWeapons", token: innerToken).ConfigureAwait(false)
                             };
                             // ReSharper disable once AssignNullToNotNullAttribute
-                            await treWeapons.DoThreadSafeAsync(x => x.Nodes.Insert(0, nodRoot), token).ConfigureAwait(false);
+                            await treWeapons.DoThreadSafeAsync(x => x.Nodes.Insert(0, nodRoot), innerToken).ConfigureAwait(false);
                         }
 
                         nodParent = nodRoot;
@@ -3544,14 +5134,11 @@ namespace Chummer
                     {
                         if (nodParent == null)
                             return;
-                        if (intIndex >= 0)
-                            nodParent.Nodes.Insert(intIndex, objNode);
-                        else
-                            nodParent.Nodes.Add(objNode);
+                        nodParent.Nodes.AddOrInsert(objNode, intIndex);
                         nodParent.Expand();
                         if (blnSingleAdd)
                             x.SelectedNode = objNode;
-                    }, token).ConfigureAwait(false);
+                    }, innerToken).ConfigureAwait(false);
                 }
             }
             finally
@@ -3572,37 +5159,37 @@ namespace Chummer
                 SkipUpdate = true;
                 try
                 {
-                    await CharacterObject.Armor.ForEachWithSideEffectsAsync(async objArmor =>
+                    await CharacterObject.Armor.ForEachWithSideEffectsAsync(async (objArmor, t1) =>
                     {
-                        await objArmor.ArmorMods.RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treArmor, token)
+                        await objArmor.ArmorMods.RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treArmor, t1)
                             .ConfigureAwait(false);
-                        await objArmor.ArmorMods.RemoveTaggedAsyncCollectionChangedAsync(treArmor, token)
+                        await objArmor.ArmorMods.RemoveTaggedAsyncCollectionChangedAsync(treArmor, t1)
                             .ConfigureAwait(false);
-                        await objArmor.GearChildren.RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treArmor, token)
+                        await objArmor.GearChildren.RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treArmor, t1)
                             .ConfigureAwait(false);
-                        await objArmor.GearChildren.RemoveTaggedAsyncCollectionChangedAsync(treArmor, token)
+                        await objArmor.GearChildren.RemoveTaggedAsyncCollectionChangedAsync(treArmor, t1)
                             .ConfigureAwait(false);
                         await objArmor.GearChildren
                             .ForEachWithSideEffectsAsync(
-                                objGear =>
-                                    objGear.SetupChildrenGearsCollectionChangedAsync(false, treArmor, token: token),
-                                token)
+                                (objGear, t2) =>
+                                    objGear.SetupChildrenGearsCollectionChangedAsync(false, treArmor, token: t2),
+                                t1)
                             .ConfigureAwait(false);
-                        await objArmor.ArmorMods.ForEachWithSideEffectsAsync(async objArmorMod =>
+                        await objArmor.ArmorMods.ForEachWithSideEffectsAsync(async (objArmorMod, t2) =>
                         {
                             await objArmorMod.GearChildren
-                                .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treArmor, token)
+                                .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treArmor, t2)
                                 .ConfigureAwait(false);
-                            await objArmorMod.GearChildren.RemoveTaggedAsyncCollectionChangedAsync(treArmor, token)
+                            await objArmorMod.GearChildren.RemoveTaggedAsyncCollectionChangedAsync(treArmor, t2)
                                 .ConfigureAwait(false);
                             await objArmorMod.GearChildren
                                 .ForEachWithSideEffectsAsync(
-                                    objGear =>
+                                    (objGear, t3) =>
                                         objGear.SetupChildrenGearsCollectionChangedAsync(
-                                            false, treArmor, token: token),
-                                    token)
+                                            false, treArmor, token: t3),
+                                    t2)
                                 .ConfigureAwait(false);
-                        }, token).ConfigureAwait(false);
+                        }, t1).ConfigureAwait(false);
                     }, token).ConfigureAwait(false);
                 }
                 finally
@@ -3645,36 +5232,36 @@ namespace Chummer
                             // Start by populating Locations.
                             await CharacterObject.ArmorLocations
                                 .ForEachAsync(
-                                    async objLocation =>
+                                    async (objLocation, t) =>
                                     {
-                                        TreeNode objNode = await objLocation.CreateTreeNode(cmsArmorLocation, token)
+                                        TreeNode objNode = await objLocation.CreateTreeNode(cmsArmorLocation, t)
                                             .ConfigureAwait(false);
                                         await treArmor.DoThreadSafeAsync(
                                             x => x.Nodes.Add(objNode),
-                                            token).ConfigureAwait(false);
+                                            t).ConfigureAwait(false);
                                     }, token).ConfigureAwait(false);
 
                             // Add Armor.
-                            await CharacterObject.Armor.ForEachWithSideEffectsAsync(async objArmor =>
+                            await CharacterObject.Armor.ForEachWithSideEffectsAsync(async (objArmor, t1) =>
                             {
-                                await AddToTree(objArmor, -1, false).ConfigureAwait(false);
+                                await AddToTree(objArmor, -1, false, t1).ConfigureAwait(false);
 
-                                Task FuncArmorModsBeforeClearToAdd(object x, NotifyCollectionChangedEventArgs y,
+                                Task FuncArmorModsBeforeClearToAdd(object _, NotifyCollectionChangedEventArgs y,
                                     CancellationToken innerToken = default) =>
                                     RefreshArmorModsClearBindings(treArmor, objArmor, innerToken);
 
-                                Task FuncArmorModsToAdd(object x, NotifyCollectionChangedEventArgs y,
+                                Task FuncArmorModsToAdd(object _, NotifyCollectionChangedEventArgs y,
                                     CancellationToken innerToken = default) =>
                                     RefreshArmorMods(treArmor, objArmor, cmsArmorMod, cmsArmorGear, y, innerToken);
 
-                                Task FuncArmorGearBeforeClearToAdd(object x, NotifyCollectionChangedEventArgs y,
+                                Task FuncArmorGearBeforeClearToAdd(object _, NotifyCollectionChangedEventArgs y,
                                     CancellationToken innerToken = default) =>
                                     objArmor.RefreshChildrenGearsClearBindings(treArmor, y, innerToken);
 
-                                Task FuncArmorGearToAdd(object x, NotifyCollectionChangedEventArgs y,
+                                Task FuncArmorGearToAdd(object _, NotifyCollectionChangedEventArgs y,
                                     CancellationToken innerToken = default) =>
                                     objArmor.RefreshChildrenGears(
-                                        treArmor, cmsArmorGear, null, () => objArmor.ArmorMods.GetCountAsync(innerToken), y,
+                                        treArmor, cmsArmorGear, null, t => objArmor.ArmorMods.GetCountAsync(t), y,
                                         MakeDirtyWithCharacterUpdate, token: innerToken);
 
                                 objArmor.ArmorMods.AddTaggedCollectionChanged(
@@ -3689,21 +5276,21 @@ namespace Chummer
                                     FuncArmorGearToAdd);
                                 objArmor.GearChildren.AddTaggedBeforeClearCollectionChanged(treArmor,
                                     FuncArmorGearBeforeClearToAdd);
-                                await objArmor.GearChildren.ForEachWithSideEffectsAsync(objGear =>
+                                await objArmor.GearChildren.ForEachWithSideEffectsAsync((objGear, t2) =>
                                         objGear.SetupChildrenGearsCollectionChangedAsync(
                                             true, treArmor, cmsArmorGear, null,
-                                            MakeDirtyWithCharacterUpdate, token: token), token)
+                                            MakeDirtyWithCharacterUpdate, token: t2), t1)
                                     .ConfigureAwait(false);
-                                await objArmor.ArmorMods.ForEachWithSideEffectsAsync(objArmorMod =>
+                                await objArmor.ArmorMods.ForEachWithSideEffectsAsync((objArmorMod, t2) =>
                                 {
-                                    Task FuncDelegateBeforeClearToAdd(object x, NotifyCollectionChangedEventArgs y,
+                                    Task FuncDelegateBeforeClearToAdd(object _, NotifyCollectionChangedEventArgs y,
                                         CancellationToken innerToken = default) =>
                                         objArmorMod.RefreshChildrenGearsClearBindings(treArmor, y, innerToken);
 
-                                    Task FuncDelegateToAdd(object x, NotifyCollectionChangedEventArgs y,
+                                    Task FuncDelegateToAdd(object _, NotifyCollectionChangedEventArgs y,
                                         CancellationToken innerToken = default) =>
                                         objArmorMod.RefreshChildrenGears(
-                                            treArmor, cmsArmorGear, null, null, y, MakeDirtyWithCharacterUpdate,
+                                            treArmor, cmsArmorGear, null, y, MakeDirtyWithCharacterUpdate,
                                             token: innerToken);
 
                                     objArmorMod.GearChildren.AddTaggedCollectionChanged(
@@ -3712,14 +5299,14 @@ namespace Chummer
                                         treArmor, FuncDelegateToAdd);
                                     objArmorMod.GearChildren.AddTaggedBeforeClearCollectionChanged(treArmor,
                                         FuncDelegateBeforeClearToAdd);
-                                    return objArmorMod.GearChildren.ForEachWithSideEffectsAsync(objGear =>
+                                    return objArmorMod.GearChildren.ForEachWithSideEffectsAsync((objGear, t3) =>
                                             objGear
                                                 .SetupChildrenGearsCollectionChangedAsync(
                                                     true, treArmor, cmsArmorGear,
                                                     null,
-                                                    MakeDirtyWithCharacterUpdate, token: token),
-                                        token);
-                                }, token).ConfigureAwait(false);
+                                                    MakeDirtyWithCharacterUpdate, token: t3),
+                                        t2);
+                                }, t1).ConfigureAwait(false);
                             }, token).ConfigureAwait(false);
 
                             await treArmor.DoThreadSafeAsync(x => x.SelectedNode = x.FindNode(strSelectedId), token)
@@ -3727,7 +5314,7 @@ namespace Chummer
                         }
                         finally
                         {
-                            await treArmor.DoThreadSafeAsync(x => x.ResumeLayout(), GenericToken).ConfigureAwait(false);
+                            await treArmor.DoThreadSafeAsync(x => x.ResumeLayout(), token).ConfigureAwait(false);
                         }
                     }
                     else
@@ -3742,24 +5329,24 @@ namespace Chummer
                                 int intNewIndex = e.NewStartingIndex;
                                 foreach (Armor objArmor in e.NewItems)
                                 {
-                                    await AddToTree(objArmor, intNewIndex).ConfigureAwait(false);
+                                    await AddToTree(objArmor, intNewIndex, innerToken: token).ConfigureAwait(false);
 
-                                    Task FuncArmorModsBeforeClearToAdd(object x, NotifyCollectionChangedEventArgs y,
+                                    Task FuncArmorModsBeforeClearToAdd(object _, NotifyCollectionChangedEventArgs y,
                                         CancellationToken innerToken = default) =>
                                         RefreshArmorModsClearBindings(treArmor, objArmor, innerToken);
 
-                                    Task FuncArmorModsToAdd(object x, NotifyCollectionChangedEventArgs y,
+                                    Task FuncArmorModsToAdd(object _, NotifyCollectionChangedEventArgs y,
                                         CancellationToken innerToken = default) =>
                                         RefreshArmorMods(treArmor, objArmor, cmsArmorMod, cmsArmorGear, y, innerToken);
 
-                                    Task FuncArmorGearBeforeClearToAdd(object x, NotifyCollectionChangedEventArgs y,
+                                    Task FuncArmorGearBeforeClearToAdd(object _, NotifyCollectionChangedEventArgs y,
                                         CancellationToken innerToken = default) =>
                                         objArmor.RefreshChildrenGearsClearBindings(treArmor, y, innerToken);
 
-                                    Task FuncArmorGearToAdd(object x, NotifyCollectionChangedEventArgs y,
+                                    Task FuncArmorGearToAdd(object _, NotifyCollectionChangedEventArgs y,
                                         CancellationToken innerToken = default) =>
                                         objArmor.RefreshChildrenGears(
-                                            treArmor, cmsArmorGear, null, () => objArmor.ArmorMods.GetCountAsync(innerToken), y,
+                                            treArmor, cmsArmorGear, null, t => objArmor.ArmorMods.GetCountAsync(t), y,
                                             MakeDirtyWithCharacterUpdate, token: innerToken);
 
                                     objArmor.ArmorMods.AddTaggedCollectionChanged(
@@ -3774,21 +5361,21 @@ namespace Chummer
                                         FuncArmorGearToAdd);
                                     objArmor.GearChildren.AddTaggedBeforeClearCollectionChanged(treArmor,
                                         FuncArmorGearBeforeClearToAdd);
-                                    await objArmor.GearChildren.ForEachWithSideEffectsAsync(objGear =>
+                                    await objArmor.GearChildren.ForEachWithSideEffectsAsync((objGear, t) =>
                                             objGear.SetupChildrenGearsCollectionChangedAsync(
                                                 true, treArmor, cmsArmorGear, null,
-                                                MakeDirtyWithCharacterUpdate, token: token), token)
+                                                MakeDirtyWithCharacterUpdate, token: t), token)
                                         .ConfigureAwait(false);
-                                    await objArmor.ArmorMods.ForEachWithSideEffectsAsync(objArmorMod =>
+                                    await objArmor.ArmorMods.ForEachWithSideEffectsAsync((objArmorMod, t) =>
                                     {
-                                        Task FuncDelegateBeforeClearToAdd(object x, NotifyCollectionChangedEventArgs y,
+                                        Task FuncDelegateBeforeClearToAdd(object _, NotifyCollectionChangedEventArgs y,
                                             CancellationToken innerToken = default) =>
                                             objArmorMod.RefreshChildrenGearsClearBindings(treArmor, y, innerToken);
 
-                                        Task FuncDelegateToAdd(object x, NotifyCollectionChangedEventArgs y,
+                                        Task FuncDelegateToAdd(object _, NotifyCollectionChangedEventArgs y,
                                             CancellationToken innerToken = default) =>
                                             objArmorMod.RefreshChildrenGears(
-                                                treArmor, cmsArmorGear, null, null, y, MakeDirtyWithCharacterUpdate,
+                                                treArmor, cmsArmorGear, null, y, MakeDirtyWithCharacterUpdate,
                                                 token: innerToken);
 
                                         objArmorMod.GearChildren.AddTaggedCollectionChanged(
@@ -3797,13 +5384,13 @@ namespace Chummer
                                             treArmor, FuncDelegateToAdd);
                                         objArmorMod.GearChildren.AddTaggedBeforeClearCollectionChanged(treArmor,
                                             FuncDelegateBeforeClearToAdd);
-                                        return objArmorMod.GearChildren.ForEachWithSideEffectsAsync(objGear =>
+                                        return objArmorMod.GearChildren.ForEachWithSideEffectsAsync((objGear, t2) =>
                                                 objGear
                                                     .SetupChildrenGearsCollectionChangedAsync(
                                                         true, treArmor, cmsArmorGear,
                                                         null,
-                                                        MakeDirtyWithCharacterUpdate, token: token),
-                                            token);
+                                                        MakeDirtyWithCharacterUpdate, token: t2),
+                                            t);
                                     }, token).ConfigureAwait(false);
 
                                     ++intNewIndex;
@@ -3827,25 +5414,25 @@ namespace Chummer
                                         .ConfigureAwait(false);
                                     await objArmor.GearChildren
                                         .ForEachWithSideEffectsAsync(
-                                            objGear =>
+                                            (objGear, t) =>
                                                 objGear.SetupChildrenGearsCollectionChangedAsync(false, treArmor,
-                                                    token: token),
+                                                    token: t),
                                             token)
                                         .ConfigureAwait(false);
-                                    await objArmor.ArmorMods.ForEachWithSideEffectsAsync(async objArmorMod =>
+                                    await objArmor.ArmorMods.ForEachWithSideEffectsAsync(async (objArmorMod, t1) =>
                                     {
                                         await objArmorMod.GearChildren
-                                            .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treArmor, token)
+                                            .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treArmor, t1)
                                             .ConfigureAwait(false);
                                         await objArmorMod.GearChildren
-                                            .RemoveTaggedAsyncCollectionChangedAsync(treArmor, token)
+                                            .RemoveTaggedAsyncCollectionChangedAsync(treArmor, t1)
                                             .ConfigureAwait(false);
                                         await objArmorMod.GearChildren
                                             .ForEachWithSideEffectsAsync(
-                                                objGear =>
+                                                (objGear, t2) =>
                                                     objGear.SetupChildrenGearsCollectionChangedAsync(
-                                                        false, treArmor, token: token),
-                                                token)
+                                                        false, treArmor, token: t2),
+                                                t1)
                                             .ConfigureAwait(false);
                                     }, token).ConfigureAwait(false);
 
@@ -3855,7 +5442,7 @@ namespace Chummer
 
                                 await treArmor.DoThreadSafeAsync(() =>
                                 {
-                                    if (nodRoot != null && nodRoot.Nodes.Count == 0)
+                                    if (nodRoot != null && nodRoot.GetNodeCount(false) == 0)
                                     {
                                         nodRoot.Remove();
                                     }
@@ -3879,25 +5466,25 @@ namespace Chummer
                                         .ConfigureAwait(false);
                                     await objArmor.GearChildren
                                         .ForEachWithSideEffectsAsync(
-                                            objGear =>
+                                            (objGear, t) =>
                                                 objGear.SetupChildrenGearsCollectionChangedAsync(false, treArmor,
-                                                    token: token),
+                                                    token: t),
                                             token)
                                         .ConfigureAwait(false);
-                                    await objArmor.ArmorMods.ForEachWithSideEffectsAsync(async objArmorMod =>
+                                    await objArmor.ArmorMods.ForEachWithSideEffectsAsync(async (objArmorMod, t1) =>
                                     {
                                         await objArmorMod.GearChildren
-                                            .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treArmor, token)
+                                            .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treArmor, t1)
                                             .ConfigureAwait(false);
                                         await objArmorMod.GearChildren
-                                            .RemoveTaggedAsyncCollectionChangedAsync(treArmor, token)
+                                            .RemoveTaggedAsyncCollectionChangedAsync(treArmor, t1)
                                             .ConfigureAwait(false);
                                         await objArmorMod.GearChildren
                                             .ForEachWithSideEffectsAsync(
-                                                objGear =>
+                                                (objGear, t2) =>
                                                     objGear.SetupChildrenGearsCollectionChangedAsync(
-                                                        false, treArmor, token: token),
-                                                token)
+                                                        false, treArmor, token: t2),
+                                                t1)
                                             .ConfigureAwait(false);
                                     }, token).ConfigureAwait(false);
 
@@ -3908,24 +5495,24 @@ namespace Chummer
                                 int intNewIndex = e.NewStartingIndex;
                                 foreach (Armor objArmor in e.NewItems)
                                 {
-                                    await AddToTree(objArmor, intNewIndex).ConfigureAwait(false);
+                                    await AddToTree(objArmor, intNewIndex, innerToken: token).ConfigureAwait(false);
 
-                                    Task FuncArmorModsBeforeClearToAdd(object x, NotifyCollectionChangedEventArgs y,
+                                    Task FuncArmorModsBeforeClearToAdd(object _, NotifyCollectionChangedEventArgs y,
                                         CancellationToken innerToken = default) =>
                                         RefreshArmorModsClearBindings(treArmor, objArmor, innerToken);
 
-                                    Task FuncArmorModsToAdd(object x, NotifyCollectionChangedEventArgs y,
+                                    Task FuncArmorModsToAdd(object _, NotifyCollectionChangedEventArgs y,
                                         CancellationToken innerToken = default) =>
                                         RefreshArmorMods(treArmor, objArmor, cmsArmorMod, cmsArmorGear, y, innerToken);
 
-                                    Task FuncArmorGearBeforeClearToAdd(object x, NotifyCollectionChangedEventArgs y,
+                                    Task FuncArmorGearBeforeClearToAdd(object _, NotifyCollectionChangedEventArgs y,
                                         CancellationToken innerToken = default) =>
                                         objArmor.RefreshChildrenGearsClearBindings(treArmor, y, innerToken);
 
-                                    Task FuncArmorGearToAdd(object x, NotifyCollectionChangedEventArgs y,
+                                    Task FuncArmorGearToAdd(object _, NotifyCollectionChangedEventArgs y,
                                         CancellationToken innerToken = default) =>
                                         objArmor.RefreshChildrenGears(
-                                            treArmor, cmsArmorGear, null, () => objArmor.ArmorMods.GetCountAsync(innerToken), y,
+                                            treArmor, cmsArmorGear, null, t => objArmor.ArmorMods.GetCountAsync(t), y,
                                             MakeDirtyWithCharacterUpdate, token: innerToken);
 
                                     objArmor.ArmorMods.AddTaggedCollectionChanged(
@@ -3940,21 +5527,21 @@ namespace Chummer
                                         FuncArmorGearToAdd);
                                     objArmor.GearChildren.AddTaggedBeforeClearCollectionChanged(treArmor,
                                         FuncArmorGearBeforeClearToAdd);
-                                    await objArmor.GearChildren.ForEachWithSideEffectsAsync(objGear =>
+                                    await objArmor.GearChildren.ForEachWithSideEffectsAsync((objGear, t) =>
                                             objGear.SetupChildrenGearsCollectionChangedAsync(
                                                 true, treArmor, cmsArmorGear, null,
-                                                MakeDirtyWithCharacterUpdate, token: token), token)
+                                                MakeDirtyWithCharacterUpdate, token: t), token)
                                         .ConfigureAwait(false);
-                                    await objArmor.ArmorMods.ForEachWithSideEffectsAsync(objArmorMod =>
+                                    await objArmor.ArmorMods.ForEachWithSideEffectsAsync((objArmorMod, t1) =>
                                     {
-                                        Task FuncDelegateBeforeClearToAdd(object x, NotifyCollectionChangedEventArgs y,
+                                        Task FuncDelegateBeforeClearToAdd(object _, NotifyCollectionChangedEventArgs y,
                                             CancellationToken innerToken = default) =>
                                             objArmorMod.RefreshChildrenGearsClearBindings(treArmor, y, innerToken);
 
-                                        Task FuncDelegateToAdd(object x, NotifyCollectionChangedEventArgs y,
+                                        Task FuncDelegateToAdd(object _, NotifyCollectionChangedEventArgs y,
                                             CancellationToken innerToken = default) =>
                                             objArmorMod.RefreshChildrenGears(
-                                                treArmor, cmsArmorGear, null, null, y, MakeDirtyWithCharacterUpdate,
+                                                treArmor, cmsArmorGear, null, y, MakeDirtyWithCharacterUpdate,
                                                 token: innerToken);
 
                                         objArmorMod.GearChildren.AddTaggedCollectionChanged(
@@ -3963,13 +5550,13 @@ namespace Chummer
                                             treArmor, FuncDelegateToAdd);
                                         objArmorMod.GearChildren.AddTaggedBeforeClearCollectionChanged(treArmor,
                                             FuncDelegateBeforeClearToAdd);
-                                        return objArmorMod.GearChildren.ForEachWithSideEffectsAsync(objGear =>
+                                        return objArmorMod.GearChildren.ForEachWithSideEffectsAsync((objGear, t2) =>
                                                 objGear
                                                     .SetupChildrenGearsCollectionChangedAsync(
                                                         true, treArmor, cmsArmorGear,
                                                         null,
-                                                        MakeDirtyWithCharacterUpdate, token: token),
-                                            token);
+                                                        MakeDirtyWithCharacterUpdate, token: t2),
+                                            t1);
                                     }, token).ConfigureAwait(false);
 
                                     ++intNewIndex;
@@ -3977,7 +5564,7 @@ namespace Chummer
 
                                 await treArmor.DoThreadSafeAsync(x =>
                                 {
-                                    if (nodRoot != null && nodRoot.Nodes.Count == 0)
+                                    if (nodRoot != null && nodRoot.GetNodeCount(false) == 0)
                                     {
                                         nodRoot.Remove();
                                     }
@@ -3999,13 +5586,13 @@ namespace Chummer
                                 int intNewIndex = e.NewStartingIndex;
                                 foreach (Armor objArmor in e.NewItems)
                                 {
-                                    await AddToTree(objArmor, intNewIndex).ConfigureAwait(false);
+                                    await AddToTree(objArmor, intNewIndex, innerToken: token).ConfigureAwait(false);
                                     ++intNewIndex;
                                 }
 
                                 await treArmor.DoThreadSafeAsync(x =>
                                 {
-                                    if (nodRoot != null && nodRoot.Nodes.Count == 0)
+                                    if (nodRoot != null && nodRoot.GetNodeCount(false) == 0)
                                     {
                                         nodRoot.Remove();
                                     }
@@ -4017,9 +5604,9 @@ namespace Chummer
                         }
                     }
 
-                    async ValueTask AddToTree(Armor objArmor, int intIndex = -1, bool blnSingleAdd = true)
+                    async ValueTask AddToTree(Armor objArmor, int intIndex = -1, bool blnSingleAdd = true, CancellationToken innerToken = default)
                     {
-                        TreeNode objNode = await objArmor.CreateTreeNode(cmsArmor, cmsArmorMod, cmsArmorGear, token)
+                        TreeNode objNode = await objArmor.CreateTreeNode(cmsArmor, cmsArmorMod, cmsArmorGear, innerToken)
                             .ConfigureAwait(false);
                         if (objNode == null)
                             return;
@@ -4027,7 +5614,7 @@ namespace Chummer
                         if (objArmor.Location != null)
                         {
                             nodParent = await treArmor.DoThreadSafeFuncAsync(
-                                x => x.FindNode(objArmor.Location.InternalId, false), token).ConfigureAwait(false);
+                                x => x.FindNode(objArmor.Location.InternalId, false), innerToken).ConfigureAwait(false);
                         }
 
                         if (nodParent == null)
@@ -4037,11 +5624,11 @@ namespace Chummer
                                 nodRoot = new TreeNode
                                 {
                                     Tag = "Node_SelectedArmor",
-                                    Text = await LanguageManager.GetStringAsync("Node_SelectedArmor", token: token)
+                                    Text = await LanguageManager.GetStringAsync("Node_SelectedArmor", token: innerToken)
                                         .ConfigureAwait(false)
                                 };
                                 // ReSharper disable once AssignNullToNotNullAttribute
-                                await treArmor.DoThreadSafeAsync(x => x.Nodes.Insert(0, nodRoot), token)
+                                await treArmor.DoThreadSafeAsync(x => x.Nodes.Insert(0, nodRoot), innerToken)
                                     .ConfigureAwait(false);
                             }
 
@@ -4052,14 +5639,11 @@ namespace Chummer
                         {
                             if (nodParent == null)
                                 return;
-                            if (intIndex >= 0)
-                                nodParent.Nodes.Insert(intIndex, objNode);
-                            else
-                                nodParent.Nodes.Add(objNode);
+                            nodParent.Nodes.AddOrInsert(objNode, intIndex);
                             nodParent.Expand();
                             if (blnSingleAdd)
                                 x.SelectedNode = objNode;
-                        }, token).ConfigureAwait(false);
+                        }, innerToken).ConfigureAwait(false);
                     }
                 }
                 finally
@@ -4084,16 +5668,16 @@ namespace Chummer
                 SkipUpdate = true;
                 try
                 {
-                    await objArmor.ArmorMods.ForEachWithSideEffectsAsync(async objArmorMod =>
+                    await objArmor.ArmorMods.ForEachWithSideEffectsAsync(async (objArmorMod, t1) =>
                     {
                         await objArmorMod.GearChildren
-                            .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treArmor, token)
+                            .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treArmor, t1)
                             .ConfigureAwait(false);
-                        await objArmorMod.GearChildren.RemoveTaggedAsyncCollectionChangedAsync(treArmor, token)
+                        await objArmorMod.GearChildren.RemoveTaggedAsyncCollectionChangedAsync(treArmor, t1)
                             .ConfigureAwait(false);
                         await objArmorMod.GearChildren.ForEachWithSideEffectsAsync(
-                            objGear => objGear.SetupChildrenGearsCollectionChangedAsync(false, treArmor, token: token),
-                            token).ConfigureAwait(false);
+                            (objGear, t2) => objGear.SetupChildrenGearsCollectionChangedAsync(false, treArmor, token: t2),
+                            t1).ConfigureAwait(false);
                     }, token).ConfigureAwait(false);
                 }
                 finally
@@ -4128,16 +5712,16 @@ namespace Chummer
                             int intNewIndex = e.NewStartingIndex;
                             foreach (ArmorMod objArmorMod in e.NewItems)
                             {
-                                await AddToTree(objArmorMod, intNewIndex).ConfigureAwait(false);
+                                await AddToTree(objArmorMod, intNewIndex, innerToken: token).ConfigureAwait(false);
 
-                                Task FuncDelegateBeforeClearToAdd(object x, NotifyCollectionChangedEventArgs y,
+                                Task FuncDelegateBeforeClearToAdd(object _, NotifyCollectionChangedEventArgs y,
                                     CancellationToken innerToken = default) =>
                                     objArmorMod.RefreshChildrenGearsClearBindings(treArmor, y, innerToken);
 
-                                Task FuncDelegateToAdd(object x, NotifyCollectionChangedEventArgs y,
+                                Task FuncDelegateToAdd(object _, NotifyCollectionChangedEventArgs y,
                                     CancellationToken innerToken = default) =>
                                     objArmorMod.RefreshChildrenGears(
-                                        treArmor, cmsArmorGear, null, null, y, MakeDirtyWithCharacterUpdate,
+                                        treArmor, cmsArmorGear, null, y, MakeDirtyWithCharacterUpdate,
                                         token: innerToken);
 
                                 objArmorMod.GearChildren.AddTaggedCollectionChanged(
@@ -4146,10 +5730,10 @@ namespace Chummer
                                     treArmor, FuncDelegateToAdd);
                                 objArmorMod.GearChildren.AddTaggedBeforeClearCollectionChanged(treArmor,
                                     FuncDelegateBeforeClearToAdd);
-                                await objArmorMod.GearChildren.ForEachWithSideEffectsAsync(objGear =>
+                                await objArmorMod.GearChildren.ForEachWithSideEffectsAsync((objGear, t) =>
                                             objGear.SetupChildrenGearsCollectionChangedAsync(
                                                 true, treArmor, cmsArmorGear, null, MakeDirtyWithCharacterUpdate,
-                                                token),
+                                                t),
                                         token)
                                     .ConfigureAwait(false);
                                 ++intNewIndex;
@@ -4168,8 +5752,8 @@ namespace Chummer
                                     .ConfigureAwait(false);
                                 await objArmorMod.GearChildren
                                     .ForEachWithSideEffectsAsync(
-                                        objGear => objGear.SetupChildrenGearsCollectionChangedAsync(false, treArmor,
-                                            token: token), token).ConfigureAwait(false);
+                                        (objGear, t) => objGear.SetupChildrenGearsCollectionChangedAsync(false, treArmor,
+                                            token: t), token).ConfigureAwait(false);
                                 await treArmor.DoThreadSafeAsync(
                                     () => nodArmor.FindNode(objArmorMod.InternalId)?.Remove(),
                                     token).ConfigureAwait(false);
@@ -4193,8 +5777,8 @@ namespace Chummer
                                     .ConfigureAwait(false);
                                 await objArmorMod.GearChildren
                                     .ForEachWithSideEffectsAsync(
-                                        objGear => objGear.SetupChildrenGearsCollectionChangedAsync(false, treArmor,
-                                            token: token), token).ConfigureAwait(false);
+                                        (objGear, t) => objGear.SetupChildrenGearsCollectionChangedAsync(false, treArmor,
+                                            token: t), token).ConfigureAwait(false);
                                 await treArmor.DoThreadSafeAsync(
                                     () => nodArmor.FindNode(objArmorMod.InternalId)?.Remove(),
                                     token).ConfigureAwait(false);
@@ -4203,16 +5787,16 @@ namespace Chummer
                             int intNewIndex = e.NewStartingIndex;
                             foreach (ArmorMod objArmorMod in e.NewItems)
                             {
-                                await AddToTree(objArmorMod, intNewIndex).ConfigureAwait(false);
+                                await AddToTree(objArmorMod, intNewIndex, innerToken: token).ConfigureAwait(false);
 
-                                Task FuncDelegateBeforeClearToAdd(object x, NotifyCollectionChangedEventArgs y,
+                                Task FuncDelegateBeforeClearToAdd(object _, NotifyCollectionChangedEventArgs y,
                                     CancellationToken innerToken = default) =>
                                     objArmorMod.RefreshChildrenGearsClearBindings(treArmor, y, innerToken);
 
-                                Task FuncDelegateToAdd(object x, NotifyCollectionChangedEventArgs y,
+                                Task FuncDelegateToAdd(object _, NotifyCollectionChangedEventArgs y,
                                     CancellationToken innerToken = default) =>
                                     objArmorMod.RefreshChildrenGears(
-                                        treArmor, cmsArmorGear, null, null, y, MakeDirtyWithCharacterUpdate,
+                                        treArmor, cmsArmorGear, null, y, MakeDirtyWithCharacterUpdate,
                                         token: innerToken);
 
                                 objArmorMod.GearChildren.AddTaggedCollectionChanged(
@@ -4221,10 +5805,10 @@ namespace Chummer
                                     treArmor, FuncDelegateToAdd);
                                 objArmorMod.GearChildren.AddTaggedBeforeClearCollectionChanged(treArmor,
                                     FuncDelegateBeforeClearToAdd);
-                                await objArmorMod.GearChildren.ForEachWithSideEffectsAsync(objGear =>
+                                await objArmorMod.GearChildren.ForEachWithSideEffectsAsync((objGear, t) =>
                                             objGear.SetupChildrenGearsCollectionChangedAsync(
                                                 true, treArmor, cmsArmorGear, null, MakeDirtyWithCharacterUpdate,
-                                                token),
+                                                t),
                                         token)
                                     .ConfigureAwait(false);
                                 ++intNewIndex;
@@ -4252,7 +5836,7 @@ namespace Chummer
                             int intNewIndex = e.NewStartingIndex;
                             foreach (ArmorMod objArmorMod in e.NewItems)
                             {
-                                await AddToTree(objArmorMod, intNewIndex).ConfigureAwait(false);
+                                await AddToTree(objArmorMod, intNewIndex, innerToken: token).ConfigureAwait(false);
                                 ++intNewIndex;
                             }
 
@@ -4264,7 +5848,7 @@ namespace Chummer
                         {
                             await treArmor.DoThreadSafeAsync(() =>
                             {
-                                for (int i = nodArmor.Nodes.Count - 1; i >= 0; --i)
+                                for (int i = nodArmor.GetNodeCount(false) - 1; i >= 0; --i)
                                 {
                                     TreeNode objNode = nodArmor.Nodes[i];
                                     if (objNode.Tag is ArmorMod objNodeMod &&
@@ -4279,9 +5863,9 @@ namespace Chummer
                         }
                     }
 
-                    async ValueTask AddToTree(ArmorMod objArmorMod, int intIndex = -1, bool blnSingleAdd = true)
+                    async ValueTask AddToTree(ArmorMod objArmorMod, int intIndex = -1, bool blnSingleAdd = true, CancellationToken innerToken = default)
                     {
-                        TreeNode objNode = await objArmorMod.CreateTreeNode(cmsArmorMod, cmsArmorGear, token)
+                        TreeNode objNode = await objArmorMod.CreateTreeNode(cmsArmorMod, cmsArmorGear, innerToken)
                             .ConfigureAwait(false);
                         if (objNode != null)
                         {
@@ -4294,7 +5878,7 @@ namespace Chummer
                                 nodArmor.Expand();
                                 if (blnSingleAdd)
                                     x.SelectedNode = objNode;
-                            }, token).ConfigureAwait(false);
+                            }, innerToken).ConfigureAwait(false);
                         }
                     }
                 }
@@ -4321,7 +5905,7 @@ namespace Chummer
                 try
                 {
                     await CharacterObject.Gear.ForEachWithSideEffectsAsync(
-                        objGear => objGear.SetupChildrenGearsCollectionChangedAsync(false, treGear, token: token),
+                        (objGear, t) => objGear.SetupChildrenGearsCollectionChangedAsync(false, treGear, token: t),
                         token).ConfigureAwait(false);
                 }
                 finally
@@ -4364,21 +5948,21 @@ namespace Chummer
                             // Start by populating Locations.
                             await CharacterObject.GearLocations
                                 .ForEachAsync(
-                                    async objLocation =>
+                                    async (objLocation, t) =>
                                     {
-                                        TreeNode objNode = await objLocation.CreateTreeNode(cmsGearLocation, token)
+                                        TreeNode objNode = await objLocation.CreateTreeNode(cmsGearLocation, t)
                                             .ConfigureAwait(false);
                                         await treGear.DoThreadSafeAsync(
                                             x => x.Nodes.Add(objNode),
-                                            token).ConfigureAwait(false);
+                                            t).ConfigureAwait(false);
                                     }, token).ConfigureAwait(false);
 
                             // Add Gear.
-                            await CharacterObject.Gear.ForEachWithSideEffectsAsync(async objGear =>
+                            await CharacterObject.Gear.ForEachWithSideEffectsAsync(async (objGear, t) =>
                             {
-                                await AddToTree(objGear, -1, false).ConfigureAwait(false);
+                                await AddToTree(objGear, -1, false, t).ConfigureAwait(false);
                                 await objGear.SetupChildrenGearsCollectionChangedAsync(
-                                        true, treGear, cmsGear, cmsCustomGear, MakeDirtyWithCharacterUpdate, token)
+                                        true, treGear, cmsGear, cmsCustomGear, MakeDirtyWithCharacterUpdate, t)
                                     .ConfigureAwait(false);
                             }, token).ConfigureAwait(false);
 
@@ -4402,7 +5986,7 @@ namespace Chummer
                                 int intNewIndex = e.NewStartingIndex;
                                 foreach (Gear objGear in e.NewItems)
                                 {
-                                    await AddToTree(objGear, intNewIndex).ConfigureAwait(false);
+                                    await AddToTree(objGear, intNewIndex, innerToken: token).ConfigureAwait(false);
                                     await objGear.SetupChildrenGearsCollectionChangedAsync(
                                             true, treGear, cmsGear, cmsCustomGear, MakeDirtyWithCharacterUpdate, token)
                                         .ConfigureAwait(false);
@@ -4436,7 +6020,7 @@ namespace Chummer
                                 int intNewIndex = e.NewStartingIndex;
                                 foreach (Gear objGear in e.NewItems)
                                 {
-                                    await AddToTree(objGear, intNewIndex).ConfigureAwait(false);
+                                    await AddToTree(objGear, intNewIndex, innerToken: token).ConfigureAwait(false);
                                     await objGear.SetupChildrenGearsCollectionChangedAsync(
                                         true, treGear, cmsGear, cmsCustomGear, MakeDirtyWithCharacterUpdate,
                                         token: token).ConfigureAwait(false);
@@ -4461,7 +6045,7 @@ namespace Chummer
                                 int intNewIndex = e.NewStartingIndex;
                                 foreach (Gear objGear in e.NewItems)
                                 {
-                                    await AddToTree(objGear, intNewIndex).ConfigureAwait(false);
+                                    await AddToTree(objGear, intNewIndex, innerToken: token).ConfigureAwait(false);
                                     ++intNewIndex;
                                 }
 
@@ -4472,15 +6056,15 @@ namespace Chummer
                         }
                     }
 
-                    async ValueTask AddToTree(Gear objGear, int intIndex = -1, bool blnSingleAdd = true)
+                    async ValueTask AddToTree(Gear objGear, int intIndex = -1, bool blnSingleAdd = true, CancellationToken innerToken = default)
                     {
-                        if (blnCommlinksOnly && !await objGear.GetIsCommlinkAsync(token).ConfigureAwait(false))
+                        if (blnCommlinksOnly && !await objGear.GetIsCommlinkAsync(innerToken).ConfigureAwait(false))
                             return;
 
                         if (blnHideLoadedAmmo && objGear.LoadedIntoClip != null)
                             return;
 
-                        TreeNode objNode = await objGear.CreateTreeNode(cmsGear, cmsCustomGear, token)
+                        TreeNode objNode = await objGear.CreateTreeNode(cmsGear, cmsCustomGear, innerToken)
                             .ConfigureAwait(false);
                         if (objNode == null)
                             return;
@@ -4489,7 +6073,7 @@ namespace Chummer
                         {
                             nodParent = await treGear.DoThreadSafeFuncAsync(
                                 x => x.FindNodeByTag(objGear.Location, false),
-                                token).ConfigureAwait(false);
+                                innerToken).ConfigureAwait(false);
                         }
 
                         if (nodParent == null)
@@ -4499,11 +6083,11 @@ namespace Chummer
                                 nodRoot = new TreeNode
                                 {
                                     Tag = "Node_SelectedGear",
-                                    Text = await LanguageManager.GetStringAsync("Node_SelectedGear", token: token)
+                                    Text = await LanguageManager.GetStringAsync("Node_SelectedGear", token: innerToken)
                                         .ConfigureAwait(false)
                                 };
                                 // ReSharper disable once AssignNullToNotNullAttribute
-                                await treGear.DoThreadSafeAsync(x => x.Nodes.Insert(0, nodRoot), token)
+                                await treGear.DoThreadSafeAsync(x => x.Nodes.Insert(0, nodRoot), innerToken)
                                     .ConfigureAwait(false);
                             }
 
@@ -4514,14 +6098,11 @@ namespace Chummer
                         {
                             if (nodParent == null)
                                 return;
-                            if (intIndex >= 0)
-                                nodParent.Nodes.Insert(intIndex, objNode);
-                            else
-                                nodParent.Nodes.Add(objNode);
+                            nodParent.Nodes.AddOrInsert(objNode, intIndex);
                             nodParent.Expand();
                             if (blnSingleAdd)
                                 x.SelectedNode = objNode;
-                        }, token).ConfigureAwait(false);
+                        }, innerToken).ConfigureAwait(false);
                     }
                 }
                 finally
@@ -4533,6 +6114,158 @@ namespace Chummer
             {
                 await objCursorWait.DisposeAsync().ConfigureAwait(false);
             }
+        }
+
+        /// <summary>
+        /// Opens the premade drug selection dialog and adds the chosen catalog drug to the character.
+        /// </summary>
+        /// <param name="token">Cancellation token to listen to.</param>
+        protected async Task AddPremadeDrugAsync(CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            using (ThreadSafeForm<SelectDrug> frmPickDrug = await ThreadSafeForm<SelectDrug>.GetAsync(
+                       () => new SelectDrug(CharacterObject), token).ConfigureAwait(false))
+            {
+                do
+                {
+                    if (await frmPickDrug.ShowDialogSafeAsync(this, token).ConfigureAwait(false) != DialogResult.OK)
+                        return;
+
+                    SelectDrug frmDrug = frmPickDrug.MyForm;
+                    Drug objDrug = await Drug.CreateFromCatalogAsync(
+                        CharacterObject, frmDrug.SelectedDrug, frmDrug.SelectedGrade, frmDrug.SelectedRating, token)
+                        .ConfigureAwait(false);
+                    if (objDrug == null)
+                        return;
+
+                    objDrug.DiscountCost = frmDrug.BlackMarketDiscount;
+                    if (!await AddDrugToCharacterAsync(objDrug, frmDrug.Markup, frmDrug.FreeCost, token)
+                            .ConfigureAwait(false)
+                        && !frmPickDrug.MyForm.AddAgain)
+                    {
+                        return;
+                    }
+                } while (frmPickDrug.MyForm.AddAgain);
+            }
+        }
+
+        /// <summary>
+        /// Adds a drug dose to the character and creates its disabled improvement group.
+        /// In career mode, deducts nuyen unless the purchase is marked free.
+        /// </summary>
+        /// <param name="objDrug">Drug to add. Disposed if adding fails or the character cannot afford it.</param>
+        /// <param name="decMarkup">Career-mode street markup percentage from the picker.</param>
+        /// <param name="blnFreeCost">Whether the purchase is free (no nuyen deducted).</param>
+        /// <param name="token">Cancellation token to listen to.</param>
+        /// <returns>False when career mode cannot afford the drug; otherwise true.</returns>
+        protected async Task<bool> AddDrugToCharacterAsync(Drug objDrug, decimal decMarkup = 0, bool blnFreeCost = false,
+            CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (objDrug == null)
+                throw new ArgumentNullException(nameof(objDrug));
+
+            bool blnCareer = await CharacterObject.GetCreatedAsync(token).ConfigureAwait(false);
+            decimal decCost = 0;
+            if (blnCareer && !blnFreeCost)
+            {
+                decCost = await GetCareerDrugPurchaseCostAsync(objDrug, decMarkup, token).ConfigureAwait(false);
+                if (decCost > await CharacterObject.GetNuyenAsync(token).ConfigureAwait(false))
+                {
+                    await Program.ShowScrollableMessageBoxAsync(
+                        this,
+                        await LanguageManager.GetStringAsync("Message_NotEnoughNuyen", token: token)
+                            .ConfigureAwait(false),
+                        await LanguageManager.GetStringAsync("MessageTitle_NotEnoughNuyen", token: token)
+                            .ConfigureAwait(false),
+                        MessageBoxButtons.OK, MessageBoxIcon.Information, token: token).ConfigureAwait(false);
+                    await objDrug.DisposeAsync().ConfigureAwait(false);
+                    return false;
+                }
+            }
+
+            try
+            {
+                await CharacterObject.Drugs.AddAsync(objDrug, token).ConfigureAwait(false);
+            }
+            catch
+            {
+                await objDrug.DisposeAsync().ConfigureAwait(false);
+                throw;
+            }
+
+            await objDrug.GenerateImprovementsAsync(token).ConfigureAwait(false);
+
+            if (blnCareer && !blnFreeCost)
+            {
+                await CreateCareerDrugPurchaseExpenseAsync(objDrug, decCost, objDrug.Quantity, token)
+                    .ConfigureAwait(false);
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// Career-mode street cost of a drug after markup and restricted/forbidden multipliers.
+        /// Black Market Pipeline is already included in <see cref="Drug.Cost"/>.
+        /// </summary>
+        /// <param name="objDrug">Drug being purchased.</param>
+        /// <param name="decMarkup">Street markup percentage.</param>
+        /// <param name="token">Cancellation token to listen to.</param>
+        /// <returns>The nuyen to deduct.</returns>
+        protected async Task<decimal> GetCareerDrugPurchaseCostAsync(Drug objDrug, decimal decMarkup,
+            CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (objDrug == null)
+                throw new ArgumentNullException(nameof(objDrug));
+
+            decimal decCost = await objDrug.GetCostAsync(token).ConfigureAwait(false);
+            if (decMarkup != 0)
+                decCost *= 1 + decMarkup / 100.0m;
+
+            char chrAvail = (await objDrug.TotalAvailTupleAsync(token: token).ConfigureAwait(false)).Suffix;
+            switch (chrAvail)
+            {
+                case 'R' when CharacterObjectSettings.MultiplyRestrictedCost:
+                    decCost *= CharacterObjectSettings.RestrictedCostMultiplier;
+                    break;
+                case 'F' when CharacterObjectSettings.MultiplyForbiddenCost:
+                    decCost *= CharacterObjectSettings.ForbiddenCostMultiplier;
+                    break;
+            }
+
+            return decCost;
+        }
+
+        /// <summary>
+        /// Deducts nuyen and writes an undoable expense for a career drug purchase.
+        /// </summary>
+        /// <param name="objDrug">Drug that was purchased.</param>
+        /// <param name="decCost">Nuyen deducted.</param>
+        /// <param name="decQuantity">Dose count recorded on the undo entry.</param>
+        /// <param name="token">Cancellation token to listen to.</param>
+        protected async Task CreateCareerDrugPurchaseExpenseAsync(Drug objDrug, decimal decCost, decimal decQuantity,
+            CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (objDrug == null)
+                throw new ArgumentNullException(nameof(objDrug));
+
+            ExpenseLogEntry objExpense = new ExpenseLogEntry(CharacterObject);
+            objExpense.Create(
+                decCost * -1,
+                await LanguageManager.GetStringAsync("String_ExpensePurchaseDrug", token: token).ConfigureAwait(false)
+                + await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false)
+                + await objDrug.GetCurrentDisplayNameShortAsync(token).ConfigureAwait(false),
+                ExpenseType.Nuyen,
+                DateTime.Now);
+            await CharacterObject.ExpenseEntries.AddWithSortAsync(objExpense, token: token).ConfigureAwait(false);
+            await CharacterObject.ModifyNuyenAsync(-decCost, token).ConfigureAwait(false);
+            ExpenseUndo objUndo = new ExpenseUndo();
+            objUndo.CreateNuyen(NuyenExpenseType.AddDrug, objDrug.InternalId, decQuantity);
+            objExpense.Undo = objUndo;
+            await MakeDirtyWithCharacterUpdate(token).ConfigureAwait(false);
         }
 
         protected async Task RefreshDrugs(TreeView treDrugs, NotifyCollectionChangedEventArgs e = null, CancellationToken token = default)
@@ -4563,7 +6296,7 @@ namespace Chummer
 
                             // Add Drugs.
                             await CharacterObject.Drugs
-                                .ForEachAsync(objDrug => AddToTree(objDrug, -1, false), token)
+                                .ForEachAsync((objDrug, t) => AddToTree(objDrug, -1, false, t), token)
                                 .ConfigureAwait(false);
 
                             await treDrugs.DoThreadSafeAsync(x => x.SelectedNode = x.FindNode(strSelectedId), token)
@@ -4586,7 +6319,7 @@ namespace Chummer
                                 int intNewIndex = e.NewStartingIndex;
                                 foreach (Drug d in e.NewItems)
                                 {
-                                    await AddToTree(d, intNewIndex).ConfigureAwait(false);
+                                    await AddToTree(d, intNewIndex, innerToken: token).ConfigureAwait(false);
                                     ++intNewIndex;
                                 }
                             }
@@ -4618,7 +6351,7 @@ namespace Chummer
                                 int intNewIndex = e.NewStartingIndex;
                                 foreach (Drug d in e.NewItems)
                                 {
-                                    await AddToTree(d, intNewIndex).ConfigureAwait(false);
+                                    await AddToTree(d, intNewIndex, innerToken: token).ConfigureAwait(false);
                                     ++intNewIndex;
                                 }
 
@@ -4629,9 +6362,9 @@ namespace Chummer
                         }
                     }
 
-                    async Task AddToTree(Drug objDrug, int intIndex = -1, bool blnSingleAdd = true)
+                    async Task AddToTree(Drug objDrug, int intIndex = -1, bool blnSingleAdd = true, CancellationToken innerToken = default)
                     {
-                        TreeNode objNode = await objDrug.CreateTreeNode(token).ConfigureAwait(false);
+                        TreeNode objNode = await objDrug.CreateTreeNode(innerToken).ConfigureAwait(false);
                         if (objNode == null)
                             return;
                         if (nodRoot == null)
@@ -4639,11 +6372,11 @@ namespace Chummer
                             nodRoot = new TreeNode
                             {
                                 Tag = "Node_SelectedDrugs",
-                                Text = await LanguageManager.GetStringAsync("Node_SelectedDrugs", token: token)
+                                Text = await LanguageManager.GetStringAsync("Node_SelectedDrugs", token: innerToken)
                                     .ConfigureAwait(false)
                             };
                             // ReSharper disable once AssignNullToNotNullAttribute
-                            await treDrugs.DoThreadSafeAsync(x => x.Nodes.Insert(0, nodRoot), token)
+                            await treDrugs.DoThreadSafeAsync(x => x.Nodes.Insert(0, nodRoot), innerToken)
                                 .ConfigureAwait(false);
                         }
 
@@ -4658,7 +6391,7 @@ namespace Chummer
                             nodRoot.Expand();
                             if (blnSingleAdd)
                                 x.SelectedNode = objNode;
-                        }, token).ConfigureAwait(false);
+                        }, innerToken).ConfigureAwait(false);
                     }
                 }
                 finally
@@ -4684,9 +6417,9 @@ namespace Chummer
                 try
                 {
                     await CharacterObject.Cyberware.ForEachWithSideEffectsAsync(
-                        objCyberware =>
+                        (objCyberware, t) =>
                             objCyberware.SetupChildrenCyberwareCollectionChangedAsync(false, treCyberware,
-                                token: token),
+                                token: t),
                         token).ConfigureAwait(false);
                 }
                 finally
@@ -4732,12 +6465,12 @@ namespace Chummer
                         {
                             await treCyberware.DoThreadSafeAsync(x => x.Nodes.Clear(), token).ConfigureAwait(false);
 
-                            await CharacterObject.Cyberware.ForEachWithSideEffectsAsync(async objCyberware =>
+                            await CharacterObject.Cyberware.ForEachWithSideEffectsAsync(async (objCyberware, t) =>
                             {
-                                await AddToTree(objCyberware, false).ConfigureAwait(false);
+                                await AddToTree(objCyberware, false, t).ConfigureAwait(false);
                                 await objCyberware.SetupChildrenCyberwareCollectionChangedAsync(true, treCyberware,
                                     cmsCyberware,
-                                    cmsCyberwareGear, MakeDirtyWithCharacterUpdate, token).ConfigureAwait(false);
+                                    cmsCyberwareGear, MakeDirtyWithCharacterUpdate, t).ConfigureAwait(false);
                             }, token).ConfigureAwait(false);
 
                             await treCyberware.DoThreadSafeAsync(x => x.SortCustomAlphabetically(strSelectedId),
@@ -4766,7 +6499,7 @@ namespace Chummer
                             {
                                 foreach (Cyberware objCyberware in e.NewItems)
                                 {
-                                    await AddToTree(objCyberware).ConfigureAwait(false);
+                                    await AddToTree(objCyberware, innerToken: token).ConfigureAwait(false);
                                     await objCyberware.SetupChildrenCyberwareCollectionChangedAsync(true, treCyberware,
                                         cmsCyberware,
                                         cmsCyberwareGear, MakeDirtyWithCharacterUpdate, token).ConfigureAwait(false);
@@ -4788,7 +6521,7 @@ namespace Chummer
                                         {
                                             TreeNode objParent = objNode.Parent;
                                             objNode.Remove();
-                                            if (objParent != null && objParent.Level == 0 && objParent.Nodes.Count == 0)
+                                            if (objParent != null && objParent.Level == 0 && objParent.GetNodeCount(false) == 0)
                                                 objParent.Remove();
                                         }
                                     }, token).ConfigureAwait(false);
@@ -4821,7 +6554,7 @@ namespace Chummer
 
                                 foreach (Cyberware objCyberware in e.NewItems)
                                 {
-                                    await AddToTree(objCyberware).ConfigureAwait(false);
+                                    await AddToTree(objCyberware, innerToken: token).ConfigureAwait(false);
                                     await objCyberware.SetupChildrenCyberwareCollectionChangedAsync(true, treCyberware,
                                         cmsCyberware,
                                         cmsCyberwareGear, MakeDirtyWithCharacterUpdate, token).ConfigureAwait(false);
@@ -4831,7 +6564,7 @@ namespace Chummer
                                 {
                                     foreach (TreeNode objOldParent in lstOldParentNodes)
                                     {
-                                        if (objOldParent.Nodes.Count == 0)
+                                        if (objOldParent.GetNodeCount(false) == 0)
                                             objOldParent.Remove();
                                     }
 
@@ -4842,16 +6575,16 @@ namespace Chummer
                         }
                     }
 
-                    async Task AddToTree(Cyberware objCyberware, bool blnSingleAdd = true)
+                    async Task AddToTree(Cyberware objCyberware, bool blnSingleAdd = true, CancellationToken innerToken = default)
                     {
-                        if (await objCyberware.GetSourceIDAsync(token).ConfigureAwait(false) ==
+                        if (await objCyberware.GetSourceIDAsync(innerToken).ConfigureAwait(false) ==
                             Cyberware.EssenceHoleGUID)
                         {
                             bool blnAddHoleNode = false;
                             if (objHoleNode == null)
                             {
                                 blnAddHoleNode = true;
-                                objHoleNode = await objCyberware.CreateTreeNode(null, null, token)
+                                objHoleNode = await objCyberware.CreateTreeNode(null, null, innerToken)
                                     .ConfigureAwait(false);
                             }
 
@@ -4865,18 +6598,18 @@ namespace Chummer
 
                                 if (blnSingleAdd)
                                     x.SelectedNode = objHoleNode;
-                            }, token).ConfigureAwait(false);
+                            }, innerToken).ConfigureAwait(false);
                             return;
                         }
 
-                        if (await objCyberware.GetSourceIDAsync(token).ConfigureAwait(false) ==
+                        if (await objCyberware.GetSourceIDAsync(innerToken).ConfigureAwait(false) ==
                             Cyberware.EssenceAntiHoleGUID)
                         {
                             bool blnAddAntiHoleNode = false;
                             if (objAntiHoleNode == null)
                             {
                                 blnAddAntiHoleNode = true;
-                                objAntiHoleNode = await objCyberware.CreateTreeNode(null, null, token)
+                                objAntiHoleNode = await objCyberware.CreateTreeNode(null, null, innerToken)
                                     .ConfigureAwait(false);
                             }
 
@@ -4890,11 +6623,11 @@ namespace Chummer
 
                                 if (blnSingleAdd)
                                     x.SelectedNode = objAntiHoleNode;
-                            }, token).ConfigureAwait(false);
+                            }, innerToken).ConfigureAwait(false);
                             return;
                         }
 
-                        TreeNode objNode = await objCyberware.CreateTreeNode(cmsCyberware, cmsCyberwareGear, token)
+                        TreeNode objNode = await objCyberware.CreateTreeNode(cmsCyberware, cmsCyberwareGear, innerToken)
                             .ConfigureAwait(false);
                         if (objNode == null)
                             return;
@@ -4904,7 +6637,7 @@ namespace Chummer
                         {
                             case Improvement.ImprovementSource.Cyberware:
                             {
-                                if (await objCyberware.GetIsModularCurrentlyEquippedAsync(token).ConfigureAwait(false))
+                                if (await objCyberware.GetIsModularCurrentlyEquippedAsync(innerToken).ConfigureAwait(false))
                                 {
                                     if (objCyberwareRoot == null)
                                     {
@@ -4912,7 +6645,7 @@ namespace Chummer
                                         {
                                             Tag = "Node_SelectedCyberware",
                                             Text = await LanguageManager
-                                                .GetStringAsync("Node_SelectedCyberware", token: token)
+                                                .GetStringAsync("Node_SelectedCyberware", token: innerToken)
                                                 .ConfigureAwait(false)
                                         };
                                         await treCyberware.DoThreadSafeAsync(x =>
@@ -4920,7 +6653,7 @@ namespace Chummer
                                             // ReSharper disable once AssignNullToNotNullAttribute
                                             x.Nodes.Insert(0, objCyberwareRoot);
                                             objCyberwareRoot.Expand();
-                                        }, token).ConfigureAwait(false);
+                                        }, innerToken).ConfigureAwait(false);
                                     }
 
                                     nodParent = objCyberwareRoot;
@@ -4933,7 +6666,7 @@ namespace Chummer
                                         {
                                             Tag = "Node_UnequippedModularCyberware",
                                             Text = await LanguageManager
-                                                .GetStringAsync("Node_UnequippedModularCyberware", token: token)
+                                                .GetStringAsync("Node_UnequippedModularCyberware", token: innerToken)
                                                 .ConfigureAwait(false)
                                         };
                                         await treCyberware.DoThreadSafeAsync(x =>
@@ -4943,7 +6676,7 @@ namespace Chummer
                                             // ReSharper disable once AssignNullToNotNullAttribute
                                             x.Nodes.Insert(intIndex, objModularRoot);
                                             objModularRoot.Expand();
-                                        }, token).ConfigureAwait(false);
+                                        }, innerToken).ConfigureAwait(false);
                                     }
 
                                     nodParent = objModularRoot;
@@ -4953,7 +6686,7 @@ namespace Chummer
                             }
                             case Improvement.ImprovementSource.Bioware:
                             {
-                                if (await objCyberware.GetIsModularCurrentlyEquippedAsync(token).ConfigureAwait(false))
+                                if (await objCyberware.GetIsModularCurrentlyEquippedAsync(innerToken).ConfigureAwait(false))
                                 {
                                     if (objBiowareRoot == null)
                                     {
@@ -4961,7 +6694,7 @@ namespace Chummer
                                         {
                                             Tag = "Node_SelectedBioware",
                                             Text = await LanguageManager
-                                                .GetStringAsync("Node_SelectedBioware", token: token)
+                                                .GetStringAsync("Node_SelectedBioware", token: innerToken)
                                                 .ConfigureAwait(false)
                                         };
                                         await treCyberware.DoThreadSafeAsync(x =>
@@ -4969,7 +6702,7 @@ namespace Chummer
                                             // ReSharper disable once AssignNullToNotNullAttribute
                                             x.Nodes.Insert((objCyberwareRoot != null).ToInt32(), objBiowareRoot);
                                             objBiowareRoot.Expand();
-                                        }, token).ConfigureAwait(false);
+                                        }, innerToken).ConfigureAwait(false);
                                     }
 
                                     nodParent = objBiowareRoot;
@@ -4982,7 +6715,7 @@ namespace Chummer
                                         {
                                             Tag = "Node_UnequippedModularBioware",
                                             Text = await LanguageManager
-                                                .GetStringAsync("Node_UnequippedModularBioware", token: token)
+                                                .GetStringAsync("Node_UnequippedModularBioware", token: innerToken)
                                                 .ConfigureAwait(false)
                                         };
                                         await treCyberware.DoThreadSafeAsync(x =>
@@ -4993,7 +6726,7 @@ namespace Chummer
                                             // ReSharper disable once AssignNullToNotNullAttribute
                                             x.Nodes.Insert(intIndex, objModularBioRoot);
                                             objModularBioRoot.Expand();
-                                        }, token).ConfigureAwait(false);
+                                        }, innerToken).ConfigureAwait(false);
                                     }
 
                                     nodParent = objModularBioRoot;
@@ -5026,7 +6759,7 @@ namespace Chummer
                                 }
                                 else
                                     nodParent.Nodes.Add(objNode);
-                            }, token).ConfigureAwait(false);
+                            }, innerToken).ConfigureAwait(false);
                         }
                     }
                 }
@@ -5053,104 +6786,104 @@ namespace Chummer
                 try
                 {
                     await CharacterObject.Vehicles.ForEachWithSideEffectsAsync(
-                        async objVehicle =>
+                        async (objVehicle, t1) =>
                         {
-                            await objVehicle.Mods.RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treVehicles, token)
+                            await objVehicle.Mods.RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treVehicles, t1)
                                 .ConfigureAwait(false);
-                            await objVehicle.Mods.RemoveTaggedAsyncCollectionChangedAsync(treVehicles, token)
+                            await objVehicle.Mods.RemoveTaggedAsyncCollectionChangedAsync(treVehicles, t1)
                                 .ConfigureAwait(false);
                             await objVehicle.WeaponMounts
-                                .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treVehicles, token)
+                                .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treVehicles, t1)
                                 .ConfigureAwait(false);
-                            await objVehicle.WeaponMounts.RemoveTaggedAsyncCollectionChangedAsync(treVehicles, token)
+                            await objVehicle.WeaponMounts.RemoveTaggedAsyncCollectionChangedAsync(treVehicles, t1)
                                 .ConfigureAwait(false);
                             await objVehicle.Weapons
-                                .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treVehicles, token)
+                                .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treVehicles, t1)
                                 .ConfigureAwait(false);
-                            await objVehicle.Weapons.RemoveTaggedAsyncCollectionChangedAsync(treVehicles, token)
+                            await objVehicle.Weapons.RemoveTaggedAsyncCollectionChangedAsync(treVehicles, t1)
                                 .ConfigureAwait(false);
-                            await objVehicle.Mods.ForEachWithSideEffectsAsync(async objMod =>
+                            await objVehicle.Mods.ForEachWithSideEffectsAsync(async (objMod, t2) =>
                             {
                                 await objMod.Cyberware
-                                    .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treVehicles, token)
+                                    .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treVehicles, t2)
                                     .ConfigureAwait(false);
-                                await objMod.Cyberware.RemoveTaggedAsyncCollectionChangedAsync(treVehicles, token)
+                                await objMod.Cyberware.RemoveTaggedAsyncCollectionChangedAsync(treVehicles, t2)
                                     .ConfigureAwait(false);
-                                await objMod.Cyberware.ForEachWithSideEffectsAsync(objCyberware =>
+                                await objMod.Cyberware.ForEachWithSideEffectsAsync((objCyberware, t3) =>
                                         objCyberware
                                             .SetupChildrenCyberwareCollectionChangedAsync(
-                                                false, treVehicles, token: token), token)
+                                                false, treVehicles, token: t3), t2)
                                     .ConfigureAwait(false);
                                 await objMod.Weapons
-                                    .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treVehicles, token)
+                                    .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treVehicles, t2)
                                     .ConfigureAwait(false);
-                                await objMod.Weapons.RemoveTaggedAsyncCollectionChangedAsync(treVehicles, token)
+                                await objMod.Weapons.RemoveTaggedAsyncCollectionChangedAsync(treVehicles, t2)
                                     .ConfigureAwait(false);
-                                await objMod.Weapons.ForEachWithSideEffectsAsync(objWeapon =>
+                                await objMod.Weapons.ForEachWithSideEffectsAsync((objWeapon, t3) =>
                                         objWeapon
                                             .SetupChildrenWeaponsCollectionChangedAsync(
-                                                false, treVehicles, token: token), token)
+                                                false, treVehicles, token: t3), t2)
                                     .ConfigureAwait(false);
-                            }, token).ConfigureAwait(false);
+                            }, t1).ConfigureAwait(false);
 
-                            await objVehicle.WeaponMounts.ForEachWithSideEffectsAsync(async objMount =>
+                            await objVehicle.WeaponMounts.ForEachWithSideEffectsAsync(async (objMount, t2) =>
                             {
                                 await objMount.Weapons
-                                    .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treVehicles, token)
+                                    .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treVehicles, t2)
                                     .ConfigureAwait(false);
-                                await objMount.Weapons.RemoveTaggedAsyncCollectionChangedAsync(treVehicles, token)
+                                await objMount.Weapons.RemoveTaggedAsyncCollectionChangedAsync(treVehicles, t2)
                                     .ConfigureAwait(false);
-                                await objMount.Weapons.ForEachWithSideEffectsAsync(objWeapon =>
+                                await objMount.Weapons.ForEachWithSideEffectsAsync((objWeapon, t3) =>
                                         objWeapon
                                             .SetupChildrenWeaponsCollectionChangedAsync(
-                                                false, treVehicles, token: token), token)
+                                                false, treVehicles, token: t3), t2)
                                     .ConfigureAwait(false);
                                 await objMount.Mods
-                                    .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treVehicles, token)
+                                    .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treVehicles, t2)
                                     .ConfigureAwait(false);
-                                await objMount.Mods.RemoveTaggedAsyncCollectionChangedAsync(treVehicles, token)
+                                await objMount.Mods.RemoveTaggedAsyncCollectionChangedAsync(treVehicles, t2)
                                     .ConfigureAwait(false);
-                                await objMount.Mods.ForEachWithSideEffectsAsync(async objMod =>
+                                await objMount.Mods.ForEachWithSideEffectsAsync(async (objMod, t3) =>
                                 {
                                     await objMod.Cyberware
-                                        .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treVehicles, token)
+                                        .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treVehicles, t3)
                                         .ConfigureAwait(false);
-                                    await objMod.Cyberware.RemoveTaggedAsyncCollectionChangedAsync(treVehicles, token)
+                                    await objMod.Cyberware.RemoveTaggedAsyncCollectionChangedAsync(treVehicles, t3)
                                         .ConfigureAwait(false);
-                                    await objMod.Cyberware.ForEachWithSideEffectsAsync(objCyberware =>
+                                    await objMod.Cyberware.ForEachWithSideEffectsAsync((objCyberware, t4) =>
                                             objCyberware
                                                 .SetupChildrenCyberwareCollectionChangedAsync(
-                                                    false, treVehicles, token: token), token)
+                                                    false, treVehicles, token: t4), t3)
                                         .ConfigureAwait(false);
                                     await objMod.Weapons
-                                        .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treVehicles, token)
+                                        .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treVehicles, t3)
                                         .ConfigureAwait(false);
-                                    await objMod.Weapons.RemoveTaggedAsyncCollectionChangedAsync(treVehicles, token)
+                                    await objMod.Weapons.RemoveTaggedAsyncCollectionChangedAsync(treVehicles, t3)
                                         .ConfigureAwait(false);
-                                    await objMod.Weapons.ForEachWithSideEffectsAsync(objWeapon =>
+                                    await objMod.Weapons.ForEachWithSideEffectsAsync((objWeapon, t4) =>
                                             objWeapon
                                                 .SetupChildrenWeaponsCollectionChangedAsync(
-                                                    false, treVehicles, token: token), token)
+                                                    false, treVehicles, token: t4), t3)
                                         .ConfigureAwait(false);
-                                }, token).ConfigureAwait(false);
-                            }, token).ConfigureAwait(false);
+                                }, t2).ConfigureAwait(false);
+                            }, t1).ConfigureAwait(false);
 
-                            await objVehicle.Weapons.ForEachWithSideEffectsAsync(objWeapon =>
+                            await objVehicle.Weapons.ForEachWithSideEffectsAsync((objWeapon, t2) =>
                                     objWeapon
                                         .SetupChildrenWeaponsCollectionChangedAsync(
-                                            false, treVehicles, token: token), token)
+                                            false, treVehicles, token: t2), t1)
                                 .ConfigureAwait(false);
                             await objVehicle.GearChildren
-                                .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treVehicles, token)
+                                .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treVehicles, t1)
                                 .ConfigureAwait(false);
-                            await objVehicle.GearChildren.RemoveTaggedAsyncCollectionChangedAsync(treVehicles, token)
+                            await objVehicle.GearChildren.RemoveTaggedAsyncCollectionChangedAsync(treVehicles, t1)
                                 .ConfigureAwait(false);
-                            await objVehicle.GearChildren.ForEachWithSideEffectsAsync(objGear =>
+                            await objVehicle.GearChildren.ForEachWithSideEffectsAsync((objGear, t2) =>
                                     objGear
                                         .SetupChildrenGearsCollectionChangedAsync(
-                                            false, treVehicles, token: token), token)
+                                            false, treVehicles, token: t2), t1)
                                 .ConfigureAwait(false);
-                            await objVehicle.Locations.RemoveTaggedAsyncCollectionChangedAsync(treVehicles, token)
+                            await objVehicle.Locations.RemoveTaggedAsyncCollectionChangedAsync(treVehicles, t1)
                                 .ConfigureAwait(false);
                         },
                         token).ConfigureAwait(false);
@@ -5195,54 +6928,54 @@ namespace Chummer
                             // Start by populating Locations.
                             await CharacterObject.VehicleLocations
                                 .ForEachAsync(
-                                    async objLocation =>
+                                    async (objLocation, t) =>
                                     {
-                                        TreeNode objNode = await objLocation.CreateTreeNode(cmsVehicleLocation, token)
+                                        TreeNode objNode = await objLocation.CreateTreeNode(cmsVehicleLocation, t)
                                             .ConfigureAwait(false);
                                         await treVehicles.DoThreadSafeAsync(
                                             x => x.Nodes.Add(objNode),
-                                            token).ConfigureAwait(false);
+                                            t).ConfigureAwait(false);
                                     }, token).ConfigureAwait(false);
 
                             // Add Vehicles.
-                            await CharacterObject.Vehicles.ForEachWithSideEffectsAsync(async objVehicle =>
+                            await CharacterObject.Vehicles.ForEachWithSideEffectsAsync(async (objVehicle, t1) =>
                             {
-                                await AddToTree(objVehicle, -1, false).ConfigureAwait(false);
+                                await AddToTree(objVehicle, -1, false, t1).ConfigureAwait(false);
 
-                                Task FuncVehicleModsBeforeClearToAdd(object x, NotifyCollectionChangedEventArgs y,
+                                Task FuncVehicleModsBeforeClearToAdd(object _, NotifyCollectionChangedEventArgs y,
                                     CancellationToken innerToken = default) =>
                                     objVehicle.RefreshVehicleModsClearBindings(treVehicles, y, innerToken);
 
-                                Task FuncVehicleModsToAdd(object x, NotifyCollectionChangedEventArgs y,
+                                Task FuncVehicleModsToAdd(object _, NotifyCollectionChangedEventArgs y,
                                     CancellationToken innerToken = default) =>
                                     objVehicle.RefreshVehicleMods(
                                         treVehicles, cmsVehicle, cmsCyberware, cmsCyberwareGear, cmsVehicleWeapon,
-                                        cmsVehicleWeaponAccessory, cmsVehicleWeaponAccessoryGear, null, y,
+                                        cmsVehicleWeaponAccessory, cmsVehicleWeaponAccessoryGear, y,
                                         MakeDirtyWithCharacterUpdate, token: innerToken);
 
-                                Task FuncVehicleWeaponMountsBeforeClearToAdd(object x,
+                                Task FuncVehicleWeaponMountsBeforeClearToAdd(object _,
                                     NotifyCollectionChangedEventArgs y,
                                     CancellationToken innerToken = default) =>
                                     objVehicle.RefreshVehicleWeaponMountsClearBindings(treVehicles, y, innerToken);
 
-                                Task FuncVehicleWeaponMountsToAdd(object x, NotifyCollectionChangedEventArgs y,
+                                Task FuncVehicleWeaponMountsToAdd(object _, NotifyCollectionChangedEventArgs y,
                                     CancellationToken innerToken = default) =>
                                     objVehicle.RefreshVehicleWeaponMounts(
                                         treVehicles, cmsVehicleWeaponMount, cmsVehicleWeapon,
                                         cmsVehicleWeaponAccessory, cmsVehicleWeaponAccessoryGear, cmsCyberware,
-                                        cmsCyberwareGear, cmsVehicle, () => objVehicle.Mods.GetCountAsync(innerToken), y,
+                                        cmsCyberwareGear, cmsVehicle, t => objVehicle.Mods.GetCountAsync(t), y,
                                         MakeDirtyWithCharacterUpdate, token: innerToken);
 
-                                Task FuncVehicleWeaponsBeforeClearToAdd(object x, NotifyCollectionChangedEventArgs y,
+                                Task FuncVehicleWeaponsBeforeClearToAdd(object _, NotifyCollectionChangedEventArgs y,
                                     CancellationToken innerToken = default) =>
                                     objVehicle.RefreshChildrenWeaponsClearBindings(treVehicles, y, innerToken);
 
-                                Task FuncVehicleWeaponsToAdd(object x, NotifyCollectionChangedEventArgs y,
+                                Task FuncVehicleWeaponsToAdd(object _, NotifyCollectionChangedEventArgs y,
                                     CancellationToken innerToken = default) =>
                                     objVehicle.RefreshChildrenWeapons(
                                         treVehicles, cmsVehicleWeapon, cmsVehicleWeaponAccessory,
                                         cmsVehicleWeaponAccessoryGear,
-                                        async () => await objVehicle.Mods.GetCountAsync(innerToken).ConfigureAwait(false) + (await objVehicle.WeaponMounts.GetCountAsync(innerToken).ConfigureAwait(false) > 0).ToInt32(),
+                                        async t => await objVehicle.Mods.GetCountAsync(t).ConfigureAwait(false) + (await objVehicle.WeaponMounts.GetCountAsync(t).ConfigureAwait(false) > 0).ToInt32(),
                                         y, MakeDirtyWithCharacterUpdate, token: innerToken);
 
                                 objVehicle.Mods.AddTaggedCollectionChanged(
@@ -5263,31 +6996,31 @@ namespace Chummer
                                     treVehicles, FuncVehicleWeaponsToAdd);
                                 objVehicle.Weapons.AddTaggedBeforeClearCollectionChanged(
                                     treVehicles, FuncVehicleWeaponsBeforeClearToAdd);
-                                await objVehicle.Mods.ForEachWithSideEffectsAsync(async objMod =>
+                                await objVehicle.Mods.ForEachWithSideEffectsAsync(async (objMod, t2) =>
                                 {
-                                    Task FuncVehicleModCyberwareBeforeClearToAdd(object x,
+                                    Task FuncVehicleModCyberwareBeforeClearToAdd(object _,
                                         NotifyCollectionChangedEventArgs y,
                                         CancellationToken innerToken = default) =>
                                         objMod.RefreshChildrenCyberwareClearBindings(treVehicles, y, innerToken);
 
                                     Task FuncVehicleModCyberwareToAdd(
-                                        object x, NotifyCollectionChangedEventArgs y,
+                                        object _, NotifyCollectionChangedEventArgs y,
                                         CancellationToken innerToken = default) =>
                                         objMod.RefreshChildrenCyberware(
-                                            treVehicles, cmsCyberware, cmsCyberwareGear, null, y,
+                                            treVehicles, cmsCyberware, cmsCyberwareGear, y,
                                             MakeDirtyWithCharacterUpdate, token: innerToken);
 
-                                    Task FuncVehicleModWeaponsBeforeClearToAdd(object x,
+                                    Task FuncVehicleModWeaponsBeforeClearToAdd(object _,
                                         NotifyCollectionChangedEventArgs y,
                                         CancellationToken innerToken = default) =>
                                         objMod.RefreshChildrenWeaponsClearBindings(treVehicles, y, innerToken);
 
                                     Task FuncVehicleModWeaponsToAdd(
-                                        object x, NotifyCollectionChangedEventArgs y,
+                                        object _, NotifyCollectionChangedEventArgs y,
                                         CancellationToken innerToken = default) =>
                                         objMod.RefreshChildrenWeapons(
                                             treVehicles, cmsVehicleWeapon, cmsVehicleWeaponAccessory,
-                                            cmsVehicleWeaponAccessoryGear, () => objMod.Cyberware.GetCountAsync(innerToken), y,
+                                            cmsVehicleWeaponAccessoryGear, t => objMod.Cyberware.GetCountAsync(t), y,
                                             MakeDirtyWithCharacterUpdate, token: innerToken);
 
                                     objMod.Cyberware.AddTaggedCollectionChanged(
@@ -5296,13 +7029,13 @@ namespace Chummer
                                         treVehicles, FuncVehicleModCyberwareToAdd);
                                     objMod.Cyberware.AddTaggedBeforeClearCollectionChanged(
                                         treVehicles, FuncVehicleModCyberwareBeforeClearToAdd);
-                                    await objMod.Cyberware.ForEachWithSideEffectsAsync(objCyberware =>
+                                    await objMod.Cyberware.ForEachWithSideEffectsAsync((objCyberware, t3) =>
                                                 objCyberware
                                                     .SetupChildrenCyberwareCollectionChangedAsync(
                                                         true, treVehicles,
                                                         cmsCyberware, cmsCyberwareGear,
-                                                        MakeDirtyWithCharacterUpdate, token),
-                                            token)
+                                                        MakeDirtyWithCharacterUpdate, t3),
+                                            t2)
                                         .ConfigureAwait(false);
                                     objMod.Weapons.AddTaggedCollectionChanged(
                                         treVehicles, MakeDirtyWithCharacterUpdate);
@@ -5310,44 +7043,44 @@ namespace Chummer
                                         treVehicles, FuncVehicleModWeaponsToAdd);
                                     objMod.Weapons.AddTaggedBeforeClearCollectionChanged(
                                         treVehicles, FuncVehicleModWeaponsBeforeClearToAdd);
-                                    await objMod.Weapons.ForEachWithSideEffectsAsync(objWeapon =>
+                                    await objMod.Weapons.ForEachWithSideEffectsAsync((objWeapon, t3) =>
                                             objWeapon
                                                 .SetupChildrenWeaponsCollectionChangedAsync(
                                                     true, treVehicles,
                                                     cmsVehicleWeapon,
                                                     cmsVehicleWeaponAccessory,
                                                     cmsVehicleWeaponAccessoryGear,
-                                                    MakeDirtyWithCharacterUpdate, token), token)
+                                                    MakeDirtyWithCharacterUpdate, t3), t2)
                                         .ConfigureAwait(false);
-                                }, token).ConfigureAwait(false);
+                                }, t1).ConfigureAwait(false);
 
-                                await objVehicle.WeaponMounts.ForEachWithSideEffectsAsync(async objMount =>
+                                await objVehicle.WeaponMounts.ForEachWithSideEffectsAsync(async (objMount, t2) =>
                                 {
-                                    Task FuncWeaponMountVehicleModBeforeClearToAdd(object x,
+                                    Task FuncWeaponMountVehicleModBeforeClearToAdd(object _,
                                         NotifyCollectionChangedEventArgs y,
                                         CancellationToken innerToken = default) =>
                                         objMount.RefreshVehicleModsClearBindings(treVehicles, y, innerToken);
 
                                     Task FuncWeaponMountVehicleModToAdd(
-                                        object x, NotifyCollectionChangedEventArgs y,
+                                        object _, NotifyCollectionChangedEventArgs y,
                                         CancellationToken innerToken = default) =>
                                         objMount.RefreshVehicleMods(treVehicles, cmsVehicle, cmsCyberware,
                                             cmsCyberwareGear, cmsVehicleWeapon,
                                             cmsVehicleWeaponAccessory,
-                                            cmsVehicleWeaponAccessoryGear, null, y,
+                                            cmsVehicleWeaponAccessoryGear, y,
                                             MakeDirtyWithCharacterUpdate, token: innerToken);
 
-                                    Task FuncWeaponMountWeaponsBeforeClearToAdd(object x,
+                                    Task FuncWeaponMountWeaponsBeforeClearToAdd(object _,
                                         NotifyCollectionChangedEventArgs y,
                                         CancellationToken innerToken = default) =>
                                         objMount.RefreshChildrenWeaponsClearBindings(treVehicles, y, innerToken);
 
                                     Task FuncWeaponMountWeaponsToAdd(
-                                        object x, NotifyCollectionChangedEventArgs y,
+                                        object _, NotifyCollectionChangedEventArgs y,
                                         CancellationToken innerToken = default) =>
                                         objMount.RefreshChildrenWeapons(
                                             treVehicles, cmsVehicleWeapon, cmsVehicleWeaponAccessory,
-                                            cmsVehicleWeaponAccessoryGear, () => objMount.Mods.GetCountAsync(innerToken), y,
+                                            cmsVehicleWeaponAccessoryGear, t => objMount.Mods.GetCountAsync(t), y,
                                             MakeDirtyWithCharacterUpdate, token: innerToken);
 
                                     objMount.Mods.AddTaggedCollectionChanged(
@@ -5362,41 +7095,41 @@ namespace Chummer
                                         treVehicles, FuncWeaponMountWeaponsToAdd);
                                     objMount.Weapons.AddTaggedBeforeClearCollectionChanged(
                                         treVehicles, FuncWeaponMountWeaponsBeforeClearToAdd);
-                                    await objMount.Weapons.ForEachWithSideEffectsAsync(objWeapon =>
+                                    await objMount.Weapons.ForEachWithSideEffectsAsync((objWeapon, t3) =>
                                                 objWeapon
                                                     .SetupChildrenWeaponsCollectionChangedAsync(
                                                         true, treVehicles,
                                                         cmsVehicleWeapon,
                                                         cmsVehicleWeaponAccessory,
                                                         cmsVehicleWeaponAccessoryGear,
-                                                        MakeDirtyWithCharacterUpdate, token),
-                                            token)
+                                                        MakeDirtyWithCharacterUpdate, t3),
+                                            t2)
                                         .ConfigureAwait(false);
-                                    await objMount.Mods.ForEachWithSideEffectsAsync(async objMod =>
+                                    await objMount.Mods.ForEachWithSideEffectsAsync(async (objMod, t3) =>
                                     {
-                                        Task FuncWeaponMountVehicleModCyberwareBeforeClearToAdd(object x,
+                                        Task FuncWeaponMountVehicleModCyberwareBeforeClearToAdd(object _,
                                             NotifyCollectionChangedEventArgs y,
                                             CancellationToken innerToken = default) =>
                                             objMod.RefreshChildrenCyberwareClearBindings(treVehicles, y, innerToken);
 
                                         Task FuncWeaponMountVehicleModCyberwareToAdd(
-                                            object x, NotifyCollectionChangedEventArgs y,
+                                            object _, NotifyCollectionChangedEventArgs y,
                                             CancellationToken innerToken = default) =>
                                             objMod.RefreshChildrenCyberware(
-                                                treVehicles, cmsCyberware, cmsCyberwareGear, null, y,
+                                                treVehicles, cmsCyberware, cmsCyberwareGear, y,
                                                 MakeDirtyWithCharacterUpdate, token: innerToken);
 
-                                        Task FuncWeaponMountVehicleModWeaponsToAddBeforeClearToAdd(object x,
+                                        Task FuncWeaponMountVehicleModWeaponsToAddBeforeClearToAdd(object _,
                                             NotifyCollectionChangedEventArgs y,
                                             CancellationToken innerToken = default) =>
                                             objMod.RefreshChildrenWeaponsClearBindings(treVehicles, y, innerToken);
 
                                         Task FuncWeaponMountVehicleModWeaponsToAdd(
-                                            object x, NotifyCollectionChangedEventArgs y,
+                                            object _, NotifyCollectionChangedEventArgs y,
                                             CancellationToken innerToken = default) =>
                                             objMod.RefreshChildrenWeapons(
                                                 treVehicles, cmsVehicleWeapon, cmsVehicleWeaponAccessory,
-                                                cmsVehicleWeaponAccessoryGear, () => objMod.Cyberware.GetCountAsync(innerToken), y,
+                                                cmsVehicleWeaponAccessoryGear, t => objMod.Cyberware.GetCountAsync(t), y,
                                                 MakeDirtyWithCharacterUpdate, token: innerToken);
 
                                         objMod.Cyberware.AddTaggedCollectionChanged(
@@ -5405,13 +7138,13 @@ namespace Chummer
                                             treVehicles, FuncWeaponMountVehicleModCyberwareToAdd);
                                         objMod.Cyberware.AddTaggedBeforeClearCollectionChanged(
                                             treVehicles, FuncWeaponMountVehicleModCyberwareBeforeClearToAdd);
-                                        await objMod.Cyberware.ForEachWithSideEffectsAsync(objCyberware =>
+                                        await objMod.Cyberware.ForEachWithSideEffectsAsync((objCyberware, t4) =>
                                                     objCyberware
                                                         .SetupChildrenCyberwareCollectionChangedAsync(
                                                             true, treVehicles,
                                                             cmsCyberware, cmsCyberwareGear,
-                                                            MakeDirtyWithCharacterUpdate, token),
-                                                token)
+                                                            MakeDirtyWithCharacterUpdate, t4),
+                                                t3)
                                             .ConfigureAwait(false);
                                         objMod.Weapons.AddTaggedCollectionChanged(
                                             treVehicles, MakeDirtyWithCharacterUpdate);
@@ -5419,50 +7152,50 @@ namespace Chummer
                                             treVehicles, FuncWeaponMountVehicleModWeaponsToAdd);
                                         objMod.Weapons.AddTaggedBeforeClearCollectionChanged(
                                             treVehicles, FuncWeaponMountVehicleModWeaponsToAddBeforeClearToAdd);
-                                        await objMod.Weapons.ForEachWithSideEffectsAsync(objWeapon =>
+                                        await objMod.Weapons.ForEachWithSideEffectsAsync((objWeapon, t4) =>
                                                     objWeapon
                                                         .SetupChildrenWeaponsCollectionChangedAsync(
                                                             true, treVehicles,
                                                             cmsVehicleWeapon,
                                                             cmsVehicleWeaponAccessory,
                                                             cmsVehicleWeaponAccessoryGear,
-                                                            MakeDirtyWithCharacterUpdate, token),
-                                                token)
+                                                            MakeDirtyWithCharacterUpdate, t4),
+                                                t3)
                                             .ConfigureAwait(false);
-                                    }, token).ConfigureAwait(false);
-                                }, token).ConfigureAwait(false);
+                                    }, t2).ConfigureAwait(false);
+                                }, t1).ConfigureAwait(false);
 
-                                await objVehicle.Weapons.ForEachWithSideEffectsAsync(objWeapon =>
+                                await objVehicle.Weapons.ForEachWithSideEffectsAsync((objWeapon, t2) =>
                                         objWeapon
                                             .SetupChildrenWeaponsCollectionChangedAsync(
                                                 true, treVehicles, cmsVehicleWeapon,
                                                 cmsVehicleWeaponAccessory,
                                                 cmsVehicleWeaponAccessoryGear,
-                                                MakeDirtyWithCharacterUpdate, token), token)
+                                                MakeDirtyWithCharacterUpdate, t2), t1)
                                     .ConfigureAwait(false);
 
-                                Task FuncDelegateBeforeClearToAdd(object x, NotifyCollectionChangedEventArgs y,
+                                Task FuncDelegateBeforeClearToAdd(object _, NotifyCollectionChangedEventArgs y,
                                     CancellationToken innerToken = default) =>
                                     objVehicle.RefreshChildrenGearsClearBindings(treVehicles, y, innerToken);
 
-                                Task FuncVehicleGearToAdd(object x, NotifyCollectionChangedEventArgs y,
+                                Task FuncVehicleGearToAdd(object _, NotifyCollectionChangedEventArgs y,
                                     CancellationToken innerToken = default) =>
                                     objVehicle.RefreshChildrenGears(
                                         treVehicles, cmsVehicleGear, null,
-                                        async () => await objVehicle.Mods.GetCountAsync(innerToken).ConfigureAwait(false)
-                                              + await objVehicle.Weapons.GetCountAsync(innerToken).ConfigureAwait(false)
-                                              + (await objVehicle.WeaponMounts.GetCountAsync(innerToken).ConfigureAwait(false) > 0).ToInt32(),
+                                        async t => await objVehicle.Mods.GetCountAsync(t).ConfigureAwait(false)
+                                              + await objVehicle.Weapons.GetCountAsync(t).ConfigureAwait(false)
+                                              + (await objVehicle.WeaponMounts.GetCountAsync(t).ConfigureAwait(false) > 0).ToInt32(),
                                         y, MakeDirtyWithCharacterUpdate, token: innerToken);
 
-                                Task FuncVehicleLocationsToAdd(object x, NotifyCollectionChangedEventArgs y,
+                                Task FuncVehicleLocationsToAdd(object _, NotifyCollectionChangedEventArgs y,
                                     CancellationToken innerToken = default) =>
                                     RefreshLocationsInVehicle(treVehicles, objVehicle, cmsVehicleLocation,
-                                        async () => await objVehicle.Mods.GetCountAsync(innerToken).ConfigureAwait(false)
-                                              + await objVehicle.Weapons.GetCountAsync(innerToken).ConfigureAwait(false)
-                                              + (await objVehicle.WeaponMounts.GetCountAsync(innerToken).ConfigureAwait(false) > 0)
+                                        async t => await objVehicle.Mods.GetCountAsync(t).ConfigureAwait(false)
+                                              + await objVehicle.Weapons.GetCountAsync(t).ConfigureAwait(false)
+                                              + (await objVehicle.WeaponMounts.GetCountAsync(t).ConfigureAwait(false) > 0)
                                               .ToInt32()
                                               + await objVehicle.GearChildren.CountAsync(
-                                                  z => z.Location == null, innerToken).ConfigureAwait(false), y, innerToken);
+                                                  z => z.Location == null, t).ConfigureAwait(false), y, innerToken);
 
                                 objVehicle.GearChildren.AddTaggedCollectionChanged(
                                     treVehicles, MakeDirtyWithCharacterUpdate);
@@ -5470,13 +7203,13 @@ namespace Chummer
                                     treVehicles, FuncVehicleGearToAdd);
                                 objVehicle.GearChildren.AddTaggedBeforeClearCollectionChanged(
                                     treVehicles, FuncDelegateBeforeClearToAdd);
-                                await objVehicle.GearChildren.ForEachWithSideEffectsAsync(objGear =>
+                                await objVehicle.GearChildren.ForEachWithSideEffectsAsync((objGear, t2) =>
                                             objGear
                                                 .SetupChildrenGearsCollectionChangedAsync(
                                                     true, treVehicles,
                                                     cmsVehicleGear, null,
-                                                    MakeDirtyWithCharacterUpdate, token),
-                                        token)
+                                                    MakeDirtyWithCharacterUpdate, t2),
+                                        t1)
                                     .ConfigureAwait(false);
                                 objVehicle.Locations.AddTaggedCollectionChanged(
                                     treVehicles, MakeDirtyWithCharacterUpdate);
@@ -5489,7 +7222,7 @@ namespace Chummer
                         }
                         finally
                         {
-                            await treVehicles.DoThreadSafeAsync(x => x.ResumeLayout(), GenericToken)
+                            await treVehicles.DoThreadSafeAsync(x => x.ResumeLayout(), token)
                                 .ConfigureAwait(false);
                         }
                     }
@@ -5506,43 +7239,43 @@ namespace Chummer
                                 int intNewIndex = e.NewStartingIndex;
                                 foreach (Vehicle objVehicle in e.NewItems)
                                 {
-                                    await AddToTree(objVehicle, intNewIndex).ConfigureAwait(false);
+                                    await AddToTree(objVehicle, intNewIndex, innerToken: token).ConfigureAwait(false);
 
-                                    Task FuncVehicleModsBeforeClearToAdd(object x, NotifyCollectionChangedEventArgs y,
+                                    Task FuncVehicleModsBeforeClearToAdd(object _, NotifyCollectionChangedEventArgs y,
                                         CancellationToken innerToken = default) =>
                                         objVehicle.RefreshVehicleModsClearBindings(treVehicles, y, innerToken);
 
-                                    Task FuncVehicleModsToAdd(object x, NotifyCollectionChangedEventArgs y,
+                                    Task FuncVehicleModsToAdd(object _, NotifyCollectionChangedEventArgs y,
                                         CancellationToken innerToken = default) =>
                                         objVehicle.RefreshVehicleMods(
                                             treVehicles, cmsVehicle, cmsCyberware, cmsCyberwareGear, cmsVehicleWeapon,
-                                            cmsVehicleWeaponAccessory, cmsVehicleWeaponAccessoryGear, null, y,
+                                            cmsVehicleWeaponAccessory, cmsVehicleWeaponAccessoryGear, y,
                                             MakeDirtyWithCharacterUpdate, token: innerToken);
 
-                                    Task FuncVehicleWeaponMountsBeforeClearToAdd(object x,
+                                    Task FuncVehicleWeaponMountsBeforeClearToAdd(object _,
                                         NotifyCollectionChangedEventArgs y,
                                         CancellationToken innerToken = default) =>
                                         objVehicle.RefreshVehicleWeaponMountsClearBindings(treVehicles, y, innerToken);
 
-                                    Task FuncVehicleWeaponMountsToAdd(object x, NotifyCollectionChangedEventArgs y,
+                                    Task FuncVehicleWeaponMountsToAdd(object _, NotifyCollectionChangedEventArgs y,
                                         CancellationToken innerToken = default) =>
                                         objVehicle.RefreshVehicleWeaponMounts(
                                             treVehicles, cmsVehicleWeaponMount, cmsVehicleWeapon,
                                             cmsVehicleWeaponAccessory, cmsVehicleWeaponAccessoryGear, cmsCyberware,
-                                            cmsCyberwareGear, cmsVehicle, () => objVehicle.Mods.GetCountAsync(innerToken), y,
+                                            cmsCyberwareGear, cmsVehicle, t => objVehicle.Mods.GetCountAsync(t), y,
                                             MakeDirtyWithCharacterUpdate, token: innerToken);
 
-                                    Task FuncVehicleWeaponsBeforeClearToAdd(object x,
+                                    Task FuncVehicleWeaponsBeforeClearToAdd(object _,
                                         NotifyCollectionChangedEventArgs y,
                                         CancellationToken innerToken = default) =>
                                         objVehicle.RefreshChildrenWeaponsClearBindings(treVehicles, y, innerToken);
 
-                                    Task FuncVehicleWeaponsToAdd(object x, NotifyCollectionChangedEventArgs y,
+                                    Task FuncVehicleWeaponsToAdd(object _, NotifyCollectionChangedEventArgs y,
                                         CancellationToken innerToken = default) =>
                                         objVehicle.RefreshChildrenWeapons(
                                             treVehicles, cmsVehicleWeapon, cmsVehicleWeaponAccessory,
                                             cmsVehicleWeaponAccessoryGear,
-                                            async () => await objVehicle.Mods.GetCountAsync(innerToken).ConfigureAwait(false) + (await objVehicle.WeaponMounts.GetCountAsync(innerToken).ConfigureAwait(false) > 0).ToInt32(),
+                                            async t => await objVehicle.Mods.GetCountAsync(t).ConfigureAwait(false) + (await objVehicle.WeaponMounts.GetCountAsync(t).ConfigureAwait(false) > 0).ToInt32(),
                                             y, MakeDirtyWithCharacterUpdate, token: innerToken);
 
                                     objVehicle.Mods.AddTaggedCollectionChanged(
@@ -5563,31 +7296,31 @@ namespace Chummer
                                         treVehicles, FuncVehicleWeaponsToAdd);
                                     objVehicle.Weapons.AddTaggedBeforeClearCollectionChanged(
                                         treVehicles, FuncVehicleWeaponsBeforeClearToAdd);
-                                    await objVehicle.Mods.ForEachWithSideEffectsAsync(async objMod =>
+                                    await objVehicle.Mods.ForEachWithSideEffectsAsync(async (objMod, t1) =>
                                     {
-                                        Task FuncVehicleModCyberwareBeforeClearToAdd(object x,
+                                        Task FuncVehicleModCyberwareBeforeClearToAdd(object _,
                                             NotifyCollectionChangedEventArgs y,
                                             CancellationToken innerToken = default) =>
                                             objMod.RefreshChildrenCyberwareClearBindings(treVehicles, y, innerToken);
 
                                         Task FuncVehicleModCyberwareToAdd(
-                                            object x, NotifyCollectionChangedEventArgs y,
+                                            object _, NotifyCollectionChangedEventArgs y,
                                             CancellationToken innerToken = default) =>
                                             objMod.RefreshChildrenCyberware(
-                                                treVehicles, cmsCyberware, cmsCyberwareGear, null, y,
+                                                treVehicles, cmsCyberware, cmsCyberwareGear, y,
                                                 MakeDirtyWithCharacterUpdate, token: innerToken);
 
-                                        Task FuncVehicleModWeaponsBeforeClearToAdd(object x,
+                                        Task FuncVehicleModWeaponsBeforeClearToAdd(object _,
                                             NotifyCollectionChangedEventArgs y,
                                             CancellationToken innerToken = default) =>
                                             objMod.RefreshChildrenWeaponsClearBindings(treVehicles, y, innerToken);
 
                                         Task FuncVehicleModWeaponsToAdd(
-                                            object x, NotifyCollectionChangedEventArgs y,
+                                            object _, NotifyCollectionChangedEventArgs y,
                                             CancellationToken innerToken = default) =>
                                             objMod.RefreshChildrenWeapons(
                                                 treVehicles, cmsVehicleWeapon, cmsVehicleWeaponAccessory,
-                                                cmsVehicleWeaponAccessoryGear, () => objMod.Cyberware.GetCountAsync(innerToken), y,
+                                                cmsVehicleWeaponAccessoryGear, t => objMod.Cyberware.GetCountAsync(t), y,
                                                 MakeDirtyWithCharacterUpdate, token: innerToken);
 
                                         objMod.Cyberware.AddTaggedCollectionChanged(
@@ -5596,13 +7329,13 @@ namespace Chummer
                                             treVehicles, FuncVehicleModCyberwareToAdd);
                                         objMod.Cyberware.AddTaggedBeforeClearCollectionChanged(
                                             treVehicles, FuncVehicleModCyberwareBeforeClearToAdd);
-                                        await objMod.Cyberware.ForEachWithSideEffectsAsync(objCyberware =>
+                                        await objMod.Cyberware.ForEachWithSideEffectsAsync((objCyberware, t2) =>
                                                     objCyberware
                                                         .SetupChildrenCyberwareCollectionChangedAsync(
                                                             true, treVehicles,
                                                             cmsCyberware, cmsCyberwareGear,
-                                                            MakeDirtyWithCharacterUpdate, token),
-                                                token)
+                                                            MakeDirtyWithCharacterUpdate, t2),
+                                                t1)
                                             .ConfigureAwait(false);
                                         objMod.Weapons.AddTaggedCollectionChanged(
                                             treVehicles, MakeDirtyWithCharacterUpdate);
@@ -5610,44 +7343,44 @@ namespace Chummer
                                             treVehicles, FuncVehicleModWeaponsToAdd);
                                         objMod.Weapons.AddTaggedBeforeClearCollectionChanged(
                                             treVehicles, FuncVehicleModWeaponsBeforeClearToAdd);
-                                        await objMod.Weapons.ForEachWithSideEffectsAsync(objWeapon =>
+                                        await objMod.Weapons.ForEachWithSideEffectsAsync((objWeapon, t2) =>
                                                 objWeapon
                                                     .SetupChildrenWeaponsCollectionChangedAsync(
                                                         true, treVehicles,
                                                         cmsVehicleWeapon,
                                                         cmsVehicleWeaponAccessory,
                                                         cmsVehicleWeaponAccessoryGear,
-                                                        MakeDirtyWithCharacterUpdate, token), token)
+                                                        MakeDirtyWithCharacterUpdate, t2), t1)
                                             .ConfigureAwait(false);
                                     }, token).ConfigureAwait(false);
 
-                                    await objVehicle.WeaponMounts.ForEachWithSideEffectsAsync(async objMount =>
+                                    await objVehicle.WeaponMounts.ForEachWithSideEffectsAsync(async (objMount, t1) =>
                                     {
-                                        Task FuncWeaponMountVehicleModBeforeClearToAdd(object x,
+                                        Task FuncWeaponMountVehicleModBeforeClearToAdd(object _,
                                             NotifyCollectionChangedEventArgs y,
                                             CancellationToken innerToken = default) =>
                                             objMount.RefreshVehicleModsClearBindings(treVehicles, y, innerToken);
 
                                         Task FuncWeaponMountVehicleModToAdd(
-                                            object x, NotifyCollectionChangedEventArgs y,
+                                            object _, NotifyCollectionChangedEventArgs y,
                                             CancellationToken innerToken = default) =>
                                             objMount.RefreshVehicleMods(treVehicles, cmsVehicle, cmsCyberware,
                                                 cmsCyberwareGear, cmsVehicleWeapon,
                                                 cmsVehicleWeaponAccessory,
-                                                cmsVehicleWeaponAccessoryGear, null, y,
+                                                cmsVehicleWeaponAccessoryGear, y,
                                                 MakeDirtyWithCharacterUpdate, token: innerToken);
 
-                                        Task FuncWeaponMountWeaponsBeforeClearToAdd(object x,
+                                        Task FuncWeaponMountWeaponsBeforeClearToAdd(object _,
                                             NotifyCollectionChangedEventArgs y,
                                             CancellationToken innerToken = default) =>
                                             objMount.RefreshChildrenWeaponsClearBindings(treVehicles, y, innerToken);
 
                                         Task FuncWeaponMountWeaponsToAdd(
-                                            object x, NotifyCollectionChangedEventArgs y,
+                                            object _, NotifyCollectionChangedEventArgs y,
                                             CancellationToken innerToken = default) =>
                                             objMount.RefreshChildrenWeapons(
                                                 treVehicles, cmsVehicleWeapon, cmsVehicleWeaponAccessory,
-                                                cmsVehicleWeaponAccessoryGear, () => objMount.Mods.GetCountAsync(innerToken), y,
+                                                cmsVehicleWeaponAccessoryGear, t => objMount.Mods.GetCountAsync(t), y,
                                                 MakeDirtyWithCharacterUpdate, token: innerToken);
 
                                         objMount.Mods.AddTaggedCollectionChanged(
@@ -5662,42 +7395,42 @@ namespace Chummer
                                             treVehicles, FuncWeaponMountWeaponsToAdd);
                                         objMount.Weapons.AddTaggedBeforeClearCollectionChanged(
                                             treVehicles, FuncWeaponMountWeaponsBeforeClearToAdd);
-                                        await objMount.Weapons.ForEachWithSideEffectsAsync(objWeapon =>
+                                        await objMount.Weapons.ForEachWithSideEffectsAsync((objWeapon, t2) =>
                                                     objWeapon
                                                         .SetupChildrenWeaponsCollectionChangedAsync(
                                                             true, treVehicles,
                                                             cmsVehicleWeapon,
                                                             cmsVehicleWeaponAccessory,
                                                             cmsVehicleWeaponAccessoryGear,
-                                                            MakeDirtyWithCharacterUpdate, token),
-                                                token)
+                                                            MakeDirtyWithCharacterUpdate, t2),
+                                                t1)
                                             .ConfigureAwait(false);
-                                        await objMount.Mods.ForEachWithSideEffectsAsync(async objMod =>
+                                        await objMount.Mods.ForEachWithSideEffectsAsync(async (objMod, t2) =>
                                         {
-                                            Task FuncWeaponMountVehicleModCyberwareBeforeClearToAdd(object x,
+                                            Task FuncWeaponMountVehicleModCyberwareBeforeClearToAdd(object _,
                                                 NotifyCollectionChangedEventArgs y,
                                                 CancellationToken innerToken = default) =>
                                                 objMod.RefreshChildrenCyberwareClearBindings(treVehicles, y,
                                                     innerToken);
 
                                             Task FuncWeaponMountVehicleModCyberwareToAdd(
-                                                object x, NotifyCollectionChangedEventArgs y,
+                                                object _, NotifyCollectionChangedEventArgs y,
                                                 CancellationToken innerToken = default) =>
                                                 objMod.RefreshChildrenCyberware(
-                                                    treVehicles, cmsCyberware, cmsCyberwareGear, null, y,
+                                                    treVehicles, cmsCyberware, cmsCyberwareGear, y,
                                                     MakeDirtyWithCharacterUpdate, token: innerToken);
 
-                                            Task FuncWeaponMountVehicleModWeaponsToAddBeforeClearToAdd(object x,
+                                            Task FuncWeaponMountVehicleModWeaponsToAddBeforeClearToAdd(object _,
                                                 NotifyCollectionChangedEventArgs y,
                                                 CancellationToken innerToken = default) =>
                                                 objMod.RefreshChildrenWeaponsClearBindings(treVehicles, y, innerToken);
 
                                             Task FuncWeaponMountVehicleModWeaponsToAdd(
-                                                object x, NotifyCollectionChangedEventArgs y,
+                                                object _, NotifyCollectionChangedEventArgs y,
                                                 CancellationToken innerToken = default) =>
                                                 objMod.RefreshChildrenWeapons(
                                                     treVehicles, cmsVehicleWeapon, cmsVehicleWeaponAccessory,
-                                                    cmsVehicleWeaponAccessoryGear, () => objMod.Cyberware.GetCountAsync(innerToken), y,
+                                                    cmsVehicleWeaponAccessoryGear, t => objMod.Cyberware.GetCountAsync(t), y,
                                                     MakeDirtyWithCharacterUpdate, token: innerToken);
 
                                             objMod.Cyberware.AddTaggedCollectionChanged(
@@ -5706,13 +7439,13 @@ namespace Chummer
                                                 treVehicles, FuncWeaponMountVehicleModCyberwareToAdd);
                                             objMod.Cyberware.AddTaggedBeforeClearCollectionChanged(
                                                 treVehicles, FuncWeaponMountVehicleModCyberwareBeforeClearToAdd);
-                                            await objMod.Cyberware.ForEachWithSideEffectsAsync(objCyberware =>
+                                            await objMod.Cyberware.ForEachWithSideEffectsAsync((objCyberware, t3) =>
                                                         objCyberware
                                                             .SetupChildrenCyberwareCollectionChangedAsync(
                                                                 true, treVehicles,
                                                                 cmsCyberware, cmsCyberwareGear,
-                                                                MakeDirtyWithCharacterUpdate, token),
-                                                    token)
+                                                                MakeDirtyWithCharacterUpdate, t3),
+                                                    t2)
                                                 .ConfigureAwait(false);
                                             objMod.Weapons.AddTaggedCollectionChanged(
                                                 treVehicles, MakeDirtyWithCharacterUpdate);
@@ -5720,50 +7453,50 @@ namespace Chummer
                                                 treVehicles, FuncWeaponMountVehicleModWeaponsToAdd);
                                             objMod.Weapons.AddTaggedBeforeClearCollectionChanged(
                                                 treVehicles, FuncWeaponMountVehicleModWeaponsToAddBeforeClearToAdd);
-                                            await objMod.Weapons.ForEachWithSideEffectsAsync(objWeapon =>
+                                            await objMod.Weapons.ForEachWithSideEffectsAsync((objWeapon, t3) =>
                                                         objWeapon
                                                             .SetupChildrenWeaponsCollectionChangedAsync(
                                                                 true, treVehicles,
                                                                 cmsVehicleWeapon,
                                                                 cmsVehicleWeaponAccessory,
                                                                 cmsVehicleWeaponAccessoryGear,
-                                                                MakeDirtyWithCharacterUpdate, token),
-                                                    token)
+                                                                MakeDirtyWithCharacterUpdate, t3),
+                                                    t2)
                                                 .ConfigureAwait(false);
-                                        }, token).ConfigureAwait(false);
+                                        }, t1).ConfigureAwait(false);
                                     }, token).ConfigureAwait(false);
 
-                                    await objVehicle.Weapons.ForEachWithSideEffectsAsync(objWeapon =>
+                                    await objVehicle.Weapons.ForEachWithSideEffectsAsync((objWeapon, t) =>
                                             objWeapon
                                                 .SetupChildrenWeaponsCollectionChangedAsync(
                                                     true, treVehicles, cmsVehicleWeapon,
                                                     cmsVehicleWeaponAccessory,
                                                     cmsVehicleWeaponAccessoryGear,
-                                                    MakeDirtyWithCharacterUpdate, token), token)
+                                                    MakeDirtyWithCharacterUpdate, t), token)
                                         .ConfigureAwait(false);
 
-                                    Task FuncDelegateBeforeClearToAdd(object x, NotifyCollectionChangedEventArgs y,
+                                    Task FuncDelegateBeforeClearToAdd(object _, NotifyCollectionChangedEventArgs y,
                                         CancellationToken innerToken = default) =>
                                         objVehicle.RefreshChildrenGearsClearBindings(treVehicles, y, innerToken);
 
-                                    Task FuncVehicleGearToAdd(object x, NotifyCollectionChangedEventArgs y,
+                                    Task FuncVehicleGearToAdd(object _, NotifyCollectionChangedEventArgs y,
                                         CancellationToken innerToken = default) =>
                                         objVehicle.RefreshChildrenGears(
                                             treVehicles, cmsVehicleGear, null,
-                                            async () => await objVehicle.Mods.GetCountAsync(innerToken).ConfigureAwait(false)
-                                                  + await objVehicle.Weapons.GetCountAsync(innerToken).ConfigureAwait(false)
-                                                  + (await objVehicle.WeaponMounts.GetCountAsync(innerToken).ConfigureAwait(false) > 0).ToInt32(),
+                                            async t => await objVehicle.Mods.GetCountAsync(t).ConfigureAwait(false)
+                                                  + await objVehicle.Weapons.GetCountAsync(t).ConfigureAwait(false)
+                                                  + (await objVehicle.WeaponMounts.GetCountAsync(t).ConfigureAwait(false) > 0).ToInt32(),
                                             y, MakeDirtyWithCharacterUpdate, token: innerToken);
 
-                                    Task FuncVehicleLocationsToAdd(object x, NotifyCollectionChangedEventArgs y,
+                                    Task FuncVehicleLocationsToAdd(object _, NotifyCollectionChangedEventArgs y,
                                         CancellationToken innerToken = default) =>
                                         RefreshLocationsInVehicle(treVehicles, objVehicle, cmsVehicleLocation,
-                                            async () => await objVehicle.Mods.GetCountAsync(innerToken).ConfigureAwait(false)
-                                                  + await objVehicle.Weapons.GetCountAsync(innerToken).ConfigureAwait(false)
-                                                  + (await objVehicle.WeaponMounts.GetCountAsync(innerToken).ConfigureAwait(false) > 0)
+                                            async t => await objVehicle.Mods.GetCountAsync(t).ConfigureAwait(false)
+                                                  + await objVehicle.Weapons.GetCountAsync(t).ConfigureAwait(false)
+                                                  + (await objVehicle.WeaponMounts.GetCountAsync(t).ConfigureAwait(false) > 0)
                                                   .ToInt32()
                                                   + await objVehicle.GearChildren.CountAsync(
-                                                      z => z.Location == null, innerToken).ConfigureAwait(false), y, innerToken);
+                                                      z => z.Location == null, t).ConfigureAwait(false), y, innerToken);
 
                                     objVehicle.GearChildren.AddTaggedCollectionChanged(
                                         treVehicles, MakeDirtyWithCharacterUpdate);
@@ -5771,12 +7504,12 @@ namespace Chummer
                                         treVehicles, FuncVehicleGearToAdd);
                                     objVehicle.GearChildren.AddTaggedBeforeClearCollectionChanged(
                                         treVehicles, FuncDelegateBeforeClearToAdd);
-                                    await objVehicle.GearChildren.ForEachWithSideEffectsAsync(objGear =>
+                                    await objVehicle.GearChildren.ForEachWithSideEffectsAsync((objGear, t) =>
                                                 objGear
                                                     .SetupChildrenGearsCollectionChangedAsync(
                                                         true, treVehicles,
                                                         cmsVehicleGear, null,
-                                                        MakeDirtyWithCharacterUpdate, token),
+                                                        MakeDirtyWithCharacterUpdate, t),
                                             token)
                                         .ConfigureAwait(false);
                                     objVehicle.Locations.AddTaggedCollectionChanged(
@@ -5809,80 +7542,80 @@ namespace Chummer
                                         .ConfigureAwait(false);
                                     await objVehicle.Weapons.RemoveTaggedAsyncCollectionChangedAsync(treVehicles, token)
                                         .ConfigureAwait(false);
-                                    await objVehicle.Mods.ForEachWithSideEffectsAsync(async objMod =>
+                                    await objVehicle.Mods.ForEachWithSideEffectsAsync(async (objMod, t1) =>
                                     {
                                         await objMod.Cyberware
-                                            .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treVehicles, token)
+                                            .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treVehicles, t1)
                                             .ConfigureAwait(false);
                                         await objMod.Cyberware
-                                            .RemoveTaggedAsyncCollectionChangedAsync(treVehicles, token)
+                                            .RemoveTaggedAsyncCollectionChangedAsync(treVehicles, t1)
                                             .ConfigureAwait(false);
-                                        await objMod.Cyberware.ForEachWithSideEffectsAsync(objCyberware =>
+                                        await objMod.Cyberware.ForEachWithSideEffectsAsync((objCyberware, t2) =>
                                                 objCyberware
                                                     .SetupChildrenCyberwareCollectionChangedAsync(
-                                                        false, treVehicles, token: token), token)
+                                                        false, treVehicles, token: t2), t1)
                                             .ConfigureAwait(false);
                                         await objMod.Weapons
-                                            .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treVehicles, token)
+                                            .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treVehicles, t1)
                                             .ConfigureAwait(false);
-                                        await objMod.Weapons.RemoveTaggedAsyncCollectionChangedAsync(treVehicles, token)
+                                        await objMod.Weapons.RemoveTaggedAsyncCollectionChangedAsync(treVehicles, t1)
                                             .ConfigureAwait(false);
-                                        await objMod.Weapons.ForEachWithSideEffectsAsync(objWeapon =>
+                                        await objMod.Weapons.ForEachWithSideEffectsAsync((objWeapon, t2) =>
                                                 objWeapon
                                                     .SetupChildrenWeaponsCollectionChangedAsync(
-                                                        false, treVehicles, token: token), token)
+                                                        false, treVehicles, token: t2), t1)
                                             .ConfigureAwait(false);
                                     }, token).ConfigureAwait(false);
 
-                                    await objVehicle.WeaponMounts.ForEachWithSideEffectsAsync(async objMount =>
+                                    await objVehicle.WeaponMounts.ForEachWithSideEffectsAsync(async (objMount, t1) =>
                                     {
                                         await objMount.Weapons
-                                            .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treVehicles, token)
+                                            .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treVehicles, t1)
                                             .ConfigureAwait(false);
                                         await objMount.Weapons
-                                            .RemoveTaggedAsyncCollectionChangedAsync(treVehicles, token)
+                                            .RemoveTaggedAsyncCollectionChangedAsync(treVehicles, t1)
                                             .ConfigureAwait(false);
-                                        await objMount.Weapons.ForEachWithSideEffectsAsync(objWeapon =>
+                                        await objMount.Weapons.ForEachWithSideEffectsAsync((objWeapon, t2) =>
                                                 objWeapon
                                                     .SetupChildrenWeaponsCollectionChangedAsync(
-                                                        false, treVehicles, token: token), token)
+                                                        false, treVehicles, token: t2), t1)
                                             .ConfigureAwait(false);
                                         await objMount.Mods
-                                            .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treVehicles, token)
+                                            .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treVehicles, t1)
                                             .ConfigureAwait(false);
-                                        await objMount.Mods.RemoveTaggedAsyncCollectionChangedAsync(treVehicles, token)
+                                        await objMount.Mods.RemoveTaggedAsyncCollectionChangedAsync(treVehicles, t1)
                                             .ConfigureAwait(false);
-                                        await objMount.Mods.ForEachWithSideEffectsAsync(async objMod =>
+                                        await objMount.Mods.ForEachWithSideEffectsAsync(async (objMod, t2) =>
                                         {
                                             await objMod.Cyberware
-                                                .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treVehicles, token)
+                                                .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treVehicles, t2)
                                                 .ConfigureAwait(false);
                                             await objMod.Cyberware
-                                                .RemoveTaggedAsyncCollectionChangedAsync(treVehicles, token)
+                                                .RemoveTaggedAsyncCollectionChangedAsync(treVehicles, t2)
                                                 .ConfigureAwait(false);
-                                            await objMod.Cyberware.ForEachWithSideEffectsAsync(objCyberware =>
+                                            await objMod.Cyberware.ForEachWithSideEffectsAsync((objCyberware, t3) =>
                                                     objCyberware
                                                         .SetupChildrenCyberwareCollectionChangedAsync(
-                                                            false, treVehicles, token: token), token)
+                                                            false, treVehicles, token: t3), t2)
                                                 .ConfigureAwait(false);
                                             await objMod.Weapons
-                                                .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treVehicles, token)
+                                                .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treVehicles, t2)
                                                 .ConfigureAwait(false);
                                             await objMod.Weapons
-                                                .RemoveTaggedAsyncCollectionChangedAsync(treVehicles, token)
+                                                .RemoveTaggedAsyncCollectionChangedAsync(treVehicles, t2)
                                                 .ConfigureAwait(false);
-                                            await objMod.Weapons.ForEachWithSideEffectsAsync(objWeapon =>
+                                            await objMod.Weapons.ForEachWithSideEffectsAsync((objWeapon, t3) =>
                                                     objWeapon
                                                         .SetupChildrenWeaponsCollectionChangedAsync(
-                                                            false, treVehicles, token: token), token)
+                                                            false, treVehicles, token: t3), t2)
                                                 .ConfigureAwait(false);
-                                        }, token).ConfigureAwait(false);
+                                        }, t1).ConfigureAwait(false);
                                     }, token).ConfigureAwait(false);
 
-                                    await objVehicle.Weapons.ForEachWithSideEffectsAsync(objWeapon =>
+                                    await objVehicle.Weapons.ForEachWithSideEffectsAsync((objWeapon, t) =>
                                             objWeapon
                                                 .SetupChildrenWeaponsCollectionChangedAsync(
-                                                    false, treVehicles, token: token), token)
+                                                    false, treVehicles, token: t), token)
                                         .ConfigureAwait(false);
                                     await objVehicle.GearChildren
                                         .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treVehicles, token)
@@ -5890,10 +7623,10 @@ namespace Chummer
                                     await objVehicle.GearChildren
                                         .RemoveTaggedAsyncCollectionChangedAsync(treVehicles, token)
                                         .ConfigureAwait(false);
-                                    await objVehicle.GearChildren.ForEachWithSideEffectsAsync(objGear =>
+                                    await objVehicle.GearChildren.ForEachWithSideEffectsAsync((objGear, t) =>
                                             objGear
                                                 .SetupChildrenGearsCollectionChangedAsync(
-                                                    false, treVehicles, token: token), token)
+                                                    false, treVehicles, token: t), token)
                                         .ConfigureAwait(false);
                                     await objVehicle.Locations
                                         .RemoveTaggedAsyncCollectionChangedAsync(treVehicles, token)
@@ -5924,80 +7657,80 @@ namespace Chummer
                                         .ConfigureAwait(false);
                                     await objVehicle.Weapons.RemoveTaggedAsyncCollectionChangedAsync(treVehicles, token)
                                         .ConfigureAwait(false);
-                                    await objVehicle.Mods.ForEachWithSideEffectsAsync(async objMod =>
+                                    await objVehicle.Mods.ForEachWithSideEffectsAsync(async (objMod, t1) =>
                                     {
                                         await objMod.Cyberware
-                                            .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treVehicles, token)
+                                            .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treVehicles, t1)
                                             .ConfigureAwait(false);
                                         await objMod.Cyberware
-                                            .RemoveTaggedAsyncCollectionChangedAsync(treVehicles, token)
+                                            .RemoveTaggedAsyncCollectionChangedAsync(treVehicles, t1)
                                             .ConfigureAwait(false);
-                                        await objMod.Cyberware.ForEachWithSideEffectsAsync(objCyberware =>
+                                        await objMod.Cyberware.ForEachWithSideEffectsAsync((objCyberware, t2) =>
                                                 objCyberware
                                                     .SetupChildrenCyberwareCollectionChangedAsync(
-                                                        false, treVehicles, token: token), token)
+                                                        false, treVehicles, token: t2), t1)
                                             .ConfigureAwait(false);
                                         await objMod.Weapons
-                                            .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treVehicles, token)
+                                            .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treVehicles, t1)
                                             .ConfigureAwait(false);
-                                        await objMod.Weapons.RemoveTaggedAsyncCollectionChangedAsync(treVehicles, token)
+                                        await objMod.Weapons.RemoveTaggedAsyncCollectionChangedAsync(treVehicles, t1)
                                             .ConfigureAwait(false);
-                                        await objMod.Weapons.ForEachWithSideEffectsAsync(objWeapon =>
+                                        await objMod.Weapons.ForEachWithSideEffectsAsync((objWeapon, t2) =>
                                                 objWeapon
                                                     .SetupChildrenWeaponsCollectionChangedAsync(
-                                                        false, treVehicles, token: token), token)
+                                                        false, treVehicles, token: t2), t1)
                                             .ConfigureAwait(false);
                                     }, token).ConfigureAwait(false);
 
-                                    await objVehicle.WeaponMounts.ForEachWithSideEffectsAsync(async objMount =>
+                                    await objVehicle.WeaponMounts.ForEachWithSideEffectsAsync(async (objMount, t1) =>
                                     {
                                         await objMount.Weapons
-                                            .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treVehicles, token)
+                                            .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treVehicles, t1)
                                             .ConfigureAwait(false);
                                         await objMount.Weapons
-                                            .RemoveTaggedAsyncCollectionChangedAsync(treVehicles, token)
+                                            .RemoveTaggedAsyncCollectionChangedAsync(treVehicles, t1)
                                             .ConfigureAwait(false);
-                                        await objMount.Weapons.ForEachWithSideEffectsAsync(objWeapon =>
+                                        await objMount.Weapons.ForEachWithSideEffectsAsync((objWeapon, t2) =>
                                                 objWeapon
                                                     .SetupChildrenWeaponsCollectionChangedAsync(
-                                                        false, treVehicles, token: token), token)
+                                                        false, treVehicles, token: t2), t1)
                                             .ConfigureAwait(false);
                                         await objMount.Mods
-                                            .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treVehicles, token)
+                                            .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treVehicles, t1)
                                             .ConfigureAwait(false);
-                                        await objMount.Mods.RemoveTaggedAsyncCollectionChangedAsync(treVehicles, token)
+                                        await objMount.Mods.RemoveTaggedAsyncCollectionChangedAsync(treVehicles, t1)
                                             .ConfigureAwait(false);
-                                        await objMount.Mods.ForEachWithSideEffectsAsync(async objMod =>
+                                        await objMount.Mods.ForEachWithSideEffectsAsync(async (objMod, t2) =>
                                         {
                                             await objMod.Cyberware
-                                                .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treVehicles, token)
+                                                .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treVehicles, t2)
                                                 .ConfigureAwait(false);
                                             await objMod.Cyberware
-                                                .RemoveTaggedAsyncCollectionChangedAsync(treVehicles, token)
+                                                .RemoveTaggedAsyncCollectionChangedAsync(treVehicles, t2)
                                                 .ConfigureAwait(false);
-                                            await objMod.Cyberware.ForEachWithSideEffectsAsync(objCyberware =>
+                                            await objMod.Cyberware.ForEachWithSideEffectsAsync((objCyberware, t3) =>
                                                     objCyberware
                                                         .SetupChildrenCyberwareCollectionChangedAsync(
-                                                            false, treVehicles, token: token), token)
+                                                            false, treVehicles, token: t3), t2)
                                                 .ConfigureAwait(false);
                                             await objMod.Weapons
-                                                .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treVehicles, token)
+                                                .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treVehicles, t2)
                                                 .ConfigureAwait(false);
                                             await objMod.Weapons
-                                                .RemoveTaggedAsyncCollectionChangedAsync(treVehicles, token)
+                                                .RemoveTaggedAsyncCollectionChangedAsync(treVehicles, t2)
                                                 .ConfigureAwait(false);
-                                            await objMod.Weapons.ForEachWithSideEffectsAsync(objWeapon =>
+                                            await objMod.Weapons.ForEachWithSideEffectsAsync((objWeapon, t3) =>
                                                     objWeapon
                                                         .SetupChildrenWeaponsCollectionChangedAsync(
-                                                            false, treVehicles, token: token), token)
+                                                            false, treVehicles, token: t3), t2)
                                                 .ConfigureAwait(false);
-                                        }, token).ConfigureAwait(false);
+                                        }, t1).ConfigureAwait(false);
                                     }, token).ConfigureAwait(false);
 
-                                    await objVehicle.Weapons.ForEachWithSideEffectsAsync(objWeapon =>
+                                    await objVehicle.Weapons.ForEachWithSideEffectsAsync((objWeapon, t) =>
                                             objWeapon
                                                 .SetupChildrenWeaponsCollectionChangedAsync(
-                                                    false, treVehicles, token: token), token)
+                                                    false, treVehicles, token: t), token)
                                         .ConfigureAwait(false);
                                     await objVehicle.GearChildren
                                         .RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treVehicles, token)
@@ -6005,10 +7738,10 @@ namespace Chummer
                                     await objVehicle.GearChildren
                                         .RemoveTaggedAsyncCollectionChangedAsync(treVehicles, token)
                                         .ConfigureAwait(false);
-                                    await objVehicle.GearChildren.ForEachWithSideEffectsAsync(objGear =>
+                                    await objVehicle.GearChildren.ForEachWithSideEffectsAsync((objGear, t) =>
                                             objGear
                                                 .SetupChildrenGearsCollectionChangedAsync(
-                                                    false, treVehicles, token: token), token)
+                                                    false, treVehicles, token: t), token)
                                         .ConfigureAwait(false);
                                     await objVehicle.Locations
                                         .RemoveTaggedAsyncCollectionChangedAsync(treVehicles, token)
@@ -6020,43 +7753,43 @@ namespace Chummer
                                 int intNewIndex = e.NewStartingIndex;
                                 foreach (Vehicle objVehicle in e.NewItems)
                                 {
-                                    await AddToTree(objVehicle, intNewIndex).ConfigureAwait(false);
+                                    await AddToTree(objVehicle, intNewIndex, innerToken: token).ConfigureAwait(false);
 
-                                    Task FuncVehicleModsBeforeClearToAdd(object x, NotifyCollectionChangedEventArgs y,
+                                    Task FuncVehicleModsBeforeClearToAdd(object _, NotifyCollectionChangedEventArgs y,
                                         CancellationToken innerToken = default) =>
                                         objVehicle.RefreshVehicleModsClearBindings(treVehicles, y, innerToken);
 
-                                    Task FuncVehicleModsToAdd(object x, NotifyCollectionChangedEventArgs y,
+                                    Task FuncVehicleModsToAdd(object _, NotifyCollectionChangedEventArgs y,
                                         CancellationToken innerToken = default) =>
                                         objVehicle.RefreshVehicleMods(
                                             treVehicles, cmsVehicle, cmsCyberware, cmsCyberwareGear, cmsVehicleWeapon,
-                                            cmsVehicleWeaponAccessory, cmsVehicleWeaponAccessoryGear, null, y,
+                                            cmsVehicleWeaponAccessory, cmsVehicleWeaponAccessoryGear, y,
                                             MakeDirtyWithCharacterUpdate, token: innerToken);
 
-                                    Task FuncVehicleWeaponMountsBeforeClearToAdd(object x,
+                                    Task FuncVehicleWeaponMountsBeforeClearToAdd(object _,
                                         NotifyCollectionChangedEventArgs y,
                                         CancellationToken innerToken = default) =>
                                         objVehicle.RefreshVehicleWeaponMountsClearBindings(treVehicles, y, innerToken);
 
-                                    Task FuncVehicleWeaponMountsToAdd(object x, NotifyCollectionChangedEventArgs y,
+                                    Task FuncVehicleWeaponMountsToAdd(object _, NotifyCollectionChangedEventArgs y,
                                         CancellationToken innerToken = default) =>
                                         objVehicle.RefreshVehicleWeaponMounts(
                                             treVehicles, cmsVehicleWeaponMount, cmsVehicleWeapon,
                                             cmsVehicleWeaponAccessory, cmsVehicleWeaponAccessoryGear, cmsCyberware,
-                                            cmsCyberwareGear, cmsVehicle, () => objVehicle.Mods.GetCountAsync(innerToken), y,
+                                            cmsCyberwareGear, cmsVehicle, t => objVehicle.Mods.GetCountAsync(t), y,
                                             MakeDirtyWithCharacterUpdate, token: innerToken);
 
-                                    Task FuncVehicleWeaponsBeforeClearToAdd(object x,
+                                    Task FuncVehicleWeaponsBeforeClearToAdd(object _,
                                         NotifyCollectionChangedEventArgs y,
                                         CancellationToken innerToken = default) =>
                                         objVehicle.RefreshChildrenWeaponsClearBindings(treVehicles, y, innerToken);
 
-                                    Task FuncVehicleWeaponsToAdd(object x, NotifyCollectionChangedEventArgs y,
+                                    Task FuncVehicleWeaponsToAdd(object _, NotifyCollectionChangedEventArgs y,
                                         CancellationToken innerToken = default) =>
                                         objVehicle.RefreshChildrenWeapons(
                                             treVehicles, cmsVehicleWeapon, cmsVehicleWeaponAccessory,
                                             cmsVehicleWeaponAccessoryGear,
-                                            async () => await objVehicle.Mods.GetCountAsync(innerToken).ConfigureAwait(false) + (await objVehicle.WeaponMounts.GetCountAsync(innerToken).ConfigureAwait(false) > 0).ToInt32(),
+                                            async t => await objVehicle.Mods.GetCountAsync(t).ConfigureAwait(false) + (await objVehicle.WeaponMounts.GetCountAsync(t).ConfigureAwait(false) > 0).ToInt32(),
                                             y, MakeDirtyWithCharacterUpdate, token: innerToken);
 
                                     objVehicle.Mods.AddTaggedCollectionChanged(
@@ -6077,31 +7810,31 @@ namespace Chummer
                                         treVehicles, FuncVehicleWeaponsToAdd);
                                     objVehicle.Weapons.AddTaggedBeforeClearCollectionChanged(
                                         treVehicles, FuncVehicleWeaponsBeforeClearToAdd);
-                                    await objVehicle.Mods.ForEachWithSideEffectsAsync(async objMod =>
+                                    await objVehicle.Mods.ForEachWithSideEffectsAsync(async (objMod, t1) =>
                                     {
-                                        Task FuncVehicleModCyberwareBeforeClearToAdd(object x,
+                                        Task FuncVehicleModCyberwareBeforeClearToAdd(object _,
                                             NotifyCollectionChangedEventArgs y,
                                             CancellationToken innerToken = default) =>
                                             objMod.RefreshChildrenCyberwareClearBindings(treVehicles, y, innerToken);
 
                                         Task FuncVehicleModCyberwareToAdd(
-                                            object x, NotifyCollectionChangedEventArgs y,
+                                            object _, NotifyCollectionChangedEventArgs y,
                                             CancellationToken innerToken = default) =>
                                             objMod.RefreshChildrenCyberware(
-                                                treVehicles, cmsCyberware, cmsCyberwareGear, null, y,
+                                                treVehicles, cmsCyberware, cmsCyberwareGear, y,
                                                 MakeDirtyWithCharacterUpdate, token: innerToken);
 
-                                        Task FuncVehicleModWeaponsBeforeClearToAdd(object x,
+                                        Task FuncVehicleModWeaponsBeforeClearToAdd(object _,
                                             NotifyCollectionChangedEventArgs y,
                                             CancellationToken innerToken = default) =>
                                             objMod.RefreshChildrenWeaponsClearBindings(treVehicles, y, innerToken);
 
                                         Task FuncVehicleModWeaponsToAdd(
-                                            object x, NotifyCollectionChangedEventArgs y,
+                                            object _, NotifyCollectionChangedEventArgs y,
                                             CancellationToken innerToken = default) =>
                                             objMod.RefreshChildrenWeapons(
                                                 treVehicles, cmsVehicleWeapon, cmsVehicleWeaponAccessory,
-                                                cmsVehicleWeaponAccessoryGear, () => objMod.Cyberware.GetCountAsync(innerToken), y,
+                                                cmsVehicleWeaponAccessoryGear, t => objMod.Cyberware.GetCountAsync(t), y,
                                                 MakeDirtyWithCharacterUpdate, token: innerToken);
 
                                         objMod.Cyberware.AddTaggedCollectionChanged(
@@ -6110,13 +7843,13 @@ namespace Chummer
                                             treVehicles, FuncVehicleModCyberwareToAdd);
                                         objMod.Cyberware.AddTaggedBeforeClearCollectionChanged(
                                             treVehicles, FuncVehicleModCyberwareBeforeClearToAdd);
-                                        await objMod.Cyberware.ForEachWithSideEffectsAsync(objCyberware =>
+                                        await objMod.Cyberware.ForEachWithSideEffectsAsync((objCyberware, t2) =>
                                                     objCyberware
                                                         .SetupChildrenCyberwareCollectionChangedAsync(
                                                             true, treVehicles,
                                                             cmsCyberware, cmsCyberwareGear,
-                                                            MakeDirtyWithCharacterUpdate, token),
-                                                token)
+                                                            MakeDirtyWithCharacterUpdate, t2),
+                                                t1)
                                             .ConfigureAwait(false);
                                         objMod.Weapons.AddTaggedCollectionChanged(
                                             treVehicles, MakeDirtyWithCharacterUpdate);
@@ -6124,44 +7857,44 @@ namespace Chummer
                                             treVehicles, FuncVehicleModWeaponsToAdd);
                                         objMod.Weapons.AddTaggedBeforeClearCollectionChanged(
                                             treVehicles, FuncVehicleModWeaponsBeforeClearToAdd);
-                                        await objMod.Weapons.ForEachWithSideEffectsAsync(objWeapon =>
+                                        await objMod.Weapons.ForEachWithSideEffectsAsync((objWeapon, t2) =>
                                                 objWeapon
                                                     .SetupChildrenWeaponsCollectionChangedAsync(
                                                         true, treVehicles,
                                                         cmsVehicleWeapon,
                                                         cmsVehicleWeaponAccessory,
                                                         cmsVehicleWeaponAccessoryGear,
-                                                        MakeDirtyWithCharacterUpdate, token), token)
+                                                        MakeDirtyWithCharacterUpdate, t2), t1)
                                             .ConfigureAwait(false);
                                     }, token).ConfigureAwait(false);
 
-                                    await objVehicle.WeaponMounts.ForEachWithSideEffectsAsync(async objMount =>
+                                    await objVehicle.WeaponMounts.ForEachWithSideEffectsAsync(async (objMount, t1) =>
                                     {
-                                        Task FuncWeaponMountVehicleModBeforeClearToAdd(object x,
+                                        Task FuncWeaponMountVehicleModBeforeClearToAdd(object _,
                                             NotifyCollectionChangedEventArgs y,
                                             CancellationToken innerToken = default) =>
                                             objMount.RefreshVehicleModsClearBindings(treVehicles, y, innerToken);
 
                                         Task FuncWeaponMountVehicleModToAdd(
-                                            object x, NotifyCollectionChangedEventArgs y,
+                                            object _, NotifyCollectionChangedEventArgs y,
                                             CancellationToken innerToken = default) =>
                                             objMount.RefreshVehicleMods(treVehicles, cmsVehicle, cmsCyberware,
                                                 cmsCyberwareGear, cmsVehicleWeapon,
                                                 cmsVehicleWeaponAccessory,
-                                                cmsVehicleWeaponAccessoryGear, null, y,
+                                                cmsVehicleWeaponAccessoryGear, y,
                                                 MakeDirtyWithCharacterUpdate, token: innerToken);
 
-                                        Task FuncWeaponMountWeaponsBeforeClearToAdd(object x,
+                                        Task FuncWeaponMountWeaponsBeforeClearToAdd(object _,
                                             NotifyCollectionChangedEventArgs y,
                                             CancellationToken innerToken = default) =>
                                             objMount.RefreshChildrenWeaponsClearBindings(treVehicles, y, innerToken);
 
                                         Task FuncWeaponMountWeaponsToAdd(
-                                            object x, NotifyCollectionChangedEventArgs y,
+                                            object _, NotifyCollectionChangedEventArgs y,
                                             CancellationToken innerToken = default) =>
                                             objMount.RefreshChildrenWeapons(
                                                 treVehicles, cmsVehicleWeapon, cmsVehicleWeaponAccessory,
-                                                cmsVehicleWeaponAccessoryGear, () => objMount.Mods.GetCountAsync(innerToken), y,
+                                                cmsVehicleWeaponAccessoryGear, t => objMount.Mods.GetCountAsync(t), y,
                                                 MakeDirtyWithCharacterUpdate, token: innerToken);
 
                                         objMount.Mods.AddTaggedCollectionChanged(
@@ -6176,42 +7909,42 @@ namespace Chummer
                                             treVehicles, FuncWeaponMountWeaponsToAdd);
                                         objMount.Weapons.AddTaggedBeforeClearCollectionChanged(
                                             treVehicles, FuncWeaponMountWeaponsBeforeClearToAdd);
-                                        await objMount.Weapons.ForEachWithSideEffectsAsync(objWeapon =>
+                                        await objMount.Weapons.ForEachWithSideEffectsAsync((objWeapon, t2) =>
                                                     objWeapon
                                                         .SetupChildrenWeaponsCollectionChangedAsync(
                                                             true, treVehicles,
                                                             cmsVehicleWeapon,
                                                             cmsVehicleWeaponAccessory,
                                                             cmsVehicleWeaponAccessoryGear,
-                                                            MakeDirtyWithCharacterUpdate, token),
-                                                token)
+                                                            MakeDirtyWithCharacterUpdate, t2),
+                                                t1)
                                             .ConfigureAwait(false);
-                                        await objMount.Mods.ForEachWithSideEffectsAsync(async objMod =>
+                                        await objMount.Mods.ForEachWithSideEffectsAsync(async (objMod, t2) =>
                                         {
-                                            Task FuncWeaponMountVehicleModCyberwareBeforeClearToAdd(object x,
+                                            Task FuncWeaponMountVehicleModCyberwareBeforeClearToAdd(object _,
                                                 NotifyCollectionChangedEventArgs y,
                                                 CancellationToken innerToken = default) =>
                                                 objMod.RefreshChildrenCyberwareClearBindings(treVehicles, y,
                                                     innerToken);
 
                                             Task FuncWeaponMountVehicleModCyberwareToAdd(
-                                                object x, NotifyCollectionChangedEventArgs y,
+                                                object _, NotifyCollectionChangedEventArgs y,
                                                 CancellationToken innerToken = default) =>
                                                 objMod.RefreshChildrenCyberware(
-                                                    treVehicles, cmsCyberware, cmsCyberwareGear, null, y,
+                                                    treVehicles, cmsCyberware, cmsCyberwareGear, y,
                                                     MakeDirtyWithCharacterUpdate, token: innerToken);
 
-                                            Task FuncWeaponMountVehicleModWeaponsToAddBeforeClearToAdd(object x,
+                                            Task FuncWeaponMountVehicleModWeaponsToAddBeforeClearToAdd(object _,
                                                 NotifyCollectionChangedEventArgs y,
                                                 CancellationToken innerToken = default) =>
                                                 objMod.RefreshChildrenWeaponsClearBindings(treVehicles, y, innerToken);
 
                                             Task FuncWeaponMountVehicleModWeaponsToAdd(
-                                                object x, NotifyCollectionChangedEventArgs y,
+                                                object _, NotifyCollectionChangedEventArgs y,
                                                 CancellationToken innerToken = default) =>
                                                 objMod.RefreshChildrenWeapons(
                                                     treVehicles, cmsVehicleWeapon, cmsVehicleWeaponAccessory,
-                                                    cmsVehicleWeaponAccessoryGear, () => objMod.Cyberware.GetCountAsync(innerToken), y,
+                                                    cmsVehicleWeaponAccessoryGear, t => objMod.Cyberware.GetCountAsync(t), y,
                                                     MakeDirtyWithCharacterUpdate, token: innerToken);
 
                                             objMod.Cyberware.AddTaggedCollectionChanged(
@@ -6220,13 +7953,13 @@ namespace Chummer
                                                 treVehicles, FuncWeaponMountVehicleModCyberwareToAdd);
                                             objMod.Cyberware.AddTaggedBeforeClearCollectionChanged(
                                                 treVehicles, FuncWeaponMountVehicleModCyberwareBeforeClearToAdd);
-                                            await objMod.Cyberware.ForEachWithSideEffectsAsync(objCyberware =>
+                                            await objMod.Cyberware.ForEachWithSideEffectsAsync((objCyberware, t3) =>
                                                         objCyberware
                                                             .SetupChildrenCyberwareCollectionChangedAsync(
                                                                 true, treVehicles,
                                                                 cmsCyberware, cmsCyberwareGear,
-                                                                MakeDirtyWithCharacterUpdate, token),
-                                                    token)
+                                                                MakeDirtyWithCharacterUpdate, t3),
+                                                    t2)
                                                 .ConfigureAwait(false);
                                             objMod.Weapons.AddTaggedCollectionChanged(
                                                 treVehicles, MakeDirtyWithCharacterUpdate);
@@ -6234,51 +7967,51 @@ namespace Chummer
                                                 treVehicles, FuncWeaponMountVehicleModWeaponsToAdd);
                                             objMod.Weapons.AddTaggedBeforeClearCollectionChanged(
                                                 treVehicles, FuncWeaponMountVehicleModWeaponsToAddBeforeClearToAdd);
-                                            await objMod.Weapons.ForEachWithSideEffectsAsync(objWeapon =>
+                                            await objMod.Weapons.ForEachWithSideEffectsAsync((objWeapon, t3) =>
                                                         objWeapon
                                                             .SetupChildrenWeaponsCollectionChangedAsync(
                                                                 true, treVehicles,
                                                                 cmsVehicleWeapon,
                                                                 cmsVehicleWeaponAccessory,
                                                                 cmsVehicleWeaponAccessoryGear,
-                                                                MakeDirtyWithCharacterUpdate, token),
-                                                    token)
+                                                                MakeDirtyWithCharacterUpdate, t3),
+                                                    t2)
                                                 .ConfigureAwait(false);
-                                        }, token).ConfigureAwait(false);
+                                        }, t1).ConfigureAwait(false);
                                     }, token).ConfigureAwait(false);
 
-                                    await objVehicle.Weapons.ForEachWithSideEffectsAsync(objWeapon =>
+                                    await objVehicle.Weapons.ForEachWithSideEffectsAsync((objWeapon, t) =>
                                             objWeapon
                                                 .SetupChildrenWeaponsCollectionChangedAsync(
                                                     true, treVehicles, cmsVehicleWeapon,
                                                     cmsVehicleWeaponAccessory,
                                                     cmsVehicleWeaponAccessoryGear,
-                                                    MakeDirtyWithCharacterUpdate, token), token)
+                                                    MakeDirtyWithCharacterUpdate, t), token)
                                         .ConfigureAwait(false);
 
-                                    Task FuncDelegateBeforeClearToAdd(object x, NotifyCollectionChangedEventArgs y,
+                                    Task FuncDelegateBeforeClearToAdd(object _, NotifyCollectionChangedEventArgs y,
                                         CancellationToken innerToken = default) =>
                                         objVehicle.RefreshChildrenGearsClearBindings(treVehicles, y, innerToken);
 
-                                    Task FuncVehicleGearToAdd(object x, NotifyCollectionChangedEventArgs y,
+                                    Task FuncVehicleGearToAdd(object _, NotifyCollectionChangedEventArgs y,
                                         CancellationToken innerToken = default) =>
                                         objVehicle.RefreshChildrenGears(
                                             treVehicles, cmsVehicleGear, null,
-                                            async () => await objVehicle.Mods.GetCountAsync(innerToken).ConfigureAwait(false)
-                                                        + await objVehicle.Weapons.GetCountAsync(innerToken).ConfigureAwait(false)
-                                                        + (await objVehicle.WeaponMounts.GetCountAsync(innerToken).ConfigureAwait(false) > 0)
+                                            async t => await objVehicle.Mods.GetCountAsync(t).ConfigureAwait(false)
+                                                        + await objVehicle.Weapons.GetCountAsync(t).ConfigureAwait(false)
+                                                        + (await objVehicle.WeaponMounts.GetCountAsync(t).ConfigureAwait(false) > 0)
                                                         .ToInt32(),
                                             y, MakeDirtyWithCharacterUpdate, token: innerToken);
 
-                                    Task FuncVehicleLocationsToAdd(object x, NotifyCollectionChangedEventArgs y,
+                                    Task FuncVehicleLocationsToAdd(object _, NotifyCollectionChangedEventArgs y,
                                         CancellationToken innerToken = default) =>
                                         RefreshLocationsInVehicle(treVehicles, objVehicle, cmsVehicleLocation,
-                                            async () => await objVehicle.Mods.GetCountAsync(innerToken).ConfigureAwait(false)
-                                                        + await objVehicle.Weapons.GetCountAsync(innerToken).ConfigureAwait(false)
-                                                        + (await objVehicle.WeaponMounts.GetCountAsync(innerToken).ConfigureAwait(false) > 0)
+                                            async t => await objVehicle.Mods.GetCountAsync(t).ConfigureAwait(false)
+                                                        + await objVehicle.Weapons.GetCountAsync(t).ConfigureAwait(false)
+                                                        + (await objVehicle.WeaponMounts.GetCountAsync(t).ConfigureAwait(false) > 0)
                                                         .ToInt32()
                                                         + await objVehicle.GearChildren.CountAsync(
-                                                            z => z.Location == null, innerToken).ConfigureAwait(false), y, innerToken);
+                                                            z => z.Location == null, t).ConfigureAwait(false), y, innerToken);
 
                                     objVehicle.GearChildren.AddTaggedCollectionChanged(
                                         treVehicles, MakeDirtyWithCharacterUpdate);
@@ -6286,12 +8019,12 @@ namespace Chummer
                                         treVehicles, FuncVehicleGearToAdd);
                                     objVehicle.GearChildren.AddTaggedBeforeClearCollectionChanged(
                                         treVehicles, FuncDelegateBeforeClearToAdd);
-                                    await objVehicle.GearChildren.ForEachWithSideEffectsAsync(objGear =>
+                                    await objVehicle.GearChildren.ForEachWithSideEffectsAsync((objGear, t) =>
                                                 objGear
                                                     .SetupChildrenGearsCollectionChangedAsync(
                                                         true, treVehicles,
                                                         cmsVehicleGear, null,
-                                                        MakeDirtyWithCharacterUpdate, token),
+                                                        MakeDirtyWithCharacterUpdate, t),
                                             token)
                                         .ConfigureAwait(false);
                                     objVehicle.Locations.AddTaggedCollectionChanged(
@@ -6319,7 +8052,7 @@ namespace Chummer
                                 int intNewIndex = e.NewStartingIndex;
                                 foreach (Vehicle objVehicle in e.NewItems)
                                 {
-                                    await AddToTree(objVehicle, intNewIndex).ConfigureAwait(false);
+                                    await AddToTree(objVehicle, intNewIndex, innerToken: token).ConfigureAwait(false);
                                     ++intNewIndex;
                                 }
 
@@ -6330,14 +8063,14 @@ namespace Chummer
                         }
                     }
 
-                    async ValueTask AddToTree(Vehicle objVehicle, int intIndex = -1, bool blnSingleAdd = true)
+                    async ValueTask AddToTree(Vehicle objVehicle, int intIndex = -1, bool blnSingleAdd = true, CancellationToken innerToken = default)
                     {
                         TreeNode objNode = await objVehicle.CreateTreeNode(cmsVehicle, cmsVehicleLocation,
                             cmsVehicleWeapon,
                             cmsVehicleWeaponAccessory,
                             cmsVehicleWeaponAccessoryGear, cmsVehicleGear,
                             cmsVehicleWeaponMount,
-                            cmsCyberware, cmsCyberwareGear, token).ConfigureAwait(false);
+                            cmsCyberware, cmsCyberwareGear, innerToken).ConfigureAwait(false);
                         if (objNode == null)
                             return;
 
@@ -6345,7 +8078,7 @@ namespace Chummer
                         if (objVehicle.Location != null)
                         {
                             nodParent = await treVehicles.DoThreadSafeFuncAsync(
-                                x => x.FindNodeByTag(objVehicle.Location, false), token).ConfigureAwait(false);
+                                x => x.FindNodeByTag(objVehicle.Location, false), innerToken).ConfigureAwait(false);
                         }
 
                         if (nodParent == null)
@@ -6355,10 +8088,10 @@ namespace Chummer
                                 nodRoot = new TreeNode
                                 {
                                     Tag = "Node_SelectedVehicles",
-                                    Text = await LanguageManager.GetStringAsync("Node_SelectedVehicles", token: token)
+                                    Text = await LanguageManager.GetStringAsync("Node_SelectedVehicles", token: innerToken)
                                         .ConfigureAwait(false)
                                 };
-                                await treVehicles.DoThreadSafeAsync(x => x.Nodes.Insert(0, nodRoot), token)
+                                await treVehicles.DoThreadSafeAsync(x => x.Nodes.Insert(0, nodRoot), innerToken)
                                     .ConfigureAwait(false);
                             }
 
@@ -6367,14 +8100,11 @@ namespace Chummer
 
                         await treVehicles.DoThreadSafeAsync(x =>
                         {
-                            if (intIndex >= 0)
-                                nodParent.Nodes.Insert(intIndex, objNode);
-                            else
-                                nodParent.Nodes.Add(objNode);
+                            nodParent.Nodes.AddOrInsert(objNode, intIndex);
                             nodParent.Expand();
                             if (blnSingleAdd)
                                 x.SelectedNode = objNode;
-                        }, token).ConfigureAwait(false);
+                        }, innerToken).ConfigureAwait(false);
                     }
                 }
                 finally
@@ -6412,46 +8142,46 @@ namespace Chummer
                         {
                             await treFoci.DoThreadSafeAsync(x => x.Nodes.Clear(), token).ConfigureAwait(false);
                             await (await CharacterObject.GetGearAsync(token).ConfigureAwait(false)).ForEachAsync(
-                                async objGear =>
+                                async (objGear, t) =>
                                 {
                                     switch (objGear.Category)
                                     {
                                         case "Foci":
                                         case "Metamagic Foci":
                                         {
-                                            TreeNode objNode = await objGear.CreateTreeNode(cmsFocus, null, token)
+                                            TreeNode objNode = await objGear.CreateTreeNode(cmsFocus, null, t)
                                                 .ConfigureAwait(false);
                                             if (objNode == null)
                                                 return;
                                             objNode.Text = await objNode.Text.CheapReplaceAsync(
-                                                await LanguageManager.GetStringAsync("String_Rating", token: token)
+                                                await LanguageManager.GetStringAsync("String_Rating", token: t)
                                                     .ConfigureAwait(false),
-                                                () => LanguageManager.GetStringAsync(objGear.RatingLabel, token: token),
-                                                token: token).ConfigureAwait(false);
+                                                t2 => LanguageManager.GetStringAsync(objGear.RatingLabel, token: t2),
+                                                token: t).ConfigureAwait(false);
                                             objNode.Checked = objGear.Bonded;
-                                            await AddToTree(objNode, false).ConfigureAwait(false);
+                                            await AddToTree(objNode, false, t).ConfigureAwait(false);
                                         }
                                             break;
 
                                         case "Stacked Focus":
                                         {
-                                            await CharacterObject.StackedFoci.ForEachAsync(async objStack =>
+                                            await CharacterObject.StackedFoci.ForEachAsync(async (objStack, t2) =>
                                             {
                                                 if (objStack.GearId == objGear.InternalId)
                                                 {
-                                                    TreeNode objNode = await objStack.CreateTreeNode(objGear, cmsFocus, token)
+                                                    TreeNode objNode = await objStack.CreateTreeNode(objGear, cmsFocus, t2)
                                                                 .ConfigureAwait(false);
                                                     if (objNode == null)
                                                         return;
                                                     objNode.Text = await objNode.Text.CheapReplaceAsync(
-                                                        await LanguageManager.GetStringAsync("String_Rating", token: token)
+                                                        await LanguageManager.GetStringAsync("String_Rating", token: t2)
                                                             .ConfigureAwait(false),
-                                                        () => LanguageManager.GetStringAsync(objGear.RatingLabel, token: token),
-                                                        token: token).ConfigureAwait(false);
+                                                        t3 => LanguageManager.GetStringAsync(objGear.RatingLabel, token: t3),
+                                                        token: t2).ConfigureAwait(false);
                                                     objNode.Checked = objStack.Bonded;
-                                                    await AddToTree(objNode, false).ConfigureAwait(false);
+                                                    await AddToTree(objNode, false, t2).ConfigureAwait(false);
                                                 }
-                                            }, token).ConfigureAwait(false);
+                                            }, t).ConfigureAwait(false);
                                         }
                                             break;
                                     }
@@ -6485,30 +8215,30 @@ namespace Chummer
                                             objNode.Text = await objNode.Text.CheapReplaceAsync(
                                                 await LanguageManager.GetStringAsync("String_Rating", token: token)
                                                     .ConfigureAwait(false),
-                                                () => LanguageManager.GetStringAsync("String_Force", token: token),
+                                                t => LanguageManager.GetStringAsync("String_Force", token: t),
                                                 token: token).ConfigureAwait(false);
                                             objNode.Checked = objGear.Bonded;
-                                            await AddToTree(objNode).ConfigureAwait(false);
+                                            await AddToTree(objNode, innerToken: token).ConfigureAwait(false);
                                         }
                                             break;
 
                                         case "Stacked Focus":
                                         {
-                                            await CharacterObject.StackedFoci.ForEachAsync(async objStack =>
+                                            await CharacterObject.StackedFoci.ForEachAsync(async (objStack, t) =>
                                             {
                                                 if (objStack.GearId == objGear.InternalId)
                                                 {
-                                                    TreeNode objNode = await objStack.CreateTreeNode(objGear, cmsFocus, token)
+                                                    TreeNode objNode = await objStack.CreateTreeNode(objGear, cmsFocus, t)
                                                                 .ConfigureAwait(false);
                                                     if (objNode == null)
                                                         return;
                                                     objNode.Text = await objNode.Text.CheapReplaceAsync(
-                                                        await LanguageManager.GetStringAsync("String_Rating", token: token)
+                                                        await LanguageManager.GetStringAsync("String_Rating", token: t)
                                                             .ConfigureAwait(false),
-                                                        () => LanguageManager.GetStringAsync(objGear.RatingLabel, token: token),
-                                                        token: token).ConfigureAwait(false);
+                                                        t2 => LanguageManager.GetStringAsync(objGear.RatingLabel, token: t2),
+                                                        token: t).ConfigureAwait(false);
                                                     objNode.Checked = objStack.Bonded;
-                                                    await AddToTree(objNode, false).ConfigureAwait(false);
+                                                    await AddToTree(objNode, false, t).ConfigureAwait(false);
                                                 }
                                             }, token).ConfigureAwait(false);
                                         }
@@ -6638,30 +8368,30 @@ namespace Chummer
                                             objNode.Text = await objNode.Text.CheapReplaceAsync(
                                                 await LanguageManager.GetStringAsync("String_Rating", token: token)
                                                     .ConfigureAwait(false),
-                                                () => LanguageManager.GetString("String_Force", token: token),
+                                                t => LanguageManager.GetString("String_Force", token: t),
                                                 token: token).ConfigureAwait(false);
                                             objNode.Checked = objGear.Bonded;
-                                            await AddToTree(objNode).ConfigureAwait(false);
+                                            await AddToTree(objNode, innerToken: token).ConfigureAwait(false);
                                         }
                                             break;
 
                                         case "Stacked Focus":
                                         {
-                                            await CharacterObject.StackedFoci.ForEachAsync(async objStack =>
+                                            await CharacterObject.StackedFoci.ForEachAsync(async (objStack, t) =>
                                             {
                                                 if (objStack.GearId == objGear.InternalId)
                                                 {
-                                                    TreeNode objNode = await objStack.CreateTreeNode(objGear, cmsFocus, token)
+                                                    TreeNode objNode = await objStack.CreateTreeNode(objGear, cmsFocus, t)
                                                                 .ConfigureAwait(false);
                                                     if (objNode == null)
                                                         return;
                                                     objNode.Text = await objNode.Text.CheapReplaceAsync(
-                                                        await LanguageManager.GetStringAsync("String_Rating", token: token)
+                                                        await LanguageManager.GetStringAsync("String_Rating", token: t)
                                                             .ConfigureAwait(false),
-                                                        () => LanguageManager.GetStringAsync(objGear.RatingLabel, token: token),
-                                                        token: token).ConfigureAwait(false);
+                                                        t2 => LanguageManager.GetStringAsync(objGear.RatingLabel, token: t2),
+                                                        token: t).ConfigureAwait(false);
                                                     objNode.Checked = objStack.Bonded;
-                                                    await AddToTree(objNode, false).ConfigureAwait(false);
+                                                    await AddToTree(objNode, false, t).ConfigureAwait(false);
                                                 }
                                             }, token).ConfigureAwait(false);
                                         }
@@ -6673,7 +8403,7 @@ namespace Chummer
                         }
                     }
 
-                    Task AddToTree(TreeNode objNode, bool blnSingleAdd = true)
+                    Task AddToTree(TreeNode objNode, bool blnSingleAdd = true, CancellationToken innerToken = default)
                     {
                         return treFoci.DoThreadSafeAsync(x =>
                         {
@@ -6696,7 +8426,7 @@ namespace Chummer
                             }
                             else
                                 lstParentNodeChildren.Add(objNode);
-                        }, token);
+                        }, innerToken);
                     }
                 }
                 finally
@@ -6722,8 +8452,8 @@ namespace Chummer
                 try
                 {
                     await CharacterObject.MartialArts.ForEachWithSideEffectsAsync(
-                        objMartialArt =>
-                            objMartialArt.Techniques.RemoveTaggedAsyncCollectionChangedAsync(treMartialArts, token),
+                        (objMartialArt, t) =>
+                            objMartialArt.Techniques.RemoveTaggedAsyncCollectionChangedAsync(treMartialArts, t),
                         token).ConfigureAwait(false);
                 }
                 finally
@@ -6764,15 +8494,15 @@ namespace Chummer
                         {
                             await treMartialArts.DoThreadSafeAsync(x => x.Nodes.Clear(), token).ConfigureAwait(false);
 
-                            await CharacterObject.MartialArts.ForEachWithSideEffectsAsync(async objMartialArt =>
+                            await CharacterObject.MartialArts.ForEachWithSideEffectsAsync(async (objMartialArt, t) =>
                             {
-                                await AddToTree(objMartialArt, false).ConfigureAwait(false);
+                                await AddToTree(objMartialArt, false, t).ConfigureAwait(false);
                                 objMartialArt.Techniques.AddTaggedCollectionChanged(
                                     treMartialArts, MakeDirtyWithCharacterUpdate);
                                 objMartialArt.Techniques.AddTaggedCollectionChanged(
                                     treMartialArts, FuncDelegateToAdd);
 
-                                Task FuncDelegateToAdd(object x, NotifyCollectionChangedEventArgs y,
+                                Task FuncDelegateToAdd(object _, NotifyCollectionChangedEventArgs y,
                                     CancellationToken innerToken = default) =>
                                     RefreshMartialArtTechniques(treMartialArts, objMartialArt, cmsTechnique, y,
                                         innerToken);
@@ -6803,13 +8533,13 @@ namespace Chummer
                             {
                                 foreach (MartialArt objMartialArt in e.NewItems)
                                 {
-                                    await AddToTree(objMartialArt).ConfigureAwait(false);
+                                    await AddToTree(objMartialArt, innerToken: token).ConfigureAwait(false);
                                     objMartialArt.Techniques.AddTaggedCollectionChanged(
                                         treMartialArts, MakeDirtyWithCharacterUpdate);
                                     objMartialArt.Techniques.AddTaggedCollectionChanged(
                                         treMartialArts, FuncDelegateToAdd);
 
-                                    Task FuncDelegateToAdd(object x, NotifyCollectionChangedEventArgs y,
+                                    Task FuncDelegateToAdd(object _, NotifyCollectionChangedEventArgs y,
                                         CancellationToken innerToken = default) =>
                                         RefreshMartialArtTechniques(treMartialArts, objMartialArt, cmsTechnique, y,
                                             innerToken);
@@ -6831,7 +8561,7 @@ namespace Chummer
                                         {
                                             TreeNode objParent = objNode.Parent;
                                             objNode.Remove();
-                                            if (objParent.Nodes.Count == 0)
+                                            if (objParent.GetNodeCount(false) == 0)
                                                 objParent.Remove();
                                         }
                                     }, token).ConfigureAwait(false);
@@ -6861,13 +8591,13 @@ namespace Chummer
 
                                 foreach (MartialArt objMartialArt in e.NewItems)
                                 {
-                                    await AddToTree(objMartialArt).ConfigureAwait(false);
+                                    await AddToTree(objMartialArt, innerToken: token).ConfigureAwait(false);
                                     objMartialArt.Techniques.AddTaggedCollectionChanged(
                                         treMartialArts, MakeDirtyWithCharacterUpdate);
                                     objMartialArt.Techniques.AddTaggedCollectionChanged(
                                         treMartialArts, FuncDelegateToAdd);
 
-                                    Task FuncDelegateToAdd(object x, NotifyCollectionChangedEventArgs y,
+                                    Task FuncDelegateToAdd(object _, NotifyCollectionChangedEventArgs y,
                                         CancellationToken innerToken = default) =>
                                         RefreshMartialArtTechniques(treMartialArts, objMartialArt, cmsTechnique, y,
                                             innerToken);
@@ -6877,7 +8607,7 @@ namespace Chummer
                                 {
                                     foreach (TreeNode objOldParent in lstOldParents)
                                     {
-                                        if (objOldParent.Nodes.Count == 0)
+                                        if (objOldParent.GetNodeCount(false) == 0)
                                             objOldParent.Remove();
                                     }
                                 }, token).ConfigureAwait(false);
@@ -6886,9 +8616,9 @@ namespace Chummer
                         }
                     }
 
-                    async Task AddToTree(MartialArt objMartialArt, bool blnSingleAdd = true)
+                    async Task AddToTree(MartialArt objMartialArt, bool blnSingleAdd = true, CancellationToken innerToken = default)
                     {
-                        TreeNode objNode = await objMartialArt.CreateTreeNode(cmsMartialArts, cmsTechnique, token);
+                        TreeNode objNode = await objMartialArt.CreateTreeNode(cmsMartialArts, cmsTechnique, innerToken);
                         if (objNode == null)
                             return;
 
@@ -6900,7 +8630,7 @@ namespace Chummer
                                 objQualityNode = new TreeNode
                                 {
                                     Tag = "Node_SelectedQualities",
-                                    Text = await LanguageManager.GetStringAsync("Node_SelectedQualities", token: token)
+                                    Text = await LanguageManager.GetStringAsync("Node_SelectedQualities", token: innerToken)
                                         .ConfigureAwait(false)
                                 };
                                 await treMartialArts.DoThreadSafeAsync(x =>
@@ -6908,7 +8638,7 @@ namespace Chummer
                                     // ReSharper disable once AssignNullToNotNullAttribute
                                     x.Nodes.Add(objQualityNode);
                                     objQualityNode.Expand();
-                                }, token).ConfigureAwait(false);
+                                }, innerToken).ConfigureAwait(false);
                             }
 
                             objParentNode = objQualityNode;
@@ -6921,14 +8651,14 @@ namespace Chummer
                                 {
                                     Tag = "Node_SelectedMartialArts",
                                     Text = await LanguageManager
-                                        .GetStringAsync("Node_SelectedMartialArts", token: token).ConfigureAwait(false)
+                                        .GetStringAsync("Node_SelectedMartialArts", token: innerToken).ConfigureAwait(false)
                                 };
                                 await treMartialArts.DoThreadSafeAsync(x =>
                                 {
                                     // ReSharper disable once AssignNullToNotNullAttribute
                                     x.Nodes.Insert(0, objMartialArtsParentNode);
                                     objMartialArtsParentNode.Expand();
-                                }, token).ConfigureAwait(false);
+                                }, innerToken).ConfigureAwait(false);
                             }
 
                             objParentNode = objMartialArtsParentNode;
@@ -6959,7 +8689,7 @@ namespace Chummer
                                 objParentNode.Nodes.Add(objNode);
 
                             objParentNode.Expand();
-                        }, token).ConfigureAwait(false);
+                        }, innerToken).ConfigureAwait(false);
                     }
                 }
                 finally
@@ -6993,7 +8723,7 @@ namespace Chummer
                         {
                             foreach (MartialArtTechnique objTechnique in e.NewItems)
                             {
-                                await AddToTree(objTechnique).ConfigureAwait(false);
+                                await AddToTree(objTechnique, innerToken: token).ConfigureAwait(false);
                             }
                         }
                             break;
@@ -7031,15 +8761,15 @@ namespace Chummer
                                 nodMartialArt.Nodes.Clear();
                                 return strInnerReturn;
                             }, token).ConfigureAwait(false);
-                            await objMartialArt.Techniques.ForEachAsync(x => AddToTree(x), token).ConfigureAwait(false);
+                            await objMartialArt.Techniques.ForEachAsync((x, t) => AddToTree(x, innerToken: t), token).ConfigureAwait(false);
                             await treMartialArts.DoThreadSafeAsync(x => x.SortCustomAlphabetically(strSelectedId), token).ConfigureAwait(false);
                         }
                             break;
                     }
 
-                    async Task AddToTree(MartialArtTechnique objTechnique, bool blnSingleAdd = true)
+                    async Task AddToTree(MartialArtTechnique objTechnique, bool blnSingleAdd = true, CancellationToken innerToken = default)
                     {
-                        TreeNode objNode = await objTechnique.CreateTreeNode(cmsTechnique, token).ConfigureAwait(false);
+                        TreeNode objNode = await objTechnique.CreateTreeNode(cmsTechnique, innerToken).ConfigureAwait(false);
                         if (objNode == null)
                             return;
                         await treMartialArts.DoThreadSafeAsync(x =>
@@ -7064,7 +8794,7 @@ namespace Chummer
                                 nodMartialArt.Nodes.Add(objNode);
 
                             nodMartialArt.Expand();
-                        }, token).ConfigureAwait(false);
+                        }, innerToken).ConfigureAwait(false);
                     }
                 }
                 finally
@@ -7116,7 +8846,7 @@ namespace Chummer
                                 .ConfigureAwait(false);
 
                             // Add the Locations.
-                            await (await CharacterObject.GetImprovementGroupsAsync(token).ConfigureAwait(false)).ForEachAsync(strGroup =>
+                            await (await CharacterObject.GetImprovementGroupsAsync(token).ConfigureAwait(false)).ForEachAsync((strGroup, t) =>
                             {
                                 TreeNode objGroup = new TreeNode
                                 {
@@ -7124,15 +8854,15 @@ namespace Chummer
                                     Text = strGroup,
                                     ContextMenuStrip = cmsImprovementLocation
                                 };
-                                return treImprovements.DoThreadSafeAsync(x => x.Nodes.Add(objGroup), token);
+                                return treImprovements.DoThreadSafeAsync(x => x.Nodes.Add(objGroup), t);
                             }, token).ConfigureAwait(false);
 
-                            await (await CharacterObject.GetImprovementsAsync(token).ConfigureAwait(false)).ForEachAsync(objImprovement =>
+                            await (await CharacterObject.GetImprovementsAsync(token).ConfigureAwait(false)).ForEachAsync((objImprovement, t) =>
                             {
                                 if (objImprovement.ImproveSource == Improvement.ImprovementSource.Custom ||
                                     objImprovement.ImproveSource == Improvement.ImprovementSource.Drug)
                                 {
-                                    return AddToTree(objImprovement, false);
+                                    return AddToTree(objImprovement, false, t);
                                 }
 
                                 return Task.CompletedTask;
@@ -7171,8 +8901,8 @@ namespace Chummer
                                     if (objImprovement.ImproveSource == Improvement.ImprovementSource.Custom ||
                                         objImprovement.ImproveSource == Improvement.ImprovementSource.Drug)
                                     {
-                                        await AddToTree(objImprovement).ConfigureAwait(false);
-                                        await AddToLimitTree(objImprovement).ConfigureAwait(false);
+                                        await AddToTree(objImprovement, innerToken: token).ConfigureAwait(false);
+                                        await AddToLimitTree(objImprovement, token).ConfigureAwait(false);
                                     }
                                 }
 
@@ -7180,7 +8910,7 @@ namespace Chummer
                             }
                             case NotifyCollectionChangedAction.Remove:
                             {
-                                await treImprovements.DoThreadSafeAsync(x =>
+                                await treImprovements.DoThreadSafeAsync((x, t) =>
                                 {
                                     foreach (Improvement objImprovement in e.OldItems)
                                     {
@@ -7193,7 +8923,7 @@ namespace Chummer
                                                 TreeNode objParent = objNode.Parent;
                                                 objNode.Remove();
                                                 if (objParent.Tag.ToString() == "Node_SelectedImprovements" &&
-                                                    objParent.Nodes.Count == 0)
+                                                    objParent.GetNodeCount(false) == 0)
                                                     objParent.Remove();
                                             }
 
@@ -7204,10 +8934,10 @@ namespace Chummer
                                                 {
                                                     TreeNode objParent = objNode.Parent;
                                                     objNode.Remove();
-                                                    if (objParent.Level == 0 && objParent.Nodes.Count == 0)
+                                                    if (objParent.Level == 0 && objParent.GetNodeCount(false) == 0)
                                                         objParent.Remove();
                                                 }
-                                            }, token);
+                                            }, t);
                                         }
                                     }
                                 }, token).ConfigureAwait(false);
@@ -7218,7 +8948,7 @@ namespace Chummer
                             {
                                 List<TreeNode> lstOldParents =
                                     new List<TreeNode>(e.OldItems.Count);
-                                await treImprovements.DoThreadSafeAsync(x =>
+                                await treImprovements.DoThreadSafeAsync((x, t) =>
                                 {
                                     foreach (Improvement objImprovement in e.OldItems)
                                     {
@@ -7240,7 +8970,7 @@ namespace Chummer
                                                     lstOldParents.Add(objNode.Parent);
                                                     objNode.Remove();
                                                 }
-                                            }, token);
+                                            }, t);
                                         }
                                     }
                                 }, token).ConfigureAwait(false);
@@ -7250,8 +8980,8 @@ namespace Chummer
                                     if (objImprovement.ImproveSource == Improvement.ImprovementSource.Custom ||
                                         objImprovement.ImproveSource == Improvement.ImprovementSource.Drug)
                                     {
-                                        await AddToTree(objImprovement).ConfigureAwait(false);
-                                        await AddToLimitTree(objImprovement).ConfigureAwait(false);
+                                        await AddToTree(objImprovement, innerToken: token).ConfigureAwait(false);
+                                        await AddToLimitTree(objImprovement, token).ConfigureAwait(false);
                                     }
                                 }
 
@@ -7259,7 +8989,7 @@ namespace Chummer
                                 {
                                     foreach (TreeNode objOldParent in lstOldParents)
                                     {
-                                        if (objOldParent.Level == 0 && objOldParent.Nodes.Count == 0)
+                                        if (objOldParent.Level == 0 && objOldParent.GetNodeCount(false) == 0)
                                             objOldParent.Remove();
                                     }
                                 }, token).ConfigureAwait(false);
@@ -7268,7 +8998,7 @@ namespace Chummer
                             }
                         }
 
-                        async ValueTask AddToLimitTree(Improvement objImprovement)
+                        async ValueTask AddToLimitTree(Improvement objImprovement, CancellationToken innerToken)
                         {
                             if (treLimit == null)
                                 return;
@@ -7304,74 +9034,76 @@ namespace Chummer
                                             {
                                                 Tag = "Node_Physical",
                                                 Text = await LanguageManager
-                                                    .GetStringAsync("Node_Physical", token: token).ConfigureAwait(false)
+                                                    .GetStringAsync("Node_Physical", token: innerToken).ConfigureAwait(false)
                                             };
                                             await treLimit.DoThreadSafeAsync(
-                                                x => x.Nodes.Insert(0, objParentNode), token).ConfigureAwait(false);
+                                                x => x.Nodes.Insert(0, objParentNode), innerToken).ConfigureAwait(false);
                                             break;
 
                                         case 1:
                                             objParentNode = new TreeNode
                                             {
                                                 Tag = "Node_Mental",
-                                                Text = await LanguageManager.GetStringAsync("Node_Mental", token: token)
+                                                Text = await LanguageManager.GetStringAsync("Node_Mental", token: innerToken)
                                                     .ConfigureAwait(false)
                                             };
                                             await treLimit.DoThreadSafeAsync(
                                                 x => x.Nodes.Insert((aobjLimitNodes[0] != null).ToInt32(),
                                                     objParentNode),
-                                                token).ConfigureAwait(false);
+                                                innerToken).ConfigureAwait(false);
                                             break;
 
                                         case 2:
                                             objParentNode = new TreeNode
                                             {
                                                 Tag = "Node_Social",
-                                                Text = await LanguageManager.GetStringAsync("Node_Social", token: token)
+                                                Text = await LanguageManager.GetStringAsync("Node_Social", token: innerToken)
                                                     .ConfigureAwait(false)
                                             };
                                             await treLimit.DoThreadSafeAsync(x => x.Nodes.Insert(
                                                 (aobjLimitNodes[0] != null).ToInt32()
                                                 + (aobjLimitNodes[1] != null).ToInt32(),
-                                                objParentNode), token).ConfigureAwait(false);
+                                                objParentNode), innerToken).ConfigureAwait(false);
                                             break;
 
                                         case 3:
                                             objParentNode = new TreeNode
                                             {
                                                 Tag = "Node_Astral",
-                                                Text = await LanguageManager.GetStringAsync("Node_Astral", token: token)
+                                                Text = await LanguageManager.GetStringAsync("Node_Astral", token: innerToken)
                                                     .ConfigureAwait(false)
                                             };
-                                            await treLimit.DoThreadSafeAsync(x => x.Nodes.Add(objParentNode), token)
+                                            await treLimit.DoThreadSafeAsync(x => x.Nodes.Add(objParentNode), innerToken)
                                                 .ConfigureAwait(false);
                                             break;
                                     }
 
                                     if (objParentNode != null)
-                                        await treLimit.DoThreadSafeAsync(() => objParentNode.Expand(), token)
+                                        await treLimit.DoThreadSafeAsync(() => objParentNode.Expand(), innerToken)
                                             .ConfigureAwait(false);
                                 }
 
                                 string strName = objImprovement.UniqueName
-                                                 + await LanguageManager.GetStringAsync("String_Colon", token: token)
+                                                 + await LanguageManager.GetStringAsync("String_Colon", token: innerToken)
                                                      .ConfigureAwait(false) +
-                                                 await LanguageManager.GetStringAsync("String_Space", token: token)
+                                                 await LanguageManager.GetStringAsync("String_Space", token: innerToken)
                                                      .ConfigureAwait(false);
                                 if (objImprovement.Value > 0)
                                     strName += "+";
                                 strName += objImprovement.Value.ToString(GlobalSettings.CultureInfo);
                                 if (!string.IsNullOrEmpty(objImprovement.Condition))
                                 {
-                                    string strTranslatedCondition = await objImprovement.GetCurrentDisplayConditionAsync(token).ConfigureAwait(false);
-                                    strName += "," + await LanguageManager.GetStringAsync("String_Space", token: token)
+                                    string strTranslatedCondition = await objImprovement.GetCurrentDisplayConditionAsync(innerToken).ConfigureAwait(false);
+                                    strName += await LanguageManager.GetStringAsync("String_Comma", token: innerToken)
+                                                       .ConfigureAwait(false)
+                                                       + await LanguageManager.GetStringAsync("String_Space", token: innerToken)
                                                        .ConfigureAwait(false)
                                                    + strTranslatedCondition;
                                 }
                                 if (objParentNode?.Nodes.ContainsKey(strName) == false)
                                 {
-                                    string strNotes = (await objImprovement.GetNotesAsync(token).ConfigureAwait(false)).WordWrap();
-                                    Color objColor = await objImprovement.GetPreferredColorAsync(token).ConfigureAwait(false);
+                                    string strNotes = (await objImprovement.GetNotesAsync(innerToken).ConfigureAwait(false)).WordWrap();
+                                    Color objColor = await objImprovement.GetPreferredColorAsync(innerToken).ConfigureAwait(false);
                                     TreeNode objNode = new TreeNode
                                     {
                                         Name = strName,
@@ -7417,15 +9149,15 @@ namespace Chummer
 
                                         lstParentNodeChildren.Insert(intTargetIndex, objNode);
                                         x.SelectedNode = objNode;
-                                    }, token).ConfigureAwait(false);
+                                    }, innerToken).ConfigureAwait(false);
                                 }
                             }
                         }
                     }
 
-                    async Task AddToTree(Improvement objImprovement, bool blnSingleAdd = true)
+                    async Task AddToTree(Improvement objImprovement, bool blnSingleAdd = true, CancellationToken innerToken = default)
                     {
-                        TreeNode objNode = await objImprovement.CreateTreeNode(cmsImprovement, token).ConfigureAwait(false);
+                        TreeNode objNode = await objImprovement.CreateTreeNode(cmsImprovement, innerToken).ConfigureAwait(false);
 
                         TreeNode objParentNode = objRoot;
                         if (!string.IsNullOrEmpty(objImprovement.CustomGroup))
@@ -7440,7 +9172,7 @@ namespace Chummer
                                         break;
                                     }
                                 }
-                            }, token).ConfigureAwait(false);
+                            }, innerToken).ConfigureAwait(false);
                         }
                         else
                         {
@@ -7450,9 +9182,9 @@ namespace Chummer
                                 {
                                     Tag = "Node_SelectedImprovements",
                                     Text = await LanguageManager
-                                        .GetStringAsync("Node_SelectedImprovements", token: token).ConfigureAwait(false)
+                                        .GetStringAsync("Node_SelectedImprovements", token: innerToken).ConfigureAwait(false)
                                 };
-                                await treImprovements.DoThreadSafeAsync(x => x.Nodes.Add(objParentNode), token)
+                                await treImprovements.DoThreadSafeAsync(x => x.Nodes.Add(objParentNode), innerToken)
                                     .ConfigureAwait(false);
                             }
                         }
@@ -7480,7 +9212,7 @@ namespace Chummer
                                 objParentNode.Nodes.Add(objNode);
 
                             objParentNode.Expand();
-                        }, token).ConfigureAwait(false);
+                        }, innerToken).ConfigureAwait(false);
                     }
                 }
                 finally
@@ -7492,6 +9224,133 @@ namespace Chummer
             {
                 await objCursorWait.DisposeAsync().ConfigureAwait(false);
             }
+        }
+
+        /// <summary>
+        /// Adds a row of Comforts, Neighborhood, and Security values under the lifestyle name.
+        /// </summary>
+        /// <param name="tlpLifestyleCommon">Lifestyle info table.</param>
+        /// <param name="lblNameCaption">Existing caption for the lifestyle name, used to match alignment.</param>
+        /// <param name="lblName">Existing lifestyle name label. The new row is inserted directly beneath it.</param>
+        protected void EnsureLifestyleRatingRow(TableLayoutPanel tlpLifestyleCommon, Control lblNameCaption, Control lblName)
+        {
+            if (tlpLifestyleCommon == null)
+                throw new ArgumentNullException(nameof(tlpLifestyleCommon));
+            if (lblNameCaption == null)
+                throw new ArgumentNullException(nameof(lblNameCaption));
+            if (lblName == null)
+                throw new ArgumentNullException(nameof(lblName));
+            if (_lblLifestyleComfortsValue != null)
+                return;
+
+            int intInsertRow = tlpLifestyleCommon.GetRow(lblName) + 1;
+            tlpLifestyleCommon.SuspendLayout();
+            try
+            {
+                Control[] aobjControls = new Control[tlpLifestyleCommon.Controls.Count];
+                tlpLifestyleCommon.Controls.CopyTo(aobjControls, 0);
+                tlpLifestyleCommon.RowCount++;
+                tlpLifestyleCommon.RowStyles.Insert(intInsertRow, new RowStyle(SizeType.AutoSize));
+                foreach (Control objControl in aobjControls)
+                {
+                    int intRow = tlpLifestyleCommon.GetRow(objControl);
+                    if (intRow >= intInsertRow)
+                        tlpLifestyleCommon.SetRow(objControl, intRow + 1);
+                }
+
+                _lblLifestyleRatingsLabel = new Label
+                {
+                    AutoSize = true,
+                    Anchor = lblNameCaption.Anchor,
+                    Margin = lblNameCaption.Margin,
+                    Name = "lblLifestyleRatingsLabel",
+                    Tag = "Label_LifestyleCNS",
+                    Text = "C/N/S",
+                    Visible = false
+                };
+                _flpLifestyleRatings = new FlowLayoutPanel
+                {
+                    AutoSize = true,
+                    AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                    WrapContents = true,
+                    Margin = new Padding(0),
+                    Name = "flpLifestyleRatings",
+                    Visible = false
+                };
+                _lblLifestyleComfortsValue = CreateLifestyleRatingLabel("lblLifestyleComfortsValue");
+                _lblLifestyleNeighborhoodValue = CreateLifestyleRatingLabel("lblLifestyleNeighborhoodValue");
+                _lblLifestyleSecurityValue = CreateLifestyleRatingLabel("lblLifestyleSecurityValue");
+                _flpLifestyleRatings.Controls.Add(_lblLifestyleComfortsValue);
+                _flpLifestyleRatings.Controls.Add(_lblLifestyleNeighborhoodValue);
+                _flpLifestyleRatings.Controls.Add(_lblLifestyleSecurityValue);
+
+                tlpLifestyleCommon.Controls.Add(_lblLifestyleRatingsLabel, 0, intInsertRow);
+                tlpLifestyleCommon.SetColumnSpan(_lblLifestyleRatingsLabel, tlpLifestyleCommon.GetColumnSpan(lblNameCaption));
+                tlpLifestyleCommon.Controls.Add(_flpLifestyleRatings, tlpLifestyleCommon.GetColumn(lblName), intInsertRow);
+                tlpLifestyleCommon.SetColumnSpan(_flpLifestyleRatings, tlpLifestyleCommon.GetColumnSpan(lblName));
+            }
+            finally
+            {
+                tlpLifestyleCommon.ResumeLayout();
+            }
+        }
+
+        private static LabelWithToolTip CreateLifestyleRatingLabel(string strName)
+        {
+            return new LabelWithToolTip
+            {
+                AutoSize = true,
+                Margin = new Padding(3, 6, 12, 6),
+                Name = strName,
+                TextAlign = ContentAlignment.MiddleLeft
+            };
+        }
+
+        /// <summary>
+        /// Shows Comforts, Neighborhood, and Security for <paramref name="objLifestyle"/>, each with a breakdown tooltip.
+        /// </summary>
+        /// <param name="objLifestyle">Selected lifestyle. The row is hidden when this is null.</param>
+        /// <param name="token">Cancellation token to listen to.</param>
+        protected async Task RefreshLifestyleRatingLabelsAsync(Lifestyle objLifestyle, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (_lblLifestyleComfortsValue == null)
+                return;
+            if (objLifestyle == null)
+            {
+                await _lblLifestyleRatingsLabel.DoThreadSafeAsync(x => x.Visible = false, token).ConfigureAwait(false);
+                await _flpLifestyleRatings.DoThreadSafeAsync(x => x.Visible = false, token).ConfigureAwait(false);
+                await _lblLifestyleComfortsValue.SetToolTipTextAsync(string.Empty, token).ConfigureAwait(false);
+                await _lblLifestyleNeighborhoodValue.SetToolTipTextAsync(string.Empty, token).ConfigureAwait(false);
+                await _lblLifestyleSecurityValue.SetToolTipTextAsync(string.Empty, token).ConfigureAwait(false);
+                return;
+            }
+
+            string strSpace = await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false);
+            string strComfortsLabel = await LanguageManager.GetStringAsync("Label_SelectAdvancedLifestyle_Comforts", token: token)
+                .ConfigureAwait(false);
+            string strNeighborhoodLabel = await LanguageManager.GetStringAsync("Label_SelectAdvancedLifestyle_Neighborhood", token: token)
+                .ConfigureAwait(false);
+            string strSecurityLabel = await LanguageManager.GetStringAsync("Label_SelectAdvancedLifestyle_Security", token: token)
+                .ConfigureAwait(false);
+            int intComforts = await objLifestyle.GetTotalComfortsAsync(token).ConfigureAwait(false);
+            int intNeighborhood = await objLifestyle.GetTotalAreaAsync(token).ConfigureAwait(false);
+            int intSecurity = await objLifestyle.GetTotalSecurityAsync(token).ConfigureAwait(false);
+            string strComfortsText = strComfortsLabel + strSpace + intComforts.ToString(GlobalSettings.CultureInfo);
+            string strNeighborhoodText = strNeighborhoodLabel + strSpace + intNeighborhood.ToString(GlobalSettings.CultureInfo);
+            string strSecurityText = strSecurityLabel + strSpace + intSecurity.ToString(GlobalSettings.CultureInfo);
+            string strComfortsTip = await objLifestyle.GetTotalComfortsTooltipAsync(token).ConfigureAwait(false);
+            string strNeighborhoodTip = await objLifestyle.GetTotalNeighborhoodTooltipAsync(token).ConfigureAwait(false);
+            string strSecurityTip = await objLifestyle.GetTotalSecurityTooltipAsync(token).ConfigureAwait(false);
+
+            await _lblLifestyleRatingsLabel.DoThreadSafeAsync(x => x.Visible = true, token).ConfigureAwait(false);
+            await _flpLifestyleRatings.DoThreadSafeAsync(x => x.Visible = true, token).ConfigureAwait(false);
+            await _lblLifestyleComfortsValue.DoThreadSafeAsync(x => x.Text = strComfortsText, token).ConfigureAwait(false);
+            await _lblLifestyleNeighborhoodValue.DoThreadSafeAsync(x => x.Text = strNeighborhoodText, token).ConfigureAwait(false);
+            await _lblLifestyleSecurityValue.DoThreadSafeAsync(x => x.Text = strSecurityText, token).ConfigureAwait(false);
+            await _lblLifestyleComfortsValue.SetToolTipTextAsync(strComfortsTip, token).ConfigureAwait(false);
+            await _lblLifestyleNeighborhoodValue.SetToolTipTextAsync(strNeighborhoodTip, token).ConfigureAwait(false);
+            await _lblLifestyleSecurityValue.SetToolTipTextAsync(strSecurityTip, token).ConfigureAwait(false);
         }
 
         protected async Task RefreshLifestyles(TreeView treLifestyles, ContextMenuStrip cmsBasicLifestyle,
@@ -7522,7 +9381,7 @@ namespace Chummer
                             if (await CharacterObject.Lifestyles.GetCountAsync(token).ConfigureAwait(false) > 0)
                             {
                                 await CharacterObject.Lifestyles
-                                    .ForEachAsync(objLifestyle => AddToTree(objLifestyle, false),
+                                    .ForEachAsync((objLifestyle, t) => AddToTree(objLifestyle, false, t),
                                         token).ConfigureAwait(false);
 
                                 await treLifestyles.DoThreadSafeAsync(x => x.SortCustomAlphabetically(strSelectedId),
@@ -7547,7 +9406,7 @@ namespace Chummer
                             {
                                 foreach (Lifestyle objLifestyle in e.NewItems)
                                 {
-                                    await AddToTree(objLifestyle).ConfigureAwait(false);
+                                    await AddToTree(objLifestyle, innerToken: token).ConfigureAwait(false);
                                 }
 
                                 break;
@@ -7563,7 +9422,7 @@ namespace Chummer
                                         {
                                             TreeNode objParent = objNode.Parent;
                                             objNode.Remove();
-                                            if (objParent.Level == 0 && objParent.Nodes.Count == 0)
+                                            if (objParent.Level == 0 && objParent.GetNodeCount(false) == 0)
                                                 objParent.Remove();
                                         }
                                     }
@@ -7589,14 +9448,14 @@ namespace Chummer
 
                                 foreach (Lifestyle objLifestyle in e.NewItems)
                                 {
-                                    await AddToTree(objLifestyle).ConfigureAwait(false);
+                                    await AddToTree(objLifestyle, innerToken: token).ConfigureAwait(false);
                                 }
 
                                 await treLifestyles.DoThreadSafeAsync(() =>
                                 {
                                     foreach (TreeNode nodOldParent in setOldParentNodes)
                                     {
-                                        if (nodOldParent.Level == 0 && nodOldParent.Nodes.Count == 0)
+                                        if (nodOldParent.Level == 0 && nodOldParent.GetNodeCount(false) == 0)
                                             nodOldParent.Remove();
                                     }
                                 }, token).ConfigureAwait(false);
@@ -7606,9 +9465,9 @@ namespace Chummer
                         }
                     }
 
-                    async Task AddToTree(Lifestyle objLifestyle, bool blnSingleAdd = true)
+                    async Task AddToTree(Lifestyle objLifestyle, bool blnSingleAdd = true, CancellationToken innerToken = default)
                     {
-                        TreeNode objNode = await objLifestyle.CreateTreeNode(cmsBasicLifestyle, cmsAdvancedLifestyle, token).ConfigureAwait(false);
+                        TreeNode objNode = await objLifestyle.CreateTreeNode(cmsBasicLifestyle, cmsAdvancedLifestyle, innerToken).ConfigureAwait(false);
                         if (objNode == null)
                             return;
 
@@ -7617,7 +9476,7 @@ namespace Chummer
                             objParentNode = new TreeNode
                             {
                                 Tag = "Node_SelectedLifestyles",
-                                Text = await LanguageManager.GetStringAsync("Node_SelectedLifestyles", token: token)
+                                Text = await LanguageManager.GetStringAsync("Node_SelectedLifestyles", token: innerToken)
                                     .ConfigureAwait(false)
                             };
                             await treLifestyles.DoThreadSafeAsync(x =>
@@ -7625,7 +9484,7 @@ namespace Chummer
                                 // ReSharper disable once AssignNullToNotNullAttribute
                                 x.Nodes.Add(objParentNode);
                                 objParentNode.Expand();
-                            }, token).ConfigureAwait(false);
+                            }, innerToken).ConfigureAwait(false);
                         }
 
                         await treLifestyles.DoThreadSafeAsync(x =>
@@ -7651,7 +9510,7 @@ namespace Chummer
                             }
                             else
                                 objParentNode.Nodes.Add(objNode);
-                        }, token).ConfigureAwait(false);
+                        }, innerToken).ConfigureAwait(false);
                     }
                 }
                 finally
@@ -7686,12 +9545,12 @@ namespace Chummer
                         try
                         {
                             await lstCalendar.DoThreadSafeAsync(x => x.Items.Clear(), token).ConfigureAwait(false);
-                            await lstCalendarWeeks.ForEachAsync(async objWeek =>
+                            await lstCalendarWeeks.ForEachAsync(async (objWeek, t) =>
                             {
-                                Color objColor = await objWeek.GetPreferredColorAsync(token).ConfigureAwait(false);
+                                Color objColor = await objWeek.GetPreferredColorAsync(t).ConfigureAwait(false);
                                 ListViewItem.ListViewSubItem objNoteItem = new ListViewItem.ListViewSubItem
                                 {
-                                    Text = await objWeek.GetNotesAsync(token).ConfigureAwait(false),
+                                    Text = await objWeek.GetNotesAsync(t).ConfigureAwait(false),
                                     ForeColor = objColor
                                 };
                                 ListViewItem.ListViewSubItem objInternalIdItem = new ListViewItem.ListViewSubItem
@@ -7702,13 +9561,13 @@ namespace Chummer
 
                                 ListViewItem objItem = new ListViewItem
                                 {
-                                    Text = await objWeek.GetCurrentDisplayNameAsync(token).ConfigureAwait(false),
+                                    Text = await objWeek.GetCurrentDisplayNameAsync(t).ConfigureAwait(false),
                                     ForeColor = objColor
                                 };
                                 objItem.SubItems.Add(objNoteItem);
                                 objItem.SubItems.Add(objInternalIdItem);
 
-                                await lstCalendar.DoThreadSafeAsync(x => x.Items.Add(objItem), token)
+                                await lstCalendar.DoThreadSafeAsync(x => x.Items.Add(objItem), t)
                                     .ConfigureAwait(false);
                             }, token).ConfigureAwait(false);
                         }
@@ -7836,495 +9695,6 @@ namespace Chummer
             }
         }
 
-        public async Task RefreshContactsClearBindings(FlowLayoutPanel panContacts, FlowLayoutPanel panEnemies,
-            FlowLayoutPanel panPets, CancellationToken token = default)
-        {
-            token.ThrowIfCancellationRequested();
-            CursorWait objCursorWait = await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
-            try
-            {
-                SkipUpdate = true;
-                try
-                {
-                    if (panContacts != null)
-                    {
-                        await panContacts.DoThreadSafeAsync(x =>
-                        {
-                            x.SuspendLayout();
-                            try
-                            {
-                                for (int i = x.Controls.Count - 1; i >= 0; --i)
-                                {
-                                    token.ThrowIfCancellationRequested();
-                                    if (!(x.Controls[i] is ContactControl objContactControl))
-                                        continue;
-                                    objContactControl.ContactObject.PropertyChangedAsync -=
-                                        MakeDirtyWithCharacterUpdate;
-                                    objContactControl.DeleteContact -= DeleteContact;
-                                    objContactControl.MouseDown -= DragContactControl;
-                                }
-                            }
-                            finally
-                            {
-                                x.ResumeLayout();
-                            }
-                        }, token).ConfigureAwait(false);
-                    }
-
-                    if (panEnemies != null)
-                    {
-                        await panEnemies.DoThreadSafeAsync(x =>
-                        {
-                            x.SuspendLayout();
-                            try
-                            {
-                                for (int i = x.Controls.Count - 1; i >= 0; --i)
-                                {
-                                    token.ThrowIfCancellationRequested();
-                                    if (!(x.Controls[i] is ContactControl objContactControl))
-                                        continue;
-                                    objContactControl.ContactObject.PropertyChangedAsync -=
-                                        MakeDirtyWithCharacterUpdate;
-                                    objContactControl.DeleteContact -= DeleteEnemy;
-                                    objContactControl.MouseDown -= DragContactControl;
-                                }
-                            }
-                            finally
-                            {
-                                x.ResumeLayout();
-                            }
-                        }, token).ConfigureAwait(false);
-                    }
-
-                    if (panPets != null)
-                    {
-                        await panPets.DoThreadSafeAsync(x =>
-                        {
-                            x.SuspendLayout();
-                            try
-                            {
-                                for (int i = x.Controls.Count - 1; i >= 0; --i)
-                                {
-                                    token.ThrowIfCancellationRequested();
-                                    if (!(x.Controls[i] is PetControl objPetControl))
-                                        continue;
-                                    objPetControl.ContactObject.PropertyChangedAsync -= MakeDirtyWithCharacterUpdate;
-                                    objPetControl.DeleteContact -= DeletePet;
-                                    objPetControl.MouseDown -= DragContactControl;
-                                }
-                            }
-                            finally
-                            {
-                                x.ResumeLayout();
-                            }
-                        }, token).ConfigureAwait(false);
-                    }
-                }
-                finally
-                {
-                    SkipUpdate = false;
-                }
-            }
-            finally
-            {
-                await objCursorWait.DisposeAsync().ConfigureAwait(false);
-            }
-        }
-
-        public async Task RefreshContacts(FlowLayoutPanel panContacts, FlowLayoutPanel panEnemies, FlowLayoutPanel panPets, NotifyCollectionChangedEventArgs e = null, CancellationToken token = default)
-        {
-            token.ThrowIfCancellationRequested();
-            if (panContacts == null && panEnemies == null && panPets == null)
-                return;
-
-            CursorWait objCursorWait = await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
-            try
-            {
-                SkipUpdate = true;
-                try
-                {
-                    if (e == null ||
-                        e.Action == NotifyCollectionChangedAction.Reset)
-                    {
-                        if (panContacts != null)
-                            await panContacts.DoThreadSafeAsync(x => x.SuspendLayout(), token).ConfigureAwait(false);
-                        if (panEnemies != null)
-                            await panEnemies.DoThreadSafeAsync(x => x.SuspendLayout(), token).ConfigureAwait(false);
-                        if (panPets != null)
-                            await panPets.DoThreadSafeAsync(x => x.SuspendLayout(), token).ConfigureAwait(false);
-                        try
-                        {
-                            if (panContacts != null)
-                                await panContacts.DoThreadSafeAsync(x => x.Controls.Clear(), token)
-                                    .ConfigureAwait(false);
-                            if (panEnemies != null)
-                                await panEnemies.DoThreadSafeAsync(x => x.Controls.Clear(), token)
-                                    .ConfigureAwait(false);
-                            if (panPets != null)
-                                await panPets.DoThreadSafeAsync(x => x.Controls.Clear(), token).ConfigureAwait(false);
-                            bool blnHasEnemyTracking = await CharacterObjectSettings.GetEnableEnemyTrackingAsync(token).ConfigureAwait(false);
-                            await CharacterObject.Contacts.ForEachAsync(objContact =>
-                            {
-                                switch (objContact.EntityType)
-                                {
-                                    case ContactType.Contact:
-                                    {
-                                        if (panContacts == null)
-                                            break;
-                                        return this.DoThreadSafeAsync(() =>
-                                        {
-                                            ContactControl objContactControl =
-                                                new ContactControl(objContact, GenericToken);
-                                            // Attach an EventHandler for the ConnectionRatingChanged, LoyaltyRatingChanged, DeleteContact, FileNameChanged Events and OtherCostChanged
-                                            objContactControl.ContactObject.PropertyChangedAsync +=
-                                                MakeDirtyWithCharacterUpdate;
-                                            objContactControl.DeleteContact += DeleteContact;
-                                            objContactControl.MouseDown += DragContactControl;
-
-                                            panContacts.Controls.Add(objContactControl);
-                                        }, token);
-                                    }
-
-                                    case ContactType.Enemy:
-                                    {
-                                        if (panEnemies == null || !blnHasEnemyTracking)
-                                            break;
-                                        return this.DoThreadSafeAsync(() =>
-                                        {
-                                            ContactControl objContactControl =
-                                                new ContactControl(objContact, GenericToken);
-                                            // Attach an EventHandler for the ConnectionRatingChanged, LoyaltyRatingChanged, DeleteContact, FileNameChanged Events and OtherCostChanged
-                                            objContactControl.ContactObject.PropertyChangedAsync +=
-                                                MakeDirtyWithCharacterUpdate;
-                                            objContactControl.DeleteContact += DeleteEnemy;
-                                            objContactControl.MouseDown += DragContactControl;
-
-                                            panEnemies.Controls.Add(objContactControl);
-                                        }, token);
-                                    }
-
-                                    case ContactType.Pet:
-                                    {
-                                        if (panPets == null)
-                                            break;
-                                        return this.DoThreadSafeAsync(() =>
-                                        {
-                                            PetControl objContactControl = new PetControl(objContact, GenericToken);
-                                            // Attach an EventHandler for the ConnectionRatingChanged, LoyaltyRatingChanged, DeleteContact, FileNameChanged Events and OtherCostChanged
-                                            objContactControl.ContactObject.PropertyChangedAsync += MakeDirtyWithCharacterUpdate;
-                                            objContactControl.DeleteContact += DeletePet;
-                                            objContactControl.MouseDown += DragContactControl;
-
-                                            panPets.Controls.Add(objContactControl);
-                                        }, token);
-                                    }
-                                }
-
-                                return Task.CompletedTask;
-                            }, GenericToken).ConfigureAwait(false);
-                        }
-                        finally
-                        {
-                            if (panContacts != null)
-                                await panContacts.DoThreadSafeAsync(x => x.ResumeLayout(), GenericToken)
-                                    .ConfigureAwait(false);
-                            if (panEnemies != null)
-                                await panEnemies.DoThreadSafeAsync(x => x.ResumeLayout(), GenericToken)
-                                    .ConfigureAwait(false);
-                            if (panPets != null)
-                                await panPets.DoThreadSafeAsync(x => x.ResumeLayout(), GenericToken)
-                                    .ConfigureAwait(false);
-                        }
-                    }
-                    else
-                    {
-                        switch (e.Action)
-                        {
-                            case NotifyCollectionChangedAction.Add:
-                            {
-                                foreach (Contact objContact in e.NewItems)
-                                {
-                                    switch (objContact.EntityType)
-                                    {
-                                        case ContactType.Contact:
-                                        {
-                                            if (panContacts == null)
-                                                break;
-                                            await panContacts.DoThreadSafeAsync(x =>
-                                            {
-                                                ContactControl objContactControl =
-                                                    new ContactControl(objContact, GenericToken);
-                                                // Attach an EventHandler for the ConnectionRatingChanged, LoyaltyRatingChanged, DeleteContact, FileNameChanged Events and OtherCostChanged
-                                                objContactControl.ContactObject.PropertyChangedAsync +=
-                                                    MakeDirtyWithCharacterUpdate;
-                                                objContactControl.DeleteContact += DeleteContact;
-                                                objContactControl.MouseDown += DragContactControl;
-
-                                                x.Controls.Add(objContactControl);
-                                            }, token).ConfigureAwait(false);
-                                        }
-                                            break;
-
-                                        case ContactType.Enemy:
-                                        {
-                                            if (panEnemies == null || !await CharacterObjectSettings.GetEnableEnemyTrackingAsync(token).ConfigureAwait(false))
-                                                break;
-                                            await panEnemies.DoThreadSafeAsync(x =>
-                                            {
-                                                ContactControl objContactControl =
-                                                    new ContactControl(objContact, GenericToken);
-                                                // Attach an EventHandler for the ConnectionRatingChanged, LoyaltyRatingChanged, DeleteContact, FileNameChanged Events and OtherCostChanged
-                                                objContactControl.ContactObject.PropertyChangedAsync +=
-                                                    MakeDirtyWithCharacterUpdate;
-                                                objContactControl.DeleteContact += DeleteEnemy;
-                                                objContactControl.MouseDown += DragContactControl;
-
-                                                x.Controls.Add(objContactControl);
-                                            }, token).ConfigureAwait(false);
-                                        }
-                                            break;
-
-                                        case ContactType.Pet:
-                                        {
-                                            if (panPets == null)
-                                                break;
-                                            await panPets.DoThreadSafeAsync(x =>
-                                            {
-                                                PetControl objContactControl = new PetControl(objContact, GenericToken);
-                                                // Attach an EventHandler for the ConnectionRatingChanged, LoyaltyRatingChanged, DeleteContact, FileNameChanged Events and OtherCostChanged
-                                                objContactControl.ContactObject.PropertyChangedAsync += MakeDirtyWithCharacterUpdate;
-                                                objContactControl.DeleteContact += DeletePet;
-                                                objContactControl.MouseDown += DragContactControl;
-
-                                                x.Controls.Add(objContactControl);
-                                            }, token).ConfigureAwait(false);
-                                        }
-                                            break;
-                                    }
-                                }
-                            }
-                                break;
-
-                            case NotifyCollectionChangedAction.Remove:
-                            {
-                                foreach (Contact objContact in e.OldItems)
-                                {
-                                    switch (objContact.EntityType)
-                                    {
-                                        case ContactType.Contact:
-                                        {
-                                            if (panContacts == null)
-                                                break;
-                                            await panContacts.DoThreadSafeAsync(x =>
-                                            {
-                                                for (int i = x.Controls.Count - 1; i >= 0; i--)
-                                                {
-                                                    if (x.Controls[i] is ContactControl objContactControl &&
-                                                        objContactControl.ContactObject == objContact)
-                                                    {
-                                                        objContactControl.ContactObject.PropertyChangedAsync -=
-                                                            MakeDirtyWithCharacterUpdate;
-                                                        objContactControl.DeleteContact -= DeleteContact;
-                                                        objContactControl.MouseDown -= DragContactControl;
-                                                        x.Controls.RemoveAt(i);
-                                                    }
-                                                }
-                                            }, token).ConfigureAwait(false);
-                                        }
-                                            break;
-
-                                        case ContactType.Enemy:
-                                        {
-                                            if (panEnemies == null)
-                                                break;
-                                            await panEnemies.DoThreadSafeAsync(x =>
-                                            {
-                                                for (int i = x.Controls.Count - 1; i >= 0; i--)
-                                                {
-                                                    if (x.Controls[i] is ContactControl objContactControl
-                                                        && objContactControl.ContactObject == objContact)
-                                                    {
-                                                        objContactControl.ContactObject.PropertyChangedAsync -=
-                                                            MakeDirtyWithCharacterUpdate;
-                                                        objContactControl.DeleteContact -= DeleteEnemy;
-                                                        x.Controls.RemoveAt(i);
-                                                    }
-                                                }
-                                            }, token).ConfigureAwait(false);
-                                        }
-                                            break;
-
-                                        case ContactType.Pet:
-                                        {
-                                            if (panPets == null)
-                                                break;
-                                            await panPets.DoThreadSafeAsync(x =>
-                                            {
-                                                for (int i = x.Controls.Count - 1; i >= 0; i--)
-                                                {
-                                                    if (x.Controls[i] is PetControl objPetControl &&
-                                                        objPetControl.ContactObject == objContact)
-                                                    {
-                                                        objPetControl.ContactObject.PropertyChangedAsync -= MakeDirtyWithCharacterUpdate;
-                                                        objPetControl.DeleteContact -= DeletePet;
-                                                        x.Controls.RemoveAt(i);
-                                                    }
-                                                }
-                                            }, token).ConfigureAwait(false);
-                                        }
-                                            break;
-                                    }
-                                }
-                            }
-                                break;
-
-                            case NotifyCollectionChangedAction.Replace:
-                            {
-                                foreach (Contact objContact in e.OldItems)
-                                {
-                                    switch (objContact.EntityType)
-                                    {
-                                        case ContactType.Contact:
-                                        {
-                                            if (panContacts == null)
-                                                break;
-                                            await panContacts.DoThreadSafeAsync(x =>
-                                            {
-                                                for (int i = x.Controls.Count - 1; i >= 0; i--)
-                                                {
-                                                    if (x.Controls[i] is ContactControl objContactControl &&
-                                                        objContactControl.ContactObject == objContact)
-                                                    {
-                                                        objContactControl.ContactObject.PropertyChangedAsync -=
-                                                            MakeDirtyWithCharacterUpdate;
-                                                        objContactControl.DeleteContact -= DeleteContact;
-                                                        objContactControl.MouseDown -= DragContactControl;
-                                                        x.Controls.RemoveAt(i);
-                                                    }
-                                                }
-                                            }, token).ConfigureAwait(false);
-                                        }
-                                            break;
-
-                                        case ContactType.Enemy:
-                                        {
-                                            if (panEnemies == null)
-                                                break;
-                                            await panEnemies.DoThreadSafeAsync(x =>
-                                            {
-                                                for (int i = x.Controls.Count - 1; i >= 0; i--)
-                                                {
-                                                    if (x.Controls[i] is ContactControl objContactControl
-                                                        && objContactControl.ContactObject == objContact)
-                                                    {
-                                                        objContactControl.ContactObject.PropertyChangedAsync -=
-                                                            MakeDirtyWithCharacterUpdate;
-                                                        objContactControl.DeleteContact -= DeleteEnemy;
-                                                        x.Controls.RemoveAt(i);
-                                                    }
-                                                }
-                                            }, token).ConfigureAwait(false);
-                                        }
-                                            break;
-
-                                        case ContactType.Pet:
-                                        {
-                                            if (panPets == null)
-                                                break;
-                                            await panPets.DoThreadSafeAsync(x =>
-                                            {
-                                                for (int i = x.Controls.Count - 1; i >= 0; i--)
-                                                {
-                                                    if (x.Controls[i] is PetControl objPetControl &&
-                                                        objPetControl.ContactObject == objContact)
-                                                    {
-                                                        objPetControl.ContactObject.PropertyChangedAsync -= MakeDirtyWithCharacterUpdate;
-                                                        objPetControl.DeleteContact -= DeletePet;
-                                                        x.Controls.RemoveAt(i);
-                                                    }
-                                                }
-                                            }, token).ConfigureAwait(false);
-                                        }
-                                            break;
-                                    }
-                                }
-
-                                foreach (Contact objContact in e.NewItems)
-                                {
-                                    switch (objContact.EntityType)
-                                    {
-                                        case ContactType.Contact:
-                                        {
-                                            if (panContacts == null)
-                                                break;
-                                            await panContacts.DoThreadSafeAsync(x =>
-                                            {
-                                                ContactControl objContactControl =
-                                                    new ContactControl(objContact, GenericToken);
-                                                // Attach an EventHandler for the ConnectionRatingChanged, LoyaltyRatingChanged, DeleteContact, FileNameChanged Events and OtherCostChanged
-                                                objContactControl.ContactObject.PropertyChangedAsync +=
-                                                    MakeDirtyWithCharacterUpdate;
-                                                objContactControl.DeleteContact += DeleteContact;
-                                                objContactControl.MouseDown += DragContactControl;
-
-                                                x.Controls.Add(objContactControl);
-                                            }, token).ConfigureAwait(false);
-                                        }
-                                            break;
-
-                                        case ContactType.Enemy:
-                                        {
-                                            if (panEnemies == null || !await CharacterObjectSettings.GetEnableEnemyTrackingAsync(token).ConfigureAwait(false))
-                                                break;
-                                            await panEnemies.DoThreadSafeAsync(x =>
-                                            {
-                                                ContactControl objContactControl =
-                                                    new ContactControl(objContact, GenericToken);
-                                                // Attach an EventHandler for the ConnectionRatingChanged, LoyaltyRatingChanged, DeleteContact, FileNameChanged Events and OtherCostChanged
-                                                objContactControl.ContactObject.PropertyChangedAsync +=
-                                                    MakeDirtyWithCharacterUpdate;
-                                                objContactControl.DeleteContact += DeleteEnemy;
-                                                objContactControl.MouseDown += DragContactControl;
-
-                                                x.Controls.Add(objContactControl);
-                                            }, token).ConfigureAwait(false);
-                                        }
-                                            break;
-
-                                        case ContactType.Pet:
-                                        {
-                                            if (panPets == null)
-                                                break;
-                                            await panPets.DoThreadSafeAsync(x =>
-                                            {
-                                                PetControl objContactControl = new PetControl(objContact, GenericToken);
-                                                // Attach an EventHandler for the ConnectionRatingChanged, LoyaltyRatingChanged, DeleteContact, FileNameChanged Events and OtherCostChanged
-                                                objContactControl.ContactObject.PropertyChangedAsync += MakeDirtyWithCharacterUpdate;
-                                                objContactControl.DeleteContact += DeletePet;
-                                                objContactControl.MouseDown += DragContactControl;
-
-                                                x.Controls.Add(objContactControl);
-                                            }, token).ConfigureAwait(false);
-                                        }
-                                            break;
-                                    }
-                                }
-                            }
-                                break;
-                        }
-                    }
-                }
-                finally
-                {
-                    SkipUpdate = false;
-                }
-            }
-            finally
-            {
-                await objCursorWait.DisposeAsync().ConfigureAwait(false);
-            }
-        }
-
         public async Task RefreshSustainedSpellsClearBindings(Panel pnlSustainedSpells, Panel pnlSustainedComplexForms, Panel pnlSustainedCritterPowers, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
@@ -8336,14 +9706,14 @@ namespace Chummer
                 {
                     if (pnlSustainedSpells != null)
                     {
-                        await pnlSustainedSpells.DoThreadSafeAsync(x =>
+                        await pnlSustainedSpells.DoThreadSafeAsync((x, t) =>
                         {
                             x.SuspendLayout();
                             try
                             {
                                 for (int i = x.Controls.Count - 1; i >= 0; --i)
                                 {
-                                    token.ThrowIfCancellationRequested();
+                                    t.ThrowIfCancellationRequested();
                                     if (!(x.Controls[i] is SustainedObjectControl objSustainedObjectControl))
                                         continue;
                                     objSustainedObjectControl.SustainedObjectDetailChanged -=
@@ -8360,14 +9730,14 @@ namespace Chummer
 
                     if (pnlSustainedComplexForms != null)
                     {
-                        await pnlSustainedComplexForms.DoThreadSafeAsync(x =>
+                        await pnlSustainedComplexForms.DoThreadSafeAsync((x, t) =>
                         {
                             x.SuspendLayout();
                             try
                             {
                                 for (int i = x.Controls.Count - 1; i >= 0; --i)
                                 {
-                                    token.ThrowIfCancellationRequested();
+                                    t.ThrowIfCancellationRequested();
                                     if (!(x.Controls[i] is SustainedObjectControl objSustainedObjectControl))
                                         continue;
                                     objSustainedObjectControl.SustainedObjectDetailChanged -=
@@ -8384,14 +9754,14 @@ namespace Chummer
 
                     if (pnlSustainedCritterPowers != null)
                     {
-                        await pnlSustainedCritterPowers.DoThreadSafeAsync(x =>
+                        await pnlSustainedCritterPowers.DoThreadSafeAsync((x, t) =>
                         {
                             x.SuspendLayout();
                             try
                             {
                                 for (int i = x.Controls.Count - 1; i >= 0; --i)
                                 {
-                                    token.ThrowIfCancellationRequested();
+                                    t.ThrowIfCancellationRequested();
                                     if (!(x.Controls[i] is SustainedObjectControl objSustainedObjectControl))
                                         continue;
                                     objSustainedObjectControl.SustainedObjectDetailChanged -=
@@ -8496,7 +9866,7 @@ namespace Chummer
                                 x.Visible = false;
                             }
                         }, token).ConfigureAwait(false);
-                        await CharacterObject.SustainedCollection.ForEachAsync(objSustained =>
+                        await CharacterObject.SustainedCollection.ForEachAsync((objSustained, t1) =>
                         {
                             Panel refreshingPanel = DetermineRefreshingPanel(objSustained, pnlSustainedSpells,
                                 pnlSustainedComplexForms,
@@ -8505,7 +9875,7 @@ namespace Chummer
                             if (refreshingPanel == null)
                                 return Task.CompletedTask;
 
-                            return refreshingPanel.DoThreadSafeAsync(x =>
+                            return refreshingPanel.DoThreadSafeAsync((x, t2) =>
                             {
                                 x.Visible = true;
                                 switch (objSustained.LinkedObjectType)
@@ -8515,7 +9885,7 @@ namespace Chummer
                                         {
                                             if (y != null)
                                                 y.Visible = true;
-                                        }, token);
+                                        }, t2);
                                         break;
 
                                     case Improvement.ImprovementSource.ComplexForm:
@@ -8523,7 +9893,7 @@ namespace Chummer
                                         {
                                             if (y != null)
                                                 y.Visible = true;
-                                        }, token);
+                                        }, t2);
                                         break;
                                 }
 
@@ -8538,7 +9908,7 @@ namespace Chummer
                                 objSustainedObjectControl.Top = intSustainedObjects * objSustainedObjectControl.Height;
 
                                 x.Controls.Add(objSustainedObjectControl);
-                            }, token);
+                            }, t1);
                         }, token).ConfigureAwait(false);
                     }
                     else
@@ -8555,7 +9925,7 @@ namespace Chummer
                                     if (refreshingPanel == null)
                                         continue;
 
-                                    await refreshingPanel.DoThreadSafeAsync(x =>
+                                    await refreshingPanel.DoThreadSafeAsync((x, t) =>
                                     {
                                         x.Visible = true;
                                         switch (objSustained.LinkedObjectType)
@@ -8565,7 +9935,7 @@ namespace Chummer
                                                 {
                                                     if (y != null)
                                                         y.Visible = true;
-                                                }, token);
+                                                }, t);
                                                 break;
 
                                             case Improvement.ImprovementSource.ComplexForm:
@@ -8573,7 +9943,7 @@ namespace Chummer
                                                 {
                                                     if (y != null)
                                                         y.Visible = true;
-                                                }, token);
+                                                }, t);
                                                 break;
                                         }
 
@@ -8606,7 +9976,7 @@ namespace Chummer
                                         continue;
 
                                     int intMoveUpAmount = 0;
-                                    await refreshingPanel.DoThreadSafeAsync(x =>
+                                    await refreshingPanel.DoThreadSafeAsync((x, t) =>
                                     {
                                         int intSustainedObjects = x.Controls.Count;
 
@@ -8642,7 +10012,7 @@ namespace Chummer
                                                 {
                                                     if (y != null)
                                                         y.Visible = false;
-                                                }, token);
+                                                }, t);
                                             }
                                             else if (x == pnlSustainedComplexForms)
                                             {
@@ -8650,7 +10020,7 @@ namespace Chummer
                                                 {
                                                     if (y != null)
                                                         y.Visible = false;
-                                                }, token);
+                                                }, t);
                                             }
                                         }
                                     }, token).ConfigureAwait(false);
@@ -8669,7 +10039,7 @@ namespace Chummer
                                         continue;
 
                                     int intMoveUpAmount = 0;
-                                    await refreshingPanel.DoThreadSafeAsync(x =>
+                                    await refreshingPanel.DoThreadSafeAsync((x, t) =>
                                     {
                                         int intSustainedObjects = x.Controls.Count;
 
@@ -8705,7 +10075,7 @@ namespace Chummer
                                                 {
                                                     if (y != null)
                                                         y.Visible = false;
-                                                }, token);
+                                                }, t);
                                             }
                                             else if (x == pnlSustainedComplexForms)
                                             {
@@ -8713,7 +10083,7 @@ namespace Chummer
                                                 {
                                                     if (y != null)
                                                         y.Visible = false;
-                                                }, token);
+                                                }, t);
                                             }
                                         }
                                     }, token).ConfigureAwait(false);
@@ -8727,7 +10097,7 @@ namespace Chummer
                                     if (refreshingPanel == null)
                                         continue;
 
-                                    await refreshingPanel.DoThreadSafeAsync(x =>
+                                    await refreshingPanel.DoThreadSafeAsync((x, t) =>
                                     {
                                         x.Visible = true;
                                         switch (objSustained.LinkedObjectType)
@@ -8737,7 +10107,7 @@ namespace Chummer
                                                 {
                                                     if (y != null)
                                                         y.Visible = true;
-                                                }, token);
+                                                }, t);
                                                 break;
 
                                             case Improvement.ImprovementSource.ComplexForm:
@@ -8745,7 +10115,7 @@ namespace Chummer
                                                 {
                                                     if (y != null)
                                                         y.Visible = true;
-                                                }, token);
+                                                }, t);
                                                 break;
                                         }
 
@@ -8804,8 +10174,7 @@ namespace Chummer
                         SustainedObject objSustainedObject = objSender.LinkedSustainedObject;
 
                         if (!await CommonFunctions.ConfirmDeleteAsync(
-                                    string.Format(
-                                        GlobalSettings.CultureInfo,
+                                    StringExtensions.FastFormat(
                                         await LanguageManager.GetStringAsync("Message_DeleteSustainedSpell",
                                             token: token).ConfigureAwait(false),
                                         await objSustainedObject.GetCurrentDisplayNameAsync(token)
@@ -8853,7 +10222,9 @@ namespace Chummer
 
             TreeView treOwningTree = objNode.TreeView;
             TreeNode objParent = objNode.Parent;
-            TreeNodeCollection lstNodes = objParent?.Nodes ?? treOwningTree?.Nodes;
+            TreeNodeCollection lstNodes = objParent?.Nodes ?? (treOwningTree != null
+                ? await treOwningTree.DoThreadSafeFuncAsync(x => x.Nodes, token).ConfigureAwait(false)
+                : null);
 
             if (lstNodes == null)
                 return;
@@ -8863,11 +10234,12 @@ namespace Chummer
                 SkipUpdate = true;
                 try
                 {
-                    List<ICanSort> lstSorted = treOwningTree != null
-                        ? await treOwningTree.DoThreadSafeFuncAsync(
-                                () => lstNodes.Cast<TreeNode>().Select(n => n.Tag).OfType<ICanSort>().ToList(), token)
-                            .ConfigureAwait(false)
-                        : lstNodes.Cast<TreeNode>().Select(n => n.Tag).OfType<ICanSort>().ToList();
+                    List<ICanSort> lstSorted = new List<ICanSort>(lstNodes.Count);
+                    foreach (TreeNode objLoop in lstNodes)
+                    {
+                        if (objLoop.Tag is ICanSort objLoopSortable)
+                            lstSorted.Add(objLoopSortable);
+                    }
 
                     // Anything that can't be sorted gets sent to the front of the list, so subtract that number from our new
                     // sorting index and make sure we're still inside the array
@@ -8964,13 +10336,8 @@ namespace Chummer
                                     // Read the stream.
                                     objStream.Position = 0;
 
-                                    using (StreamReader objReader = new StreamReader(objStream, Encoding.UTF8, true))
-                                    using (XmlReader objXmlReader =
-                                           XmlReader.Create(objReader, GlobalSettings.SafeXmlReaderSettings))
-                                        // Put the stream into an XmlDocument
-                                        await TaskExtensions
-                                            .RunWithoutEC(() => objCharacterXml.Load(objXmlReader), GenericToken)
-                                            .ConfigureAwait(false);
+                                    // Put the stream into an XmlDocument
+                                    await objCharacterXml.LoadStandardAsync(objStream, token: GenericToken).ConfigureAwait(false);
                                 }
 
                                 await GlobalSettings
@@ -9027,13 +10394,8 @@ namespace Chummer
                                     // Read the stream.
                                     objStream.Position = 0;
 
-                                    using (StreamReader objReader = new StreamReader(objStream, Encoding.UTF8, true))
-                                    using (XmlReader objXmlReader =
-                                           XmlReader.Create(objReader, GlobalSettings.SafeXmlReaderSettings))
-                                        // Put the stream into an XmlDocument
-                                        await TaskExtensions
-                                            .RunWithoutEC(() => objCharacterXml.Load(objXmlReader), GenericToken)
-                                            .ConfigureAwait(false);
+                                    // Put the stream into an XmlDocument
+                                    await objCharacterXml.LoadStandardAsync(objStream, token: GenericToken).ConfigureAwait(false);
                                 }
 
                                 await GlobalSettings
@@ -9106,13 +10468,8 @@ namespace Chummer
                                     // Read the stream.
                                     objStream.Position = 0;
 
-                                    using (StreamReader objReader = new StreamReader(objStream, Encoding.UTF8, true))
-                                    using (XmlReader objXmlReader =
-                                           XmlReader.Create(objReader, GlobalSettings.SafeXmlReaderSettings))
-                                        // Put the stream into an XmlDocument
-                                        await TaskExtensions
-                                            .RunWithoutEC(() => objCharacterXml.Load(objXmlReader), GenericToken)
-                                            .ConfigureAwait(false);
+                                    // Put the stream into an XmlDocument
+                                    await objCharacterXml.LoadStandardAsync(objStream, token: GenericToken).ConfigureAwait(false);
                                 }
 
                                 await GlobalSettings
@@ -9168,13 +10525,8 @@ namespace Chummer
                                     // Read the stream.
                                     objStream.Position = 0;
 
-                                    using (StreamReader objReader = new StreamReader(objStream, Encoding.UTF8, true))
-                                    using (XmlReader objXmlReader =
-                                           XmlReader.Create(objReader, GlobalSettings.SafeXmlReaderSettings))
-                                        // Put the stream into an XmlDocument
-                                        await TaskExtensions
-                                            .RunWithoutEC(() => objCharacterXml.Load(objXmlReader), GenericToken)
-                                            .ConfigureAwait(false);
+                                    // Put the stream into an XmlDocument
+                                    await objCharacterXml.LoadStandardAsync(objStream, token: GenericToken).ConfigureAwait(false);
                                 }
 
                                 await GlobalSettings
@@ -9212,14 +10564,8 @@ namespace Chummer
                                         // Read the stream.
                                         objStream.Position = 0;
 
-                                        using (StreamReader objReader =
-                                               new StreamReader(objStream, Encoding.UTF8, true))
-                                        using (XmlReader objXmlReader =
-                                               XmlReader.Create(objReader, GlobalSettings.SafeXmlReaderSettings))
-                                            // Put the stream into an XmlDocument
-                                            await TaskExtensions
-                                                .RunWithoutEC(() => objCharacterXml.Load(objXmlReader), GenericToken)
-                                                .ConfigureAwait(false);
+                                        // Put the stream into an XmlDocument
+                                        await objCharacterXml.LoadStandardAsync(objStream, token: GenericToken).ConfigureAwait(false);
                                     }
                                 }
 
@@ -9259,13 +10605,8 @@ namespace Chummer
                                     // Read the stream.
                                     objStream.Position = 0;
 
-                                    using (StreamReader objReader = new StreamReader(objStream, Encoding.UTF8, true))
-                                    using (XmlReader objXmlReader =
-                                           XmlReader.Create(objReader, GlobalSettings.SafeXmlReaderSettings))
-                                        // Put the stream into an XmlDocument
-                                        await TaskExtensions
-                                            .RunWithoutEC(() => objCharacterXml.Load(objXmlReader), GenericToken)
-                                            .ConfigureAwait(false);
+                                    // Put the stream into an XmlDocument
+                                    await objCharacterXml.LoadStandardAsync(objStream, token: GenericToken).ConfigureAwait(false);
                                 }
 
                                 await GlobalSettings
@@ -9308,13 +10649,8 @@ namespace Chummer
                                     // Read the stream.
                                     objStream.Position = 0;
 
-                                    using (StreamReader objReader = new StreamReader(objStream, Encoding.UTF8, true))
-                                    using (XmlReader objXmlReader =
-                                           XmlReader.Create(objReader, GlobalSettings.SafeXmlReaderSettings))
-                                        // Put the stream into an XmlDocument
-                                        await TaskExtensions
-                                            .RunWithoutEC(() => objCharacterXml.Load(objXmlReader), GenericToken)
-                                            .ConfigureAwait(false);
+                                    // Put the stream into an XmlDocument
+                                    await objCharacterXml.LoadStandardAsync(objStream, token: GenericToken).ConfigureAwait(false);
                                 }
 
                                 await GlobalSettings
@@ -9356,13 +10692,8 @@ namespace Chummer
                                     // Read the stream.
                                     objStream.Position = 0;
 
-                                    using (StreamReader objReader = new StreamReader(objStream, Encoding.UTF8, true))
-                                    using (XmlReader objXmlReader =
-                                           XmlReader.Create(objReader, GlobalSettings.SafeXmlReaderSettings))
-                                        // Put the stream into an XmlDocument
-                                        await TaskExtensions
-                                            .RunWithoutEC(() => objCharacterXml.Load(objXmlReader), GenericToken)
-                                            .ConfigureAwait(false);
+                                    // Put the stream into an XmlDocument
+                                    await objCharacterXml.LoadStandardAsync(objStream, token: GenericToken).ConfigureAwait(false);
                                 }
 
                                 await GlobalSettings
@@ -9386,276 +10717,511 @@ namespace Chummer
             }
         }
 
-        #region ContactControl Events
-
-        protected void DragContactControl(object sender, MouseEventArgs e)
-        {
-            if (sender is Control source)
-                source.DoDragDrop(new TransportWrapper(source), DragDropEffects.Move);
-        }
-
-        protected async Task AddContact(CancellationToken token = default)
-        {
-            token.ThrowIfCancellationRequested();
-            Contact objContact = new Contact(CharacterObject);
-            try
-            {
-                await objContact.SetEntityTypeAsync(ContactType.Contact, token).ConfigureAwait(false);
-                await CharacterObject.Contacts.AddAsync(objContact, token: token).ConfigureAwait(false);
-            }
-            catch
-            {
-                try
-                {
-                    await CharacterObject.Contacts.RemoveAsync(objContact, token: token).ConfigureAwait(false);
-                }
-                catch
-                {
-                    //swallow this
-                }
-                await objContact.DisposeAsync().ConfigureAwait(false);
-                throw;
-            }
-            await MakeDirtyWithCharacterUpdate(token).ConfigureAwait(false);
-        }
-
-        protected async Task DeleteContact(object sender, EventArgs e, CancellationToken token = default)
-        {
-            if (token.IsCancellationRequested || GenericToken.IsCancellationRequested)
-                return;
-            if (!(sender is ContactControl objSender))
-                return;
-            CancellationTokenSource objSource = null;
-            if (token != GenericToken)
-            {
-                objSource = CancellationTokenSource.CreateLinkedTokenSource(token, GenericToken);
-                token = objSource.Token;
-            }
-
-            try
-            {
-                if (!await CommonFunctions
-                        .ConfirmDeleteAsync(
-                            await LanguageManager.GetStringAsync("Message_DeleteContact", token: token)
-                                .ConfigureAwait(false), token).ConfigureAwait(false))
-                    return;
-
-                await CharacterObject.Contacts.RemoveAsync(objSender.ContactObject, token: token)
-                    .ConfigureAwait(false);
-                await MakeDirtyWithCharacterUpdate(token).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException)
-            {
-                //swallow this
-            }
-            finally
-            {
-                objSource?.Dispose();
-            }
-        }
-
-        #endregion ContactControl Events
-
-        #region PetControl Events
-
-        protected async Task AddPet(CancellationToken token = default)
-        {
-            token.ThrowIfCancellationRequested();
-            Contact objContact = new Contact(CharacterObject);
-            try
-            {
-                await objContact.SetEntityTypeAsync(ContactType.Pet, token).ConfigureAwait(false);
-                await CharacterObject.Contacts.AddAsync(objContact, token: token).ConfigureAwait(false);
-            }
-            catch
-            {
-                try
-                {
-                    await CharacterObject.Contacts.RemoveAsync(objContact, token: token).ConfigureAwait(false);
-                }
-                catch
-                {
-                    //swallow this
-                }
-                await objContact.DisposeAsync().ConfigureAwait(false);
-                throw;
-            }
-            await MakeDirtyWithCharacterUpdate(token).ConfigureAwait(false);
-        }
-
-        protected async Task DeletePet(object sender, EventArgs e, CancellationToken token = default)
-        {
-            if (token.IsCancellationRequested || GenericToken.IsCancellationRequested)
-                return;
-            if (!(sender is PetControl objSender))
-                return;
-            CancellationTokenSource objSource = null;
-            if (token != GenericToken)
-            {
-                objSource = CancellationTokenSource.CreateLinkedTokenSource(token, GenericToken);
-                token = objSource.Token;
-            }
-
-            try
-            {
-                if (!await CommonFunctions
-                        .ConfirmDeleteAsync(
-                            await LanguageManager.GetStringAsync("Message_DeleteContact", token: token)
-                                .ConfigureAwait(false), token).ConfigureAwait(false))
-                    return;
-
-                await CharacterObject.Contacts.RemoveAsync(objSender.ContactObject, token: token)
-                    .ConfigureAwait(false);
-                await MakeDirtyWithCharacterUpdate(token).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException)
-            {
-                //swallow this
-            }
-            finally
-            {
-                objSource?.Dispose();
-            }
-        }
-
-        #endregion PetControl Events
-
-        #region EnemyControl Events
-
-        protected async Task AddEnemy(CancellationToken token = default)
-        {
-            token.ThrowIfCancellationRequested();
-            Contact objContact = new Contact(CharacterObject);
-            try
-            {
-                await objContact.SetEntityTypeAsync(ContactType.Enemy, token).ConfigureAwait(false);
-                await CharacterObject.Contacts.AddAsync(objContact, token: token).ConfigureAwait(false);
-            }
-            catch
-            {
-                try
-                {
-                    await CharacterObject.Contacts.RemoveAsync(objContact, token: token).ConfigureAwait(false);
-                }
-                catch
-                {
-                    //swallow this
-                }
-                await objContact.DisposeAsync().ConfigureAwait(false);
-                throw;
-            }
-            await MakeDirtyWithCharacterUpdate(token).ConfigureAwait(false);
-        }
-
-        protected async Task DeleteEnemy(object sender, EventArgs e, CancellationToken token = default)
-        {
-            if (token.IsCancellationRequested || GenericToken.IsCancellationRequested)
-                return;
-            if (!(sender is ContactControl objSender))
-                return;
-            CancellationTokenSource objSource = null;
-            if (token != GenericToken)
-            {
-                objSource = CancellationTokenSource.CreateLinkedTokenSource(token, GenericToken);
-                token = objSource.Token;
-            }
-
-            try
-            {
-                if (!await CommonFunctions
-                        .ConfirmDeleteAsync(
-                            await LanguageManager.GetStringAsync("Message_DeleteEnemy", token: token)
-                                .ConfigureAwait(false), token).ConfigureAwait(false))
-                    return;
-
-                await CharacterObject.Contacts.RemoveAsync(objSender.ContactObject, token: token)
-                    .ConfigureAwait(false);
-                await MakeDirtyWithCharacterUpdate(token).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException)
-            {
-                //swallow this
-            }
-            finally
-            {
-                objSource?.Dispose();
-            }
-        }
-
-        #endregion EnemyControl Events
-
         #region Additional Relationships Tab Control Events
 
-        protected async Task AddContactsFromFile(CancellationToken token = default)
+        protected async Task PopulateContactComboBoxValues(ElasticComboBox cboContactMetatype, ElasticComboBox cboPetMetatype, ElasticComboBox cboGender, ElasticComboBox cboAge, ElasticComboBox cboPersonalLife, ElasticComboBox cboType, ElasticComboBox cboPreferredPayment, ElasticComboBox cboHobbiesVice, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
+            // Read the list of Categories from the XML file.
+            using (new FetchSafelyFromSafeObjectPool<List<ListItem>>(Utils.ListItemListPool, out List<ListItem> lstMetatypes))
+            using (new FetchSafelyFromSafeObjectPool<List<ListItem>>(Utils.ListItemListPool, out List<ListItem> lstCritterMetatypes))
+            using (new FetchSafelyFromSafeObjectPool<List<ListItem>>(Utils.ListItemListPool, out List<ListItem> lstGenders))
+            using (new FetchSafelyFromSafeObjectPool<List<ListItem>>(Utils.ListItemListPool, out List<ListItem> lstAges))
+            using (new FetchSafelyFromSafeObjectPool<List<ListItem>>(Utils.ListItemListPool, out List<ListItem> lstPersonalLives))
+            using (new FetchSafelyFromSafeObjectPool<List<ListItem>>(Utils.ListItemListPool, out List<ListItem> lstTypes))
+            using (new FetchSafelyFromSafeObjectPool<List<ListItem>>(Utils.ListItemListPool, out List<ListItem> lstPreferredPayments))
+            using (new FetchSafelyFromSafeObjectPool<List<ListItem>>(Utils.ListItemListPool, out List<ListItem> lstHobbiesVices))
+            {
+                token.ThrowIfCancellationRequested();
+                lstMetatypes.Add(ListItem.Blank);
+                lstCritterMetatypes.Add(ListItem.Blank);
+                lstGenders.Add(ListItem.Blank);
+                lstAges.Add(ListItem.Blank);
+                lstPersonalLives.Add(ListItem.Blank);
+                lstTypes.Add(ListItem.Blank);
+                lstPreferredPayments.Add(ListItem.Blank);
+                lstHobbiesVices.Add(ListItem.Blank);
+
+                XPathNavigator xmlContactsBaseNode = (await CharacterObject.LoadDataXPathAsync("contacts.xml", token: token).ConfigureAwait(false))
+                                                           .SelectSingleNodeAndCacheExpression("/chummer", token);
+                if (xmlContactsBaseNode != null)
+                {
+                    foreach (XPathNavigator xmlNode in xmlContactsBaseNode.SelectAndCacheExpression("genders/gender", token))
+                    {
+                        token.ThrowIfCancellationRequested();
+                        string strName = xmlNode.Value;
+                        lstGenders.Add(new ListItem(
+                                           strName,
+                                           xmlNode.SelectSingleNodeAndCacheExpression("@translate", token)?.Value ?? strName));
+                    }
+
+                    foreach (XPathNavigator xmlNode in xmlContactsBaseNode.SelectAndCacheExpression("ages/age", token))
+                    {
+                        token.ThrowIfCancellationRequested();
+                        string strName = xmlNode.Value;
+                        lstAges.Add(new ListItem(
+                                        strName,
+                                        xmlNode.SelectSingleNodeAndCacheExpression("@translate", token)?.Value ?? strName));
+                    }
+
+                    foreach (XPathNavigator xmlNode in xmlContactsBaseNode.SelectAndCacheExpression(
+                                 "personallives/personallife", token))
+                    {
+                        token.ThrowIfCancellationRequested();
+                        string strName = xmlNode.Value;
+                        lstPersonalLives.Add(new ListItem(
+                                                 strName,
+                                                 xmlNode.SelectSingleNodeAndCacheExpression("@translate", token)?.Value
+                                                 ?? strName));
+                    }
+
+                    foreach (XPathNavigator xmlNode in xmlContactsBaseNode.SelectAndCacheExpression("types/type", token))
+                    {
+                        token.ThrowIfCancellationRequested();
+                        string strName = xmlNode.Value;
+                        lstTypes.Add(new ListItem(
+                                         strName,
+                                         xmlNode.SelectSingleNodeAndCacheExpression("@translate", token)?.Value ?? strName));
+                    }
+
+                    foreach (XPathNavigator xmlNode in xmlContactsBaseNode.SelectAndCacheExpression(
+                                 "preferredpayments/preferredpayment", token))
+                    {
+                        token.ThrowIfCancellationRequested();
+                        string strName = xmlNode.Value;
+                        lstPreferredPayments.Add(new ListItem(
+                                                     strName,
+                                                     xmlNode.SelectSingleNodeAndCacheExpression("@translate", token)?.Value
+                                                     ?? strName));
+                    }
+
+                    foreach (XPathNavigator xmlNode in xmlContactsBaseNode.SelectAndCacheExpression(
+                                 "hobbiesvices/hobbyvice", token))
+                    {
+                        token.ThrowIfCancellationRequested();
+                        string strName = xmlNode.Value;
+                        lstHobbiesVices.Add(new ListItem(
+                                                strName,
+                                                xmlNode.SelectSingleNodeAndCacheExpression("@translate", token)?.Value
+                                                ?? strName));
+                    }
+                }
+
+                string strSpace = await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false);
+                foreach (XPathNavigator xmlMetatypeNode in (await CharacterObject.LoadDataXPathAsync("metatypes.xml", token: token).ConfigureAwait(false))
+                                                                 .SelectAndCacheExpression(
+                                                                     "/chummer/metatypes/metatype", token))
+                {
+                    token.ThrowIfCancellationRequested();
+                    string strName = xmlMetatypeNode.SelectSingleNodeAndCacheExpression("name", token)?.Value;
+                    string strMetatypeDisplay = xmlMetatypeNode.SelectSingleNodeAndCacheExpression("translate", token)?.Value
+                                                ?? strName;
+                    lstMetatypes.Add(new ListItem(strName, strMetatypeDisplay));
+                    XPathNodeIterator xmlMetavariantsList
+                        = xmlMetatypeNode.SelectAndCacheExpression("metavariants/metavariant", token);
+                    if (xmlMetavariantsList.Count > 0)
+                    {
+                        string strMetavariantFormat = strMetatypeDisplay + strSpace + "({0})";
+                        foreach (XPathNavigator objXmlMetavariantNode in xmlMetavariantsList)
+                        {
+                            token.ThrowIfCancellationRequested();
+                            string strMetavariantName
+                                = objXmlMetavariantNode.SelectSingleNodeAndCacheExpression("name", token)?.Value
+                                  ?? string.Empty;
+                            if (!string.IsNullOrEmpty(strMetavariantName) &&
+                                (lstMetatypes.Count == 0 || lstMetatypes.TrueForAll(
+                                    x => !strMetavariantName.Equals(x.Value?.ToString(),
+                                                                   StringComparison.OrdinalIgnoreCase))))
+                                lstMetatypes.Add(new ListItem(strMetavariantName,
+                                                              StringExtensions.FastFormat(
+                                                                  strMetavariantFormat,
+                                                                  objXmlMetavariantNode
+                                                                      .SelectSingleNodeAndCacheExpression("translate", token)
+                                                                      ?.Value ?? strMetavariantName)));
+                        }
+                    }
+                }
+                foreach (XPathNavigator xmlMetatypeNode in (await CharacterObject.LoadDataXPathAsync("critters.xml", token: token).ConfigureAwait(false))
+                                                                 .SelectAndCacheExpression(
+                                                                     "/chummer/metatypes/metatype", token))
+                {
+                    token.ThrowIfCancellationRequested();
+                    string strName = xmlMetatypeNode.SelectSingleNodeAndCacheExpression("name", token)?.Value;
+                    string strMetatypeDisplay = xmlMetatypeNode.SelectSingleNodeAndCacheExpression("translate", token)?.Value
+                                                ?? strName;
+                    lstCritterMetatypes.Add(new ListItem(strName, strMetatypeDisplay));
+                    XPathNodeIterator xmlMetavariantsList
+                        = xmlMetatypeNode.SelectAndCacheExpression("metavariants/metavariant", token);
+                    if (xmlMetavariantsList.Count > 0)
+                    {
+                        string strMetavariantFormat = strMetatypeDisplay + strSpace + "({0})";
+                        foreach (XPathNavigator objXmlMetavariantNode in xmlMetavariantsList)
+                        {
+                            token.ThrowIfCancellationRequested();
+                            string strMetavariantName
+                                = objXmlMetavariantNode.SelectSingleNodeAndCacheExpression("name", token)?.Value
+                                  ?? string.Empty;
+                            if (!string.IsNullOrEmpty(strMetavariantName) &&
+                                (lstCritterMetatypes.Count == 0 || lstCritterMetatypes.TrueForAll(
+                                    x => !strMetavariantName.Equals(x.Value?.ToString(),
+                                                                   StringComparison.OrdinalIgnoreCase))))
+                                lstCritterMetatypes.Add(new ListItem(strMetavariantName,
+                                                              StringExtensions.FastFormat(
+                                                                  strMetavariantFormat,
+                                                                  objXmlMetavariantNode
+                                                                      .SelectSingleNodeAndCacheExpression("translate", token)
+                                                                      ?.Value ?? strMetavariantName)));
+                        }
+                    }
+                }
+
+                token.ThrowIfCancellationRequested();
+                lstMetatypes.Sort(CompareListItems.CompareNames);
+                token.ThrowIfCancellationRequested();
+                lstCritterMetatypes.Sort(CompareListItems.CompareNames);
+                token.ThrowIfCancellationRequested();
+                lstGenders.Sort(CompareListItems.CompareNames);
+                token.ThrowIfCancellationRequested();
+                lstAges.Sort(CompareListItems.CompareNames);
+                token.ThrowIfCancellationRequested();
+                lstPersonalLives.Sort(CompareListItems.CompareNames);
+                token.ThrowIfCancellationRequested();
+                lstTypes.Sort(CompareListItems.CompareNames);
+                token.ThrowIfCancellationRequested();
+                lstHobbiesVices.Sort(CompareListItems.CompareNames);
+                token.ThrowIfCancellationRequested();
+                lstPreferredPayments.Sort(CompareListItems.CompareNames);
+
+                await cboContactMetatype.PopulateWithListItemsAsync(lstMetatypes, token).ConfigureAwait(false);
+                await cboPetMetatype.PopulateWithListItemsAsync(lstCritterMetatypes, token).ConfigureAwait(false);
+                await cboGender.PopulateWithListItemsAsync(lstGenders, token).ConfigureAwait(false);
+                await cboAge.PopulateWithListItemsAsync(lstAges, token).ConfigureAwait(false);
+                await cboPersonalLife.PopulateWithListItemsAsync(lstPersonalLives, token).ConfigureAwait(false);
+                await cboType.PopulateWithListItemsAsync(lstTypes, token).ConfigureAwait(false);
+                await cboPreferredPayment.PopulateWithListItemsAsync(lstPreferredPayments, token).ConfigureAwait(false);
+                await cboHobbiesVice.PopulateWithListItemsAsync(lstHobbiesVices, token).ConfigureAwait(false);
+            }
+        }
+
+        protected async Task AddContact(ContactType eType, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            Contact objContact = new Contact(CharacterObject);
+            try
+            {
+                await objContact.SetEntityTypeAsync(eType, token).ConfigureAwait(false);
+                await CharacterObject.Contacts.AddAsync(objContact, token: token).ConfigureAwait(false);
+            }
+            catch
+            {
+                try
+                {
+                    await CharacterObject.Contacts.RemoveAsync(objContact, token: token).ConfigureAwait(false);
+                }
+                catch
+                {
+                    //swallow this
+                }
+                await objContact.DisposeAsync().ConfigureAwait(false);
+                throw;
+            }
+        }
+
+        protected async Task DeleteContact(Contact objContact, CancellationToken token = default)
+        {
+            if (token.IsCancellationRequested || GenericToken.IsCancellationRequested)
+                return;
+            CancellationTokenSource objSource = null;
+            if (token != GenericToken)
+            {
+                objSource = CancellationTokenSource.CreateLinkedTokenSource(token, GenericToken);
+                token = objSource.Token;
+            }
+
+            try
+            {
+                string strDeleteMessage;
+                switch (await objContact.GetEntityTypeAsync(token).ConfigureAwait(false))
+                {
+                    case ContactType.Enemy:
+                        strDeleteMessage = await LanguageManager.GetStringAsync("Message_DeleteEnemy", token: token)
+                                .ConfigureAwait(false);
+                        break;
+                    case ContactType.Pet:
+                        strDeleteMessage = await LanguageManager.GetStringAsync("Message_DeletePet", token: token)
+                                .ConfigureAwait(false);
+                        break;
+                    default:
+                    case ContactType.Contact:
+                        strDeleteMessage = await LanguageManager.GetStringAsync("Message_DeleteContact", token: token)
+                                .ConfigureAwait(false);
+                        break;
+                }
+                if (!await CommonFunctions
+                        .ConfirmDeleteAsync(
+                            strDeleteMessage, token).ConfigureAwait(false))
+                    return;
+
+                await CharacterObject.Contacts.RemoveAsync(objContact, token: token)
+                    .ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+            finally
+            {
+                objSource?.Dispose();
+            }
+        }
+
+        protected async Task AddContactFromFile(ContactType eType, CancellationToken token = default)
+        {
+            if (token.IsCancellationRequested || GenericToken.IsCancellationRequested)
+                return;
+            CancellationTokenSource objSource = null;
+            if (token != GenericToken)
+            {
+                objSource = CancellationTokenSource.CreateLinkedTokenSource(token, GenericToken);
+                token = objSource.Token;
+            }
+
+            try
+            {
+                string strFileName = string.Empty;
+                string strFilter = await LanguageManager.GetStringAsync("DialogFilter_Chummer", token: token).ConfigureAwait(false) +
+                                   "|" +
+                                   await LanguageManager.GetStringAsync("DialogFilter_Chum5", token: token).ConfigureAwait(false) +
+                                   "|" +
+                                   await LanguageManager.GetStringAsync("DialogFilter_Chum5lz", token: token).ConfigureAwait(false) +
+                                   "|" +
+                                   await LanguageManager.GetStringAsync("DialogFilter_All", token: token).ConfigureAwait(false);
+                DialogResult eResult = await this.DoThreadSafeFuncAsync(x =>
+                {
+                    using (OpenFileDialog dlgOpenFile = new OpenFileDialog())
+                    {
+                        dlgOpenFile.Filter = strFilter;
+                        DialogResult eReturn = dlgOpenFile.ShowDialog(x);
+                        strFileName = dlgOpenFile.FileName;
+                        return eReturn;
+                    }
+                }, token: token).ConfigureAwait(false);
+
+                if (eResult != DialogResult.OK)
+                    return;
+                Contact objContact = new Contact(CharacterObject);
+                try
+                {
+                    await objContact.SetEntityTypeAsync(eType, token).ConfigureAwait(false);
+                    await objContact.SetFileNameAsync(strFileName, token).ConfigureAwait(false);
+                    await CharacterObject.Contacts.AddAsync(objContact, token: token).ConfigureAwait(false);
+                }
+                catch
+                {
+                    try
+                    {
+                        await CharacterObject.Contacts.RemoveAsync(objContact, token: token).ConfigureAwait(false);
+                    }
+                    catch
+                    {
+                        //swallow this
+                    }
+                    await objContact.DisposeAsync().ConfigureAwait(false);
+                    throw;
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+            finally
+            {
+                objSource?.Dispose();
+            }
+        }
+
+        protected async Task LinkContactToFile(Contact objContact, CancellationToken token = default)
+        {
+            if (token.IsCancellationRequested || GenericToken.IsCancellationRequested)
+                return;
+            CancellationTokenSource objSource = null;
+            if (token != GenericToken)
+            {
+                objSource = CancellationTokenSource.CreateLinkedTokenSource(token, GenericToken);
+                token = objSource.Token;
+            }
+
+            try
+            {
+                string strFileName = string.Empty;
+                string strFilter = await LanguageManager.GetStringAsync("DialogFilter_Chummer", token: token).ConfigureAwait(false) +
+                                   "|" +
+                                   await LanguageManager.GetStringAsync("DialogFilter_Chum5", token: token).ConfigureAwait(false) +
+                                   "|" +
+                                   await LanguageManager.GetStringAsync("DialogFilter_Chum5lz", token: token).ConfigureAwait(false) +
+                                   "|" +
+                                   await LanguageManager.GetStringAsync("DialogFilter_All", token: token).ConfigureAwait(false);
+                // Prompt the user to select a save file to associate with this Contact.
+                string strOldFileName = await objContact.GetFileNameAsync(token).ConfigureAwait(false);
+                DialogResult eResult = await this.DoThreadSafeFuncAsync(x =>
+                {
+                    using (OpenFileDialog dlgOpenFile = new OpenFileDialog())
+                    {
+                        dlgOpenFile.Filter = strFilter;
+                        if (!string.IsNullOrEmpty(strOldFileName) && File.Exists(strOldFileName))
+                        {
+                            dlgOpenFile.InitialDirectory = Path.GetDirectoryName(strOldFileName);
+                            dlgOpenFile.FileName = Path.GetFileName(strOldFileName);
+                        }
+
+                        DialogResult eReturn = dlgOpenFile.ShowDialog(x);
+                        strFileName = dlgOpenFile.FileName;
+                        return eReturn;
+                    }
+                }, token: token).ConfigureAwait(false);
+
+                if (eResult != DialogResult.OK)
+                    return;
+                await objContact.SetFileNameAsync(strFileName, token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+            finally
+            {
+                objSource?.Dispose();
+            }
+        }
+
+        protected async Task OpenContactLinkedFile(Contact objContact, CancellationToken token = default)
+        {
+            if (token.IsCancellationRequested || GenericToken.IsCancellationRequested)
+                return;
+            CancellationTokenSource objSource = null;
+            if (token != GenericToken)
+            {
+                objSource = CancellationTokenSource.CreateLinkedTokenSource(token, GenericToken);
+                token = objSource.Token;
+            }
+
+            try
+            {
+                string strFileName;
+                Character objOpenCharacter = null;
+                Character objLinkedCharacter = await objContact.GetLinkedCharacterAsync(token).ConfigureAwait(false);
+                if (objLinkedCharacter == null)
+                {
+                    // Make sure the file still exists before attempting to load it.
+                    strFileName = await objContact.GetFileNameAsync(token).ConfigureAwait(false);
+                    if (!File.Exists(strFileName))
+                    {
+                        // If the file doesn't exist, use the relative path if one is available.
+                        string strRelativeFileName = await objContact.GetRelativeFileNameAsync(token).ConfigureAwait(false);
+                        // If the file doesn't exist, use the relative path if one is available.
+                        if (string.IsNullOrEmpty(strRelativeFileName) || !File.Exists(Path.GetFullPath(strRelativeFileName)))
+                        {
+                            await Program.ShowScrollableMessageBoxAsync(
+                                StringExtensions.FastFormat(
+                                    await LanguageManager.GetStringAsync("Message_FileNotFound", token: token)
+                                        .ConfigureAwait(false), strFileName),
+                                await LanguageManager.GetStringAsync("MessageTitle_FileNotFound", token: token).ConfigureAwait(false),
+                                MessageBoxButtons.OK, MessageBoxIcon.Error, token: token).ConfigureAwait(false);
+                            return;
+                        }
+                        else
+                            strFileName = Path.GetFullPath(strRelativeFileName);
+                    }
+                }
+                else
+                {
+                    strFileName = await objLinkedCharacter.GetFileNameAsync(token).ConfigureAwait(false);
+                    if (await Program.OpenCharacters.ContainsAsync(objLinkedCharacter, token).ConfigureAwait(false))
+                        objOpenCharacter = objLinkedCharacter;
+                }
+                CursorWait objCursorWait = await CursorWait.NewAsync(ParentForm, token: token).ConfigureAwait(false);
+                try
+                {
+                    if (objOpenCharacter == null)
+                    {
+                        using (ThreadSafeForm<LoadingBar> frmLoadingBar
+                               = await Program.CreateAndShowProgressBarAsync(
+                                       strFileName, Character.NumLoadingSections, token)
+                                   .ConfigureAwait(false))
+                            objOpenCharacter = await Program.LoadCharacterAsync(
+                                    strFileName, frmLoadingBar: frmLoadingBar.MyForm, token: token)
+                                .ConfigureAwait(false);
+                    }
+
+                    if (!await Program.SwitchToOpenCharacter(objOpenCharacter, token).ConfigureAwait(false))
+                        await Program.OpenCharacter(objOpenCharacter, token: token).ConfigureAwait(false);
+                }
+                finally
+                {
+                    await objCursorWait.DisposeAsync().ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+            finally
+            {
+                objSource?.Dispose();
+            }
+        }
+
+        protected async Task RemoveContactLinkedFile(Contact objContact, CancellationToken token = default)
+        {
+            if (token.IsCancellationRequested || GenericToken.IsCancellationRequested)
+                return;
+            CancellationTokenSource objSource = null;
+            if (token != GenericToken)
+            {
+                objSource = CancellationTokenSource.CreateLinkedTokenSource(token, GenericToken);
+                token = objSource.Token;
+            }
+
+            try
+            {
+                if (await Program.ShowScrollableMessageBoxAsync(
+                            await LanguageManager.GetStringAsync("Message_RemoveCharacterAssociation", token: token)
+                                .ConfigureAwait(false),
+                            await LanguageManager.GetStringAsync("MessageTitle_RemoveCharacterAssociation", token: token)
+                                .ConfigureAwait(false), MessageBoxButtons.YesNo, MessageBoxIcon.Question, token: token).ConfigureAwait(false)
+                        == DialogResult.Yes)
+                {
+                    await objContact.SetFileNameAsync(string.Empty, token).ConfigureAwait(false);
+                    await objContact.SetRelativeFileNameAsync(string.Empty, token).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+            finally
+            {
+                objSource?.Dispose();
+            }
+        }
+
+        public async Task RefreshContactsClearBindings(TreeView treContacts, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (treContacts == null)
+                return;
             CursorWait objCursorWait = await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
             try
             {
                 SkipUpdate = true;
                 try
                 {
-                    XPathDocument xmlDoc;
-                    string strFileName = string.Empty;
-                    string strFilter = await LanguageManager.GetStringAsync("DialogFilter_Xml", token: token)
-                                           .ConfigureAwait(false) + "|" +
-                                       await LanguageManager.GetStringAsync("DialogFilter_All", token: token)
-                                           .ConfigureAwait(false);
-                    // Displays an OpenFileDialog so the user can select the XML to read.
-                    DialogResult eResult = await this.DoThreadSafeFuncAsync(x =>
+                    foreach (TreeNode objParentNode in await treContacts.DoThreadSafeFuncAsync(x => x.Nodes, token).ConfigureAwait(false))
                     {
-                        using (OpenFileDialog dlgOpenFile = new OpenFileDialog())
+                        foreach (TreeNode objNode in objParentNode.Nodes)
                         {
-                            dlgOpenFile.Filter = strFilter;
-                            // Show the Dialog.
-                            DialogResult eReturn = dlgOpenFile.ShowDialog(x);
-                            strFileName = dlgOpenFile.FileName;
-                            return eReturn;
-                        }
-                    }, token).ConfigureAwait(false);
-                    // If the user cancels out, return early.
-                    if (eResult != DialogResult.OK)
-                        return;
-                    try
-                    {
-                        xmlDoc = await XPathDocumentExtensions.LoadStandardFromFileAsync(strFileName, token: token)
-                            .ConfigureAwait(false);
-                    }
-                    catch (IOException ex)
-                    {
-                        await Program.ShowScrollableMessageBoxAsync(this, ex.ToString(), token: token)
-                            .ConfigureAwait(false);
-                        return;
-                    }
-                    catch (XmlException ex)
-                    {
-                        await Program.ShowScrollableMessageBoxAsync(this, ex.ToString(), token: token)
-                            .ConfigureAwait(false);
-                        return;
-                    }
-
-                    foreach (XPathNavigator xmlContact in xmlDoc.CreateNavigator()
-                                 .SelectAndCacheExpression(
-                                     "/chummer/contacts/contact", token: token))
-                    {
-                        Contact objContact = new Contact(CharacterObject);
-                        try
-                        {
-                            await objContact.LoadAsync(xmlContact, token).ConfigureAwait(false);
-                            await CharacterObject.Contacts.AddAsync(objContact, token).ConfigureAwait(false);
-                        }
-                        catch
-                        {
-                            try
-                            {
-                                await CharacterObject.Contacts.RemoveAsync(objContact, token: token).ConfigureAwait(false);
-                            }
-                            catch
-                            {
-                                //swallow this
-                            }
-                            await objContact.DisposeAsync().ConfigureAwait(false);
-                            throw;
+                            if (objNode.Tag is Contact objContact)
+                                objContact.StopTrackingTreeNodeForUpdates(objNode);
                         }
                     }
                 }
@@ -9667,64 +11233,260 @@ namespace Chummer
             finally
             {
                 await objCursorWait.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
+        protected async Task RefreshContacts(TreeView treContacts, ContextMenuStrip cmsContact, NotifyCollectionChangedEventArgs e = null, CancellationToken token = default)
+        {
+            if (treContacts == null)
+                return;
+            TreeNode objContactsRoot = null;
+            TreeNode objEnemiesRoot = null;
+            TreeNode objPetsRoot = null;
+
+            CursorWait objCursorWait = await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
+            try
+            {
+                if (e == null ||
+                    e.Action == NotifyCollectionChangedAction.Reset)
+                {
+                    string strSelectedContactId = string.Empty;
+                    for (TreeNode objSelectedNode = await treContacts.DoThreadSafeFuncAsync(x => x.SelectedNode, token)
+                                                              .ConfigureAwait(false);
+                                                              objSelectedNode != null;
+                                                              objSelectedNode = objSelectedNode.Parent)
+                    {
+                        if (objSelectedNode?.Tag is IHasInternalId objSelectedId)
+                        {
+                            strSelectedContactId = objSelectedId.InternalId;
+                            break;
+                        }
+                    }
+
+                    await treContacts.DoThreadSafeAsync(x => x.SuspendLayout(), token).ConfigureAwait(false);
+                    try
+                    {
+                        SkipUpdate = true;
+                        try
+                        {
+                            await treContacts.DoThreadSafeAsync(x => x.Nodes.Clear(), token).ConfigureAwait(false);
+
+                            await CharacterObject.Contacts.ForEachWithSideEffectsAsync((objContact, t) => AddToTree(objContact, false, t), token).ConfigureAwait(false);
+                        }
+                        finally
+                        {
+                            SkipUpdate = false;
+                        }
+                        if (!string.IsNullOrEmpty(strSelectedContactId))
+                        {
+                            TreeNode objSelectedNode = await treContacts.DoThreadSafeFuncAsync(x => x.FindNode(strSelectedContactId), token).ConfigureAwait(false);
+                            if (objSelectedNode != null)
+                                await treContacts.DoThreadSafeAsync(x => x.SelectedNode = objSelectedNode, token).ConfigureAwait(false);
+                        }
+                    }
+                    finally
+                    {
+                        await treContacts.DoThreadSafeAsync(x => x.ResumeLayout(), token).ConfigureAwait(false);
+                    }
+                }
+                else
+                {
+                    await treContacts.DoThreadSafeAsync(x =>
+                    {
+                        objContactsRoot = x.FindNodeByTag("Node_SelectedContacts", false);
+                        objEnemiesRoot = x.FindNodeByTag("Node_SelectedEnemies", false);
+                        objPetsRoot = x.FindNodeByTag("Node_SelectedPets", false);
+                    }, token).ConfigureAwait(false);
+                    switch (e.Action)
+                    {
+                        case NotifyCollectionChangedAction.Add:
+                            {
+                                foreach (Contact objContact in e.NewItems)
+                                {
+                                    await AddToTree(objContact, innerToken: token).ConfigureAwait(false);
+                                }
+
+                                break;
+                            }
+                        case NotifyCollectionChangedAction.Remove:
+                            {
+                                foreach (Contact objContact in e.OldItems)
+                                {
+                                    TreeNode objRemoved = await treContacts.DoThreadSafeFuncAsync(x =>
+                                    {
+                                        TreeNode objNode = x.FindNodeByTag(objContact);
+                                        if (objNode != null)
+                                        {
+                                            TreeNode objParent = objNode.Parent;
+                                            objNode.Remove();
+                                            if (objParent.GetNodeCount(false) == 0)
+                                                objParent.Remove();
+                                            return objNode;
+                                        }
+                                        return null;
+                                    }, token).ConfigureAwait(false);
+                                    if (objRemoved != null)
+                                        objContact.StopTrackingTreeNodeForUpdates(objRemoved);
+                                }
+
+                                break;
+                            }
+                        case NotifyCollectionChangedAction.Replace:
+                            {
+                                List<TreeNode> lstOldParents =
+                                        new List<TreeNode>(e.OldItems.Count);
+                                foreach (Contact objContact in e.OldItems)
+                                {
+                                    TreeNode objRemoved = await treContacts.DoThreadSafeFuncAsync(x =>
+                                    {
+                                        TreeNode objNode = x.FindNodeByTag(objContact);
+                                        if (objNode != null)
+                                        {
+                                            objNode.Remove();
+                                            lstOldParents.Add(objNode.Parent);
+                                            return objNode;
+                                        }
+                                        return null;
+                                    }, token).ConfigureAwait(false);
+                                    if (objRemoved != null)
+                                        objContact.StopTrackingTreeNodeForUpdates(objRemoved);
+                                }
+
+                                foreach (Contact objContact in e.NewItems)
+                                {
+                                    await AddToTree(objContact, innerToken: token).ConfigureAwait(false);
+                                }
+
+                                foreach (TreeNode objOldParent in lstOldParents)
+                                {
+                                    if (objOldParent.GetNodeCount(false) == 0)
+                                    {
+                                        await objOldParent.DoThreadSafeAsync(x => x.Remove(), token).ConfigureAwait(false);
+                                    }
+                                }
+
+                                break;
+                            }
+                    }
+                }
+            }
+            finally
+            {
+                await objCursorWait.DisposeAsync().ConfigureAwait(false);
+            }
+
+            async Task AddToTree(Contact objContact, bool blnSingleAdd = true, CancellationToken innerToken = default)
+            {
+                TreeNode objNode = await objContact.CreateTreeNode(cmsContact, innerToken).ConfigureAwait(false);
+                if (objNode == null)
+                    return;
+                TreeNode objParentNode = null;
+                switch (await objContact.GetEntityTypeAsync(token).ConfigureAwait(false))
+                {
+                    case ContactType.Contact:
+                        if (objContactsRoot == null)
+                        {
+                            objContactsRoot = new TreeNode
+                            {
+                                Tag = "Node_SelectedContacts",
+                                Text = await LanguageManager.GetStringAsync("Node_SelectedContacts", token: innerToken).ConfigureAwait(false)
+                            };
+                            await treContacts.DoThreadSafeAsync(x =>
+                            {
+                                // ReSharper disable once AssignNullToNotNullAttribute
+                                x.Nodes.Insert(0, objContactsRoot);
+                                objContactsRoot.Expand();
+                            }, innerToken).ConfigureAwait(false);
+                        }
+                        objParentNode = objContactsRoot;
+                        break;
+
+                    case ContactType.Enemy:
+                        if (objEnemiesRoot == null)
+                        {
+                            objEnemiesRoot = new TreeNode
+                            {
+                                Tag = "Node_SelectedEnemies",
+                                Text = await LanguageManager.GetStringAsync("Node_SelectedEnemies", token: innerToken).ConfigureAwait(false)
+                            };
+                            await treContacts.DoThreadSafeAsync(x =>
+                            {
+                                x.Nodes.Insert((objContactsRoot == null || objPetsRoot != null).ToInt32(),
+                                    // ReSharper disable once AssignNullToNotNullAttribute
+                                    objEnemiesRoot);
+                                objEnemiesRoot.Expand();
+                            }, innerToken).ConfigureAwait(false);
+                        }
+                        objParentNode = objEnemiesRoot;
+                        break;
+
+                    case ContactType.Pet:
+                        if (objPetsRoot == null)
+                        {
+                            objPetsRoot = new TreeNode
+                            {
+                                Tag = "Node_SelectedPets",
+                                Text = await LanguageManager.GetStringAsync("Node_SelectedPets", token: innerToken).ConfigureAwait(false)
+                            };
+                            await treContacts.DoThreadSafeAsync(x =>
+                            {
+                                // ReSharper disable once AssignNullToNotNullAttribute
+                                x.Nodes.Add(objPetsRoot);
+                                objPetsRoot.Expand();
+                            }, innerToken).ConfigureAwait(false);
+                        }
+                        objParentNode = objPetsRoot;
+                        break;
+                }
+
+                if (objParentNode != null)
+                {
+                    objContact.StartTrackingTreeNodeForUpdates(objNode);
+                    await treContacts.DoThreadSafeAsync(x =>
+                    {
+                        objParentNode.Nodes.Add(objNode);
+                        if (blnSingleAdd)
+                            x.SelectedNode = objNode;
+                        objParentNode.Expand();
+                    }, innerToken).ConfigureAwait(false);
+                }
             }
         }
 
         #endregion Additional Relationships Tab Control Events
 
-        public async Task RefreshSpiritsClearBindings(Panel panSpirits, Panel panSprites, CancellationToken token = default)
+        public async Task RefreshSpiritsClearBindings(TreeView treSpirits, TreeView treSprites, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
+            if (treSpirits == null && treSprites == null)
+                return;
             CursorWait objCursorWait = await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
             try
             {
                 SkipUpdate = true;
                 try
                 {
-                    if (panSpirits != null)
+                    if (treSpirits != null)
                     {
-                        await panSpirits.DoThreadSafeAsync(x =>
+                        foreach (TreeNode objParentNode in await treSpirits.DoThreadSafeFuncAsync(x => x.Nodes, token).ConfigureAwait(false))
                         {
-                            x.SuspendLayout();
-                            try
+                            foreach (TreeNode objNode in objParentNode.Nodes)
                             {
-                                for (int i = x.Controls.Count - 1; i >= 0; --i)
-                                {
-                                    token.ThrowIfCancellationRequested();
-                                    if (!(x.Controls[i] is SpiritControl objSpiritControl))
-                                        continue;
-                                    objSpiritControl.SpiritObject.PropertyChangedAsync -= MakeDirtyWithCharacterUpdate;
-                                    objSpiritControl.DeleteSpirit -= DeleteSpirit;
-                                }
+                                if (objNode.Tag is Spirit objSpirit)
+                                    objSpirit.StopTrackingTreeNodeForUpdates(objNode);
                             }
-                            finally
-                            {
-                                x.ResumeLayout();
-                            }
-                        }, token).ConfigureAwait(false);
+                        }
                     }
-
-                    if (panSprites != null)
+                    if (treSprites != null)
                     {
-                        await panSprites.DoThreadSafeAsync(x =>
+                        foreach (TreeNode objParentNode in await treSprites.DoThreadSafeFuncAsync(x => x.Nodes, token).ConfigureAwait(false))
                         {
-                            x.SuspendLayout();
-                            try
+                            foreach (TreeNode objNode in objParentNode.Nodes)
                             {
-                                for (int i = x.Controls.Count - 1; i >= 0; --i)
-                                {
-                                    token.ThrowIfCancellationRequested();
-                                    if (!(x.Controls[i] is SpiritControl objSpiritControl))
-                                        continue;
-                                    objSpiritControl.SpiritObject.PropertyChangedAsync -= MakeDirtyWithCharacterUpdate;
-                                    objSpiritControl.DeleteSpirit -= DeleteSpirit;
-                                }
+                                if (objNode.Tag is Spirit objSpirit)
+                                    objSpirit.StopTrackingTreeNodeForUpdates(objNode);
                             }
-                            finally
-                            {
-                                x.ResumeLayout();
-                            }
-                        }, token).ConfigureAwait(false);
+                        }
                     }
                 }
                 finally
@@ -9738,362 +11500,269 @@ namespace Chummer
             }
         }
 
-        public async Task RefreshSpirits(Panel panSpirits, Panel panSprites, NotifyCollectionChangedEventArgs e = null, CancellationToken token = default)
+        public async Task RefreshSpirits(TreeView treSpirits, TreeView treSprites, ContextMenuStrip cmsSpirit, ContextMenuStrip cmsSprite, NotifyCollectionChangedEventArgs e = null, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
-            if (panSpirits == null && panSprites == null)
+            if (treSpirits == null && treSprites == null)
                 return;
             CursorWait objCursorWait = await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
             try
             {
-                SkipUpdate = true;
-                try
+                string strSelectedSpiritId = string.Empty;
+                string strSelectedSpriteId = string.Empty;
+                if (treSpirits != null)
                 {
-                    if (e == null ||
-                        e.Action == NotifyCollectionChangedAction.Reset)
+                    for (TreeNode objSelectedNode = await treSpirits.DoThreadSafeFuncAsync(x => x.SelectedNode, token)
+                                                            .ConfigureAwait(false);
+                                                            objSelectedNode != null;
+                                                            objSelectedNode = objSelectedNode.Parent)
                     {
-                        if (panSpirits != null)
-                            await panSpirits.DoThreadSafeAsync(x => x.SuspendLayout(), token).ConfigureAwait(false);
-                        if (panSprites != null)
-                            await panSprites.DoThreadSafeAsync(x => x.SuspendLayout(), token).ConfigureAwait(false);
-                        try
+                        if (objSelectedNode?.Tag is IHasInternalId objSelectedId)
                         {
-                            if (panSpirits != null)
-                                await panSpirits.DoThreadSafeAsync(x => x.Controls.Clear(), token)
-                                    .ConfigureAwait(false);
-                            if (panSprites != null)
-                                await panSprites.DoThreadSafeAsync(x => x.Controls.Clear(), token)
-                                    .ConfigureAwait(false);
-                            int intSpirits = -1;
-                            int intSprites = -1;
-                            await CharacterObject.Spirits.ForEachAsync(async objSpirit =>
-                            {
-                                bool blnIsSpirit = await objSpirit.GetEntityTypeAsync(token).ConfigureAwait(false) ==
-                                                   SpiritType.Spirit;
-                                if (blnIsSpirit)
-                                {
-                                    if (panSpirits == null)
-                                        return;
-                                }
-                                else if (panSprites == null)
-                                    return;
-
-                                SpiritControl objSpiritControl
-                                    = await this.DoThreadSafeFuncAsync(() => new SpiritControl(objSpirit, GenericToken),
-                                            token)
-                                        .ConfigureAwait(false);
-
-                                // Attach an EventHandler for the ServicesOwedChanged Event.
-                                objSpiritControl.SpiritObject.PropertyChangedAsync += MakeDirtyWithCharacterUpdate;
-                                objSpiritControl.DeleteSpirit += DeleteSpirit;
-
-                                await objSpiritControl.RebuildSpiritList(CharacterObject.MagicTradition, token)
-                                    .ConfigureAwait(false);
-
-                                if (blnIsSpirit)
-                                {
-                                    int index = Interlocked.Increment(ref intSpirits);
-                                    await objSpiritControl.DoThreadSafeAsync(
-                                        x => x.Top = index * x.Height, token).ConfigureAwait(false);
-                                    await panSpirits.DoThreadSafeAsync(x => x.Controls.Add(objSpiritControl), token)
-                                        .ConfigureAwait(false);
-                                }
-                                else
-                                {
-                                    int index = Interlocked.Increment(ref intSprites);
-                                    await objSpiritControl.DoThreadSafeAsync(
-                                        x => x.Top = index * x.Height, token).ConfigureAwait(false);
-                                    await panSprites.DoThreadSafeAsync(x => x.Controls.Add(objSpiritControl), token)
-                                        .ConfigureAwait(false);
-                                }
-                            }, token).ConfigureAwait(false);
-                        }
-                        finally
-                        {
-                            if (panSpirits != null)
-                                await panSpirits.DoThreadSafeAsync(x => x.ResumeLayout(), GenericToken)
-                                    .ConfigureAwait(false);
-                            if (panSprites != null)
-                                await panSprites.DoThreadSafeAsync(x => x.ResumeLayout(), GenericToken)
-                                    .ConfigureAwait(false);
-                        }
-                    }
-                    else
-                    {
-                        switch (e.Action)
-                        {
-                            case NotifyCollectionChangedAction.Add:
-                            {
-                                int intSpirits = panSpirits != null
-                                    ? await panSpirits.DoThreadSafeFuncAsync(x => x.Controls.Count, token)
-                                        .ConfigureAwait(false)
-                                    : 0;
-                                int intSprites = panSprites != null
-                                    ? await panSprites.DoThreadSafeFuncAsync(x => x.Controls.Count, token)
-                                        .ConfigureAwait(false)
-                                    : 0;
-                                foreach (Spirit objSpirit in e.NewItems)
-                                {
-                                    bool blnIsSpirit =
-                                        await objSpirit.GetEntityTypeAsync(token).ConfigureAwait(false) ==
-                                        SpiritType.Spirit;
-                                    if (blnIsSpirit)
-                                    {
-                                        if (panSpirits == null)
-                                            continue;
-                                    }
-                                    else if (panSprites == null)
-                                        continue;
-
-                                    SpiritControl objSpiritControl
-                                        = await this.DoThreadSafeFuncAsync(
-                                            () => new SpiritControl(objSpirit, GenericToken),
-                                            token).ConfigureAwait(false);
-
-                                    // Attach an EventHandler for the ServicesOwedChanged Event.
-                                    objSpiritControl.SpiritObject.PropertyChangedAsync += MakeDirtyWithCharacterUpdate;
-                                    objSpiritControl.DeleteSpirit += DeleteSpirit;
-
-                                    await objSpiritControl.RebuildSpiritList(CharacterObject.MagicTradition, token)
-                                        .ConfigureAwait(false);
-
-                                    if (blnIsSpirit)
-                                    {
-                                        int index = Interlocked.Increment(ref intSpirits);
-                                        await objSpiritControl.DoThreadSafeAsync(
-                                            x => x.Top = index * x.Height, token).ConfigureAwait(false);
-                                        await panSpirits.DoThreadSafeAsync(x => x.Controls.Add(objSpiritControl),
-                                            token).ConfigureAwait(false);
-                                    }
-                                    else
-                                    {
-                                        int index = Interlocked.Increment(ref intSprites) - 1;
-                                        await objSpiritControl.DoThreadSafeAsync(
-                                            x => x.Top = index * x.Height, token).ConfigureAwait(false);
-                                        await panSprites.DoThreadSafeAsync(x => x.Controls.Add(objSpiritControl),
-                                            token).ConfigureAwait(false);
-                                    }
-                                }
-                            }
-                                break;
-
-                            case NotifyCollectionChangedAction.Remove:
-                            {
-                                foreach (Spirit objSpirit in e.OldItems)
-                                {
-                                    int intMoveUpAmount = 0;
-                                    if (await objSpirit.GetEntityTypeAsync(token).ConfigureAwait(false) ==
-                                        SpiritType.Spirit)
-                                    {
-                                        if (panSpirits == null)
-                                            continue;
-                                        int intSpirits
-                                            = await panSpirits.DoThreadSafeFuncAsync(x => x.Controls.Count, token)
-                                                .ConfigureAwait(false);
-                                        for (int i = 0; i < intSpirits; ++i)
-                                        {
-                                            int i1 = i;
-                                            Control objLoopControl
-                                                = await panSpirits.DoThreadSafeFuncAsync(x => x.Controls[i1], token)
-                                                    .ConfigureAwait(false);
-                                            if (objLoopControl is SpiritControl objSpiritControl &&
-                                                objSpiritControl.SpiritObject == objSpirit)
-                                            {
-                                                intMoveUpAmount
-                                                    = await objSpiritControl.DoThreadSafeFuncAsync(
-                                                        x => x.Height, token).ConfigureAwait(false);
-                                                await panSpirits.DoThreadSafeAsync(
-                                                    x => x.Controls.RemoveAt(i1), token).ConfigureAwait(false);
-                                                await objSpiritControl.DoThreadSafeAsync(x =>
-                                                {
-                                                    x.SpiritObject.PropertyChangedAsync -= MakeDirtyWithCharacterUpdate;
-                                                    x.DeleteSpirit -= DeleteSpirit;
-                                                    x.Dispose();
-                                                }, token).ConfigureAwait(false);
-                                                --i;
-                                                --intSpirits;
-                                            }
-                                            else if (intMoveUpAmount != 0)
-                                            {
-                                                int intAmount = intMoveUpAmount;
-                                                await objLoopControl.DoThreadSafeAsync(
-                                                    x => x.Top -= intAmount, token).ConfigureAwait(false);
-                                            }
-                                        }
-                                    }
-                                    else if (panSprites != null)
-                                    {
-                                        int intSprites = await panSprites
-                                            .DoThreadSafeFuncAsync(x => x.Controls.Count, token).ConfigureAwait(false);
-                                        for (int i = 0; i < intSprites; ++i)
-                                        {
-                                            int i1 = i;
-                                            Control objLoopControl
-                                                = await panSprites.DoThreadSafeFuncAsync(x => x.Controls[i1], token)
-                                                    .ConfigureAwait(false);
-                                            if (objLoopControl is SpiritControl objSpiritControl &&
-                                                objSpiritControl.SpiritObject == objSpirit)
-                                            {
-                                                intMoveUpAmount
-                                                    = await objSpiritControl.DoThreadSafeFuncAsync(
-                                                        x => x.Height, token).ConfigureAwait(false);
-                                                await panSprites.DoThreadSafeAsync(
-                                                    x => x.Controls.RemoveAt(i1), token).ConfigureAwait(false);
-                                                await objSpiritControl.DoThreadSafeAsync(x =>
-                                                {
-                                                    x.SpiritObject.PropertyChangedAsync -= MakeDirtyWithCharacterUpdate;
-                                                    x.DeleteSpirit -= DeleteSpirit;
-                                                    x.Dispose();
-                                                }, token).ConfigureAwait(false);
-                                                --i;
-                                                --intSprites;
-                                            }
-                                            else if (intMoveUpAmount != 0)
-                                            {
-                                                int intAmount = intMoveUpAmount;
-                                                await objLoopControl.DoThreadSafeAsync(
-                                                    x => x.Top -= intAmount, token).ConfigureAwait(false);
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                                break;
-
-                            case NotifyCollectionChangedAction.Replace:
-                            {
-                                int intSpirits = panSpirits != null
-                                    ? await panSpirits.DoThreadSafeFuncAsync(x => x.Controls.Count, token)
-                                        .ConfigureAwait(false)
-                                    : 0;
-                                int intSprites = panSprites != null
-                                    ? await panSprites.DoThreadSafeFuncAsync(x => x.Controls.Count, token)
-                                        .ConfigureAwait(false)
-                                    : 0;
-                                foreach (Spirit objSpirit in e.OldItems)
-                                {
-                                    int intMoveUpAmount = 0;
-                                    if (await objSpirit.GetEntityTypeAsync(token).ConfigureAwait(false) ==
-                                        SpiritType.Spirit)
-                                    {
-                                        if (panSpirits == null)
-                                            continue;
-                                        for (int i = 0; i < intSpirits; ++i)
-                                        {
-                                            int i1 = i;
-                                            Control objLoopControl
-                                                = await panSpirits.DoThreadSafeFuncAsync(x => x.Controls[i1], token)
-                                                    .ConfigureAwait(false);
-                                            if (objLoopControl is SpiritControl objSpiritControl &&
-                                                objSpiritControl.SpiritObject == objSpirit)
-                                            {
-                                                intMoveUpAmount
-                                                    = await objSpiritControl.DoThreadSafeFuncAsync(
-                                                        x => x.Height, token).ConfigureAwait(false);
-                                                await panSpirits.DoThreadSafeAsync(
-                                                    x => x.Controls.RemoveAt(i1), token).ConfigureAwait(false);
-                                                await objSpiritControl.DoThreadSafeAsync(x =>
-                                                {
-                                                    x.SpiritObject.PropertyChangedAsync -= MakeDirtyWithCharacterUpdate;
-                                                    x.DeleteSpirit -= DeleteSpirit;
-                                                    x.Dispose();
-                                                }, token).ConfigureAwait(false);
-                                                --i;
-                                                --intSpirits;
-                                            }
-                                            else if (intMoveUpAmount != 0)
-                                            {
-                                                int intAmount = intMoveUpAmount;
-                                                await objLoopControl.DoThreadSafeAsync(
-                                                    x => x.Top -= intAmount, token).ConfigureAwait(false);
-                                            }
-                                        }
-                                    }
-                                    else if (panSprites != null)
-                                    {
-                                        for (int i = 0; i < intSprites; ++i)
-                                        {
-                                            int i1 = i;
-                                            Control objLoopControl = await panSprites
-                                                .DoThreadSafeFuncAsync(x => x.Controls[i1], token)
-                                                .ConfigureAwait(false);
-                                            if (objLoopControl is SpiritControl objSpiritControl &&
-                                                objSpiritControl.SpiritObject == objSpirit)
-                                            {
-                                                intMoveUpAmount
-                                                    = await objSpiritControl.DoThreadSafeFuncAsync(
-                                                        x => x.Height, token).ConfigureAwait(false);
-                                                await panSprites.DoThreadSafeAsync(
-                                                    x => x.Controls.RemoveAt(i1), token).ConfigureAwait(false);
-                                                await objSpiritControl.DoThreadSafeAsync(x =>
-                                                {
-                                                    x.SpiritObject.PropertyChangedAsync -= MakeDirtyWithCharacterUpdate;
-                                                    x.DeleteSpirit -= DeleteSpirit;
-                                                    x.Dispose();
-                                                }, token).ConfigureAwait(false);
-                                                --i;
-                                                --intSprites;
-                                            }
-                                            else if (intMoveUpAmount != 0)
-                                            {
-                                                int intAmount = intMoveUpAmount;
-                                                await objLoopControl.DoThreadSafeAsync(
-                                                    x => x.Top -= intAmount, token).ConfigureAwait(false);
-                                            }
-                                        }
-                                    }
-                                }
-
-                                foreach (Spirit objSpirit in e.NewItems)
-                                {
-                                    bool blnIsSpirit =
-                                        await objSpirit.GetEntityTypeAsync(token).ConfigureAwait(false) ==
-                                        SpiritType.Spirit;
-                                    if (blnIsSpirit)
-                                    {
-                                        if (panSpirits == null)
-                                            continue;
-                                    }
-                                    else if (panSprites == null)
-                                        continue;
-
-                                    SpiritControl objSpiritControl
-                                        = await this.DoThreadSafeFuncAsync(
-                                            () => new SpiritControl(objSpirit, GenericToken),
-                                            token).ConfigureAwait(false);
-
-                                    // Attach an EventHandler for the ServicesOwedChanged Event.
-                                    objSpiritControl.SpiritObject.PropertyChangedAsync += MakeDirtyWithCharacterUpdate;
-                                    objSpiritControl.DeleteSpirit += DeleteSpirit;
-
-                                    await objSpiritControl.RebuildSpiritList(CharacterObject.MagicTradition, token)
-                                        .ConfigureAwait(false);
-
-                                    if (blnIsSpirit)
-                                    {
-                                        int index = Interlocked.Increment(ref intSpirits) - 1;
-                                        await objSpiritControl.DoThreadSafeAsync(
-                                            x => x.Top = index * x.Height, token).ConfigureAwait(false);
-                                        await panSpirits.DoThreadSafeAsync(x => x.Controls.Add(objSpiritControl),
-                                            token).ConfigureAwait(false);
-                                    }
-                                    else
-                                    {
-                                        int index = Interlocked.Increment(ref intSprites) - 1;
-                                        await objSpiritControl.DoThreadSafeAsync(
-                                            x => x.Top = index * x.Height, token).ConfigureAwait(false);
-                                        await panSprites.DoThreadSafeAsync(x => x.Controls.Add(objSpiritControl),
-                                            token).ConfigureAwait(false);
-                                    }
-                                }
-                            }
-                                break;
+                            strSelectedSpiritId = objSelectedId.InternalId;
+                            break;
                         }
                     }
                 }
-                finally
+                if (treSprites != null)
                 {
-                    SkipUpdate = false;
+                    for (TreeNode objSelectedNode = await treSprites.DoThreadSafeFuncAsync(x => x.SelectedNode, token)
+                                                            .ConfigureAwait(false);
+                                                            objSelectedNode != null;
+                                                            objSelectedNode = objSelectedNode.Parent)
+                    {
+                        if (objSelectedNode?.Tag is IHasInternalId objSelectedId)
+                        {
+                            strSelectedSpriteId = objSelectedId.InternalId;
+                            break;
+                        }
+                    }
+                }
+
+                TreeNode objSpiritsParentNode = null;
+                TreeNode objSpritesParentNode = null;
+
+                if (e == null ||
+                    e.Action == NotifyCollectionChangedAction.Reset)
+                {
+                    if (treSpirits != null)
+                        await treSpirits.DoThreadSafeAsync(x => x.SuspendLayout(), token).ConfigureAwait(false);
+                    if (treSprites != null)
+                        await treSprites.DoThreadSafeAsync(x => x.SuspendLayout(), token).ConfigureAwait(false);
+                    try
+                    {
+                        SkipUpdate = true;
+                        try
+                        {
+                            if (treSpirits != null)
+                                await treSpirits.DoThreadSafeAsync(x => x.Nodes.Clear(), token).ConfigureAwait(false);
+                            if (treSprites != null)
+                                await treSprites.DoThreadSafeAsync(x => x.Nodes.Clear(), token).ConfigureAwait(false);
+
+                            await CharacterObject.Spirits.ForEachWithSideEffectsAsync((objSpirit, t) => AddToTree(objSpirit, false, t), token).ConfigureAwait(false);
+                        }
+                        finally
+                        {
+                            SkipUpdate = false;
+                        }
+                        if (treSpirits != null && !string.IsNullOrEmpty(strSelectedSpiritId))
+                        {
+                            TreeNode objSelectedNode = await treSpirits.DoThreadSafeFuncAsync(x => x.FindNode(strSelectedSpiritId), token).ConfigureAwait(false);
+                            if (objSelectedNode != null)
+                                await treSpirits.DoThreadSafeAsync(x => x.SelectedNode = objSelectedNode, token).ConfigureAwait(false);
+                        }
+                        if (treSprites != null && !string.IsNullOrEmpty(strSelectedSpriteId))
+                        {
+                            TreeNode objSelectedNode = await treSprites.DoThreadSafeFuncAsync(x => x.FindNode(strSelectedSpriteId), token).ConfigureAwait(false);
+                            if (objSelectedNode != null)
+                                await treSprites.DoThreadSafeAsync(x => x.SelectedNode = objSelectedNode, token).ConfigureAwait(false);
+                        }
+                    }
+                    finally
+                    {
+                        if (treSpirits != null)
+                            await treSpirits.DoThreadSafeAsync(x => x.ResumeLayout(), token).ConfigureAwait(false);
+                        if (treSprites != null)
+                            await treSprites.DoThreadSafeAsync(x => x.ResumeLayout(), token).ConfigureAwait(false);
+                    }
+                }
+                else
+                {
+                    if (treSpirits != null)
+                    {
+                        objSpiritsParentNode
+                            = await treSpirits.DoThreadSafeFuncAsync(
+                                x => x.FindNode("Node_SelectedSpirits", false),
+                                token).ConfigureAwait(false);
+                    }
+                    if (treSpirits != null)
+                    {
+                        objSpritesParentNode
+                            = await treSprites.DoThreadSafeFuncAsync(
+                                x => x.FindNode("Node_SelectedSprites", false),
+                                token).ConfigureAwait(false);
+                    }
+                    switch (e.Action)
+                    {
+                        case NotifyCollectionChangedAction.Add:
+                            {
+                                foreach (Spirit objSpirit in e.NewItems)
+                                {
+                                    await AddToTree(objSpirit, innerToken: token).ConfigureAwait(false);
+                                }
+                            }
+                            break;
+
+                        case NotifyCollectionChangedAction.Remove:
+                            {
+                                foreach (Spirit objSpirit in e.OldItems)
+                                {
+                                    TreeView treToProcess = null;
+                                    switch (await objSpirit.GetEntityTypeAsync(token).ConfigureAwait(false))
+                                    {
+                                        case SpiritType.Spirit:
+                                            treToProcess = treSpirits;
+                                            break;
+                                        case SpiritType.Sprite:
+                                            treToProcess = treSprites;
+                                            break;
+                                    }
+                                    if (treToProcess != null)
+                                    {
+                                        TreeNode objRemoved = await treToProcess.DoThreadSafeFuncAsync(x =>
+                                        {
+                                            TreeNode objNode = x.FindNodeByTag(objSpirit);
+                                            if (objNode != null)
+                                            {
+                                                TreeNode objParent = objNode.Parent;
+                                                objNode.Remove();
+                                                if (objParent.GetNodeCount(false) == 0)
+                                                    objParent.Remove();
+                                                return objNode;
+                                            }
+                                            return null;
+                                        }, token).ConfigureAwait(false);
+                                        if (objRemoved != null)
+                                            objSpirit.StopTrackingTreeNodeForUpdates(objRemoved);
+                                    }
+                                }
+
+                                break;
+                            }
+                        case NotifyCollectionChangedAction.Replace:
+                            {
+                                List<TreeNode> lstOldParents =
+                                    new List<TreeNode>(e.OldItems.Count);
+                                foreach (Spirit objSpirit in e.OldItems)
+                                {
+                                    TreeView treToProcess = null;
+                                    switch (await objSpirit.GetEntityTypeAsync(token).ConfigureAwait(false))
+                                    {
+                                        case SpiritType.Spirit:
+                                            treToProcess = treSpirits;
+                                            break;
+                                        case SpiritType.Sprite:
+                                            treToProcess = treSprites;
+                                            break;
+                                    }
+                                    if (treToProcess != null)
+                                    {
+                                        TreeNode objRemoved = await treToProcess.DoThreadSafeFuncAsync(x =>
+                                        {
+                                            TreeNode objNode = x.FindNodeByTag(objSpirit);
+                                            if (objNode != null)
+                                            {
+                                                objNode.Remove();
+                                                lstOldParents.Add(objNode.Parent);
+                                                return objNode;
+                                            }
+                                            return null;
+                                        }, token).ConfigureAwait(false);
+                                        if (objRemoved != null)
+                                            objSpirit.StopTrackingTreeNodeForUpdates(objRemoved);
+                                    }
+                                }
+
+                                foreach (Spirit objSpirit in e.NewItems)
+                                {
+                                    await AddToTree(objSpirit, innerToken: token).ConfigureAwait(false);
+                                }
+
+                                foreach (TreeNode objOldParent in lstOldParents)
+                                {
+                                    if (objOldParent.GetNodeCount(false) == 0)
+                                    {
+                                        await objOldParent.DoThreadSafeAsync(x => x.Remove(), token).ConfigureAwait(false);
+                                    }
+                                }
+                            }
+                            break;
+                    }
+                }
+
+                async Task AddToTree(Spirit objSpirit, bool blnSingleAdd = true, CancellationToken innerToken = default)
+                {
+                    bool blnIsSprite = await objSpirit.GetEntityTypeAsync(innerToken).ConfigureAwait(false) == SpiritType.Sprite;
+                    TreeView treToProcess = blnIsSprite ? treSprites : treSpirits;
+                    if (treToProcess == null)
+                        return;
+                    TreeNode objNode = await objSpirit.CreateTreeNode(blnIsSprite ? cmsSprite : cmsSpirit, innerToken);
+                    if (objNode == null)
+                        return;
+                        
+                    TreeNode objParentNode = null;
+                    if (blnIsSprite)
+                    {
+                        if (objSpritesParentNode == null)
+                        {
+                            objSpritesParentNode = new TreeNode
+                            {
+                                Tag = "Node_SelectedSprites",
+                                Text = await LanguageManager.GetStringAsync("Node_SelectedSprites", token: innerToken)
+                                    .ConfigureAwait(false)
+                            };
+                            await treToProcess.DoThreadSafeAsync(x =>
+                            {
+                                // ReSharper disable once AssignNullToNotNullAttribute
+                                x.Nodes.Insert(0, objSpritesParentNode);
+                                objSpritesParentNode.Expand();
+                            }, innerToken).ConfigureAwait(false);
+                        }
+
+                        objParentNode = objSpritesParentNode;
+                    }
+                    else
+                    {
+                        if (objSpiritsParentNode == null)
+                        {
+                            objSpiritsParentNode = new TreeNode
+                            {
+                                Tag = "Node_SelectedSpirits",
+                                Text = await LanguageManager
+                                    .GetStringAsync("Node_SelectedSpirits", token: innerToken).ConfigureAwait(false)
+                            };
+                            await treToProcess.DoThreadSafeAsync(x =>
+                            {
+                                // ReSharper disable once AssignNullToNotNullAttribute
+                                x.Nodes.Insert(0, objSpiritsParentNode);
+                                objSpiritsParentNode.Expand();
+                            }, innerToken).ConfigureAwait(false);
+                        }
+
+                        objParentNode = objSpiritsParentNode;
+                    }
+
+                    if (objParentNode == null)
+                        return;
+
+                    objSpirit.StartTrackingTreeNodeForUpdates(objNode);
+                    await treToProcess.DoThreadSafeAsync(x =>
+                    {
+                        objParentNode.Nodes.Add(objNode);
+                        if (blnSingleAdd)
+                            x.SelectedNode = objNode;
+                        objParentNode.Expand();
+                    }, innerToken).ConfigureAwait(false);
                 }
             }
             finally
@@ -10108,25 +11777,16 @@ namespace Chummer
         {
             token.ThrowIfCancellationRequested();
             // The number of bound Spirits cannot exceed the character's CHA.
-            if (!await CharacterObject.GetIgnoreRulesAsync(token).ConfigureAwait(false) && await CharacterObject.Spirits
-                    .CountAsync(
-                        async x => await x.GetEntityTypeAsync(token).ConfigureAwait(false) == SpiritType.Spirit &&
-                                   await x.GetBoundAsync(token).ConfigureAwait(false) && !await x.GetFetteredAsync(token).ConfigureAwait(false), token).ConfigureAwait(false) >=
-                await CharacterObject.GetBoundSpiritLimitAsync(token).ConfigureAwait(false))
+            // Watchers and Homunculi are ritual minions and do not share that limit.
+            bool blnAtBoundLimit = false;
+            if (!await CharacterObject.GetIgnoreRulesAsync(token).ConfigureAwait(false))
             {
-                string strExpression = await CharacterObject.ProcessAttributesInXPathForTooltipAsync(
-                    await CharacterObjectSettings.GetBoundSpiritExpressionAsync(token).ConfigureAwait(false), token: token).ConfigureAwait(false);
-                await Program.ShowScrollableMessageBoxAsync(
-                    this,
-                    string.Format(GlobalSettings.CultureInfo,
-                        await LanguageManager.GetStringAsync("Message_BoundSpiritLimit", token: token)
-                            .ConfigureAwait(false),
-                        strExpression,
-                        await CharacterObject.GetBoundSpiritLimitAsync(token).ConfigureAwait(false)),
-                    await LanguageManager.GetStringAsync("MessageTitle_BoundSpiritLimit", token: token)
-                        .ConfigureAwait(false),
-                    MessageBoxButtons.OK, MessageBoxIcon.Information, token: token).ConfigureAwait(false);
-                return;
+                int intBoundCount = await CharacterObject.Spirits
+                    .CountAsync(
+                        async (x, t) => await x.GetEntityTypeAsync(t).ConfigureAwait(false) == SpiritType.Spirit &&
+                                   await x.GetBoundAsync(t).ConfigureAwait(false) && !await x.GetFetteredAsync(t).ConfigureAwait(false) &&
+                                   await x.GetCountsAgainstBoundSpiritLimitAsync(t).ConfigureAwait(false), token).ConfigureAwait(false);
+                blnAtBoundLimit = intBoundCount >= await CharacterObject.GetBoundSpiritLimitAsync(token).ConfigureAwait(false);
             }
 
             Spirit objSpirit = new Spirit(CharacterObject);
@@ -10134,6 +11794,10 @@ namespace Chummer
             {
                 await objSpirit.SetEntityTypeAsync(SpiritType.Spirit, token).ConfigureAwait(false);
                 await objSpirit.SetForceAsync(await CharacterObject.GetMaxSpiritForceAsync(token).ConfigureAwait(false), token).ConfigureAwait(false);
+                // At the CHA bound limit, still allow adding ritual minions (Watcher/Homunculus)
+                // by starting unbound so a full Spirit type cannot sneak past the cap.
+                if (blnAtBoundLimit)
+                    await objSpirit.SetBoundAsync(false, token).ConfigureAwait(false);
                 await CharacterObject.Spirits.AddAsync(objSpirit, token: token).ConfigureAwait(false);
             }
             catch
@@ -10149,7 +11813,6 @@ namespace Chummer
                 await objSpirit.DisposeAsync().ConfigureAwait(false);
                 throw;
             }
-            await MakeDirtyWithCharacterUpdate(token).ConfigureAwait(false);
         }
 
         protected async Task AddSprite(CancellationToken token = default)
@@ -10159,15 +11822,15 @@ namespace Chummer
             if (!await CharacterObject.GetIgnoreRulesAsync(token).ConfigureAwait(false) &&
                 await CharacterObject.Spirits
                     .CountAsync(
-                        async x => await x.GetEntityTypeAsync(token).ConfigureAwait(false) == SpiritType.Sprite &&
-                                   await x.GetBoundAsync(token).ConfigureAwait(false) && !await x.GetFetteredAsync(token).ConfigureAwait(false), token).ConfigureAwait(false) >=
+                        async (x, t) => await x.GetEntityTypeAsync(t).ConfigureAwait(false) == SpiritType.Sprite &&
+                                   await x.GetBoundAsync(t).ConfigureAwait(false) && !await x.GetFetteredAsync(t).ConfigureAwait(false), token).ConfigureAwait(false) >=
                 await CharacterObject.GetRegisteredSpriteLimitAsync(token).ConfigureAwait(false))
             {
                 string strExpression = await CharacterObject.ProcessAttributesInXPathForTooltipAsync(
                     await CharacterObjectSettings.GetRegisteredSpriteExpressionAsync(token).ConfigureAwait(false), token: token).ConfigureAwait(false);
                 await Program.ShowScrollableMessageBoxAsync(
                     this,
-                    string.Format(GlobalSettings.CultureInfo,
+                    StringExtensions.FastFormat(GlobalSettings.CultureInfo,
                         await LanguageManager.GetStringAsync("Message_RegisteredSpriteLimit", token: token)
                             .ConfigureAwait(false),
                         strExpression,
@@ -10198,14 +11861,11 @@ namespace Chummer
                 await objSprite.DisposeAsync().ConfigureAwait(false);
                 throw;
             }
-            await MakeDirtyWithCharacterUpdate(token).ConfigureAwait(false);
         }
 
-        protected async Task DeleteSpirit(object sender, EventArgs e, CancellationToken token = default)
+        protected async Task DeleteSpirit(Spirit objSpirit, CancellationToken token = default)
         {
             if (token.IsCancellationRequested || GenericToken.IsCancellationRequested)
-                return;
-            if (!(sender is SpiritControl objSender))
                 return;
             CancellationTokenSource objSource = null;
             if (token != GenericToken)
@@ -10216,7 +11876,6 @@ namespace Chummer
 
             try
             {
-                Spirit objSpirit = objSender.SpiritObject;
                 bool blnIsSpirit = await objSpirit.GetEntityTypeAsync(token).ConfigureAwait(false) ==
                                    SpiritType.Spirit;
                 if (!await CommonFunctions
@@ -10225,10 +11884,379 @@ namespace Chummer
                                 .GetStringAsync(blnIsSpirit ? "Message_DeleteSpirit" : "Message_DeleteSprite",
                                     token: token).ConfigureAwait(false), token).ConfigureAwait(false))
                     return;
-                await objSpirit.SetFetteredAsync(false, GenericToken)
+                await objSpirit.SetFetteredAsync(false, token)
                     .ConfigureAwait(false); // Fettered spirits consume MAG.
                 await CharacterObject.Spirits.RemoveAsync(objSpirit, token: token).ConfigureAwait(false);
                 await MakeDirtyWithCharacterUpdate(token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+            finally
+            {
+                objSource?.Dispose();
+            }
+        }
+
+        // Rebuild the list of Spirits/Sprites based on the character's selected Tradition/Stream.
+        protected async Task RebuildSpiritList(Tradition objTradition, ElasticComboBox cboSpirits, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (objTradition == null)
+                return;
+            bool blnTechnomancerTradition = await objTradition.GetTypeAsync(token) == TraditionType.RES;
+            string strCurrentValue = await cboSpirits.DoThreadSafeFuncAsync(x => x.SelectedValue?.ToString(), token: token).ConfigureAwait(false);
+
+            XPathNavigator objXmlDocument = await CharacterObject.LoadDataXPathAsync(
+                blnTechnomancerTradition
+                    ? "streams.xml"
+                    : "traditions.xml", token: token).ConfigureAwait(false);
+
+            using (new FetchSafelyFromSafeObjectPool<HashSet<string>>(Utils.StringHashSetPool,
+                                                            out HashSet<string> setLimitCategories))
+            {
+                foreach (Improvement objImprovement in await ImprovementManager.GetCachedImprovementListForValueOfAsync(
+                             CharacterObject, Improvement.ImprovementType.LimitSpiritCategory, token: token).ConfigureAwait(false))
+                {
+                    setLimitCategories.Add(objImprovement.ImprovedName);
+                }
+
+                using (new FetchSafelyFromSafeObjectPool<List<ListItem>>(Utils.ListItemListPool, out List<ListItem> lstCritters))
+                {
+                    if (objTradition.IsCustomTradition)
+                    {
+                        string strSpiritCombat = objTradition.SpiritCombat;
+                        string strSpiritDetection = objTradition.SpiritDetection;
+                        string strSpiritHealth = objTradition.SpiritHealth;
+                        string strSpiritIllusion = objTradition.SpiritIllusion;
+                        string strSpiritManipulation = objTradition.SpiritManipulation;
+
+                        if ((setLimitCategories.Count == 0 || setLimitCategories.Contains(strSpiritCombat))
+                            && !string.IsNullOrWhiteSpace(strSpiritCombat))
+                        {
+                            XPathNavigator objXmlCritterNode
+                                = objXmlDocument.SelectSingleNode(
+                                    "/chummer/spirits/spirit[name = " + strSpiritCombat.CleanXPath() + "]");
+                            string strTranslatedName = objXmlCritterNode != null
+                                ? objXmlCritterNode.SelectSingleNodeAndCacheExpression("translate", token: token)?.Value
+                                  ?? strSpiritCombat
+                                : strSpiritCombat;
+                            lstCritters.Add(new ListItem(strSpiritCombat, strTranslatedName));
+                        }
+
+                        if ((setLimitCategories.Count == 0 || setLimitCategories.Contains(strSpiritDetection))
+                            && !string.IsNullOrWhiteSpace(strSpiritDetection))
+                        {
+                            XPathNavigator objXmlCritterNode
+                                = objXmlDocument.SelectSingleNode(
+                                    "/chummer/spirits/spirit[name = " + strSpiritDetection.CleanXPath() + "]");
+                            string strTranslatedName = objXmlCritterNode != null
+                                ? objXmlCritterNode.SelectSingleNodeAndCacheExpression("translate", token: token)?.Value
+                                  ?? strSpiritDetection
+                                : strSpiritDetection;
+                            lstCritters.Add(new ListItem(strSpiritDetection, strTranslatedName));
+                        }
+
+                        if ((setLimitCategories.Count == 0 || setLimitCategories.Contains(strSpiritHealth))
+                            && !string.IsNullOrWhiteSpace(strSpiritHealth))
+                        {
+                            XPathNavigator objXmlCritterNode
+                                = objXmlDocument.SelectSingleNode(
+                                    "/chummer/spirits/spirit[name = " + strSpiritHealth.CleanXPath() + "]");
+                            string strTranslatedName = objXmlCritterNode != null
+                                ? objXmlCritterNode.SelectSingleNodeAndCacheExpression("translate", token: token)?.Value
+                                  ?? strSpiritHealth
+                                : strSpiritHealth;
+                            lstCritters.Add(new ListItem(strSpiritHealth, strTranslatedName));
+                        }
+
+                        if ((setLimitCategories.Count == 0 || setLimitCategories.Contains(strSpiritIllusion))
+                            && !string.IsNullOrWhiteSpace(strSpiritIllusion))
+                        {
+                            XPathNavigator objXmlCritterNode
+                                = objXmlDocument.SelectSingleNode(
+                                    "/chummer/spirits/spirit[name = " + strSpiritIllusion.CleanXPath() + "]");
+                            string strTranslatedName = objXmlCritterNode != null
+                                ? objXmlCritterNode.SelectSingleNodeAndCacheExpression("translate", token: token)?.Value
+                                  ?? strSpiritIllusion
+                                : strSpiritIllusion;
+                            lstCritters.Add(new ListItem(strSpiritIllusion, strTranslatedName));
+                        }
+
+                        if ((setLimitCategories.Count == 0 || setLimitCategories.Contains(strSpiritManipulation))
+                            && !string.IsNullOrWhiteSpace(strSpiritManipulation))
+                        {
+                            XPathNavigator objXmlCritterNode
+                                = objXmlDocument.SelectSingleNode(
+                                    "/chummer/spirits/spirit[name = " + strSpiritManipulation.CleanXPath() + "]");
+                            string strTranslatedName = objXmlCritterNode != null
+                                ? objXmlCritterNode.SelectSingleNodeAndCacheExpression("translate", token: token)?.Value
+                                  ?? strSpiritManipulation
+                                : strSpiritManipulation;
+                            lstCritters.Add(new ListItem(strSpiritManipulation, strTranslatedName));
+                        }
+                    }
+                    else
+                    {
+                        XPathNavigator objDataNode = await objTradition.GetNodeXPathAsync(token: token).ConfigureAwait(false);
+                        if (objDataNode?.SelectSingleNodeAndCacheExpression("spirits/spirit[. = \"All\"]", token) != null)
+                        {
+                            if (setLimitCategories.Count == 0)
+                            {
+                                foreach (XPathNavigator objXmlCritterNode in objXmlDocument.SelectAndCacheExpression(
+                                             "/chummer/spirits/spirit", token: token))
+                                {
+                                    string strSpiritName = objXmlCritterNode.SelectSingleNodeAndCacheExpression("name", token: token)
+                                                                            ?.Value;
+                                    lstCritters.Add(new ListItem(strSpiritName,
+                                                                 objXmlCritterNode
+                                                                     .SelectSingleNodeAndCacheExpression("translate", token: token)
+                                                                     ?.Value
+                                                                 ?? strSpiritName));
+                                }
+                            }
+                            else
+                            {
+                                foreach (string strSpiritName in setLimitCategories)
+                                {
+                                    XPathNavigator objXmlCritterNode
+                                        = objXmlDocument.SelectSingleNode(
+                                            "/chummer/spirits/spirit[name = " + strSpiritName.CleanXPath() + "]");
+                                    string strTranslatedName = objXmlCritterNode != null
+                                        ? objXmlCritterNode.SelectSingleNodeAndCacheExpression("translate", token: token)?.Value
+                                          ?? strSpiritName
+                                        : strSpiritName;
+                                    lstCritters.Add(new ListItem(strSpiritName, strTranslatedName));
+                                }
+                            }
+                        }
+                        else
+                        {
+                            XPathNavigator objTraditionNode = await objTradition.GetNodeXPathAsync(token: token).ConfigureAwait(false);
+                            XPathNodeIterator xmlSpiritList = objTraditionNode?.SelectAndCacheExpression("spirits/*", token);
+                            if (xmlSpiritList != null)
+                            {
+                                foreach (XPathNavigator objXmlSpirit in xmlSpiritList)
+                                {
+                                    string strSpiritName = objXmlSpirit.Value;
+                                    if (setLimitCategories.Count == 0 || setLimitCategories.Contains(strSpiritName))
+                                    {
+                                        XPathNavigator objXmlCritterNode
+                                            = objXmlDocument.SelectSingleNode(
+                                                "/chummer/spirits/spirit[name = " + strSpiritName.CleanXPath()
+                                                + "]");
+                                        string strTranslatedName = objXmlCritterNode != null
+                                            ? objXmlCritterNode.SelectSingleNodeAndCacheExpression("translate", token: token)?.Value
+                                              ?? strSpiritName
+                                            : strSpiritName;
+                                        lstCritters.Add(new ListItem(strSpiritName, strTranslatedName));
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Add any additional Spirits and Sprites the character has Access to through improvements.
+                    if (blnTechnomancerTradition)
+                    {
+                        foreach (Improvement objImprovement in await ImprovementManager.GetCachedImprovementListForValueOfAsync(
+                                     CharacterObject, Improvement.ImprovementType.AddSprite, token: token).ConfigureAwait(false))
+                        {
+                            string strImprovedName = objImprovement.ImprovedName;
+                            if (!string.IsNullOrEmpty(strImprovedName))
+                            {
+                                lstCritters.Add(new ListItem(strImprovedName,
+                                                             objXmlDocument
+                                                                 .SelectSingleNode(
+                                                                     "/chummer/spirits/spirit[name = "
+                                                                     + strImprovedName.CleanXPath() + "]/translate")
+                                                                 ?.Value
+                                                             ?? strImprovedName));
+                            }
+                        }
+                    }
+                    else
+                    {
+                        foreach (Improvement objImprovement in await ImprovementManager.GetCachedImprovementListForValueOfAsync(
+                                         CharacterObject, Improvement.ImprovementType.AddSpirit, token: token).ConfigureAwait(false))
+                        {
+                            string strImprovedName = objImprovement.ImprovedName;
+                            if (!string.IsNullOrEmpty(strImprovedName))
+                            {
+                                lstCritters.Add(new ListItem(strImprovedName,
+                                                             objXmlDocument
+                                                                 .SelectSingleNode(
+                                                                     "/chummer/spirits/spirit[name = "
+                                                                     + strImprovedName.CleanXPath() + "]/translate")
+                                                                 ?.Value
+                                                             ?? strImprovedName));
+                            }
+                        }
+                    }
+
+                    await cboSpirits.PopulateWithListItemsAsync(lstCritters, token: token).ConfigureAwait(false);
+                    // Set the control back to its original value.
+                    if (!string.IsNullOrEmpty(strCurrentValue))
+                        await cboSpirits.DoThreadSafeAsync(x => x.SelectedValue = strCurrentValue, token: token).ConfigureAwait(false);
+                }
+            }
+        }
+
+        protected async Task LinkSpiritToFile(Spirit objSpirit, CancellationToken token = default)
+        {
+            if (token.IsCancellationRequested || GenericToken.IsCancellationRequested)
+                return;
+            CancellationTokenSource objSource = null;
+            if (token != GenericToken)
+            {
+                objSource = CancellationTokenSource.CreateLinkedTokenSource(token, GenericToken);
+                token = objSource.Token;
+            }
+
+            try
+            {
+                string strFileName = string.Empty;
+                string strFilter = await LanguageManager.GetStringAsync("DialogFilter_Chummer", token: token).ConfigureAwait(false) +
+                                   "|" +
+                                   await LanguageManager.GetStringAsync("DialogFilter_Chum5", token: token).ConfigureAwait(false) +
+                                   "|" +
+                                   await LanguageManager.GetStringAsync("DialogFilter_Chum5lz", token: token).ConfigureAwait(false) +
+                                   "|" +
+                                   await LanguageManager.GetStringAsync("DialogFilter_All", token: token).ConfigureAwait(false);
+                // Prompt the user to select a save file to associate with this Contact.
+                string strOldFileName = await objSpirit.GetFileNameAsync(token).ConfigureAwait(false);
+                DialogResult eResult = await this.DoThreadSafeFuncAsync(x =>
+                {
+                    using (OpenFileDialog dlgOpenFile = new OpenFileDialog())
+                    {
+                        dlgOpenFile.Filter = strFilter;
+                        if (!string.IsNullOrEmpty(strOldFileName) && File.Exists(strOldFileName))
+                        {
+                            dlgOpenFile.InitialDirectory = Path.GetDirectoryName(strOldFileName);
+                            dlgOpenFile.FileName = Path.GetFileName(strOldFileName);
+                        }
+
+                        DialogResult eReturn = dlgOpenFile.ShowDialog(x);
+                        strFileName = dlgOpenFile.FileName;
+                        return eReturn;
+                    }
+                }, token: token).ConfigureAwait(false);
+
+                if (eResult != DialogResult.OK)
+                    return;
+                await objSpirit.SetFileNameAsync(strFileName, token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+            finally
+            {
+                objSource?.Dispose();
+            }
+        }
+
+        protected async Task OpenSpiritLinkedFile(Spirit objSpirit, CancellationToken token = default)
+        {
+            if (token.IsCancellationRequested || GenericToken.IsCancellationRequested)
+                return;
+            CancellationTokenSource objSource = null;
+            if (token != GenericToken)
+            {
+                objSource = CancellationTokenSource.CreateLinkedTokenSource(token, GenericToken);
+                token = objSource.Token;
+            }
+
+            try
+            {
+                string strFileName;
+                Character objOpenCharacter = null;
+                Character objLinkedCharacter = await objSpirit.GetLinkedCharacterAsync(token).ConfigureAwait(false);
+                if (objLinkedCharacter == null)
+                {
+                    // Make sure the file still exists before attempting to load it.
+                    strFileName = await objSpirit.GetFileNameAsync(token).ConfigureAwait(false);
+                    if (!File.Exists(strFileName))
+                    {
+                        // If the file doesn't exist, use the relative path if one is available.
+                        string strRelativeFileName = await objSpirit.GetRelativeFileNameAsync(token).ConfigureAwait(false);
+                        // If the file doesn't exist, use the relative path if one is available.
+                        if (string.IsNullOrEmpty(strRelativeFileName) || !File.Exists(Path.GetFullPath(strRelativeFileName)))
+                        {
+                            await Program.ShowScrollableMessageBoxAsync(
+                                StringExtensions.FastFormat(
+                                    await LanguageManager.GetStringAsync("Message_FileNotFound", token: token)
+                                        .ConfigureAwait(false), strFileName),
+                                await LanguageManager.GetStringAsync("MessageTitle_FileNotFound", token: token).ConfigureAwait(false),
+                                MessageBoxButtons.OK, MessageBoxIcon.Error, token: token).ConfigureAwait(false);
+                            return;
+                        }
+                        else
+                            strFileName = Path.GetFullPath(strRelativeFileName);
+                    }
+                }
+                else
+                {
+                    strFileName = await objLinkedCharacter.GetFileNameAsync(token).ConfigureAwait(false);
+                    if (await Program.OpenCharacters.ContainsAsync(objLinkedCharacter, token).ConfigureAwait(false))
+                        objOpenCharacter = objLinkedCharacter;
+                }
+                CursorWait objCursorWait = await CursorWait.NewAsync(ParentForm, token: token).ConfigureAwait(false);
+                try
+                {
+                    if (objOpenCharacter == null)
+                    {
+                        using (ThreadSafeForm<LoadingBar> frmLoadingBar
+                               = await Program.CreateAndShowProgressBarAsync(
+                                       strFileName, Character.NumLoadingSections, token)
+                                   .ConfigureAwait(false))
+                            objOpenCharacter = await Program.LoadCharacterAsync(
+                                    strFileName, frmLoadingBar: frmLoadingBar.MyForm, token: token)
+                                .ConfigureAwait(false);
+                    }
+
+                    if (!await Program.SwitchToOpenCharacter(objOpenCharacter, token).ConfigureAwait(false))
+                        await Program.OpenCharacter(objOpenCharacter, token: token).ConfigureAwait(false);
+                }
+                finally
+                {
+                    await objCursorWait.DisposeAsync().ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+            finally
+            {
+                objSource?.Dispose();
+            }
+        }
+
+        protected async Task RemoveSpiritLinkedFile(Spirit objSpirit, CancellationToken token = default)
+        {
+            if (token.IsCancellationRequested || GenericToken.IsCancellationRequested)
+                return;
+            CancellationTokenSource objSource = null;
+            if (token != GenericToken)
+            {
+                objSource = CancellationTokenSource.CreateLinkedTokenSource(token, GenericToken);
+                token = objSource.Token;
+            }
+
+            try
+            {
+                if (await Program.ShowScrollableMessageBoxAsync(
+                            await LanguageManager.GetStringAsync("Message_RemoveCharacterAssociation", token: token)
+                                .ConfigureAwait(false),
+                            await LanguageManager.GetStringAsync("MessageTitle_RemoveCharacterAssociation", token: token)
+                                .ConfigureAwait(false), MessageBoxButtons.YesNo, MessageBoxIcon.Question, token: token).ConfigureAwait(false)
+                        == DialogResult.Yes)
+                {
+                    await objSpirit.SetFileNameAsync(string.Empty, token).ConfigureAwait(false);
+                    await objSpirit.SetRelativeFileNameAsync(string.Empty, token).ConfigureAwait(false);
+                }
             }
             catch (OperationCanceledException)
             {
@@ -10258,13 +12286,12 @@ namespace Chummer
                     string strFormat = "{0}"
                                        + await LanguageManager.GetStringAsync("String_Space", token: token)
                                            .ConfigureAwait(false) + "({1})|{1}";
-                    string strFilter = string.Format(
-                        GlobalSettings.InvariantCultureInfo,
+                    string strFilter = StringExtensions.FastFormat(
                         await LanguageManager.GetStringAsync("DialogFilter_ImagesPrefix", token: token)
                             .ConfigureAwait(false) + "({1})|{1}|{0}|" +
                         await LanguageManager.GetStringAsync("DialogFilter_All", token: token).ConfigureAwait(false),
                         StringExtensions.JoinFast("|",
-                            lstCodecs.Select(codec => string.Format(GlobalSettings.CultureInfo,
+                            lstCodecs.Select(codec => StringExtensions.FastFormat(
                                 strFormat, codec.CodecName,
                                 codec.FilenameExtension))),
                         StringExtensions.JoinFast(";", lstCodecs.Select(codec => codec.FilenameExtension)));
@@ -10309,7 +12336,7 @@ namespace Chummer
                             if (!File.Exists(strFileName))
                             {
                                 await Program
-                                    .ShowScrollableMessageBoxAsync(string.Format(GlobalSettings.CultureInfo, strErrorString, strFileName),
+                                    .ShowScrollableMessageBoxAsync(StringExtensions.FastFormat(strErrorString, strFileName),
                                         icon: MessageBoxIcon.Error,
                                         token: token)
                                     .ConfigureAwait(false);
@@ -10331,7 +12358,7 @@ namespace Chummer
                                     {
                                         bmpMugshot = null;
                                         await Program
-                                            .ShowScrollableMessageBoxAsync(string.Format(GlobalSettings.CultureInfo, strFormatErrorString, strFileName),
+                                            .ShowScrollableMessageBoxAsync(StringExtensions.FastFormat(strFormatErrorString, strFileName),
                                                 icon: MessageBoxIcon.Error,
                                                 token: token)
                                             .ConfigureAwait(false);
@@ -10489,12 +12516,12 @@ namespace Chummer
             }
             else
             {
-                int intNodesCount = await treView.DoThreadSafeFuncAsync(x => x.Nodes.Count, token).ConfigureAwait(false);
+                int intNodesCount = await treView.DoThreadSafeFuncAsync(x => x.GetNodeCount(false), token).ConfigureAwait(false);
                 if (intNodesCount > 0)
                 {
                     await treView.DoThreadSafeAsync(x =>
                     {
-                        intNewIndex = x.Nodes[intNodesCount - 1].Nodes.Count;
+                        intNewIndex = x.Nodes[intNodesCount - 1].GetNodeCount(false);
                         nodDestination = x.Nodes[intNodesCount - 1];
                     }, token).ConfigureAwait(false);
                 }
@@ -10680,7 +12707,7 @@ namespace Chummer
             }
         }
 
-        public async void MakeDirtyWithCharacterUpdate(object sender, EventArgs e)
+        public async void MakeDirtyWithCharacterUpdate(object _, EventArgs e)
         {
             try
             {
@@ -10706,7 +12733,7 @@ namespace Chummer
             }
         }
 
-        public async Task MakeDirty(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
+        public async Task MakeDirty(object _, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
         {
             if (e.Action == NotifyCollectionChangedAction.Move)
                 return;
@@ -10721,7 +12748,7 @@ namespace Chummer
             }
         }
 
-        public async Task MakeDirty(object sender, ListChangedEventArgs e, CancellationToken token = default)
+        public async Task MakeDirty(object _, ListChangedEventArgs e, CancellationToken token = default)
         {
             if (e.ListChangedType != ListChangedType.ItemAdded
                 && e.ListChangedType != ListChangedType.ItemChanged
@@ -10739,7 +12766,7 @@ namespace Chummer
             }
         }
 
-        public async Task MakeDirty(object sender, EventArgs e, CancellationToken token)
+        public async Task MakeDirty(object _, EventArgs e, CancellationToken token)
         {
             try
             {
@@ -10751,7 +12778,7 @@ namespace Chummer
             }
         }
 
-        public async void MakeDirty(object sender, EventArgs e)
+        public async void MakeDirty(object _, EventArgs e)
         {
             try
             {
@@ -10765,7 +12792,7 @@ namespace Chummer
 
         private System.Timers.Timer _tmrCharacterUpdateRequestTimer = new System.Timers.Timer(500) { AutoReset = true };
 
-        private async void CharacterUpdateRequestTimerOnElapsed(object sender, ElapsedEventArgs e)
+        private async void CharacterUpdateRequestTimerOnElapsed(object _, ElapsedEventArgs e)
         {
             if (IsLoading)
                 return;
@@ -10996,7 +13023,7 @@ namespace Chummer
 
                 tskNew = blnAlsoProcessUpdate
                     ? DoUpdateCharacterInfo(objNewToken)
-                    : Utils.RunInEmptyExecutionContext(() => DoUpdateCharacterInfo(objNewToken));
+                    : Utils.RunInEmptyExecutionContext(DoUpdateCharacterInfo, objNewToken);
 
                 if (Interlocked.CompareExchange(ref _tskUpdateCharacterInfo, tskNew, tskTemp) != tskTemp)
                 {
@@ -11114,10 +13141,12 @@ namespace Chummer
                 return;
 
             string strSpace = LanguageManager.GetString("String_Space", token: GenericToken);
-            string strTitle = CharacterObject.CharacterName + strSpace + "-" + strSpace + FormMode + strSpace + "(" + CharacterObjectSettings.Name + ")";
+            string strTitle = CharacterObject.CharacterName + strSpace + "-" + strSpace + FormMode + strSpace
+                + LanguageManager.GetString("String_LeftPar", token: GenericToken) + CharacterObjectSettings.Name
+                + LanguageManager.GetString("String_RightPar", token: GenericToken);
             if (IsDirty)
                 strTitle += "*";
-            this.DoThreadSafe((x, y) => x.Text = strTitle, token: GenericToken);
+            this.DoThreadSafe(x => x.Text = strTitle, token: GenericToken);
         }
 
         /// <summary>
@@ -11145,7 +13174,9 @@ namespace Chummer
                 string strSpace = await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false);
                 string strTitle = await CharacterObject.GetCharacterNameAsync(token).ConfigureAwait(false) + strSpace + "-" + strSpace
                     + await GetFormModeAsync(token).ConfigureAwait(false) + strSpace
-                    + "(" + await CharacterObjectSettings.GetNameAsync(token).ConfigureAwait(false) + ")";
+                    + await LanguageManager.GetStringAsync("String_LeftPar", token: token).ConfigureAwait(false)
+                    + await CharacterObjectSettings.GetNameAsync(token).ConfigureAwait(false)
+                    + await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false);
                 if (IsDirty)
                     strTitle += "*";
                 await this.DoThreadSafeAsync(x => x.Text = strTitle, token).ConfigureAwait(false);
@@ -11299,10 +13330,10 @@ namespace Chummer
 
                         string strFileName = dlgSaveFile.FileName;
                         if (!string.IsNullOrEmpty(strFileName)
-                            && !strFileName.EndsWith(".chum5", StringComparison.OrdinalIgnoreCase)
-                            && !strFileName.EndsWith(".chum5lz", StringComparison.OrdinalIgnoreCase))
+                            && !strFileName.EndsWith(".chum5", Utils.PathStringComparison)
+                            && !strFileName.EndsWith(".chum5lz", Utils.PathStringComparison))
                         {
-                            strFileName += strShowFileName.EndsWith(".chum5lz", StringComparison.OrdinalIgnoreCase)
+                            strFileName += strShowFileName.EndsWith(".chum5lz", Utils.PathStringComparison)
                                 ? ".chum5lz"
                                 : ".chum5";
                         }
@@ -11473,7 +13504,7 @@ namespace Chummer
                                 // Create an Expense Log Entry for removing the Obsolete Mod.
                                 ExpenseLogEntry objExpense = new ExpenseLogEntry(CharacterObject);
                                 objExpense.Create(decCost * -1,
-                                    string.Format(GlobalSettings.CultureInfo,
+                                    StringExtensions.FastFormat(
                                         await LanguageManager
                                             .GetStringAsync(
                                                 "String_ExpenseVehicleRetrofit", token: token)
@@ -11548,7 +13579,7 @@ namespace Chummer
                                 Gear objGear = new Gear(CharacterObject);
                                 await objGear.CreateAsync(objXmlGear, frmPickGear.MyForm.SelectedRating, lstWeapons,
                                     string.Empty,
-                                    false, token: token).ConfigureAwait(false);
+                                    false, objParent: objSelectedVehicle, token: token).ConfigureAwait(false);
 
                                 if (objGear.InternalId.IsEmptyGuid())
                                     continue;
@@ -11644,7 +13675,6 @@ namespace Chummer
                                         await objLocation.Children.AddAsync(objGear, token).ConfigureAwait(false);
                                     await objSelectedVehicle.GearChildren.AddAsync(objGear, token)
                                         .ConfigureAwait(false);
-                                    await objGear.SetParentAsync(objSelectedVehicle, token).ConfigureAwait(false);
 
                                     foreach (Weapon objWeapon in lstWeapons)
                                     {
@@ -11771,83 +13801,30 @@ namespace Chummer
         protected async Task<bool> ChangeModularMountLocationAsync(Cyberware objModularCyberware, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
-            IAsyncDisposable objLocker = await _objCharacter.LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
+            CursorWait objCursorWait = await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
             try
             {
-                token.ThrowIfCancellationRequested();
-                string strSelectedParentID = await SelectModularMountLocationAsync(objModularCyberware, token).ConfigureAwait(false);
-                if (string.IsNullOrEmpty(strSelectedParentID))
-                    return false;
-
-                // Apply the mount change
-                Cyberware objOldParent = await objModularCyberware.GetParentAsync(token).ConfigureAwait(false);
-                ThreadSafeObservableCollection<Cyberware> lstCyberware = await _objCharacter.GetCyberwareAsync(token).ConfigureAwait(false);
-                ThreadSafeObservableCollection<Cyberware> lstOldParentChildren = objOldParent != null 
-                    ? await objOldParent.GetChildrenAsync(token).ConfigureAwait(false) 
-                    : null;
-                
-                if (objOldParent != null)
-                    await objModularCyberware.ChangeModularEquipAsync(false, token: token)
-                        .ConfigureAwait(false);
-                if (strSelectedParentID == "None")
+                IAsyncDisposable objLocker = await _objCharacter.LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
+                try
                 {
+                    token.ThrowIfCancellationRequested();
+                    string strSelectedParentID = await SelectModularMountLocationAsync(objModularCyberware, token).ConfigureAwait(false);
+                    if (string.IsNullOrEmpty(strSelectedParentID))
+                        return false;
+
+                    // Apply the mount change
+                    Cyberware objOldParent = await objModularCyberware.GetParentAsync(token).ConfigureAwait(false);
+                    ThreadSafeObservableCollection<Cyberware> lstCyberware = await _objCharacter.GetCyberwareAsync(token).ConfigureAwait(false);
+                    ThreadSafeObservableCollection<Cyberware> lstOldParentChildren = objOldParent != null
+                        ? await objOldParent.GetChildrenAsync(token).ConfigureAwait(false)
+                        : null;
+
                     if (objOldParent != null)
-                    {
-                        await lstOldParentChildren.RemoveAsync(objModularCyberware, token)
+                        await objModularCyberware.ChangeModularEquipAsync(false, token: token)
                             .ConfigureAwait(false);
-
-                        await lstCyberware.AddAsync(objModularCyberware, token)
-                            .ConfigureAwait(false);
-                    }
-                }
-                else
-                {
-                    Cyberware objNewParent = await lstCyberware
-                        .DeepFindByIdAsync(strSelectedParentID, token).ConfigureAwait(false);
-                    if (objNewParent != null)
+                    if (strSelectedParentID == "None")
                     {
                         if (objOldParent != null)
-                            await lstOldParentChildren.RemoveAsync(objModularCyberware, token)
-                                .ConfigureAwait(false);
-                        else
-                            await lstCyberware.RemoveAsync(objModularCyberware, token)
-                                .ConfigureAwait(false);
-
-                        await (await objNewParent.GetChildrenAsync(token).ConfigureAwait(false)).AddAsync(objModularCyberware, token)
-                            .ConfigureAwait(false);
-
-                        await objModularCyberware.ChangeModularEquipAsync(true, token: token)
-                            .ConfigureAwait(false);
-                    }
-                    else
-                    {
-                        ThreadSafeObservableCollection<Vehicle> lstVehicles
-                            = await _objCharacter.GetVehiclesAsync(token).ConfigureAwait(false);
-                        VehicleMod objNewVehicleModParent
-                            = (await lstVehicles
-                                .FindVehicleModAsync(x => x.InternalId == strSelectedParentID, token)
-                                .ConfigureAwait(false)).Item1;
-                        if (objNewVehicleModParent == null)
-                            (objNewParent, objNewVehicleModParent)
-                                = await lstVehicles.FindVehicleCyberwareAsync(
-                                    x => x.InternalId == strSelectedParentID, token).ConfigureAwait(false);
-                        if (objNewVehicleModParent != null || objNewParent != null)
-                        {
-                            if (objOldParent != null)
-                                await lstOldParentChildren.RemoveAsync(objModularCyberware, token)
-                                    .ConfigureAwait(false);
-                            else
-                                await lstCyberware.RemoveAsync(objModularCyberware, token)
-                                    .ConfigureAwait(false);
-
-                            if (objNewParent != null)
-                                await (await objNewParent.GetChildrenAsync(token).ConfigureAwait(false)).AddAsync(objModularCyberware, token)
-                                    .ConfigureAwait(false);
-                            else
-                                await objNewVehicleModParent.Cyberware.AddAsync(objModularCyberware, token)
-                                    .ConfigureAwait(false);
-                        }
-                        else if (objOldParent != null)
                         {
                             await lstOldParentChildren.RemoveAsync(objModularCyberware, token)
                                 .ConfigureAwait(false);
@@ -11856,13 +13833,74 @@ namespace Chummer
                                 .ConfigureAwait(false);
                         }
                     }
-                }
+                    else
+                    {
+                        Cyberware objNewParent = await lstCyberware
+                            .DeepFindByIdAsync(strSelectedParentID, token).ConfigureAwait(false);
+                        if (objNewParent != null)
+                        {
+                            if (objOldParent != null)
+                                await lstOldParentChildren.RemoveAsync(objModularCyberware, token)
+                                    .ConfigureAwait(false);
+                            else
+                                await lstCyberware.RemoveAsync(objModularCyberware, token)
+                                    .ConfigureAwait(false);
 
-                return true;
+                            await (await objNewParent.GetChildrenAsync(token).ConfigureAwait(false)).AddAsync(objModularCyberware, token)
+                                .ConfigureAwait(false);
+
+                            await objModularCyberware.ChangeModularEquipAsync(true, token: token)
+                                .ConfigureAwait(false);
+                        }
+                        else
+                        {
+                            ThreadSafeObservableCollection<Vehicle> lstVehicles
+                                = await _objCharacter.GetVehiclesAsync(token).ConfigureAwait(false);
+                            VehicleMod objNewVehicleModParent
+                                = (await lstVehicles
+                                    .FindVehicleModAsync(x => x.InternalId == strSelectedParentID, token)
+                                    .ConfigureAwait(false)).Item1;
+                            if (objNewVehicleModParent == null)
+                                (objNewParent, objNewVehicleModParent)
+                                    = await lstVehicles.FindVehicleCyberwareAsync(
+                                        x => x.InternalId == strSelectedParentID, token).ConfigureAwait(false);
+                            if (objNewVehicleModParent != null || objNewParent != null)
+                            {
+                                if (objOldParent != null)
+                                    await lstOldParentChildren.RemoveAsync(objModularCyberware, token)
+                                        .ConfigureAwait(false);
+                                else
+                                    await lstCyberware.RemoveAsync(objModularCyberware, token)
+                                        .ConfigureAwait(false);
+
+                                if (objNewParent != null)
+                                    await (await objNewParent.GetChildrenAsync(token).ConfigureAwait(false)).AddAsync(objModularCyberware, token)
+                                        .ConfigureAwait(false);
+                                else
+                                    await objNewVehicleModParent.Cyberware.AddAsync(objModularCyberware, token)
+                                        .ConfigureAwait(false);
+                            }
+                            else if (objOldParent != null)
+                            {
+                                await lstOldParentChildren.RemoveAsync(objModularCyberware, token)
+                                    .ConfigureAwait(false);
+
+                                await lstCyberware.AddAsync(objModularCyberware, token)
+                                    .ConfigureAwait(false);
+                            }
+                        }
+                    }
+
+                    return true;
+                }
+                finally
+                {
+                    await objLocker.DisposeAsync().ConfigureAwait(false);
+                }
             }
             finally
             {
-                await objLocker.DisposeAsync().ConfigureAwait(false);
+                await objCursorWait.DisposeAsync().ConfigureAwait(false);
             }
         }
 
@@ -11875,46 +13913,33 @@ namespace Chummer
         protected async Task<bool> ChangeVehicleModularMountLocationAsync(Cyberware objModularCyberware, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
-            IAsyncDisposable objLocker = await _objCharacter.LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
+            CursorWait objCursorWait = await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
             try
             {
-                token.ThrowIfCancellationRequested();
-                string strSelectedParentID = await SelectModularMountLocationAsync(objModularCyberware, token).ConfigureAwait(false);
-                if (string.IsNullOrEmpty(strSelectedParentID))
-                    return false;
-
-                // Apply the mount change - vehicle cyberware specific handling
-                ThreadSafeObservableCollection<Vehicle> lstVehicles = await _objCharacter.GetVehiclesAsync(token).ConfigureAwait(false);
-                VehicleMod objOldParentVehicleMod = (await lstVehicles
-                    .FindVehicleCyberwareAsync(x => x.InternalId == objModularCyberware.InternalId, token)
-                    .ConfigureAwait(false)).Item2;
-
-                Cyberware objOldParent = await objModularCyberware.GetParentAsync(token).ConfigureAwait(false);
-                ThreadSafeObservableCollection<Cyberware> lstCyberware = await _objCharacter.GetCyberwareAsync(token).ConfigureAwait(false);
-                ThreadSafeObservableCollection<Cyberware> lstOldParentChildren = objOldParent != null 
-                    ? await objOldParent.GetChildrenAsync(token).ConfigureAwait(false) 
-                    : null;
-                
-                if (objOldParent != null)
-                    await objModularCyberware.ChangeModularEquipAsync(false, token: token)
-                        .ConfigureAwait(false);
-                if (strSelectedParentID == "None")
+                IAsyncDisposable objLocker = await _objCharacter.LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
+                try
                 {
+                    token.ThrowIfCancellationRequested();
+                    string strSelectedParentID = await SelectModularMountLocationAsync(objModularCyberware, token).ConfigureAwait(false);
+                    if (string.IsNullOrEmpty(strSelectedParentID))
+                        return false;
+
+                    // Apply the mount change - vehicle cyberware specific handling
+                    ThreadSafeObservableCollection<Vehicle> lstVehicles = await _objCharacter.GetVehiclesAsync(token).ConfigureAwait(false);
+                    VehicleMod objOldParentVehicleMod = (await lstVehicles
+                        .FindVehicleCyberwareAsync(x => x.InternalId == objModularCyberware.InternalId, token)
+                        .ConfigureAwait(false)).Item2;
+
+                    Cyberware objOldParent = await objModularCyberware.GetParentAsync(token).ConfigureAwait(false);
+                    ThreadSafeObservableCollection<Cyberware> lstCyberware = await _objCharacter.GetCyberwareAsync(token).ConfigureAwait(false);
+                    ThreadSafeObservableCollection<Cyberware> lstOldParentChildren = objOldParent != null
+                        ? await objOldParent.GetChildrenAsync(token).ConfigureAwait(false)
+                        : null;
+
                     if (objOldParent != null)
-                        await lstOldParentChildren.RemoveAsync(objModularCyberware, token)
+                        await objModularCyberware.ChangeModularEquipAsync(false, token: token)
                             .ConfigureAwait(false);
-                    else
-                        await objOldParentVehicleMod.Cyberware.RemoveAsync(objModularCyberware, token)
-                            .ConfigureAwait(false);
-
-                    await lstCyberware.AddAsync(objModularCyberware, token)
-                        .ConfigureAwait(false);
-                }
-                else
-                {
-                    Cyberware objNewParent = await lstCyberware
-                        .DeepFindByIdAsync(strSelectedParentID, token).ConfigureAwait(false);
-                    if (objNewParent != null)
+                    if (strSelectedParentID == "None")
                     {
                         if (objOldParent != null)
                             await lstOldParentChildren.RemoveAsync(objModularCyberware, token)
@@ -11923,23 +13948,14 @@ namespace Chummer
                             await objOldParentVehicleMod.Cyberware.RemoveAsync(objModularCyberware, token)
                                 .ConfigureAwait(false);
 
-                        await (await objNewParent.GetChildrenAsync(token).ConfigureAwait(false)).AddAsync(objModularCyberware, token)
-                            .ConfigureAwait(false);
-
-                        await objModularCyberware.ChangeModularEquipAsync(true, token: token)
+                        await lstCyberware.AddAsync(objModularCyberware, token)
                             .ConfigureAwait(false);
                     }
                     else
                     {
-                        VehicleMod objNewVehicleModParent
-                            = (await lstVehicles
-                                .FindVehicleModAsync(x => x.InternalId == strSelectedParentID, token)
-                                .ConfigureAwait(false)).Item1;
-                        if (objNewVehicleModParent == null)
-                            (objNewParent, objNewVehicleModParent)
-                                = await lstVehicles.FindVehicleCyberwareAsync(
-                                    x => x.InternalId == strSelectedParentID, token).ConfigureAwait(false);
-                        if (objNewVehicleModParent != null || objNewParent != null)
+                        Cyberware objNewParent = await lstCyberware
+                            .DeepFindByIdAsync(strSelectedParentID, token).ConfigureAwait(false);
+                        if (objNewParent != null)
                         {
                             if (objOldParent != null)
                                 await lstOldParentChildren.RemoveAsync(objModularCyberware, token)
@@ -11948,33 +13964,63 @@ namespace Chummer
                                 await objOldParentVehicleMod.Cyberware.RemoveAsync(objModularCyberware, token)
                                     .ConfigureAwait(false);
 
-                            if (objNewParent != null)
-                                await (await objNewParent.GetChildrenAsync(token).ConfigureAwait(false)).AddAsync(objModularCyberware, token)
-                                    .ConfigureAwait(false);
-                            else
-                                await objNewVehicleModParent.Cyberware.AddAsync(objModularCyberware, token)
-                                    .ConfigureAwait(false);
+                            await (await objNewParent.GetChildrenAsync(token).ConfigureAwait(false)).AddAsync(objModularCyberware, token)
+                                .ConfigureAwait(false);
+
+                            await objModularCyberware.ChangeModularEquipAsync(true, token: token)
+                                .ConfigureAwait(false);
                         }
                         else
                         {
-                            if (objOldParent != null)
-                                await lstOldParentChildren.RemoveAsync(objModularCyberware, token)
-                                    .ConfigureAwait(false);
-                            else
-                                await objOldParentVehicleMod.Cyberware.RemoveAsync(objModularCyberware, token)
-                                    .ConfigureAwait(false);
+                            VehicleMod objNewVehicleModParent
+                                = (await lstVehicles
+                                    .FindVehicleModAsync(x => x.InternalId == strSelectedParentID, token)
+                                    .ConfigureAwait(false)).Item1;
+                            if (objNewVehicleModParent == null)
+                                (objNewParent, objNewVehicleModParent)
+                                    = await lstVehicles.FindVehicleCyberwareAsync(
+                                        x => x.InternalId == strSelectedParentID, token).ConfigureAwait(false);
+                            if (objNewVehicleModParent != null || objNewParent != null)
+                            {
+                                if (objOldParent != null)
+                                    await lstOldParentChildren.RemoveAsync(objModularCyberware, token)
+                                        .ConfigureAwait(false);
+                                else
+                                    await objOldParentVehicleMod.Cyberware.RemoveAsync(objModularCyberware, token)
+                                        .ConfigureAwait(false);
 
-                            await lstCyberware.AddAsync(objModularCyberware, token)
-                                .ConfigureAwait(false);
+                                if (objNewParent != null)
+                                    await (await objNewParent.GetChildrenAsync(token).ConfigureAwait(false)).AddAsync(objModularCyberware, token)
+                                        .ConfigureAwait(false);
+                                else
+                                    await objNewVehicleModParent.Cyberware.AddAsync(objModularCyberware, token)
+                                        .ConfigureAwait(false);
+                            }
+                            else
+                            {
+                                if (objOldParent != null)
+                                    await lstOldParentChildren.RemoveAsync(objModularCyberware, token)
+                                        .ConfigureAwait(false);
+                                else
+                                    await objOldParentVehicleMod.Cyberware.RemoveAsync(objModularCyberware, token)
+                                        .ConfigureAwait(false);
+
+                                await lstCyberware.AddAsync(objModularCyberware, token)
+                                    .ConfigureAwait(false);
+                            }
                         }
                     }
-                }
 
-                return true;
+                    return true;
+                }
+                finally
+                {
+                    await objLocker.DisposeAsync().ConfigureAwait(false);
+                }
             }
             finally
             {
-                await objLocker.DisposeAsync().ConfigureAwait(false);
+                await objCursorWait.DisposeAsync().ConfigureAwait(false);
             }
         }
 

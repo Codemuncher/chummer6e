@@ -75,7 +75,7 @@ namespace Chummer
                         .SelectSingleNode("/chummer/powers"), Utils.JoinableTaskFactory);
         }
 
-        private async void SelectMetatypeKarma_Load(object sender, EventArgs e)
+        private async void SelectMetatypeKarma_Load(object _, EventArgs e)
         {
             try
             {
@@ -239,7 +239,7 @@ namespace Chummer
 
         #region Control Events
 
-        private async void lstMetatypes_SelectedIndexChanged(object sender, EventArgs e)
+        private async void lstMetatypes_SelectedIndexChanged(object _, EventArgs e)
         {
             if (_intLoading > 0)
                 return;
@@ -276,7 +276,7 @@ namespace Chummer
             return PopulateMetavariants(token);
         }
 
-        private async void cmdOK_Click(object sender, EventArgs e)
+        private async void cmdOK_Click(object _, EventArgs e)
         {
             try
             {
@@ -296,7 +296,7 @@ namespace Chummer
             }
         }
 
-        private async void cboMetavariant_SelectedIndexChanged(object sender, EventArgs e)
+        private async void cboMetavariant_SelectedIndexChanged(object _, EventArgs e)
         {
             if (_intLoading > 0)
                 return;
@@ -333,13 +333,13 @@ namespace Chummer
             return RefreshSelectedMetavariant(token);
         }
 
-        private void cmdCancel_Click(object sender, EventArgs e)
+        private void cmdCancel_Click(object _, EventArgs e)
         {
             DialogResult = DialogResult.Cancel;
             Close();
         }
 
-        private async void RefreshMetatypesControl(object sender, EventArgs e)
+        private async void RefreshMetatypesControl(object _, EventArgs e)
         {
             if (_intLoading > 0)
                 return;
@@ -369,7 +369,7 @@ namespace Chummer
             }
         }
 
-        private async void chkPossessionBased_CheckedChanged(object sender, EventArgs e)
+        private async void chkPossessionBased_CheckedChanged(object _, EventArgs e)
         {
             try
             {
@@ -419,116 +419,124 @@ namespace Chummer
                     return;
                 }
 
-                IAsyncDisposable objLocker = await _objCharacter.LockObject.EnterWriteLockAsync(token).ConfigureAwait(false);
+                CursorWait objCursorWait = await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
                 try
                 {
-                    token.ThrowIfCancellationRequested();
-                    // Remove all priority-given qualities (relevant when switching from Priority/Sum-to-Ten to Karma)
-                    for (int i = await _objCharacter.Qualities.GetCountAsync(token).ConfigureAwait(false) - 1; i >= 0; --i)
+                    IAsyncDisposable objLocker = await _objCharacter.LockObject.EnterWriteLockAsync(token).ConfigureAwait(false);
+                    try
                     {
-                        if (i >= await _objCharacter.Qualities.GetCountAsync(token).ConfigureAwait(false))
-                            continue;
-                        Quality objQuality = await _objCharacter.Qualities.GetValueAtAsync(i, token).ConfigureAwait(false);
-                        if (await objQuality.GetOriginSourceAsync(token).ConfigureAwait(false) == QualitySource.Heritage)
-                            await objQuality.DeleteQualityAsync(token: token).ConfigureAwait(false);
-                    }
-
-                    // If this is a Shapeshifter, a Metavariant must be selected. Default to Human if None is selected.
-                    if (strSelectedMetatypeCategory == "Shapeshifter" && strSelectedMetavariant.IsEmptyGuid())
-                        strSelectedMetavariant
-                            = objXmlMetatype
-                                  .SelectSingleNodeAndCacheExpressionAsNavigator(
-                                      "metavariants/metavariant[name = \"Human\"]/id", _objGenericToken)
-                              ?.Value
-                              ?? Utils.GuidEmptyString;
-                    if (_objCharacter.MetatypeGuid.ToString("D", GlobalSettings.InvariantCultureInfo) !=
-                        strSelectedMetatype
-                        || _objCharacter.MetavariantGuid.ToString("D", GlobalSettings.InvariantCultureInfo) !=
-                        strSelectedMetavariant)
-                    {
-                        // Remove qualities that require the old metatype
-                        List<Quality> lstQualitiesToCheck = new List<Quality>(await _objCharacter.Qualities.GetCountAsync(token).ConfigureAwait(false));
-                        await _objCharacter.Qualities.ForEachAsync(async objQuality =>
+                        token.ThrowIfCancellationRequested();
+                        // Remove all priority-given qualities (relevant when switching from Priority/Sum-to-Ten to Karma)
+                        for (int i = await _objCharacter.Qualities.GetCountAsync(token).ConfigureAwait(false) - 1; i >= 0; --i)
                         {
-                            QualitySource eOriginSource = await objQuality.GetOriginSourceAsync(token).ConfigureAwait(false);
-                            if (eOriginSource == QualitySource.Improvement
-                                || eOriginSource == QualitySource.QualityLevelImprovement
-                                || eOriginSource == QualitySource.Metatype
-                                || eOriginSource == QualitySource.MetatypeRemovable
-                                || eOriginSource == QualitySource.MetatypeRemovedAtChargen)
-                                return;
-                            XPathNavigator xmlBaseNode
-                                = await objQuality.GetNodeXPathAsync(token: token).ConfigureAwait(false);
-                            XPathNavigator xmlRestrictionNode
-                                = xmlBaseNode?.SelectSingleNodeAndCacheExpression("required", token);
-                            if (xmlRestrictionNode != null &&
-                                (xmlRestrictionNode.SelectSingleNodeAndCacheExpression(".//metatype", token) != null
-                                 || xmlRestrictionNode.SelectSingleNodeAndCacheExpression(".//metavariant", token) != null))
+                            if (i >= await _objCharacter.Qualities.GetCountAsync(token).ConfigureAwait(false))
+                                continue;
+                            Quality objQuality = await _objCharacter.Qualities.GetValueAtAsync(i, token).ConfigureAwait(false);
+                            if (await objQuality.GetOriginSourceAsync(token).ConfigureAwait(false) == QualitySource.Heritage)
+                                await objQuality.DeleteQualityAsync(token: token).ConfigureAwait(false);
+                        }
+
+                        // If this is a Shapeshifter, a Metavariant must be selected. Default to Human if None is selected.
+                        if (strSelectedMetatypeCategory == "Shapeshifter" && strSelectedMetavariant.IsEmptyGuid())
+                            strSelectedMetavariant
+                                = objXmlMetatype
+                                      .SelectSingleNodeAndCacheExpressionAsNavigator(
+                                          "metavariants/metavariant[name = \"Human\"]/id", _objGenericToken)
+                                  ?.Value
+                                  ?? Utils.GuidEmptyString;
+                        if (_objCharacter.MetatypeGuid.ToString("D", GlobalSettings.InvariantCultureInfo) !=
+                            strSelectedMetatype
+                            || _objCharacter.MetavariantGuid.ToString("D", GlobalSettings.InvariantCultureInfo) !=
+                            strSelectedMetavariant)
+                        {
+                            // Remove qualities that require the old metatype
+                            List<Quality> lstQualitiesToCheck = new List<Quality>(await _objCharacter.Qualities.GetCountAsync(token).ConfigureAwait(false));
+                            await _objCharacter.Qualities.ForEachAsync(async (objQuality, t) =>
                             {
-                                lstQualitiesToCheck.Add(objQuality);
-                            }
-                            else
-                            {
-                                xmlRestrictionNode
-                                    = xmlBaseNode?.SelectSingleNodeAndCacheExpression("forbidden", token);
+                                QualitySource eOriginSource = await objQuality.GetOriginSourceAsync(t).ConfigureAwait(false);
+                                if (eOriginSource == QualitySource.Improvement
+                                    || eOriginSource == QualitySource.QualityLevelImprovement
+                                    || eOriginSource == QualitySource.Metatype
+                                    || eOriginSource == QualitySource.MetatypeRemovable
+                                    || eOriginSource == QualitySource.MetatypeRemovedAtChargen)
+                                    return;
+                                XPathNavigator xmlBaseNode
+                                    = await objQuality.GetNodeXPathAsync(token: t).ConfigureAwait(false);
+                                XPathNavigator xmlRestrictionNode
+                                    = xmlBaseNode?.SelectSingleNodeAndCacheExpression("required", t);
                                 if (xmlRestrictionNode != null &&
-                                    (xmlRestrictionNode.SelectSingleNodeAndCacheExpression(".//metatype", token) != null
-                                     || xmlRestrictionNode.SelectSingleNodeAndCacheExpression(".//metavariant", token) != null))
+                                    (xmlRestrictionNode.SelectSingleNodeAndCacheExpression(".//metatype", t) != null
+                                     || xmlRestrictionNode.SelectSingleNodeAndCacheExpression(".//metavariant", t) != null))
                                 {
                                     lstQualitiesToCheck.Add(objQuality);
                                 }
+                                else
+                                {
+                                    xmlRestrictionNode
+                                        = xmlBaseNode?.SelectSingleNodeAndCacheExpression("forbidden", t);
+                                    if (xmlRestrictionNode != null &&
+                                        (xmlRestrictionNode.SelectSingleNodeAndCacheExpression(".//metatype", t) != null
+                                         || xmlRestrictionNode.SelectSingleNodeAndCacheExpression(".//metavariant", t) != null))
+                                    {
+                                        lstQualitiesToCheck.Add(objQuality);
+                                    }
+                                }
+                            }, token).ConfigureAwait(false);
+
+                            int intForce = await nudForce.DoThreadSafeFuncAsync(x => x.Visible ? x.ValueAsInt : 0, token).ConfigureAwait(false);
+                            await _objCharacter.CreateAsync(strSelectedMetatypeCategory, strSelectedMetatype,
+                                strSelectedMetavariant,
+                                objXmlMetatype, intForce, _xmlQualityDocumentQualitiesNode,
+                                await _xmlCritterPowerDocumentPowersNode
+                                    .GetValueAsync(_objGenericToken)
+                                    .ConfigureAwait(false), _xmlSkillsDocumentKnowledgeSkillsNode,
+                                await chkPossessionBased.DoThreadSafeFuncAsync(x => x.Checked, token).ConfigureAwait(false)
+                                    ? await cboPossessionMethod.DoThreadSafeFuncAsync(x => x.SelectedValue?.ToString(),
+                                        token).ConfigureAwait(false)
+                                    : string.Empty, token).ConfigureAwait(false);
+                            foreach (Quality objQuality in lstQualitiesToCheck)
+                            {
+                                XPathNavigator objLoopNode
+                                    = await objQuality.GetNodeXPathAsync(token: token).ConfigureAwait(false);
+                                // Set strIgnoreQuality to quality's name to make sure limit counts are not an issue
+                                if (objLoopNode != null && !await objLoopNode.RequirementsMetAsync(_objCharacter, strIgnoreQuality: await objQuality.GetNameAsync(token).ConfigureAwait(false), token: token).ConfigureAwait(false))
+                                    await objQuality.DeleteQualityAsync(token: token).ConfigureAwait(false);
                             }
+                        }
+
+                        // Flip all attribute, skill, and skill group points to karma levels (relevant when switching from Priority/Sum-to-Ten to Karma)
+                        await (await _objCharacter.AttributeSection.GetAttributesAsync(token).ConfigureAwait(false)).ForEachWithSideEffectsAsync(async (objAttrib, t) =>
+                        {
+                            // This ordering makes sure data bindings to numeric up-downs with maxima don't get broken
+                            int intBase = await objAttrib.GetBaseAsync(t).ConfigureAwait(false);
+                            await objAttrib.SetBaseAsync(0, t).ConfigureAwait(false);
+                            await objAttrib.ModifyKarmaAsync(intBase, t).ConfigureAwait(false);
                         }, token).ConfigureAwait(false);
 
-                        int intForce = await nudForce.DoThreadSafeFuncAsync(x => x.Visible ? x.ValueAsInt : 0, token).ConfigureAwait(false);
-                        await _objCharacter.CreateAsync(strSelectedMetatypeCategory, strSelectedMetatype,
-                            strSelectedMetavariant,
-                            objXmlMetatype, intForce, _xmlQualityDocumentQualitiesNode,
-                            await _xmlCritterPowerDocumentPowersNode
-                                .GetValueAsync(_objGenericToken)
-                                .ConfigureAwait(false), _xmlSkillsDocumentKnowledgeSkillsNode,
-                            await chkPossessionBased.DoThreadSafeFuncAsync(x => x.Checked, token).ConfigureAwait(false)
-                                ? await cboPossessionMethod.DoThreadSafeFuncAsync(x => x.SelectedValue?.ToString(),
-                                    token).ConfigureAwait(false)
-                                : string.Empty, token).ConfigureAwait(false);
-                        foreach (Quality objQuality in lstQualitiesToCheck)
+                        await (await _objCharacter.SkillsSection.GetSkillsAsync(token).ConfigureAwait(false)).ForEachWithSideEffectsAsync(async (objSkill, t) =>
                         {
-                            XPathNavigator objLoopNode
-                                = await objQuality.GetNodeXPathAsync(token: token).ConfigureAwait(false);
-                            // Set strIgnoreQuality to quality's name to make sure limit counts are not an issue
-                            if (objLoopNode != null && !await objLoopNode.RequirementsMetAsync(_objCharacter, strIgnoreQuality: await objQuality.GetNameAsync(token).ConfigureAwait(false), token: token).ConfigureAwait(false))
-                                await objQuality.DeleteQualityAsync(token: token).ConfigureAwait(false);
-                        }
+                            // This ordering makes sure data bindings to numeric up-downs with maxima don't get broken
+                            int intBase = await objSkill.GetBasePointsAsync(t).ConfigureAwait(false);
+                            await objSkill.SetBasePointsAsync(0, t).ConfigureAwait(false);
+                            await objSkill.ModifyKarmaPointsAsync(intBase, t).ConfigureAwait(false);
+                        }, token).ConfigureAwait(false);
+
+                        await (await _objCharacter.SkillsSection.GetSkillGroupsAsync(token).ConfigureAwait(false)).ForEachWithSideEffectsAsync(async (objGroup, t) =>
+                        {
+                            // This ordering makes sure data bindings to numeric up-downs with maxima don't get broken
+                            int intBase = await objGroup.GetBasePointsAsync(t).ConfigureAwait(false);
+                            await objGroup.SetBasePointsAsync(0, t).ConfigureAwait(false);
+                            await objGroup.ModifyKarmaPointsAsync(intBase, t).ConfigureAwait(false);
+                        }, token).ConfigureAwait(false);
                     }
-
-                    // Flip all attribute, skill, and skill group points to karma levels (relevant when switching from Priority/Sum-to-Ten to Karma)
-                    await (await _objCharacter.AttributeSection.GetAttributesAsync(token).ConfigureAwait(false)).ForEachWithSideEffectsAsync(async objAttrib =>
+                    finally
                     {
-                        // This ordering makes sure data bindings to numeric up-downs with maxima don't get broken
-                        int intBase = await objAttrib.GetBaseAsync(token).ConfigureAwait(false);
-                        await objAttrib.SetBaseAsync(0, token).ConfigureAwait(false);
-                        await objAttrib.ModifyKarmaAsync(intBase, token).ConfigureAwait(false);
-                    }, token).ConfigureAwait(false);
-
-                    await (await _objCharacter.SkillsSection.GetSkillsAsync(token).ConfigureAwait(false)).ForEachWithSideEffectsAsync(async objSkill =>
-                    {
-                        // This ordering makes sure data bindings to numeric up-downs with maxima don't get broken
-                        int intBase = await objSkill.GetBasePointsAsync(token).ConfigureAwait(false);
-                        await objSkill.SetBasePointsAsync(0, token).ConfigureAwait(false);
-                        await objSkill.ModifyKarmaPointsAsync(intBase, token).ConfigureAwait(false);
-                    }, token).ConfigureAwait(false);
-
-                    await (await _objCharacter.SkillsSection.GetSkillGroupsAsync(token).ConfigureAwait(false)).ForEachWithSideEffectsAsync(async objGroup =>
-                    {
-                        // This ordering makes sure data bindings to numeric up-downs with maxima don't get broken
-                        int intBase = await objGroup.GetBasePointsAsync(token).ConfigureAwait(false);
-                        await objGroup.SetBasePointsAsync(0, token).ConfigureAwait(false);
-                        await objGroup.ModifyKarmaPointsAsync(intBase, token).ConfigureAwait(false);
-                    }, token).ConfigureAwait(false);
+                        await objLocker.DisposeAsync().ConfigureAwait(false);
+                    }
                 }
                 finally
                 {
-                    await objLocker.DisposeAsync().ConfigureAwait(false);
+                    await objCursorWait.DisposeAsync().ConfigureAwait(false);
                 }
 
                 await this.DoThreadSafeAsync(x =>
@@ -560,6 +568,8 @@ namespace Chummer
             {
                 token = objJoinedCancellationTokenSource.Token;
                 string strSpace = await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false);
+                string strLeftPar = await LanguageManager.GetStringAsync("String_LeftPar", token: token).ConfigureAwait(false);
+                string strRightPar = await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false);
                 XPathNavigator objXmlMetatype = null;
                 XPathNavigator objXmlMetavariant = null;
                 string strSelectedMetatype = await lstMetatypes.DoThreadSafeFuncAsync(x => x.SelectedValue?.ToString(), token).ConfigureAwait(false);
@@ -583,58 +593,58 @@ namespace Chummer
                         string strText = (objXmlMetavariant.SelectSingleNodeAndCacheExpression("bodmin", token: token)?.Value
                                           ?? 0.ToString(GlobalSettings.CultureInfo)) + "/" + (objXmlMetavariant
                                                  .SelectSingleNodeAndCacheExpression("bodmax", token: token)?.Value
-                                             ?? 0.ToString(GlobalSettings.CultureInfo)) + strSpace + "("
+                                             ?? 0.ToString(GlobalSettings.CultureInfo)) + strSpace + strLeftPar
                                          + (objXmlMetavariant.SelectSingleNodeAndCacheExpression("bodaug", token: token)?.Value
-                                            ?? 0.ToString(GlobalSettings.CultureInfo)) + ")";
+                                            ?? 0.ToString(GlobalSettings.CultureInfo)) + strRightPar;
                         await lblBOD.DoThreadSafeAsync(x => x.Text = strText, token).ConfigureAwait(false);
                         string strText2 = (objXmlMetavariant.SelectSingleNodeAndCacheExpression("agimin", token: token)?.Value
                                    ?? 0.ToString(GlobalSettings.CultureInfo)) + "/" + (objXmlMetavariant
                                                   .SelectSingleNodeAndCacheExpression("agimax", token: token)?.Value
-                                      ?? 0.ToString(GlobalSettings.CultureInfo)) + strSpace + "("
+                                      ?? 0.ToString(GlobalSettings.CultureInfo)) + strSpace + strLeftPar
                                   + (objXmlMetavariant.SelectSingleNodeAndCacheExpression("agiaug", token: token)?.Value
-                                     ?? 0.ToString(GlobalSettings.CultureInfo)) + ")";
+                                     ?? 0.ToString(GlobalSettings.CultureInfo)) + strRightPar;
                         await lblAGI.DoThreadSafeAsync(x => x.Text = strText2, token).ConfigureAwait(false);
                         string strText3 = (objXmlMetavariant.SelectSingleNodeAndCacheExpression("reamin", token: token)?.Value
                                    ?? 0.ToString(GlobalSettings.CultureInfo)) + "/" + (objXmlMetavariant
                                                   .SelectSingleNodeAndCacheExpression("reamax", token: token)?.Value
-                                      ?? 0.ToString(GlobalSettings.CultureInfo)) + strSpace + "("
+                                      ?? 0.ToString(GlobalSettings.CultureInfo)) + strSpace + strLeftPar
                                   + (objXmlMetavariant.SelectSingleNodeAndCacheExpression("reaaug", token: token)?.Value
-                                     ?? 0.ToString(GlobalSettings.CultureInfo)) + ")";
+                                     ?? 0.ToString(GlobalSettings.CultureInfo)) + strRightPar;
                         await lblREA.DoThreadSafeAsync(x => x.Text = strText3, token).ConfigureAwait(false);
                         string strText4 = (objXmlMetavariant.SelectSingleNodeAndCacheExpression("strmin", token: token)?.Value
                                    ?? 0.ToString(GlobalSettings.CultureInfo)) + "/" + (objXmlMetavariant
                                                   .SelectSingleNodeAndCacheExpression("strmax", token: token)?.Value
-                                      ?? 0.ToString(GlobalSettings.CultureInfo)) + strSpace + "("
+                                      ?? 0.ToString(GlobalSettings.CultureInfo)) + strSpace + strLeftPar
                                   + (objXmlMetavariant.SelectSingleNodeAndCacheExpression("straug", token: token)?.Value
-                                     ?? 0.ToString(GlobalSettings.CultureInfo)) + ")";
+                                     ?? 0.ToString(GlobalSettings.CultureInfo)) + strRightPar;
                         await lblSTR.DoThreadSafeAsync(x => x.Text = strText4, token).ConfigureAwait(false);
                         string strText5 = (objXmlMetavariant.SelectSingleNodeAndCacheExpression("chamin", token: token)?.Value
                                    ?? 0.ToString(GlobalSettings.CultureInfo)) + "/" + (objXmlMetavariant
                                                   .SelectSingleNodeAndCacheExpression("chamax", token: token)?.Value
-                                      ?? 0.ToString(GlobalSettings.CultureInfo)) + strSpace + "("
+                                      ?? 0.ToString(GlobalSettings.CultureInfo)) + strSpace + strLeftPar
                                   + (objXmlMetavariant.SelectSingleNodeAndCacheExpression("chaaug", token: token)?.Value
-                                     ?? 0.ToString(GlobalSettings.CultureInfo)) + ")";
+                                     ?? 0.ToString(GlobalSettings.CultureInfo)) + strRightPar;
                         await lblCHA.DoThreadSafeAsync(x => x.Text = strText5, token).ConfigureAwait(false);
                         string strText6 = (objXmlMetavariant.SelectSingleNodeAndCacheExpression("intmin", token: token)?.Value
                                    ?? 0.ToString(GlobalSettings.CultureInfo)) + "/" + (objXmlMetavariant
                                                   .SelectSingleNodeAndCacheExpression("intmax", token: token)?.Value
-                                      ?? 0.ToString(GlobalSettings.CultureInfo)) + strSpace + "("
+                                      ?? 0.ToString(GlobalSettings.CultureInfo)) + strSpace + strLeftPar
                                   + (objXmlMetavariant.SelectSingleNodeAndCacheExpression("intaug", token: token)?.Value
-                                     ?? 0.ToString(GlobalSettings.CultureInfo)) + ")";
+                                     ?? 0.ToString(GlobalSettings.CultureInfo)) + strRightPar;
                         await lblINT.DoThreadSafeAsync(x => x.Text = strText6, token).ConfigureAwait(false);
                         string strText7 = (objXmlMetavariant.SelectSingleNodeAndCacheExpression("logmin", token: token)?.Value
                                    ?? 0.ToString(GlobalSettings.CultureInfo)) + "/" + (objXmlMetavariant
                                                   .SelectSingleNodeAndCacheExpression("logmax", token: token)?.Value
-                                      ?? 0.ToString(GlobalSettings.CultureInfo)) + strSpace + "("
+                                      ?? 0.ToString(GlobalSettings.CultureInfo)) + strSpace + strLeftPar
                                   + (objXmlMetavariant.SelectSingleNodeAndCacheExpression("logaug", token: token)?.Value
-                                     ?? 0.ToString(GlobalSettings.CultureInfo)) + ")";
+                                     ?? 0.ToString(GlobalSettings.CultureInfo)) + strRightPar;
                         await lblLOG.DoThreadSafeAsync(x => x.Text = strText7, token).ConfigureAwait(false);
                         string strText8 = (objXmlMetavariant.SelectSingleNodeAndCacheExpression("wilmin", token: token)?.Value
                                    ?? 0.ToString(GlobalSettings.CultureInfo)) + "/" + (objXmlMetavariant
                                                   .SelectSingleNodeAndCacheExpression("wilmax", token: token)?.Value
-                                      ?? 0.ToString(GlobalSettings.CultureInfo)) + strSpace + "("
+                                      ?? 0.ToString(GlobalSettings.CultureInfo)) + strSpace + strLeftPar
                                   + (objXmlMetavariant.SelectSingleNodeAndCacheExpression("wilaug", token: token)?.Value
-                                     ?? 0.ToString(GlobalSettings.CultureInfo)) + ")";
+                                     ?? 0.ToString(GlobalSettings.CultureInfo)) + strRightPar;
                         await lblWIL.DoThreadSafeAsync(x => x.Text = strText8, token).ConfigureAwait(false);
                     }
                     else
@@ -694,8 +704,8 @@ namespace Chummer
                                 string strSelect = objXmlQuality.SelectSingleNodeAndCacheExpression("@select", token: token)?.Value;
                                 if (!string.IsNullOrEmpty(strSelect))
                                 {
-                                    sbdQualities.Append(strSpace, '(')
-                                                .Append(await _objCharacter.TranslateExtraAsync(strSelect, token: token).ConfigureAwait(false), ')');
+                                    sbdQualities.Append(strSpace, strLeftPar,
+                                        await _objCharacter.TranslateExtraAsync(strSelect, token: token).ConfigureAwait(false), strRightPar);
                                 }
                             }
                             else
@@ -704,7 +714,7 @@ namespace Chummer
                                 string strSelect = objXmlQuality.SelectSingleNodeAndCacheExpression("@select", token: token)?.Value;
                                 if (!string.IsNullOrEmpty(strSelect))
                                 {
-                                    sbdQualities.Append(strSpace, '(').Append(strSelect, ')');
+                                    sbdQualities.Append(strSpace, strLeftPar, strSelect, strRightPar);
                                 }
                             }
 
@@ -749,58 +759,58 @@ namespace Chummer
                         string strText = (objXmlMetatype.SelectSingleNodeAndCacheExpression("bodmin", token: token)?.Value
                                           ?? 0.ToString(GlobalSettings.CultureInfo)) + "/" + (objXmlMetatype
                                                  .SelectSingleNodeAndCacheExpression("bodmax", token: token)?.Value
-                                             ?? 0.ToString(GlobalSettings.CultureInfo)) + strSpace + "("
+                                             ?? 0.ToString(GlobalSettings.CultureInfo)) + strSpace + strLeftPar
                                          + (objXmlMetatype.SelectSingleNodeAndCacheExpression("bodaug", token: token)?.Value
-                                            ?? 0.ToString(GlobalSettings.CultureInfo)) + ")";
+                                            ?? 0.ToString(GlobalSettings.CultureInfo)) + strRightPar;
                         await lblBOD.DoThreadSafeAsync(x => x.Text = strText, token).ConfigureAwait(false);
                         string strText2 = (objXmlMetatype.SelectSingleNodeAndCacheExpression("agimin", token: token)?.Value
                                    ?? 0.ToString(GlobalSettings.CultureInfo)) + "/" + (objXmlMetatype
                                                   .SelectSingleNodeAndCacheExpression("agimax", token: token)?.Value
-                                      ?? 0.ToString(GlobalSettings.CultureInfo)) + strSpace + "("
+                                      ?? 0.ToString(GlobalSettings.CultureInfo)) + strSpace + strLeftPar
                                   + (objXmlMetatype.SelectSingleNodeAndCacheExpression("agiaug", token: token)?.Value
-                                     ?? 0.ToString(GlobalSettings.CultureInfo)) + ")";
+                                     ?? 0.ToString(GlobalSettings.CultureInfo)) + strRightPar;
                         await lblAGI.DoThreadSafeAsync(x => x.Text = strText2, token).ConfigureAwait(false);
                         string strText3 = (objXmlMetatype.SelectSingleNodeAndCacheExpression("reamin", token: token)?.Value
                                    ?? 0.ToString(GlobalSettings.CultureInfo)) + "/" + (objXmlMetatype
                                                   .SelectSingleNodeAndCacheExpression("reamax", token: token)?.Value
-                                      ?? 0.ToString(GlobalSettings.CultureInfo)) + strSpace + "("
+                                      ?? 0.ToString(GlobalSettings.CultureInfo)) + strSpace + strLeftPar
                                   + (objXmlMetatype.SelectSingleNodeAndCacheExpression("reaaug", token: token)?.Value
-                                     ?? 0.ToString(GlobalSettings.CultureInfo)) + ")";
+                                     ?? 0.ToString(GlobalSettings.CultureInfo)) + strRightPar;
                         await lblREA.DoThreadSafeAsync(x => x.Text = strText3, token).ConfigureAwait(false);
                         string strText4 = (objXmlMetatype.SelectSingleNodeAndCacheExpression("strmin", token: token)?.Value
                                    ?? 0.ToString(GlobalSettings.CultureInfo)) + "/" + (objXmlMetatype
                                                   .SelectSingleNodeAndCacheExpression("strmax", token: token)?.Value
-                                      ?? 0.ToString(GlobalSettings.CultureInfo)) + strSpace + "("
+                                      ?? 0.ToString(GlobalSettings.CultureInfo)) + strSpace + strLeftPar
                                   + (objXmlMetatype.SelectSingleNodeAndCacheExpression("straug", token: token)?.Value
-                                     ?? 0.ToString(GlobalSettings.CultureInfo)) + ")";
+                                     ?? 0.ToString(GlobalSettings.CultureInfo)) + strRightPar;
                         await lblSTR.DoThreadSafeAsync(x => x.Text = strText4, token).ConfigureAwait(false);
                         string strText5 = (objXmlMetatype.SelectSingleNodeAndCacheExpression("chamin", token: token)?.Value
                                    ?? 0.ToString(GlobalSettings.CultureInfo)) + "/" + (objXmlMetatype
                                                   .SelectSingleNodeAndCacheExpression("chamax", token: token)?.Value
-                                      ?? 0.ToString(GlobalSettings.CultureInfo)) + strSpace + "("
+                                      ?? 0.ToString(GlobalSettings.CultureInfo)) + strSpace + strLeftPar
                                   + (objXmlMetatype.SelectSingleNodeAndCacheExpression("chaaug", token: token)?.Value
-                                     ?? 0.ToString(GlobalSettings.CultureInfo)) + ")";
+                                     ?? 0.ToString(GlobalSettings.CultureInfo)) + strRightPar;
                         await lblCHA.DoThreadSafeAsync(x => x.Text = strText5, token).ConfigureAwait(false);
                         string strText6 = (objXmlMetatype.SelectSingleNodeAndCacheExpression("intmin", token: token)?.Value
                                    ?? 0.ToString(GlobalSettings.CultureInfo)) + "/" + (objXmlMetatype
                                                   .SelectSingleNodeAndCacheExpression("intmax", token: token)?.Value
-                                      ?? 0.ToString(GlobalSettings.CultureInfo)) + strSpace + "("
+                                      ?? 0.ToString(GlobalSettings.CultureInfo)) + strSpace + strLeftPar
                                   + (objXmlMetatype.SelectSingleNodeAndCacheExpression("intaug", token: token)?.Value
-                                     ?? 0.ToString(GlobalSettings.CultureInfo)) + ")";
+                                     ?? 0.ToString(GlobalSettings.CultureInfo)) + strRightPar;
                         await lblINT.DoThreadSafeAsync(x => x.Text = strText6, token).ConfigureAwait(false);
                         string strText7 = (objXmlMetatype.SelectSingleNodeAndCacheExpression("logmin", token: token)?.Value
                                    ?? 0.ToString(GlobalSettings.CultureInfo)) + "/" + (objXmlMetatype
                                                   .SelectSingleNodeAndCacheExpression("logmax", token: token)?.Value
-                                      ?? 0.ToString(GlobalSettings.CultureInfo)) + strSpace + "("
+                                      ?? 0.ToString(GlobalSettings.CultureInfo)) + strSpace + strLeftPar
                                   + (objXmlMetatype.SelectSingleNodeAndCacheExpression("logaug", token: token)?.Value
-                                     ?? 0.ToString(GlobalSettings.CultureInfo)) + ")";
+                                     ?? 0.ToString(GlobalSettings.CultureInfo)) + strRightPar;
                         await lblLOG.DoThreadSafeAsync(x => x.Text = strText7, token).ConfigureAwait(false);
                         string strText8 = (objXmlMetatype.SelectSingleNodeAndCacheExpression("wilmin", token: token)?.Value
                                    ?? 0.ToString(GlobalSettings.CultureInfo)) + "/" + (objXmlMetatype
                                                   .SelectSingleNodeAndCacheExpression("wilmax", token: token)?.Value
-                                      ?? 0.ToString(GlobalSettings.CultureInfo)) + strSpace + "("
+                                      ?? 0.ToString(GlobalSettings.CultureInfo)) + strSpace + strLeftPar
                                   + (objXmlMetatype.SelectSingleNodeAndCacheExpression("wilaug", token: token)?.Value
-                                     ?? 0.ToString(GlobalSettings.CultureInfo)) + ")";
+                                     ?? 0.ToString(GlobalSettings.CultureInfo)) + strRightPar;
                         await lblWIL.DoThreadSafeAsync(x => x.Text = strText8, token).ConfigureAwait(false);
                     }
                     else
@@ -844,8 +854,8 @@ namespace Chummer
                                 string strSelect = objXmlQuality.SelectSingleNodeAndCacheExpression("@select", token: token)?.Value;
                                 if (!string.IsNullOrEmpty(strSelect))
                                 {
-                                    sbdQualities.Append(strSpace, '(')
-                                                .Append(await _objCharacter.TranslateExtraAsync(strSelect, token: token).ConfigureAwait(false), ')');
+                                    sbdQualities.Append(strSpace, strLeftPar,
+                                        await _objCharacter.TranslateExtraAsync(strSelect, token: token).ConfigureAwait(false), strRightPar);
                                 }
                             }
                             else
@@ -854,7 +864,7 @@ namespace Chummer
                                 string strSelect = objXmlQuality.SelectSingleNodeAndCacheExpression("@select", token: token)?.Value;
                                 if (!string.IsNullOrEmpty(strSelect))
                                 {
-                                    sbdQualities.Append(strSpace, '(').Append(strSelect, ')');
+                                    sbdQualities.Append(strSpace, strLeftPar, strSelect, strRightPar);
                                 }
                             }
 
@@ -1234,7 +1244,7 @@ namespace Chummer
             }
         }
 
-        private async void OpenSourceFromLabel(object sender, EventArgs e)
+        private async void OpenSourceFromLabel(object sender, EventArgs _)
         {
             try
             {

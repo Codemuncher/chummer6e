@@ -127,9 +127,9 @@ namespace Chummer.Backend.Attributes
         /// Load the Character Attribute from the XmlNode.
         /// </summary>
         /// <param name="objNode">XmlNode to load.</param>
-        public void Load(XmlNode objNode)
+        public void Load(XmlNode objNode, CancellationToken token = default)
         {
-            Utils.SafelyRunSynchronously(() => LoadCoreAsync(true, objNode));
+            Utils.SafelyRunSynchronously(t => LoadCoreAsync(true, objNode, t), token);
         }
 
         /// <summary>
@@ -584,6 +584,9 @@ namespace Chummer.Backend.Attributes
             {
                 using (LockObject.EnterReadLock())
                 {
+                    // Depth is the maximum for an AI's Edge, natural and augmented.
+                    if (Abbrev == "EDG" && _objCharacter.IsAI)
+                        return MetatypeMaximum;
                     if (MetatypeCategory == AttributeCategory.Shapeshifter)
                         return RawMetatypeAugmentedMaximum;
                     int intReturn = RawMetatypeAugmentedMaximum;
@@ -609,6 +612,9 @@ namespace Chummer.Backend.Attributes
             try
             {
                 token.ThrowIfCancellationRequested();
+                // Depth is the maximum for an AI's Edge, natural and augmented.
+                if (Abbrev == "EDG" && await _objCharacter.GetIsAIAsync(token).ConfigureAwait(false))
+                    return await GetMetatypeMaximumAsync(token).ConfigureAwait(false);
                 if (MetatypeCategory == AttributeCategory.Shapeshifter)
                     return await GetRawMetatypeAugmentedMaximumAsync(token).ConfigureAwait(false);
                 int intReturn = await GetRawMetatypeAugmentedMaximumAsync(token).ConfigureAwait(false);
@@ -1178,8 +1184,8 @@ namespace Chummer.Backend.Attributes
                 using (LockObject.EnterReadLock())
                 {
                     return HasModifiers()
-                        ? string.Format(GlobalSettings.CultureInfo, "{0}{1}({2})", Value,
-                            LanguageManager.GetString("String_Space"), TotalValue)
+                        ? Value.ToString(GlobalSettings.CultureInfo).ConcatFast(LanguageManager.GetString("String_Space"),
+                            LanguageManager.GetString("String_LeftPar"), TotalValue.ToString(GlobalSettings.CultureInfo), LanguageManager.GetString("String_RightPar"))
                         : Value.ToString(GlobalSettings.CultureInfo);
                 }
             }
@@ -1196,9 +1202,9 @@ namespace Chummer.Backend.Attributes
                 token.ThrowIfCancellationRequested();
                 int intValue = await GetValueAsync(token).ConfigureAwait(false);
                 return await HasModifiersAsync(token).ConfigureAwait(false)
-                    ? string.Format(GlobalSettings.CultureInfo, "{0}{1}({2})", intValue,
+                    ? intValue.ToString(GlobalSettings.CultureInfo).ConcatFast(
                         await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false),
-                        await GetTotalValueAsync(token).ConfigureAwait(false))
+                        await LanguageManager.GetStringAsync("String_LeftPar", token: token).ConfigureAwait(false), (await GetTotalValueAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.CultureInfo), await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false))
                     : intValue.ToString(GlobalSettings.CultureInfo);
             }
             finally
@@ -1390,8 +1396,8 @@ namespace Chummer.Backend.Attributes
                 {
                     return await (await _objCharacter.GetCyberwareAsync(token).ConfigureAwait(false))
                         .AnyAsync(
-                            async objCyberware => await objCyberware.GetIsLimbAsync(token).ConfigureAwait(false) &&
-                                                  await objCyberware.GetIsModularCurrentlyEquippedAsync(token)
+                            async (objCyberware, t) => await objCyberware.GetIsLimbAsync(t).ConfigureAwait(false) &&
+                                                  await objCyberware.GetIsModularCurrentlyEquippedAsync(t)
                                                       .ConfigureAwait(false), token: token).ConfigureAwait(false);
                 }
 
@@ -1581,7 +1587,7 @@ namespace Chummer.Backend.Attributes
         /// </summary>
         public int CalculatedTotalValue(bool blnIncludeCyberlimbs = true, CancellationToken token = default)
         {
-            return Utils.SafelyRunSynchronously(() => CalculatedTotalValueCore(true, blnIncludeCyberlimbs, token), token);
+            return Utils.SafelyRunSynchronously(t => CalculatedTotalValueCore(true, blnIncludeCyberlimbs, t), token);
         }
 
         /// <summary>
@@ -1633,18 +1639,19 @@ namespace Chummer.Backend.Attributes
                 {
                     int intLimbTotal;
                     if (blnSync)
-                        (intLimbCount, intLimbTotal) = ProcessCyberlimbs(_objCharacter.Cyberware);
+                        (intLimbCount, intLimbTotal) = ProcessCyberlimbs(_objCharacter.Cyberware, token);
                     else
                         (intLimbCount, intLimbTotal) =
                             await ProcessCyberlimbsAsync(await _objCharacter.GetCyberwareAsync(token)
-                                .ConfigureAwait(false)).ConfigureAwait(false);
+                                .ConfigureAwait(false), token).ConfigureAwait(false);
 
-                    ValueTuple<int, int> ProcessCyberlimbs(IEnumerable<Cyberware> lstToCheck)
+                    ValueTuple<int, int> ProcessCyberlimbs(IEnumerable<Cyberware> lstToCheck, CancellationToken innerToken)
                     {
                         int intLimbCountReturn = 0;
                         int intLimbTotalReturn = 0;
                         foreach (Cyberware objCyberware in lstToCheck)
                         {
+                            innerToken.ThrowIfCancellationRequested();
                             if (!objCyberware.IsModularCurrentlyEquipped)
                                 continue;
                             if (objCyberware.IsLimb)
@@ -1654,12 +1661,12 @@ namespace Chummer.Backend.Attributes
 
                                 int intLoop = objCyberware.LimbSlotCount;
                                 intLimbCountReturn += intLoop;
-                                intLimbTotalReturn += objCyberware.GetAttributeTotalValue(Abbrev) *
+                                intLimbTotalReturn += objCyberware.GetAttributeTotalValue(Abbrev, innerToken) *
                                                       intLoop;
                             }
                             else
                             {
-                                (int intLoop1, int intLoop2) = ProcessCyberlimbs(objCyberware.Children);
+                                (int intLoop1, int intLoop2) = ProcessCyberlimbs(objCyberware.Children, innerToken);
                                 intLimbCountReturn += intLoop1;
                                 intLimbTotalReturn += intLoop2;
                             }
@@ -1668,34 +1675,34 @@ namespace Chummer.Backend.Attributes
                         return new ValueTuple<int, int>(intLimbCountReturn, intLimbTotalReturn);
                     }
 
-                    async Task<ValueTuple<int, int>> ProcessCyberlimbsAsync(IAsyncEnumerable<Cyberware> lstToCheck)
+                    async Task<ValueTuple<int, int>> ProcessCyberlimbsAsync(IAsyncEnumerable<Cyberware> lstToCheck, CancellationToken innerToken)
                     {
                         int intLimbCountReturn = 0;
                         int intLimbTotalReturn = 0;
-                        await lstToCheck.ForEachAsync(async objCyberware =>
+                        await lstToCheck.ForEachAsync(async (objCyberware, t) =>
                         {
-                            if (!await objCyberware.GetIsModularCurrentlyEquippedAsync(token).ConfigureAwait(false))
+                            if (!await objCyberware.GetIsModularCurrentlyEquippedAsync(t).ConfigureAwait(false))
                                 return;
-                            if (await objCyberware.GetIsLimbAsync(token).ConfigureAwait(false))
+                            if (await objCyberware.GetIsLimbAsync(t).ConfigureAwait(false))
                             {
                                 if ((await _objCharacterSettings
-                                        .GetExcludeLimbSlotAsync(token).ConfigureAwait(false))
+                                        .GetExcludeLimbSlotAsync(t).ConfigureAwait(false))
                                     .Contains(objCyberware.LimbSlot))
                                     return;
 
-                                int intLoop = await objCyberware.GetLimbSlotCountAsync(token).ConfigureAwait(false);
+                                int intLoop = await objCyberware.GetLimbSlotCountAsync(t).ConfigureAwait(false);
                                 intLimbCountReturn += intLoop;
-                                intLimbTotalReturn += await objCyberware.GetAttributeTotalValueAsync(Abbrev, token)
+                                intLimbTotalReturn += await objCyberware.GetAttributeTotalValueAsync(Abbrev, t)
                                     .ConfigureAwait(false) * intLoop;
                             }
                             else
                             {
-                                (int intLoop1, int intLoop2) = await ProcessCyberlimbsAsync(await objCyberware.GetChildrenAsync(token).ConfigureAwait(false))
+                                (int intLoop1, int intLoop2) = await ProcessCyberlimbsAsync(await objCyberware.GetChildrenAsync(t).ConfigureAwait(false), t)
                                     .ConfigureAwait(false);
                                 intLimbCountReturn += intLoop1;
                                 intLimbTotalReturn += intLoop2;
                             }
-                        }, token).ConfigureAwait(false);
+                        }, innerToken).ConfigureAwait(false);
 
                         return new ValueTuple<int, int>(intLimbCountReturn, intLimbTotalReturn);
                     }
@@ -2106,13 +2113,13 @@ namespace Chummer.Backend.Attributes
         {
             using (LockObject.EnterReadLock())
             {
-                string strSpacePlusParen = LanguageManager.GetString("String_Space", strLanguage) + "(";
+                string strSpacePlusParen = LanguageManager.GetString("String_Space", strLanguage) + LanguageManager.GetString("String_LeftPar");
                 if (Abbrev == "MAGAdept")
-                    return LanguageManager.GetString("String_AttributeMAGLong", strLanguage) + strSpacePlusParen +
-                           LanguageManager.GetString("String_AttributeMAGShort", strLanguage) + ")"
-                           + strSpacePlusParen + LanguageManager.GetString("String_DescAdept", strLanguage) + ")";
+                    return LanguageManager.GetString("String_AttributeMAGLong", strLanguage).ConcatFast(strSpacePlusParen,
+                           LanguageManager.GetString("String_AttributeMAGShort", strLanguage), LanguageManager.GetString("String_RightPar"),
+                           strSpacePlusParen, LanguageManager.GetString("String_DescAdept", strLanguage), LanguageManager.GetString("String_RightPar"));
 
-                return DisplayNameLong(strLanguage) + strSpacePlusParen + DisplayNameShort(strLanguage) + ")";
+                return DisplayNameLong(strLanguage) + strSpacePlusParen + DisplayNameShort(strLanguage) + LanguageManager.GetString("String_RightPar");
             }
         }
 
@@ -2123,17 +2130,16 @@ namespace Chummer.Backend.Attributes
             {
                 token.ThrowIfCancellationRequested();
                 string strSpacePlusParen = await LanguageManager.GetStringAsync("String_Space", strLanguage, token: token)
-                    .ConfigureAwait(false) + "(";
+                    .ConfigureAwait(false) + await LanguageManager.GetStringAsync("String_LeftPar", token: token).ConfigureAwait(false);
                 if (Abbrev == "MAGAdept")
-                    return await LanguageManager.GetStringAsync("String_AttributeMAGLong", strLanguage, token: token)
-                               .ConfigureAwait(false) + strSpacePlusParen + await LanguageManager
+                    return (await LanguageManager.GetStringAsync("String_AttributeMAGLong", strLanguage, token: token)
+                               .ConfigureAwait(false)).ConcatFast(strSpacePlusParen, await LanguageManager
                                .GetStringAsync("String_AttributeMAGShort", strLanguage, token: token)
-                               .ConfigureAwait(false) + ")"
-                           + strSpacePlusParen + await LanguageManager
-                               .GetStringAsync("String_DescAdept", strLanguage, token: token).ConfigureAwait(false) + ")";
+                               .ConfigureAwait(false), await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false), strSpacePlusParen, await LanguageManager
+                               .GetStringAsync("String_DescAdept", strLanguage, token: token).ConfigureAwait(false), await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false));
 
                 return await DisplayNameLongAsync(strLanguage, token).ConfigureAwait(false) + strSpacePlusParen +
-                       await DisplayNameShortAsync(strLanguage, token).ConfigureAwait(false) + ")";
+                       await DisplayNameShortAsync(strLanguage, token).ConfigureAwait(false) + await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false);
             }
             finally
             {
@@ -2160,8 +2166,12 @@ namespace Chummer.Backend.Attributes
             get
             {
                 using (LockObject.EnterReadLock())
-                    return string.Format(GlobalSettings.CultureInfo, "{1}{0}/{0}{2}{0}({3})",
-                        LanguageManager.GetString("String_Space"), TotalMinimum, TotalMaximum, TotalAugmentedMaximum);
+                {
+                    string strSpace = LanguageManager.GetString("String_Space");
+                    return TotalMinimum.ToString(GlobalSettings.CultureInfo).ConcatFast(
+                        strSpace, "/", strSpace, TotalMaximum.ToString(GlobalSettings.CultureInfo),
+                        strSpace, LanguageManager.GetString("String_LeftPar"), TotalAugmentedMaximum.ToString(GlobalSettings.CultureInfo), LanguageManager.GetString("String_RightPar"));
+                }
             }
         }
 
@@ -2174,11 +2184,10 @@ namespace Chummer.Backend.Attributes
             try
             {
                 token.ThrowIfCancellationRequested();
-                return string.Format(GlobalSettings.CultureInfo, "{1}{0}/{0}{2}{0}({3})",
-                    await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false),
-                    await GetTotalMinimumAsync(token).ConfigureAwait(false),
-                    await GetTotalMaximumAsync(token).ConfigureAwait(false),
-                    await GetTotalAugmentedMaximumAsync(token).ConfigureAwait(false));
+                string strSpace = await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false);
+                return (await GetTotalMinimumAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.CultureInfo).ConcatFast(
+                    strSpace, "/", strSpace, (await GetTotalMaximumAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.CultureInfo),
+                    strSpace, await LanguageManager.GetStringAsync("String_LeftPar", token: token).ConfigureAwait(false), (await GetTotalAugmentedMaximumAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.CultureInfo), await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false));
             }
             finally
             {
@@ -2379,7 +2388,7 @@ namespace Chummer.Backend.Attributes
                 using (LockObject.EnterReadLock())
                     return UpgradeKarmaCost < 0
                         ? LanguageManager.GetString("Tip_ImproveItemAtMaximum")
-                        : string.Format(
+                        : StringExtensions.FastFormat(
                             GlobalSettings.CultureInfo,
                             LanguageManager.GetString("Tip_ImproveItem"),
                             Value + 1,
@@ -2398,7 +2407,7 @@ namespace Chummer.Backend.Attributes
                 return intUpgradeCost < 0
                     ? await LanguageManager.GetStringAsync("Tip_ImproveItemAtMaximum", token: token)
                         .ConfigureAwait(false)
-                    : string.Format(
+                    : StringExtensions.FastFormat(
                         GlobalSettings.CultureInfo,
                         await LanguageManager.GetStringAsync("Tip_ImproveItem", token: token).ConfigureAwait(false),
                         await GetValueAsync(token).ConfigureAwait(false) + 1,
@@ -2427,6 +2436,8 @@ namespace Chummer.Backend.Attributes
                         return strReturn;
 
                     string strSpace = LanguageManager.GetString("String_Space");
+                    string strLeftPar = LanguageManager.GetString("String_LeftPar");
+                    string strRightPar = LanguageManager.GetString("String_RightPar");
 
                     using (new FetchSafelyFromSafeObjectPool<HashSet<string>>(Utils.StringHashSetPool,
                                                                     out HashSet<string> setUniqueNames))
@@ -2469,7 +2480,7 @@ namespace Chummer.Backend.Attributes
                                     decimal decValue = objImprovement.Augmented * objImprovement.Rating;
                                     sbdModifier.Append(strSpace, '+')
                                         .Append(strSpace, _objCharacter.GetObjectName(objImprovement, GlobalSettings.Language), strSpace)
-                                               .Append('(', decValue.ToString(GlobalSettings.CultureInfo), ')');
+                                               .Append(strLeftPar, decValue.ToString(GlobalSettings.CultureInfo), strRightPar);
                                     decBaseValue += decValue;
                                 }
                             }
@@ -2491,7 +2502,7 @@ namespace Chummer.Backend.Attributes
                                         decHighest = decValue;
                                         sbdNewModifier.Clear();
                                         sbdNewModifier.Append(strSpace, '+').Append(strSpace, strSourceName, strSpace)
-                                            .Append('(', decValue.ToString(GlobalSettings.CultureInfo), ')');
+                                            .Append(strLeftPar, decValue.ToString(GlobalSettings.CultureInfo), strRightPar);
                                     }
 
                                     if (setUniqueNames.Contains("precedence-1"))
@@ -2504,7 +2515,7 @@ namespace Chummer.Backend.Attributes
                                             decHighest += decValue;
                                             sbdNewModifier
                                                 .Append(strSpace, '+').Append(strSpace, strSourceName, strSpace)
-                                                .Append('(', decValue.ToString(GlobalSettings.CultureInfo), ')');
+                                                .Append(strLeftPar, decValue.ToString(GlobalSettings.CultureInfo), strRightPar);
                                         }
                                     }
 
@@ -2525,10 +2536,9 @@ namespace Chummer.Backend.Attributes
                                                  .Where(
                                                      s => s.Item1 == "precedence1" || s.Item1 == "precedence-1"))
                                     {
-                                        sbdNewModifier.AppendFormat(GlobalSettings.CultureInfo,
-                                                                    "{0}+{0}{1}{0}({2})",
-                                                                    strSpace,
-                                                                    strSourceName, decValue);
+                                        sbdNewModifier.Append(strSpace, '+', strSpace)
+                                            .Append(strSourceName, strSpace)
+                                            .Append(strLeftPar, decValue.ToString(GlobalSettings.CultureInfo), strRightPar);
                                     }
 
                                     sbdModifier.Clear();
@@ -2548,7 +2558,7 @@ namespace Chummer.Backend.Attributes
                                         {
                                             decHighest = decValue;
                                             sbdModifier.Append(strSpace, '+').Append(strSpace, strSourceName, strSpace)
-                                                .Append('(', decValue.ToString(GlobalSettings.CultureInfo), ')');
+                                                .Append(strLeftPar, decValue.ToString(GlobalSettings.CultureInfo), strRightPar);
                                         }
                                     }
                                 }
@@ -2578,9 +2588,9 @@ namespace Chummer.Backend.Attributes
                                 else
                                 {
                                     sbdModifier.Append(strSpace, '+').Append(strSpace, _objCharacter.GetObjectName(objImprovement, GlobalSettings.Language))
-                                               .Append(strSpace, '(')
+                                               .Append(strSpace, strLeftPar)
                                                .Append((objImprovement.Augmented * objImprovement.Rating).ToString(
-                                                           GlobalSettings.CultureInfo), ')');
+                                                           GlobalSettings.CultureInfo), strRightPar);
                                 }
                             }
 
@@ -2595,7 +2605,7 @@ namespace Chummer.Backend.Attributes
                                         continue;
                                     decHighest = decValue;
                                     sbdModifier.Append(strSpace, '+').Append(strSpace, strSourceName, strSpace)
-                                        .Append('(', decValue.ToString(GlobalSettings.CultureInfo), ')');
+                                        .Append(strLeftPar, decValue.ToString(GlobalSettings.CultureInfo), strRightPar);
                                 }
                             }
 
@@ -2603,16 +2613,16 @@ namespace Chummer.Backend.Attributes
                             if (!_objCharacterSettings.DontUseCyberlimbCalculation &&
                                 Cyberware.CyberlimbAttributeAbbrevs.Contains(Abbrev))
                             {
-                                _objCharacter.Cyberware.ForEach(objCyberware => BuildTooltip(sbdModifier, objCyberware, strSpace));
+                                _objCharacter.Cyberware.ForEach(objCyberware => BuildTooltip(sbdModifier, objCyberware, strSpace, strLeftPar, strRightPar));
                             }
 
                             // StringBuilder.Insert can be slow because of in-place replaces, so use concat instead
-                            return _strCachedToolTip = StringExtensions.ConcatFast(CurrentDisplayAbbrev, strSpace, "(", Value.ToString(GlobalSettings.CultureInfo), ")", sbdModifier.ToString());
+                            return _strCachedToolTip = CurrentDisplayAbbrev.ConcatFast(strSpace, LanguageManager.GetString("String_LeftPar"), Value.ToString(GlobalSettings.CultureInfo), LanguageManager.GetString("String_RightPar"), sbdModifier.ToString());
                         }
                     }
                 }
 
-                void BuildTooltip(StringBuilder sbdModifier, Cyberware objCyberware, string strSpace)
+                void BuildTooltip(StringBuilder sbdModifier, Cyberware objCyberware, string strSpace, string strLeftPar, string strRightPar)
                 {
                     if (!objCyberware.IsLimb || !objCyberware.IsModularCurrentlyEquipped)
                     {
@@ -2621,14 +2631,14 @@ namespace Chummer.Backend.Attributes
 
                     if (objCyberware.InheritAttributes)
                     {
-                        objCyberware.Children.ForEach(objChild => BuildTooltip(sbdModifier, objChild, strSpace));
+                        objCyberware.Children.ForEach(objChild => BuildTooltip(sbdModifier, objChild, strSpace, strLeftPar, strRightPar));
 
                         return;
                     }
 
                     sbdModifier.AppendLine()
                         .Append(objCyberware.CurrentDisplayName, strSpace)
-                        .Append('(', objCyberware.GetAttributeTotalValue(Abbrev).ToString(GlobalSettings.CultureInfo), ')');
+                        .Append(strLeftPar, objCyberware.GetAttributeTotalValue(Abbrev).ToString(GlobalSettings.CultureInfo), strRightPar);
                 }
             }
         }
@@ -2649,6 +2659,8 @@ namespace Chummer.Backend.Attributes
                     return strReturn;
 
                 string strSpace = await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false);
+                string strLeftPar = await LanguageManager.GetStringAsync("String_LeftPar", token: token).ConfigureAwait(false);
+                string strRightPar = await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false);
 
                 using (new FetchSafelyFromSafeObjectPool<HashSet<string>>(Utils.StringHashSetPool,
                                                                 out HashSet<string> setUniqueNames))
@@ -2691,8 +2703,8 @@ namespace Chummer.Backend.Attributes
                             {
                                 decimal decValue = objImprovement.Augmented * objImprovement.Rating;
                                 sbdModifier.Append(strSpace, '+').Append(strSpace, await _objCharacter.GetObjectNameAsync(objImprovement, GlobalSettings.Language, token).ConfigureAwait(false))
-                                           .Append(strSpace, '(')
-                                           .Append(decValue.ToString(GlobalSettings.CultureInfo), ')');
+                                           .Append(strSpace, strLeftPar)
+                                           .Append(decValue.ToString(GlobalSettings.CultureInfo), strRightPar);
                                 decBaseValue += decValue;
                             }
                         }
@@ -2716,7 +2728,7 @@ namespace Chummer.Backend.Attributes
                                     sbdNewModifier.Clear();
                                     sbdNewModifier
                                         .Append(strSpace, '+').Append(strSpace, strSourceName, strSpace)
-                                        .Append('(', decValue.ToString(GlobalSettings.CultureInfo), ')');
+                                        .Append(strLeftPar, decValue.ToString(GlobalSettings.CultureInfo), strRightPar);
                                 }
 
                                 if (setUniqueNames.Contains("precedence-1"))
@@ -2730,7 +2742,7 @@ namespace Chummer.Backend.Attributes
                                         decHighest += decValue;
                                         sbdNewModifier
                                             .Append(strSpace, '+').Append(strSpace, strSourceName, strSpace)
-                                            .Append('(', decValue.ToString(GlobalSettings.CultureInfo), ')');
+                                            .Append(strLeftPar, decValue.ToString(GlobalSettings.CultureInfo), strRightPar);
                                     }
                                 }
 
@@ -2752,10 +2764,9 @@ namespace Chummer.Backend.Attributes
                                                  s => s.Item1 == "precedence1" || s.Item1 == "precedence-1"))
                                 {
                                     token.ThrowIfCancellationRequested();
-                                    sbdNewModifier.AppendFormat(GlobalSettings.CultureInfo,
-                                                                "{0}+{0}{1}{0}({2})",
-                                                                strSpace,
-                                                                strSourceName, decValue);
+                                    sbdNewModifier.Append(strSpace, '+', strSpace)
+                                        .Append(strSourceName, strSpace)
+                                        .Append(strLeftPar, decValue.ToString(GlobalSettings.CultureInfo), strRightPar);
                                 }
 
                                 sbdModifier.Clear();
@@ -2776,7 +2787,7 @@ namespace Chummer.Backend.Attributes
                                     {
                                         decHighest = decValue;
                                         sbdModifier.Append(strSpace, '+').Append(strSpace, strSourceName, strSpace)
-                                            .Append('(', decValue.ToString(GlobalSettings.CultureInfo), ')');
+                                            .Append(strLeftPar, decValue.ToString(GlobalSettings.CultureInfo), strRightPar);
                                     }
                                 }
                             }
@@ -2808,7 +2819,7 @@ namespace Chummer.Backend.Attributes
                             {
                                 sbdModifier.Append(strSpace, '+')
                                     .Append(strSpace, await _objCharacter.GetObjectNameAsync(objImprovement, GlobalSettings.Language, token).ConfigureAwait(false), strSpace)
-                                    .Append('(', (objImprovement.Augmented * objImprovement.Rating).ToString(GlobalSettings.CultureInfo), ')');
+                                    .Append(strLeftPar, (objImprovement.Augmented * objImprovement.Rating).ToString(GlobalSettings.CultureInfo), strRightPar);
                             }
                         }
 
@@ -2825,7 +2836,7 @@ namespace Chummer.Backend.Attributes
                                     continue;
                                 decHighest = decValue;
                                 sbdModifier.Append(strSpace, '+').Append(strSpace, strSourceName, strSpace)
-                                    .Append('(', decValue.ToString(GlobalSettings.CultureInfo), ')');
+                                    .Append(strLeftPar, decValue.ToString(GlobalSettings.CultureInfo), strRightPar);
                             }
                         }
 
@@ -2833,11 +2844,11 @@ namespace Chummer.Backend.Attributes
                         if (!await _objCharacterSettings.GetDontUseCyberlimbCalculationAsync(token).ConfigureAwait(false) &&
                             Cyberware.CyberlimbAttributeAbbrevs.Contains(Abbrev))
                         {
-                            await _objCharacter.Cyberware.ForEachAsync(objCyberware => BuildTooltip(sbdModifier, objCyberware, strSpace), token: token).ConfigureAwait(false);
+                            await _objCharacter.Cyberware.ForEachAsync((objCyberware, t) => BuildTooltip(sbdModifier, objCyberware, strSpace, strLeftPar, strRightPar, t), token: token).ConfigureAwait(false);
                         }
 
                         // StringBuilder.Insert can be slow because of in-place replaces, so use concat instead
-                        return _strCachedToolTip = StringExtensions.ConcatFast(await GetCurrentDisplayAbbrevAsync(token).ConfigureAwait(false), strSpace, "(", (await GetValueAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.CultureInfo), ")", sbdModifier.ToString());
+                        return _strCachedToolTip = StringExtensions.ConcatFast(await GetCurrentDisplayAbbrevAsync(token).ConfigureAwait(false), strSpace, await LanguageManager.GetStringAsync("String_LeftPar", token: token).ConfigureAwait(false), (await GetValueAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.CultureInfo), await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false), sbdModifier.ToString());
                     }
                 }
             }
@@ -2846,23 +2857,23 @@ namespace Chummer.Backend.Attributes
                 await objLocker.DisposeAsync().ConfigureAwait(false);
             }
 
-            async Task BuildTooltip(StringBuilder sbdModifier, Cyberware objCyberware, string strSpace)
+            async Task BuildTooltip(StringBuilder sbdModifier, Cyberware objCyberware, string strSpace, string strLeftPar, string strRightPar, CancellationToken innerToken = default)
             {
-                if (!await objCyberware.GetIsLimbAsync(token).ConfigureAwait(false) || !await objCyberware.GetIsModularCurrentlyEquippedAsync(token).ConfigureAwait(false))
+                if (!await objCyberware.GetIsLimbAsync(innerToken).ConfigureAwait(false) || !await objCyberware.GetIsModularCurrentlyEquippedAsync(innerToken).ConfigureAwait(false))
                 {
                     return;
                 }
 
-                if (await objCyberware.GetInheritAttributesAsync(token).ConfigureAwait(false))
+                if (await objCyberware.GetInheritAttributesAsync(innerToken).ConfigureAwait(false))
                 {
-                    await (await objCyberware.GetChildrenAsync(token).ConfigureAwait(false)).ForEachAsync(objChild => BuildTooltip(sbdModifier, objChild, strSpace), token: token).ConfigureAwait(false);
+                    await (await objCyberware.GetChildrenAsync(innerToken).ConfigureAwait(false)).ForEachAsync((objChild, t) => BuildTooltip(sbdModifier, objChild, strSpace, strLeftPar, strRightPar, t), token: innerToken).ConfigureAwait(false);
 
                     return;
                 }
 
                 sbdModifier.AppendLine()
-                    .Append(await objCyberware.GetCurrentDisplayNameAsync(token).ConfigureAwait(false), strSpace)
-                    .Append('(', (await objCyberware.GetAttributeTotalValueAsync(Abbrev, token).ConfigureAwait(false)).ToString(GlobalSettings.CultureInfo), ')');
+                    .Append(await objCyberware.GetCurrentDisplayNameAsync(innerToken).ConfigureAwait(false), strSpace)
+                    .Append(strLeftPar, (await objCyberware.GetAttributeTotalValueAsync(Abbrev, innerToken).ConfigureAwait(false)).ToString(GlobalSettings.CultureInfo), strRightPar);
             }
         }
 
@@ -3361,12 +3372,12 @@ namespace Chummer.Backend.Attributes
                     if (!await objSettings.GetDontUseCyberlimbCalculationAsync(token).ConfigureAwait(false)
                         && Cyberware.CyberlimbAttributeAbbrevs.Contains(Abbrev)
                         && await (await CharacterObject.GetCyberwareAsync(token).ConfigureAwait(false)).AnyAsync(
-                                async objCyberware => await objCyberware.GetIsLimbAsync(token).ConfigureAwait(false) &&
-                                                      await objCyberware.GetIsModularCurrentlyEquippedAsync(token)
+                                async (objCyberware, t) => await objCyberware.GetIsLimbAsync(t).ConfigureAwait(false) &&
+                                                      await objCyberware.GetIsModularCurrentlyEquippedAsync(t)
                                                           .ConfigureAwait(false) &&
-                                                      !(await objSettings.GetExcludeLimbSlotAsync(token).ConfigureAwait(false)).Contains(
+                                                      !(await objSettings.GetExcludeLimbSlotAsync(t).ConfigureAwait(false)).Contains(
                                                           await objCyberware
-                                                              .GetLimbSlotAsync(token).ConfigureAwait(false)), token: token)
+                                                              .GetLimbSlotAsync(t).ConfigureAwait(false)), token: token)
                             .ConfigureAwait(false))
                     {
                         setProperties.Add(nameof(TotalValue));
@@ -3420,12 +3431,12 @@ namespace Chummer.Backend.Attributes
                 {
                     CharacterSettings objSettings = await CharacterObject.GetSettingsAsync(token).ConfigureAwait(false);
                     if (await (await CharacterObject.GetCyberwareAsync(token).ConfigureAwait(false)).AnyAsync(
-                            async objCyberware => await objCyberware.GetIsLimbAsync(token).ConfigureAwait(false) &&
-                                                  await objCyberware.GetIsModularCurrentlyEquippedAsync(token)
+                            async (objCyberware, t) => await objCyberware.GetIsLimbAsync(t).ConfigureAwait(false) &&
+                                                  await objCyberware.GetIsModularCurrentlyEquippedAsync(t)
                                                       .ConfigureAwait(false) &&
-                                                  !(await objSettings.GetExcludeLimbSlotAsync(token).ConfigureAwait(false)).Contains(
+                                                  !(await objSettings.GetExcludeLimbSlotAsync(t).ConfigureAwait(false)).Contains(
                                                       await objCyberware
-                                                          .GetLimbSlotAsync(token).ConfigureAwait(false)), token: token)
+                                                          .GetLimbSlotAsync(t).ConfigureAwait(false)), token: token)
                         .ConfigureAwait(false))
                     {
                         setProperties.Add(nameof(TotalValue));
@@ -3439,12 +3450,12 @@ namespace Chummer.Backend.Attributes
                 {
                     CharacterSettings objSettings = await CharacterObject.GetSettingsAsync(token).ConfigureAwait(false);
                     if (await (await CharacterObject.GetCyberwareAsync(token).ConfigureAwait(false)).AnyAsync(
-                            async objCyberware => await objCyberware.GetIsLimbAsync(token).ConfigureAwait(false) &&
-                                                  await objCyberware.GetIsModularCurrentlyEquippedAsync(token)
+                            async (objCyberware, t) => await objCyberware.GetIsLimbAsync(t).ConfigureAwait(false) &&
+                                                  await objCyberware.GetIsModularCurrentlyEquippedAsync(t)
                                                       .ConfigureAwait(false) &&
-                                                  !(await objSettings.GetExcludeLimbSlotAsync(token).ConfigureAwait(false)).Contains(
+                                                  !(await objSettings.GetExcludeLimbSlotAsync(t).ConfigureAwait(false)).Contains(
                                                       await objCyberware
-                                                          .GetLimbSlotAsync(token).ConfigureAwait(false)), token: token)
+                                                          .GetLimbSlotAsync(t).ConfigureAwait(false)), token: token)
                         .ConfigureAwait(false))
                     {
                         setProperties.Add(nameof(TotalValue));
@@ -3494,6 +3505,8 @@ namespace Chummer.Backend.Attributes
 
         public void OnMultiplePropertiesChanged(IReadOnlyCollection<string> lstPropertyNames)
         {
+            if (IsDisposed) // Hacky fix for if we got queued to have this processed, but got deleted by an earlier entry
+                return;
             using (LockObject.EnterUpgradeableReadLock())
             {
                 HashSet<string> setNamesOfChangedProperties = null;
@@ -3532,10 +3545,20 @@ namespace Chummer.Backend.Attributes
                         }
                     }
 
-                    if (_setMultiplePropertiesChangedAsync.Count > 0)
+                    if (Abbrev == "DEP" && setNamesOfChangedProperties.Contains(nameof(TotalValue)) && _objCharacter.IsAI)
+                    {
+                        CharacterAttrib objEdge = _objCharacter.AttributeSection.GetAttributeByName("EDG");
+                        if (objEdge != null)
+                        {
+                            objEdge.OnPropertyChanged(nameof(MetatypeMaximum));
+                            objEdge.OnPropertyChanged(nameof(MetatypeAugmentedMaximum));
+                        }
+                    }
+
+                    if (!_setMultiplePropertiesChangedAsync.IsEmpty)
                     {
                         MultiplePropertiesChangedEventArgs objArgs =
-                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties.ToArray());
+                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties);
                         List<Func<Task>> lstFuncs = new List<Func<Task>>(_setMultiplePropertiesChangedAsync.Count);
                         foreach (MultiplePropertiesChangedAsyncEventHandler objEvent in _setMultiplePropertiesChangedAsync)
                         {
@@ -3555,7 +3578,7 @@ namespace Chummer.Backend.Attributes
                     else if (MultiplePropertiesChanged != null)
                     {
                         MultiplePropertiesChangedEventArgs objArgs =
-                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties.ToArray());
+                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties);
                         Utils.RunOnMainThread(() =>
                         {
                             // ReSharper disable once AccessToModifiedClosure
@@ -3563,7 +3586,7 @@ namespace Chummer.Backend.Attributes
                         });
                     }
 
-                    if (_setPropertyChangedAsync.Count > 0)
+                    if (!_setPropertyChangedAsync.IsEmpty)
                     {
                         List<PropertyChangedEventArgs> lstArgsList = setNamesOfChangedProperties.Select(x => new PropertyChangedEventArgs(x)).ToList();
                         List<Func<Task>> lstFuncs = new List<Func<Task>>(lstArgsList.Count * _setPropertyChangedAsync.Count);
@@ -3615,6 +3638,8 @@ namespace Chummer.Backend.Attributes
         public async Task OnMultiplePropertiesChangedAsync(IReadOnlyCollection<string> lstPropertyNames, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
+            if (IsDisposed) // Hacky fix for if we got queued to have this processed, but got deleted by an earlier entry
+                return;
             IAsyncDisposable objLocker = await LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
             try
             {
@@ -3661,11 +3686,24 @@ namespace Chummer.Backend.Attributes
                         }
                     }
 
-                    if (_setMultiplePropertiesChangedAsync.Count > 0)
+                    if (Abbrev == "DEP" && setNamesOfChangedProperties.Contains(nameof(TotalValue))
+                        && await _objCharacter.GetIsAIAsync(token).ConfigureAwait(false))
+                    {
+                        CharacterAttrib objEdge = await _objCharacter.AttributeSection.GetAttributeByNameAsync("EDG", token)
+                            .ConfigureAwait(false);
+                        if (objEdge != null)
+                        {
+                            await objEdge.OnPropertyChangedAsync(nameof(MetatypeMaximum), token).ConfigureAwait(false);
+                            await objEdge.OnPropertyChangedAsync(nameof(MetatypeAugmentedMaximum), token)
+                                .ConfigureAwait(false);
+                        }
+                    }
+
+                    if (!_setMultiplePropertiesChangedAsync.IsEmpty)
                     {
                         MultiplePropertiesChangedEventArgs objArgs =
-                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties.ToArray());
-                        await ParallelExtensions.ForEachAsync(_setMultiplePropertiesChangedAsync, objEvent => objEvent.Invoke(this, objArgs, token), token).ConfigureAwait(false);
+                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties);
+                        await ParallelExtensions.ForEachAsync(_setMultiplePropertiesChangedAsync, (objEvent, t) => objEvent.Invoke(this, objArgs, t), token).ConfigureAwait(false);
                         if (MultiplePropertiesChanged != null)
                         {
                             await Utils.RunOnMainThreadAsync(() =>
@@ -3678,7 +3716,7 @@ namespace Chummer.Backend.Attributes
                     else if (MultiplePropertiesChanged != null)
                     {
                         MultiplePropertiesChangedEventArgs objArgs =
-                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties.ToArray());
+                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties);
                         await Utils.RunOnMainThreadAsync(() =>
                         {
                             // ReSharper disable once AccessToModifiedClosure
@@ -3686,7 +3724,7 @@ namespace Chummer.Backend.Attributes
                         }, token: token).ConfigureAwait(false);
                     }
 
-                    if (_setPropertyChangedAsync.Count > 0)
+                    if (!_setPropertyChangedAsync.IsEmpty)
                     {
                         List<PropertyChangedEventArgs> lstArgsList = setNamesOfChangedProperties
                             .Select(x => new PropertyChangedEventArgs(x)).ToList();
@@ -3699,18 +3737,18 @@ namespace Chummer.Backend.Attributes
                                 lstAsyncEventsList.Add(new ValueTuple<PropertyChangedAsyncEventHandler, PropertyChangedEventArgs>(objEvent, objArg));
                             }
                         }
-                        await ParallelExtensions.ForEachAsync(lstAsyncEventsList, tupEvent => tupEvent.Item1.Invoke(this, tupEvent.Item2, token), token).ConfigureAwait(false);
+                        await ParallelExtensions.ForEachAsync(lstAsyncEventsList, (tupEvent, t) => tupEvent.Item1.Invoke(this, tupEvent.Item2, t), token).ConfigureAwait(false);
 
                         if (PropertyChanged != null)
                         {
-                            await Utils.RunOnMainThreadAsync(() =>
+                            await Utils.RunOnMainThreadAsync(t =>
                             {
                                 if (PropertyChanged != null)
                                 {
                                     // ReSharper disable once AccessToModifiedClosure
                                     foreach (PropertyChangedEventArgs objArgs in lstArgsList)
                                     {
-                                        token.ThrowIfCancellationRequested();
+                                        t.ThrowIfCancellationRequested();
                                         PropertyChanged.Invoke(this, objArgs);
                                     }
                                 }
@@ -3719,14 +3757,14 @@ namespace Chummer.Backend.Attributes
                     }
                     else if (PropertyChanged != null)
                     {
-                        await Utils.RunOnMainThreadAsync(() =>
+                        await Utils.RunOnMainThreadAsync(t =>
                         {
                             if (PropertyChanged != null)
                             {
                                 // ReSharper disable once AccessToModifiedClosure
                                 foreach (string strPropertyToChange in setNamesOfChangedProperties)
                                 {
-                                    token.ThrowIfCancellationRequested();
+                                    t.ThrowIfCancellationRequested();
                                     PropertyChanged.Invoke(this, new PropertyChangedEventArgs(strPropertyToChange));
                                 }
                             }
@@ -3929,13 +3967,13 @@ namespace Chummer.Backend.Attributes
                         int intPrice = await GetUpgradeKarmaCostAsync(token).ConfigureAwait(false);
                         int intValue = await GetValueAsync(token).ConfigureAwait(false);
 
-                        string strUpgradeText = string.Format(GlobalSettings.CultureInfo,
-                            "{1}{0}{2}{0}{3}{0}->{0}{4}",
-                            await LanguageManager.GetStringAsync(
-                                "String_Space", token: token).ConfigureAwait(false),
-                            await LanguageManager.GetStringAsync(
-                                "String_ExpenseAttribute", token: token).ConfigureAwait(false), Abbrev,
-                            intValue, intValue + 1);
+                        string strSpace = await LanguageManager.GetStringAsync(
+                                "String_Space", token: token).ConfigureAwait(false);
+                        string strUpgradeText =
+                            (await LanguageManager.GetStringAsync(
+                                "String_ExpenseAttribute", token: token).ConfigureAwait(false)).ConcatFast(
+                                strSpace, Abbrev, strSpace, intValue.ToString(GlobalSettings.CultureInfo),
+                                strSpace, "->", strSpace, (intValue + 1).ToString(GlobalSettings.CultureInfo));
 
                         ExpenseLogEntry objExpense = new ExpenseLogEntry(_objCharacter);
                         objExpense.Create(intPrice * -1, strUpgradeText, ExpenseType.Karma, DateTime.Now);

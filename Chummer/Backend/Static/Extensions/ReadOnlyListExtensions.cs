@@ -28,20 +28,42 @@ namespace Chummer
         {
             int intLastIntervalBounds = lstCollection.Count - 1;
             int intBase = 0;
-            for (int i = intLastIntervalBounds / 2; i > 0; i = intLastIntervalBounds / 2)
+            if (objItem is IComparable<T> objItemCast)
             {
-                int intLoopIndex = intBase + i;
-                int intCompareResult = objItem.CompareTo(lstCollection[intLoopIndex]);
-                if (intCompareResult == 0)
-                    return intLoopIndex;
-                if (intCompareResult > 0)
+                for (int i = intLastIntervalBounds / 2; i > 0; i = intLastIntervalBounds / 2)
                 {
-                    intBase += intLastIntervalBounds - i;
-                    intLastIntervalBounds -= i; // Makes sure that for odd sizes, we end up spanning every item
+                    int intLoopIndex = intBase + i;
+                    int intCompareResult = objItemCast.CompareTo(lstCollection[intLoopIndex]);
+                    if (intCompareResult == 0)
+                        return intLoopIndex;
+                    if (intCompareResult > 0)
+                    {
+                        intBase += intLastIntervalBounds - i;
+                        intLastIntervalBounds -= i; // Makes sure that for odd sizes, we end up spanning every item
+                    }
+                    else
+                    {
+                        intLastIntervalBounds = i;
+                    }
                 }
-                else
+            }
+            else
+            {
+                for (int i = intLastIntervalBounds / 2; i > 0; i = intLastIntervalBounds / 2)
                 {
-                    intLastIntervalBounds = i;
+                    int intLoopIndex = intBase + i;
+                    int intCompareResult = objItem.CompareTo(lstCollection[intLoopIndex]);
+                    if (intCompareResult == 0)
+                        return intLoopIndex;
+                    if (intCompareResult > 0)
+                    {
+                        intBase += intLastIntervalBounds - i;
+                        intLastIntervalBounds -= i; // Makes sure that for odd sizes, we end up spanning every item
+                    }
+                    else
+                    {
+                        intLastIntervalBounds = i;
+                    }
                 }
             }
 
@@ -162,11 +184,49 @@ namespace Chummer
         {
             if (lstCollection == null)
                 throw new ArgumentNullException(nameof(lstCollection));
+            if (lstCollection is T[] aobjArray)
+                return Array.LastIndexOf(aobjArray, objItem);
+            if (lstCollection is List<T> lstCollectionCast)
+                return lstCollectionCast.LastIndexOf(objItem);
             if (objItem == null)
                 throw new ArgumentNullException(nameof(objItem));
+            if (objItem is IEquatable<T> objItemCast)
+            {
+                for (int i = lstCollection.Count - 1; i >= 0; --i)
+                {
+                    if (objItemCast.Equals(lstCollection[i]))
+                    {
+                        return i;
+                    }
+                }
+            }
+            else
+            {
+                for (int i = lstCollection.Count - 1; i >= 0; --i)
+                {
+                    if (objItem.Equals(lstCollection[i]))
+                    {
+                        return i;
+                    }
+                }
+            }
+
+            return -1;
+        }
+
+        public static int LastIndexOf(this IReadOnlyList<string> lstCollection, string strItem)
+        {
+            if (lstCollection == null)
+                throw new ArgumentNullException(nameof(lstCollection));
+            if (lstCollection is string[] astrArray)
+                return Array.LastIndexOf(astrArray, strItem);
+            if (lstCollection is List<string> lstCollectionCast)
+                return lstCollectionCast.LastIndexOf(strItem);
+            if (strItem == null)
+                throw new ArgumentNullException(nameof(strItem));
             for (int i = lstCollection.Count - 1; i >= 0; --i)
             {
-                if (lstCollection[i].Equals(objItem))
+                if (strItem.Equals(lstCollection[i], StringComparison.Ordinal))
                 {
                     return i;
                 }
@@ -179,11 +239,49 @@ namespace Chummer
         {
             if (lstCollection == null)
                 throw new ArgumentNullException(nameof(lstCollection));
+            if (lstCollection is T[] aobjArray)
+                return Array.IndexOf(aobjArray, objItem);
+            if (lstCollection is List<T> lstCollectionCast)
+                return lstCollectionCast.IndexOf(objItem);
             if (objItem == null)
                 throw new ArgumentNullException(nameof(objItem));
+            if (objItem is IEquatable<T> objItemCast)
+            {
+                for (int i = 0; i < lstCollection.Count; ++i)
+                {
+                    if (objItemCast.Equals(lstCollection[i]))
+                    {
+                        return i;
+                    }
+                }
+            }
+            else
+            {
+                for (int i = 0; i < lstCollection.Count; ++i)
+                {
+                    if (objItem.Equals(lstCollection[i]))
+                    {
+                        return i;
+                    }
+                }
+            }
+
+            return -1;
+        }
+
+        public static int IndexOf(this IReadOnlyList<string> lstCollection, string strItem)
+        {
+            if (lstCollection == null)
+                throw new ArgumentNullException(nameof(lstCollection));
+            if (lstCollection is string[] astrArray)
+                return Array.IndexOf(astrArray, strItem);
+            if (lstCollection is List<string> lstCollectionCast)
+                return lstCollectionCast.IndexOf(strItem);
+            if (strItem == null)
+                throw new ArgumentNullException(nameof(strItem));
             for (int i = 0; i < lstCollection.Count; ++i)
             {
-                if (lstCollection[i].Equals(objItem))
+                if (strItem.Equals(lstCollection[i], StringComparison.Ordinal))
                 {
                     return i;
                 }

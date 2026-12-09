@@ -106,7 +106,7 @@ namespace Chummer
             }
         }
 
-        private async void CharacterSheetViewer_Load(object sender, EventArgs e)
+        private async void CharacterSheetViewer_Load(object _, EventArgs e)
         {
             Interlocked.Increment(ref _intLoading);
             try
@@ -210,27 +210,36 @@ namespace Chummer
                                                         .ConfigureAwait(false);
                 string strCareer = await LanguageManager.GetStringAsync("Title_CareerMode", token: token)
                                                         .ConfigureAwait(false);
+                string strLeftPar = await LanguageManager.GetStringAsync("String_LeftPar", token: token)
+                                                            .ConfigureAwait(false);
+                string strRightPar = await LanguageManager.GetStringAsync("String_RightPar", token: token)
+                                                        .ConfigureAwait(false);
                 using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdTitle))
                 {
-                    await sbdTitle
-                        .Append(await LanguageManager.GetStringAsync("Title_CharacterViewer", token: token)
-                            .ConfigureAwait(false), ':', strSpace)
-                        .AppendJoinAsync(
-                            "," + strSpace,
-                            _lstCharacters.Select(async x =>
-                                await x.GetCharacterNameAsync(token).ConfigureAwait(false) + strSpace + "-" + strSpace
-                                + (await x.GetCreatedAsync(token).ConfigureAwait(false)
+                    sbdTitle.Append(await LanguageManager.GetStringAsync("Title_CharacterViewer", token: token).ConfigureAwait(false),
+                        await LanguageManager.GetStringAsync("String_Colon", token: token).ConfigureAwait(false), strSpace);
+                    string strConjunction = await LanguageManager.GetStringAsync("String_Comma", token: token).ConfigureAwait(false) + strSpace;
+                    bool blnAddConjunction = false;
+                    await _lstCharacters.ForEachAsync(async (x, t) =>
+                    {
+                        if (blnAddConjunction)
+                            sbdTitle.Append(strConjunction);
+                        else
+                            blnAddConjunction = true;
+                        sbdTitle.Append(await x.GetCharacterNameAsync(t).ConfigureAwait(false))
+                            .Append(strSpace, '-', strSpace)
+                            .Append(await x.GetCreatedAsync(t).ConfigureAwait(false)
                                     ? strCareer
-                                    : strCreate) + strSpace + "("
-                                + (await x.GetSettingsAsync(token).ConfigureAwait(false))
-                                .Name + ")"), token: token).ConfigureAwait(false);
+                                    : strCreate, strSpace, strLeftPar)
+                            .Append(await (await x.GetSettingsAsync(t).ConfigureAwait(false)).GetNameAsync(t).ConfigureAwait(false), strRightPar);
+                    }, token).ConfigureAwait(false);
                     strTitle = sbdTitle.ToString();
                 }
             }
             await this.DoThreadSafeAsync(x => x.Text = strTitle, token).ConfigureAwait(false);
         }
 
-        private async void cboXSLT_SelectedIndexChanged(object sender, EventArgs e)
+        private async void cboXSLT_SelectedIndexChanged(object _, EventArgs e)
         {
             // Re-generate the output when a new sheet is selected.
             if (_intLoading == 0)
@@ -247,17 +256,17 @@ namespace Chummer
             }
         }
 
-        private void cmdPrint_Click(object sender, EventArgs e)
+        private void cmdPrint_Click(object _, EventArgs e)
         {
             webViewer.ShowPrintDialog();
         }
 
-        private void tsPrintPreview_Click(object sender, EventArgs e)
+        private void tsPrintPreview_Click(object _, EventArgs e)
         {
             webViewer.ShowPrintPreviewDialog();
         }
 
-        private async void tsSaveAsHTML_Click(object sender, EventArgs e)
+        private async void tsSaveAsHTML_Click(object _, EventArgs e)
         {
             try
             {
@@ -272,8 +281,8 @@ namespace Chummer
                 if (string.IsNullOrEmpty(strSaveFile))
                     return;
 
-                if (!strSaveFile.EndsWith(".html", StringComparison.OrdinalIgnoreCase)
-                    && !strSaveFile.EndsWith(".htm", StringComparison.OrdinalIgnoreCase))
+                if (!strSaveFile.EndsWith(".html", Utils.PathStringComparison)
+                    && !strSaveFile.EndsWith(".htm", Utils.PathStringComparison))
                     strSaveFile += ".htm";
 
                 using (StreamWriter objWriter = new StreamWriter(strSaveFile, false, Encoding.UTF8))
@@ -285,7 +294,7 @@ namespace Chummer
             }
         }
 
-        private async void tsSaveAsXml_Click(object sender, EventArgs e)
+        private async void tsSaveAsXml_Click(object _, EventArgs e)
         {
             try
             {
@@ -300,7 +309,7 @@ namespace Chummer
                 if (string.IsNullOrEmpty(strSaveFile))
                     return;
 
-                if (!strSaveFile.EndsWith(".xml", StringComparison.OrdinalIgnoreCase))
+                if (!strSaveFile.EndsWith(".xml", Utils.PathStringComparison))
                     strSaveFile += ".xml";
 
                 try
@@ -324,7 +333,7 @@ namespace Chummer
             }
         }
 
-        private async void CharacterSheetViewer_FormClosing(object sender, FormClosingEventArgs e)
+        private async void CharacterSheetViewer_FormClosing(object _, FormClosingEventArgs e)
         {
             CancellationTokenSource objTempTokenSource = Interlocked.Exchange(ref _objRefresherCancellationTokenSource, null);
             if (objTempTokenSource?.IsCancellationRequested == false)
@@ -381,7 +390,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdSaveAsPdf_Click(object sender, EventArgs e)
+        private async void cmdSaveAsPdf_Click(object _, EventArgs e)
         {
             try
             {
@@ -412,7 +421,7 @@ namespace Chummer
                     if (!string.IsNullOrEmpty(strPdfPrinter))
                     {
                         DialogResult ePdfPrinterDialogResult = await Program.ShowScrollableMessageBoxAsync(this,
-                            string.Format(GlobalSettings.CultureInfo,
+                            StringExtensions.FastFormat(
                                 await LanguageManager.GetStringAsync("Message_Viewer_FoundPDFPrinter", token: _objGenericToken).ConfigureAwait(false),
                                 strPdfPrinter),
                             await LanguageManager.GetStringAsync("MessageTitle_Viewer_FoundPDFPrinter", token: _objGenericToken).ConfigureAwait(false),
@@ -443,13 +452,13 @@ namespace Chummer
                     if (string.IsNullOrEmpty(strSaveFile))
                         return;
 
-                    if (!strSaveFile.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
+                    if (!strSaveFile.EndsWith(".pdf", Utils.PathStringComparison))
                         strSaveFile += ".pdf";
 
                     if (!Directory.Exists(Path.GetDirectoryName(strSaveFile)) || !Utils.CanWriteToPath(strSaveFile))
                     {
                         await Program.ShowScrollableMessageBoxAsync(this,
-                            string.Format(GlobalSettings.CultureInfo,
+                            StringExtensions.FastFormat(
                                 await LanguageManager.GetStringAsync(
                                     "Message_File_Cannot_Be_Accessed", token: _objGenericToken).ConfigureAwait(false), strSaveFile), token: _objGenericToken).ConfigureAwait(false);
                         return;
@@ -458,7 +467,7 @@ namespace Chummer
                     if (!await FileExtensions.SafeDeleteAsync(strSaveFile, true, token: _objGenericToken).ConfigureAwait(false))
                     {
                         await Program.ShowScrollableMessageBoxAsync(this,
-                            string.Format(GlobalSettings.CultureInfo,
+                            StringExtensions.FastFormat(
                                 await LanguageManager.GetStringAsync(
                                     "Message_File_Cannot_Be_Accessed", token: _objGenericToken).ConfigureAwait(false), strSaveFile), token: _objGenericToken).ConfigureAwait(false);
                         return;
@@ -526,7 +535,7 @@ namespace Chummer
             }
         }
 
-        private async void cboLanguage_SelectedIndexChanged(object sender, EventArgs e)
+        private async void cboLanguage_SelectedIndexChanged(object _, EventArgs e)
         {
             string strOldPrintLanguage;
             try
@@ -1254,51 +1263,27 @@ namespace Chummer
         }
 
         /// <summary>
-        /// Set List of Characters to print.
+        /// Set a new character to print.
         /// </summary>
-        public async Task SetCharacters(CancellationToken token = default, params Character[] lstCharacters)
+        public Task SetCharacters(Character objNewCharacter)
+        {
+            return SetCharacters(default, objNewCharacter);
+        }
+
+        /// <summary>
+        /// Set a new character to print.
+        /// </summary>
+        public async Task SetCharacters(CancellationToken token, Character objNewCharacter)
         {
             token.ThrowIfCancellationRequested();
-            IAsyncDisposable objLocker = await _lstCharacters.LockObject.EnterWriteLockAsync(token).ConfigureAwait(false);
+            CursorWait objCursorWait = await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
             try
             {
-                token.ThrowIfCancellationRequested();
-                foreach (Character objCharacter in _lstCharacters)
+                IAsyncDisposable objLocker = await _lstCharacters.LockObject.EnterWriteLockAsync(token).ConfigureAwait(false);
+                try
                 {
-                    if (objCharacter.IsDisposed)
-                        continue;
-                    IAsyncDisposable objInnerLocker = await objCharacter.LockObject.EnterWriteLockAsync(token).ConfigureAwait(false);
-                    try
-                    {
-                        token.ThrowIfCancellationRequested();
-                        objCharacter.MultiplePropertiesChangedAsync -= ObjCharacterOnPropertyChanged;
-                        objCharacter.SettingsPropertyChangedAsync -= ObjCharacterOnSettingsPropertyChanged;
-                        objCharacter.Cyberware.CollectionChangedAsync -= OnCharacterCollectionChanged;
-                        objCharacter.Armor.CollectionChangedAsync -= OnCharacterCollectionChanged;
-                        objCharacter.Weapons.CollectionChangedAsync -= OnCharacterCollectionChanged;
-                        objCharacter.Gear.CollectionChangedAsync -= OnCharacterCollectionChanged;
-                        objCharacter.Contacts.CollectionChangedAsync -= OnCharacterCollectionChanged;
-                        objCharacter.ExpenseEntries.CollectionChangedAsync -= OnCharacterCollectionChanged;
-                        objCharacter.MentorSpirits.CollectionChangedAsync -= OnCharacterCollectionChanged;
-                        objCharacter.Powers.ListChangedAsync -= OnCharacterListChanged;
-                        objCharacter.Qualities.CollectionChangedAsync -= OnCharacterCollectionChanged;
-                        objCharacter.MartialArts.CollectionChangedAsync -= OnCharacterCollectionChanged;
-                        objCharacter.Metamagics.CollectionChangedAsync -= OnCharacterCollectionChanged;
-                        objCharacter.Spells.CollectionChangedAsync -= OnCharacterCollectionChanged;
-                        objCharacter.ComplexForms.CollectionChangedAsync -= OnCharacterCollectionChanged;
-                        objCharacter.CritterPowers.CollectionChangedAsync -= OnCharacterCollectionChanged;
-                        objCharacter.SustainedCollection.CollectionChangedAsync -= OnCharacterCollectionChanged;
-                        objCharacter.InitiationGrades.CollectionChangedAsync -= OnCharacterCollectionChanged;
-                    }
-                    finally
-                    {
-                        await objInnerLocker.DisposeAsync().ConfigureAwait(false);
-                    }
-                }
-                await _lstCharacters.ClearAsync(token).ConfigureAwait(false);
-                if (lstCharacters != null)
-                {
-                    foreach (Character objCharacter in lstCharacters)
+                    token.ThrowIfCancellationRequested();
+                    foreach (Character objCharacter in _lstCharacters)
                     {
                         if (objCharacter.IsDisposed)
                             continue;
@@ -1306,53 +1291,199 @@ namespace Chummer
                         try
                         {
                             token.ThrowIfCancellationRequested();
-                            objCharacter.MultiplePropertiesChangedAsync += ObjCharacterOnPropertyChanged;
-                            objCharacter.SettingsPropertyChangedAsync += ObjCharacterOnSettingsPropertyChanged;
-                            // TODO: Make these also work for any children collection changes
-                            objCharacter.Cyberware.CollectionChangedAsync += OnCharacterCollectionChanged;
-                            objCharacter.Armor.CollectionChangedAsync += OnCharacterCollectionChanged;
-                            objCharacter.Weapons.CollectionChangedAsync += OnCharacterCollectionChanged;
-                            objCharacter.Gear.CollectionChangedAsync += OnCharacterCollectionChanged;
-                            objCharacter.Contacts.CollectionChangedAsync += OnCharacterCollectionChanged;
-                            objCharacter.ExpenseEntries.CollectionChangedAsync += OnCharacterCollectionChanged;
-                            objCharacter.MentorSpirits.CollectionChangedAsync += OnCharacterCollectionChanged;
-                            objCharacter.Powers.ListChangedAsync += OnCharacterListChanged;
-                            objCharacter.Qualities.CollectionChangedAsync += OnCharacterCollectionChanged;
-                            objCharacter.MartialArts.CollectionChangedAsync += OnCharacterCollectionChanged;
-                            objCharacter.Metamagics.CollectionChangedAsync += OnCharacterCollectionChanged;
-                            objCharacter.Spells.CollectionChangedAsync += OnCharacterCollectionChanged;
-                            objCharacter.ComplexForms.CollectionChangedAsync += OnCharacterCollectionChanged;
-                            objCharacter.CritterPowers.CollectionChangedAsync += OnCharacterCollectionChanged;
-                            objCharacter.SustainedCollection.CollectionChangedAsync += OnCharacterCollectionChanged;
-                            objCharacter.InitiationGrades.CollectionChangedAsync += OnCharacterCollectionChanged;
+                            objCharacter.MultiplePropertiesChangedAsync -= ObjCharacterOnPropertyChanged;
+                            objCharacter.SettingsPropertyChangedAsync -= ObjCharacterOnSettingsPropertyChanged;
+                            objCharacter.Cyberware.CollectionChangedAsync -= OnCharacterCollectionChanged;
+                            objCharacter.Armor.CollectionChangedAsync -= OnCharacterCollectionChanged;
+                            objCharacter.Weapons.CollectionChangedAsync -= OnCharacterCollectionChanged;
+                            objCharacter.Gear.CollectionChangedAsync -= OnCharacterCollectionChanged;
+                            objCharacter.Contacts.CollectionChangedAsync -= OnCharacterCollectionChanged;
+                            objCharacter.ExpenseEntries.CollectionChangedAsync -= OnCharacterCollectionChanged;
+                            objCharacter.MentorSpirits.CollectionChangedAsync -= OnCharacterCollectionChanged;
+                            objCharacter.Powers.ListChangedAsync -= OnCharacterListChanged;
+                            objCharacter.Qualities.CollectionChangedAsync -= OnCharacterCollectionChanged;
+                            objCharacter.MartialArts.CollectionChangedAsync -= OnCharacterCollectionChanged;
+                            objCharacter.Metamagics.CollectionChangedAsync -= OnCharacterCollectionChanged;
+                            objCharacter.Spells.CollectionChangedAsync -= OnCharacterCollectionChanged;
+                            objCharacter.ComplexForms.CollectionChangedAsync -= OnCharacterCollectionChanged;
+                            objCharacter.CritterPowers.CollectionChangedAsync -= OnCharacterCollectionChanged;
+                            objCharacter.SustainedCollection.CollectionChangedAsync -= OnCharacterCollectionChanged;
+                            objCharacter.InitiationGrades.CollectionChangedAsync -= OnCharacterCollectionChanged;
                         }
                         finally
                         {
                             await objInnerLocker.DisposeAsync().ConfigureAwait(false);
                         }
-                        await _lstCharacters.AddAsync(objCharacter, token).ConfigureAwait(false);
                     }
+                    await _lstCharacters.ClearAsync(token).ConfigureAwait(false);
+                    if (objNewCharacter?.IsDisposed == false)
+                    {
+                        IAsyncDisposable objInnerLocker = await objNewCharacter.LockObject.EnterWriteLockAsync(token).ConfigureAwait(false);
+                        try
+                        {
+                            token.ThrowIfCancellationRequested();
+                            objNewCharacter.MultiplePropertiesChangedAsync += ObjCharacterOnPropertyChanged;
+                            objNewCharacter.SettingsPropertyChangedAsync += ObjCharacterOnSettingsPropertyChanged;
+                            // TODO: Make these also work for any children collection changes
+                            objNewCharacter.Cyberware.CollectionChangedAsync += OnCharacterCollectionChanged;
+                            objNewCharacter.Armor.CollectionChangedAsync += OnCharacterCollectionChanged;
+                            objNewCharacter.Weapons.CollectionChangedAsync += OnCharacterCollectionChanged;
+                            objNewCharacter.Gear.CollectionChangedAsync += OnCharacterCollectionChanged;
+                            objNewCharacter.Contacts.CollectionChangedAsync += OnCharacterCollectionChanged;
+                            objNewCharacter.ExpenseEntries.CollectionChangedAsync += OnCharacterCollectionChanged;
+                            objNewCharacter.MentorSpirits.CollectionChangedAsync += OnCharacterCollectionChanged;
+                            objNewCharacter.Powers.ListChangedAsync += OnCharacterListChanged;
+                            objNewCharacter.Qualities.CollectionChangedAsync += OnCharacterCollectionChanged;
+                            objNewCharacter.MartialArts.CollectionChangedAsync += OnCharacterCollectionChanged;
+                            objNewCharacter.Metamagics.CollectionChangedAsync += OnCharacterCollectionChanged;
+                            objNewCharacter.Spells.CollectionChangedAsync += OnCharacterCollectionChanged;
+                            objNewCharacter.ComplexForms.CollectionChangedAsync += OnCharacterCollectionChanged;
+                            objNewCharacter.CritterPowers.CollectionChangedAsync += OnCharacterCollectionChanged;
+                            objNewCharacter.SustainedCollection.CollectionChangedAsync += OnCharacterCollectionChanged;
+                            objNewCharacter.InitiationGrades.CollectionChangedAsync += OnCharacterCollectionChanged;
+                        }
+                        finally
+                        {
+                            await objInnerLocker.DisposeAsync().ConfigureAwait(false);
+                        }
+                        await _lstCharacters.AddAsync(objNewCharacter, token).ConfigureAwait(false);
+                    }
+                }
+                finally
+                {
+                    await objLocker.DisposeAsync().ConfigureAwait(false);
+                }
+
+                await UpdateWindowTitleAsync(token).ConfigureAwait(false);
+
+                token.ThrowIfCancellationRequested();
+                Interlocked.Increment(ref _intLoading);
+                try
+                {
+                    // Populate the XSLT list with all of the XSL files found in the sheets directory.
+                    await LanguageManager.PopulateSheetLanguageListAsync(cboLanguage, _strSelectedSheet, _lstCharacters, token: token).ConfigureAwait(false);
+                    await PopulateXsltList(token).ConfigureAwait(false);
+                    await RefreshCharacters(token).ConfigureAwait(false);
+                }
+                finally
+                {
+                    Interlocked.Decrement(ref _intLoading);
                 }
             }
             finally
             {
-                await objLocker.DisposeAsync().ConfigureAwait(false);
+                await objCursorWait.DisposeAsync().ConfigureAwait(false);
             }
+        }
 
-            await UpdateWindowTitleAsync(token).ConfigureAwait(false);
-
+        /// <summary>
+        /// Set List of Characters to print.
+        /// </summary>
+        public async Task SetCharacters(CancellationToken token = default, params Character[] lstCharacters)
+        {
             token.ThrowIfCancellationRequested();
-            Interlocked.Increment(ref _intLoading);
+            CursorWait objCursorWait = await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
             try
             {
-                // Populate the XSLT list with all of the XSL files found in the sheets directory.
-                await LanguageManager.PopulateSheetLanguageListAsync(cboLanguage, _strSelectedSheet, _lstCharacters, token: token).ConfigureAwait(false);
-                await PopulateXsltList(token).ConfigureAwait(false);
-                await RefreshCharacters(token).ConfigureAwait(false);
+                IAsyncDisposable objLocker = await _lstCharacters.LockObject.EnterWriteLockAsync(token).ConfigureAwait(false);
+                try
+                {
+                    token.ThrowIfCancellationRequested();
+                    foreach (Character objCharacter in _lstCharacters)
+                    {
+                        if (objCharacter.IsDisposed)
+                            continue;
+                        IAsyncDisposable objInnerLocker = await objCharacter.LockObject.EnterWriteLockAsync(token).ConfigureAwait(false);
+                        try
+                        {
+                            token.ThrowIfCancellationRequested();
+                            objCharacter.MultiplePropertiesChangedAsync -= ObjCharacterOnPropertyChanged;
+                            objCharacter.SettingsPropertyChangedAsync -= ObjCharacterOnSettingsPropertyChanged;
+                            objCharacter.Cyberware.CollectionChangedAsync -= OnCharacterCollectionChanged;
+                            objCharacter.Armor.CollectionChangedAsync -= OnCharacterCollectionChanged;
+                            objCharacter.Weapons.CollectionChangedAsync -= OnCharacterCollectionChanged;
+                            objCharacter.Gear.CollectionChangedAsync -= OnCharacterCollectionChanged;
+                            objCharacter.Contacts.CollectionChangedAsync -= OnCharacterCollectionChanged;
+                            objCharacter.ExpenseEntries.CollectionChangedAsync -= OnCharacterCollectionChanged;
+                            objCharacter.MentorSpirits.CollectionChangedAsync -= OnCharacterCollectionChanged;
+                            objCharacter.Powers.ListChangedAsync -= OnCharacterListChanged;
+                            objCharacter.Qualities.CollectionChangedAsync -= OnCharacterCollectionChanged;
+                            objCharacter.MartialArts.CollectionChangedAsync -= OnCharacterCollectionChanged;
+                            objCharacter.Metamagics.CollectionChangedAsync -= OnCharacterCollectionChanged;
+                            objCharacter.Spells.CollectionChangedAsync -= OnCharacterCollectionChanged;
+                            objCharacter.ComplexForms.CollectionChangedAsync -= OnCharacterCollectionChanged;
+                            objCharacter.CritterPowers.CollectionChangedAsync -= OnCharacterCollectionChanged;
+                            objCharacter.SustainedCollection.CollectionChangedAsync -= OnCharacterCollectionChanged;
+                            objCharacter.InitiationGrades.CollectionChangedAsync -= OnCharacterCollectionChanged;
+                        }
+                        finally
+                        {
+                            await objInnerLocker.DisposeAsync().ConfigureAwait(false);
+                        }
+                    }
+                    await _lstCharacters.ClearAsync(token).ConfigureAwait(false);
+                    if (lstCharacters != null)
+                    {
+                        foreach (Character objCharacter in lstCharacters)
+                        {
+                            if (objCharacter.IsDisposed)
+                                continue;
+                            IAsyncDisposable objInnerLocker = await objCharacter.LockObject.EnterWriteLockAsync(token).ConfigureAwait(false);
+                            try
+                            {
+                                token.ThrowIfCancellationRequested();
+                                objCharacter.MultiplePropertiesChangedAsync += ObjCharacterOnPropertyChanged;
+                                objCharacter.SettingsPropertyChangedAsync += ObjCharacterOnSettingsPropertyChanged;
+                                // TODO: Make these also work for any children collection changes
+                                objCharacter.Cyberware.CollectionChangedAsync += OnCharacterCollectionChanged;
+                                objCharacter.Armor.CollectionChangedAsync += OnCharacterCollectionChanged;
+                                objCharacter.Weapons.CollectionChangedAsync += OnCharacterCollectionChanged;
+                                objCharacter.Gear.CollectionChangedAsync += OnCharacterCollectionChanged;
+                                objCharacter.Contacts.CollectionChangedAsync += OnCharacterCollectionChanged;
+                                objCharacter.ExpenseEntries.CollectionChangedAsync += OnCharacterCollectionChanged;
+                                objCharacter.MentorSpirits.CollectionChangedAsync += OnCharacterCollectionChanged;
+                                objCharacter.Powers.ListChangedAsync += OnCharacterListChanged;
+                                objCharacter.Qualities.CollectionChangedAsync += OnCharacterCollectionChanged;
+                                objCharacter.MartialArts.CollectionChangedAsync += OnCharacterCollectionChanged;
+                                objCharacter.Metamagics.CollectionChangedAsync += OnCharacterCollectionChanged;
+                                objCharacter.Spells.CollectionChangedAsync += OnCharacterCollectionChanged;
+                                objCharacter.ComplexForms.CollectionChangedAsync += OnCharacterCollectionChanged;
+                                objCharacter.CritterPowers.CollectionChangedAsync += OnCharacterCollectionChanged;
+                                objCharacter.SustainedCollection.CollectionChangedAsync += OnCharacterCollectionChanged;
+                                objCharacter.InitiationGrades.CollectionChangedAsync += OnCharacterCollectionChanged;
+                            }
+                            finally
+                            {
+                                await objInnerLocker.DisposeAsync().ConfigureAwait(false);
+                            }
+                            await _lstCharacters.AddAsync(objCharacter, token).ConfigureAwait(false);
+                        }
+                    }
+                }
+                finally
+                {
+                    await objLocker.DisposeAsync().ConfigureAwait(false);
+                }
+
+                await UpdateWindowTitleAsync(token).ConfigureAwait(false);
+
+                token.ThrowIfCancellationRequested();
+                Interlocked.Increment(ref _intLoading);
+                try
+                {
+                    // Populate the XSLT list with all of the XSL files found in the sheets directory.
+                    await LanguageManager.PopulateSheetLanguageListAsync(cboLanguage, _strSelectedSheet, _lstCharacters, token: token).ConfigureAwait(false);
+                    await PopulateXsltList(token).ConfigureAwait(false);
+                    await RefreshCharacters(token).ConfigureAwait(false);
+                }
+                finally
+                {
+                    Interlocked.Decrement(ref _intLoading);
+                }
             }
             finally
             {
-                Interlocked.Decrement(ref _intLoading);
+                await objCursorWait.DisposeAsync().ConfigureAwait(false);
             }
         }
 
@@ -1416,5 +1547,22 @@ namespace Chummer
         }
 
         #endregion Methods
+
+        private void imgSheetLanguageFlag_DpiChangedAfterParent(object _, EventArgs e)
+        {
+            try
+            {
+                _objGenericToken.ThrowIfCancellationRequested();
+                Bitmap bmpFlag = FlagImageGetter.GetFlagFromCountryCode(
+                    _strPrintLanguage.Substring(3, 2),
+                    Math.Min(imgSheetLanguageFlag.Width, imgSheetLanguageFlag.Height));
+                _objGenericToken.ThrowIfCancellationRequested();
+                imgSheetLanguageFlag.Image = bmpFlag;
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+        }
     }
 }

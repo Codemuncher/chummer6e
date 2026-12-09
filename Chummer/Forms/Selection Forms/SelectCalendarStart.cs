@@ -25,7 +25,7 @@ namespace Chummer
     public partial class SelectCalendarStart : Form
     {
         private readonly string _strCachedDateSpanFormat;
-        private bool _blnCachedSelectedYearIsLeapYear = true;
+        private bool _blnCachedSelectedYearIsLeapYear;
         private int _intSelectedYear = DateTime.UtcNow.Year + 62;
         private int _intSelectedWeek = 1;
 
@@ -65,12 +65,12 @@ namespace Chummer
             nudWeek.ValueChanged += UpdateDateSpan;
         }
 
-        private void cmdOK_Click(object sender, EventArgs e)
+        private void cmdOK_Click(object _, EventArgs e)
         {
             AcceptForm();
         }
 
-        private void cmdCancel_Click(object sender, EventArgs e)
+        private void cmdCancel_Click(object _, EventArgs e)
         {
             DialogResult = DialogResult.Cancel;
             Close();
@@ -98,7 +98,7 @@ namespace Chummer
         }
 
 
-        private void UpdateDateSpan(object sender, EventArgs e)
+        private void UpdateDateSpan(object _, EventArgs e)
         {
             string strFormat = _strCachedDateSpanFormat;
             int intYear = nudYear.ValueAsInt;
@@ -115,7 +115,7 @@ namespace Chummer
                 datStart = new DateTime(intYear - 1, 12, 31 + intOrdinalDaySpanStart);
             }
             DateTime datEnd = datStart.AddDays(6);
-            lblDateSpan.Text = string.Format(GlobalSettings.CultureInfo, strFormat,
+            lblDateSpan.Text = StringExtensions.FastFormat(strFormat,
                 datStart.ToString("D", GlobalSettings.CultureInfo), datEnd.ToString("D", GlobalSettings.CultureInfo));
         }
 

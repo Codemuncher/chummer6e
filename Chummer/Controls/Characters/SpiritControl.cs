@@ -60,7 +60,7 @@ namespace Chummer
             }
         }
 
-        private async void SpiritControl_Load(object sender, EventArgs e)
+        private async void SpiritControl_Load(object _, EventArgs e)
         {
             try
             {
@@ -147,8 +147,8 @@ namespace Chummer
                         await LanguageManager.GetStringAsync("Tip_Spirit_EditNotes", token: _objMyToken).ConfigureAwait(false);
                     string strNotes = await _objSpirit.GetNotesAsync(_objMyToken).ConfigureAwait(false);
                     if (!string.IsNullOrEmpty(strNotes))
-                        strTooltip += Environment.NewLine + Environment.NewLine + strNotes;
-                    await cmdNotes.SetToolTipTextAsync(strTooltip.WordWrap(), _objMyToken).ConfigureAwait(false);
+                        strTooltip += Utils.DoubleNewLine + strNotes;
+                    await cmdNotes.SetToolTipTextAsync(strTooltip, _objMyToken).ConfigureAwait(false);
                 }
                 else
                 {
@@ -171,8 +171,8 @@ namespace Chummer
                         await LanguageManager.GetStringAsync("Tip_Sprite_EditNotes", token: _objMyToken).ConfigureAwait(false);
                     string strNotes = await _objSpirit.GetNotesAsync(_objMyToken).ConfigureAwait(false);
                     if (!string.IsNullOrEmpty(strNotes))
-                        strTooltip += Environment.NewLine + Environment.NewLine + strNotes;
-                    await cmdNotes.SetToolTipTextAsync(strTooltip.WordWrap(), _objMyToken).ConfigureAwait(false);
+                        strTooltip += Utils.DoubleNewLine + strNotes;
+                    await cmdNotes.SetToolTipTextAsync(strTooltip, _objMyToken).ConfigureAwait(false);
                 }
 
                 _objSpirit.CharacterObject.PropertyChangedAsync += RebuildSpiritListOnTraditionChange;
@@ -197,7 +197,7 @@ namespace Chummer
                 objControl.ResetBindings();
         }
 
-        private async void cmdDelete_Click(object sender, EventArgs e)
+        private async void cmdDelete_Click(object _, EventArgs e)
         {
             // Raise the DeleteSpirit Event when the user has confirmed their desire to delete the Spirit.
             // The entire SpiritControl is passed as an argument so the handling event can evaluate its contents.
@@ -213,7 +213,7 @@ namespace Chummer
             }
         }
 
-        private async void tsContactOpen_Click(object sender, EventArgs e)
+        private async void tsContactOpen_Click(object _, EventArgs e)
         {
             try
             {
@@ -232,7 +232,7 @@ namespace Chummer
                         if (string.IsNullOrEmpty(strRelativeFileName) || !File.Exists(Path.GetFullPath(strRelativeFileName)))
                         {
                             await Program.ShowScrollableMessageBoxAsync(
-                                string.Format(GlobalSettings.CultureInfo,
+                                StringExtensions.FastFormat(
                                     await LanguageManager.GetStringAsync("Message_FileNotFound", token: _objMyToken)
                                         .ConfigureAwait(false), strFileName),
                                 await LanguageManager.GetStringAsync("MessageTitle_FileNotFound", token: _objMyToken).ConfigureAwait(false),
@@ -277,7 +277,7 @@ namespace Chummer
             }
         }
 
-        private async void tsRemoveCharacter_Click(object sender, EventArgs e)
+        private async void tsRemoveCharacter_Click(object _, EventArgs e)
         {
             try
             {
@@ -315,7 +315,7 @@ namespace Chummer
             }
         }
 
-        private async void tsAttachCharacter_Click(object sender, EventArgs e)
+        private async void tsAttachCharacter_Click(object _, EventArgs e)
         {
             try
             {
@@ -363,7 +363,7 @@ namespace Chummer
             }
         }
 
-        private async void tsCreateCharacter_Click(object sender, EventArgs e)
+        private async void tsCreateCharacter_Click(object _, EventArgs e)
         {
             try
             {
@@ -386,7 +386,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdLink_Click(object sender, EventArgs e)
+        private async void cmdLink_Click(object _, EventArgs e)
         {
             // Determine which options should be shown based on the FileName value.
             try
@@ -420,7 +420,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdNotes_Click(object sender, EventArgs e)
+        private async void cmdNotes_Click(object _, EventArgs e)
         {
             try
             {
@@ -443,8 +443,8 @@ namespace Chummer
                         : "Tip_Sprite_EditNotes", token: _objMyToken).ConfigureAwait(false);
                 strNotes = await _objSpirit.GetNotesAsync(_objMyToken).ConfigureAwait(false);
                 if (!string.IsNullOrEmpty(strNotes))
-                    strTooltip += Environment.NewLine + Environment.NewLine + strNotes;
-                await cmdNotes.SetToolTipTextAsync(strTooltip.WordWrap(), _objMyToken).ConfigureAwait(false);
+                    strTooltip += Utils.DoubleNewLine + strNotes;
+                await cmdNotes.SetToolTipTextAsync(strTooltip, _objMyToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -478,7 +478,8 @@ namespace Chummer
         public async Task RebuildSpiritListOnTraditionChange(object sender, PropertyChangedEventArgs e, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
-            if (e?.PropertyName == nameof(Character.MagicTradition))
+            if (e?.PropertyName == nameof(Character.MagicTradition)
+                || e?.PropertyName == nameof(Character.SpiritTypeListChanged))
                 await RebuildSpiritList(
                         await _objSpirit.CharacterObject.GetMagicTraditionAsync(token).ConfigureAwait(false), token)
                     .ConfigureAwait(false);
@@ -707,7 +708,7 @@ namespace Chummer
             if (objXmlMetatype == null)
             {
                 await Program.ShowScrollableMessageBoxAsync(
-                    string.Format(GlobalSettings.CultureInfo,
+                    StringExtensions.FastFormat(
                         await LanguageManager.GetStringAsync("Message_UnknownCritterType", token: token)
                             .ConfigureAwait(false),
                         strCritterName),
@@ -750,19 +751,15 @@ namespace Chummer
                                                .ConfigureAwait(false) + "|" +
                                            await LanguageManager.GetStringAsync("DialogFilter_All", token: token)
                                                .ConfigureAwait(false);
-                        string strInputFileName = strCritterName + strSpace + "("
-                                                  + string.Format(
-                                                      GlobalSettings.CultureInfo,
-                                                      await LanguageManager
-                                                          .GetStringAsync("Label_RatingFormat", token: token)
-                                                          .ConfigureAwait(false), await LanguageManager
-                                                          .GetStringAsync(
-                                                              await _objSpirit.GetRatingLabelAsync(token)
-                                                                  .ConfigureAwait(false), token: token)
-                                                          .ConfigureAwait(false)) + strSpace
-                                                  + (await _objSpirit.GetForceAsync(token).ConfigureAwait(false))
-                                                  .ToString(
-                                                      GlobalSettings.InvariantCultureInfo);
+                        string strInputFileName = (strCritterName + strSpace + await LanguageManager.GetStringAsync("String_LeftPar", token: token).ConfigureAwait(false)
+                                                   + await LanguageManager
+                                                       .GetStringAsync(
+                                                           await _objSpirit.GetRatingLabelAsync(token)
+                                                               .ConfigureAwait(false), token: token)
+                                                       .ConfigureAwait(false) + strSpace
+                                                   + (await _objSpirit.GetForceAsync(token).ConfigureAwait(false))
+                                                   .ToString(
+                                                       GlobalSettings.InvariantCultureInfo) + await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false)).CleanForFileName();
                         DialogResult eResult = await this.DoThreadSafeFuncAsync(x =>
                         {
                             using (SaveFileDialog dlgSaveFile = new SaveFileDialog())
@@ -778,8 +775,8 @@ namespace Chummer
                         if (eResult != DialogResult.OK)
                             return;
 
-                        if (!strFileName.EndsWith(".chum5", StringComparison.OrdinalIgnoreCase)
-                            && !strFileName.EndsWith(".chum5lz", StringComparison.OrdinalIgnoreCase))
+                        if (!strFileName.EndsWith(".chum5", Utils.PathStringComparison)
+                            && !strFileName.EndsWith(".chum5lz", Utils.PathStringComparison))
                             strFileName += ".chum5";
                         await objCharacter.SetFileNameAsync(strFileName, token).ConfigureAwait(false);
 

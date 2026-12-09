@@ -435,6 +435,15 @@
       <xs:element name="disablebiowaregrade" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
       <xs:element name="disablecyberware" type="xs:string" minOccurs="0" maxOccurs="1" />
       <xs:element name="dodge" type="xs:string" minOccurs="0" maxOccurs="1" />
+      <xs:element name="drugpositiveattributemodifier" minOccurs="0" maxOccurs="unbounded">
+        <xs:complexType>
+          <xs:simpleContent>
+            <xs:extension base="xs:string">
+              <xs:attribute name="category" type="xs:string" use="optional" />
+            </xs:extension>
+          </xs:simpleContent>
+        </xs:complexType>
+      </xs:element>
       <xs:element name="directmanaspellresist" type="xs:string" minOccurs="0" maxOccurs="1" />
       <xs:element name="directphysicalspellresist" type="xs:string" minOccurs="0" maxOccurs="1" />
       <xs:element name="disablecyberwaregrade" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
@@ -518,13 +527,19 @@
         <xs:complexType>
           <xs:simpleContent>
             <xs:extension base="xs:string">
+              <xs:attribute name="select" type="xs:string" use="optional" />
               <xs:attribute name="knowledgeskill" type="xs:string" use="optional" />
+              <xs:attribute name="knowledgeskills" type="xs:string" use="optional" />
               <xs:attribute name="skillgroup" type="xs:string" use="optional" />
               <xs:attribute name="skillcategory" type="xs:string" use="optional" />
               <xs:attribute name="excludecategory" type="xs:string" use="optional" />
               <xs:attribute name="excludeskill" type="xs:string" use="optional" />
+              <xs:attribute name="excludeskillgroup" type="xs:string" use="optional" />
               <xs:attribute name="limittoskill" type="xs:string" use="optional" />
               <xs:attribute name="limittoattribute" type="xs:string" use="optional" />
+              <xs:attribute name="minimumrating" type="xs:string" use="optional" />
+              <xs:attribute name="maximumrating" type="xs:string" use="optional" />
+              <xs:attribute name="prompt" type="xs:string" use="optional" />
             </xs:extension>
           </xs:simpleContent>
         </xs:complexType>
@@ -1341,6 +1356,7 @@
             <xs:element name="min" type="xs:string" minOccurs="0" maxOccurs="1" />
             <xs:element name="val" type="xs:string" minOccurs="0" maxOccurs="1" />
             <xs:element name="affectbase" type="xs:string" minOccurs="0" maxOccurs="1" />
+            <xs:element name="condition" type="xs:string" minOccurs="0" maxOccurs="1" />
           </xs:sequence>
         </xs:complexType>
       </xs:element>
@@ -1566,6 +1582,8 @@
                 </xs:sequence>
               </xs:complexType>
             </xs:element>
+            <xs:element name="bonus" type="xs:string" minOccurs="0" maxOccurs="1" />
+            <xs:element name="name" type="xs:string" minOccurs="0" maxOccurs="1" />
           </xs:sequence>
         </xs:complexType>
       </xs:element>

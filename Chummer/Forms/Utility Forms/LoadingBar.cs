@@ -46,7 +46,7 @@ namespace Chummer
                     return;
                 if (this.IsNullOrDisposed())
                     return;
-                string strDisplayText = string.Format(GlobalSettings.CultureInfo,
+                string strDisplayText = StringExtensions.FastFormat(
                     LanguageManager.GetString("String_Loading_Pattern"), value);
                 this.DoThreadSafe(x => x.Text = strDisplayText);
             }
@@ -59,7 +59,7 @@ namespace Chummer
                 return;
             if (this.IsNullOrDisposed())
                 return;
-            string strDisplayText = string.Format(GlobalSettings.CultureInfo,
+            string strDisplayText = StringExtensions.FastFormat(
                 await LanguageManager.GetStringAsync("String_Loading_Pattern", token: token), value);
             await this.DoThreadSafeAsync(x => x.Text = strDisplayText, token).ConfigureAwait(false);
         }
@@ -127,7 +127,7 @@ namespace Chummer
                     if (string.IsNullOrEmpty(strStepName))
                         strNewText = LanguageManager.GetString("String_Saving");
                     else
-                        strNewText = string.Format(GlobalSettings.CultureInfo,
+                        strNewText = StringExtensions.FastFormat(
                                                    LanguageManager.GetString("String_Saving_Pattern"),
                                                    strStepName);
                     break;
@@ -135,7 +135,7 @@ namespace Chummer
                     if (string.IsNullOrEmpty(strStepName))
                         strNewText = LanguageManager.GetString("String_Loading");
                     else
-                        strNewText = string.Format(GlobalSettings.CultureInfo,
+                        strNewText = StringExtensions.FastFormat(
                                                    LanguageManager.GetString("String_Loading_Pattern"),
                                                    strStepName);
                     break;
@@ -143,7 +143,7 @@ namespace Chummer
                     if (string.IsNullOrEmpty(strStepName))
                         strNewText = LanguageManager.GetString("String_Scanning");
                     else
-                        strNewText = string.Format(GlobalSettings.CultureInfo,
+                        strNewText = StringExtensions.FastFormat(
                                                    LanguageManager.GetString("String_Scanning_Pattern"),
                                                    strStepName);
                     break;
@@ -151,7 +151,7 @@ namespace Chummer
                     if (string.IsNullOrEmpty(strStepName))
                         strNewText = LanguageManager.GetString("String_Initializing");
                     else
-                        strNewText = string.Format(GlobalSettings.CultureInfo,
+                        strNewText = StringExtensions.FastFormat(
                                                    LanguageManager.GetString("String_Initializing_Pattern"),
                                                    strStepName);
                     break;
@@ -160,14 +160,16 @@ namespace Chummer
             }
 
             string strSpace = LanguageManager.GetString("String_Space");
+            string strLeftPar = LanguageManager.GetString("String_LeftPar");
+            string strRightPar = LanguageManager.GetString("String_RightPar");
             pgbLoadingProgress.DoThreadSafe(x =>
             {
                 int intLoadingMaximum = x.Maximum;
                 if (intLoadingMaximum > 2)
-                    strNewText += strSpace + "("
-                                           + (x.Value + 1).ToString(
-                                               GlobalSettings.CultureInfo)
-                                           + "/" + (intLoadingMaximum - 1).ToString(GlobalSettings.CultureInfo) + ")";
+                    strNewText += strSpace.ConcatFast(strLeftPar,
+                                           (x.Value + 1).ToString(
+                                               GlobalSettings.CultureInfo),
+                                           "/", (intLoadingMaximum - 1).ToString(GlobalSettings.CultureInfo), strRightPar);
                 x.PerformStep();
             });
             lblLoadingInfo.DoThreadSafe(x => x.Text = strNewText);
@@ -192,7 +194,7 @@ namespace Chummer
                     if (string.IsNullOrEmpty(strStepName))
                         strNewText = await LanguageManager.GetStringAsync("String_Saving", token: token).ConfigureAwait(false);
                     else
-                        strNewText = string.Format(GlobalSettings.CultureInfo,
+                        strNewText = StringExtensions.FastFormat(
                                                    await LanguageManager.GetStringAsync("String_Saving_Pattern", token: token).ConfigureAwait(false),
                                                    strStepName);
                     break;
@@ -200,7 +202,7 @@ namespace Chummer
                     if (string.IsNullOrEmpty(strStepName))
                         strNewText = await LanguageManager.GetStringAsync("String_Loading", token: token).ConfigureAwait(false);
                     else
-                        strNewText = string.Format(GlobalSettings.CultureInfo,
+                        strNewText = StringExtensions.FastFormat(
                                                    await LanguageManager.GetStringAsync("String_Loading_Pattern", token: token).ConfigureAwait(false),
                                                    strStepName);
                     break;
@@ -208,7 +210,7 @@ namespace Chummer
                     if (string.IsNullOrEmpty(strStepName))
                         strNewText = await LanguageManager.GetStringAsync("String_Scanning", token: token).ConfigureAwait(false);
                     else
-                        strNewText = string.Format(GlobalSettings.CultureInfo,
+                        strNewText = StringExtensions.FastFormat(
                                                    await LanguageManager.GetStringAsync("String_Scanning_Pattern", token: token).ConfigureAwait(false),
                                                    strStepName);
                     break;
@@ -216,7 +218,7 @@ namespace Chummer
                     if (string.IsNullOrEmpty(strStepName))
                         strNewText = await LanguageManager.GetStringAsync("String_Initializing", token: token).ConfigureAwait(false);
                     else
-                        strNewText = string.Format(GlobalSettings.CultureInfo,
+                        strNewText = StringExtensions.FastFormat(
                                                    await LanguageManager.GetStringAsync("String_Initializing_Pattern", token: token).ConfigureAwait(false),
                                                    strStepName);
                     break;
@@ -225,14 +227,15 @@ namespace Chummer
             }
 
             string strSpace = await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false);
+            string strLeftPar = await LanguageManager.GetStringAsync("String_LeftPar", token: token).ConfigureAwait(false);
+            string strRightPar = await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false);
             await pgbLoadingProgress.DoThreadSafeAsync(x =>
             {
                 int intLoadingMaximum = x.Maximum;
                 if (intLoadingMaximum > 2)
-                    strNewText += strSpace + "("
-                                           + (x.Value + 1).ToString(
-                                               GlobalSettings.CultureInfo)
-                                           + "/" + (intLoadingMaximum - 1).ToString(GlobalSettings.CultureInfo) + ")";
+                    strNewText += strSpace.ConcatFast(strLeftPar,
+                                           (x.Value + 1).ToString(GlobalSettings.CultureInfo),
+                                           "/", (intLoadingMaximum - 1).ToString(GlobalSettings.CultureInfo), strRightPar);
                 x.PerformStep();
             }, token).ConfigureAwait(false);
             await lblLoadingInfo.DoThreadSafeAsync(x => x.Text = strNewText, token).ConfigureAwait(false);

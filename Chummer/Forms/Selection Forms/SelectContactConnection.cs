@@ -44,49 +44,49 @@ namespace Chummer
             this.UpdateParentForToolTipControls();
         }
 
-        private void cboMembership_SelectedIndexChanged(object sender, EventArgs e)
+        private void cboMembership_SelectedIndexChanged(object _, EventArgs e)
         {
             ValuesChanged();
         }
 
-        private void cboAreaOfInfluence_SelectedIndexChanged(object sender, EventArgs e)
+        private void cboAreaOfInfluence_SelectedIndexChanged(object _, EventArgs e)
         {
             ValuesChanged();
         }
 
-        private void cboMagicalResources_SelectedIndexChanged(object sender, EventArgs e)
+        private void cboMagicalResources_SelectedIndexChanged(object _, EventArgs e)
         {
             ValuesChanged();
         }
 
-        private void cboMatrixResources_SelectedIndexChanged(object sender, EventArgs e)
+        private void cboMatrixResources_SelectedIndexChanged(object _, EventArgs e)
         {
             ValuesChanged();
         }
 
-        private void txtGroupName_TextChanged(object sender, EventArgs e)
+        private void txtGroupName_TextChanged(object _, EventArgs e)
         {
             ValuesChanged();
         }
 
-        private void cmdCancel_Click(object sender, EventArgs e)
+        private void cmdCancel_Click(object _, EventArgs e)
         {
             DialogResult = DialogResult.Cancel;
             Close();
         }
 
-        private void cmdOK_Click(object sender, EventArgs e)
+        private void cmdOK_Click(object _, EventArgs e)
         {
             DialogResult = DialogResult.OK;
             Close();
         }
 
-        private void chkFreeContact_CheckedChanged(object sender, EventArgs e)
+        private void chkFreeContact_CheckedChanged(object _, EventArgs e)
         {
             ValuesChanged();
         }
 
-        private async void SelectContactConnection_Load(object sender, EventArgs e)
+        private async void SelectContactConnection_Load(object _, EventArgs e)
         {
             string strNone = await LanguageManager.GetStringAsync("String_None").ConfigureAwait(false);
             string strMembers = await LanguageManager.GetStringAsync("String_SelectContactConnection_Members").ConfigureAwait(false);
@@ -95,10 +95,10 @@ namespace Chummer
             await cboMembership.DoThreadSafeAsync(x =>
             {
                 x.Items.Add("+0: " + strNone);
-                x.Items.Add("+1: " + string.Format(GlobalSettings.CultureInfo, strMembers, "2-19"));
-                x.Items.Add("+2: " + string.Format(GlobalSettings.CultureInfo, strMembers, "20-99"));
-                x.Items.Add("+4: " + string.Format(GlobalSettings.CultureInfo, strMembers, "100-1000"));
-                x.Items.Add("+6: " + string.Format(GlobalSettings.CultureInfo, strMembers, "1000+"));
+                x.Items.Add("+1: " + StringExtensions.FastFormat(strMembers, "2-19"));
+                x.Items.Add("+2: " + StringExtensions.FastFormat(strMembers, "20-99"));
+                x.Items.Add("+4: " + StringExtensions.FastFormat(strMembers, "100-1000"));
+                x.Items.Add("+6: " + StringExtensions.FastFormat(strMembers, "1000+"));
             }).ConfigureAwait(false);
 
             string strAoI1 = await LanguageManager.GetStringAsync("String_SelectContactConnection_AreaDistrict").ConfigureAwait(false);
@@ -175,7 +175,7 @@ namespace Chummer
             await lblTotalConnectionModifier.DoThreadSafeAsync(x => x.Text = (_intMembership + _intAreaOfInfluence + _intMagicalResources + _intMatrixResources).ToString(GlobalSettings.CultureInfo)).ConfigureAwait(false);
         }
 
-        private async void cmdChangeColor_Click(object sender, EventArgs e)
+        private async void cmdChangeColor_Click(object _, EventArgs e)
         {
             Color objPreviewColor = ColorManager.GenerateCurrentModeColor(_objColor);
             (DialogResult eResult, Color objSelectedColor) = await this.DoThreadSafeFuncAsync(x =>

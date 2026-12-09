@@ -47,7 +47,7 @@ namespace Chummer
             _objRollDiceSemaphore = Utils.SemaphorePool.Get();
         }
 
-        private async void DiceRoller_Load(object sender, EventArgs e)
+        private async void DiceRoller_Load(object _, EventArgs e)
         {
             using (new FetchSafelyFromSafeObjectPool<List<ListItem>>(Utils.ListItemListPool, out List<ListItem> lstMethod))
             {
@@ -60,7 +60,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdRollDice_Click(object sender, EventArgs e)
+        private async void cmdRollDice_Click(object _, EventArgs e)
         {
             await _objRollDiceSemaphore.WaitAsync().ConfigureAwait(false);
             try
@@ -129,6 +129,10 @@ namespace Chummer
                     intGlitchThreshold = 1;
 
                 string strSpace = await LanguageManager.GetStringAsync("String_Space").ConfigureAwait(false);
+                string strLeftPar = await LanguageManager.GetStringAsync("String_LeftPar")
+                                                            .ConfigureAwait(false);
+                string strRightPar = await LanguageManager.GetStringAsync("String_RightPar")
+                                                        .ConfigureAwait(false);
 
                 if (await chkBubbleDie.DoThreadSafeFuncAsync(x => x.Checked).ConfigureAwait(false)
                     && (await chkVariableGlitch.DoThreadSafeFuncAsync(x => x.Checked).ConfigureAwait(false)
@@ -156,13 +160,13 @@ namespace Chummer
                                 sbdResults.Append(await LanguageManager.GetStringAsync(
                                                       intHitCount >= intThreshold
                                                           ? "String_DiceRoller_Success"
-                                                          : "String_DiceRoller_Failure").ConfigureAwait(false), strSpace, '(');
+                                                          : "String_DiceRoller_Failure").ConfigureAwait(false), strSpace, strLeftPar);
                             }
 
-                            sbdResults.AppendFormat(GlobalSettings.CultureInfo,
+                            sbdResults.AppendFastFormat(GlobalSettings.CultureInfo,
                                                     await LanguageManager.GetStringAsync(intHitCount == 1 ? "String_DiceRoller_Glitch_Singular" : "String_DiceRoller_Glitch").ConfigureAwait(false), intHitCount);
                             if (intThreshold > 0)
-                                sbdResults.Append(')');
+                                sbdResults.Append(strRightPar);
                         }
                         else
                             sbdResults.Append(await LanguageManager.GetStringAsync("String_DiceRoller_CriticalGlitch").ConfigureAwait(false));
@@ -175,13 +179,13 @@ namespace Chummer
                             sbdResults
                                 .Append(await LanguageManager.GetStringAsync(intHitCount >= intThreshold
                                                                                  ? "String_DiceRoller_Success"
-                                                                                 : "String_DiceRoller_Failure").ConfigureAwait(false), strSpace, '(')
-                                .AppendFormat(GlobalSettings.CultureInfo, await LanguageManager.GetStringAsync(intHitCount == 1 ? "String_DiceRoller_Hit" : "String_DiceRoller_Hits").ConfigureAwait(false),
-                                              intHitCount.ToString(GlobalSettings.CultureInfo) + ")");
+                                                                                 : "String_DiceRoller_Failure").ConfigureAwait(false), strSpace, strLeftPar)
+                                .AppendFastFormat(GlobalSettings.CultureInfo, await LanguageManager.GetStringAsync(intHitCount == 1 ? "String_DiceRoller_Hit" : "String_DiceRoller_Hits").ConfigureAwait(false),
+                                              intHitCount).Append(strRightPar);
                         }
                         else
                         {
-                            sbdResults.AppendFormat(GlobalSettings.CultureInfo,
+                            sbdResults.AppendFastFormat(GlobalSettings.CultureInfo,
                                                     await LanguageManager
                                                           .GetStringAsync(
                                                               intHitCount == 1
@@ -219,12 +223,12 @@ namespace Chummer
             }
         }
 
-        private void nudDice_ValueChanged(object sender, EventArgs e)
+        private void nudDice_ValueChanged(object _, EventArgs e)
         {
             _intDice = nudDice.ValueAsInt;
         }
 
-        private void cboMethod_SelectedIndexChanged(object sender, EventArgs e)
+        private void cboMethod_SelectedIndexChanged(object _, EventArgs e)
         {
             if (cboMethod.SelectedValue.ToString() == "Standard")
                 chkRuleOf6.Enabled = true;
@@ -235,7 +239,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdReroll_Click(object sender, EventArgs e)
+        private async void cmdReroll_Click(object _, EventArgs e)
         {
             await _objRollDiceSemaphore.WaitAsync().ConfigureAwait(false);
             try
@@ -357,6 +361,10 @@ namespace Chummer
                                                               out StringBuilder sbdResults))
                 {
                     string strSpace = await LanguageManager.GetStringAsync("String_Space").ConfigureAwait(false);
+                    string strLeftPar = await LanguageManager.GetStringAsync("String_LeftPar")
+                                                            .ConfigureAwait(false);
+                    string strRightPar = await LanguageManager.GetStringAsync("String_RightPar")
+                                                            .ConfigureAwait(false);
                     if (blnHasGlitched)
                     {
                         int intThreshold = await nudThreshold.DoThreadSafeFuncAsync(x => x.ValueAsInt)
@@ -366,16 +374,16 @@ namespace Chummer
                             sbdResults.Append(await LanguageManager.GetStringAsync(
                                 intHitCount >= intThreshold
                                     ? "String_DiceRoller_Success"
-                                    : "String_DiceRoller_Failure").ConfigureAwait(false), strSpace, '(');
+                                    : "String_DiceRoller_Failure").ConfigureAwait(false), strSpace, strLeftPar);
                         }
 
-                        sbdResults.AppendFormat(GlobalSettings.CultureInfo,
+                        sbdResults.AppendFastFormat(GlobalSettings.CultureInfo,
                             await LanguageManager
                                 .GetStringAsync(intHitCount == 1
                                     ? "String_DiceRoller_Glitch_Singular"
                                     : "String_DiceRoller_Glitch").ConfigureAwait(false), intHitCount);
                         if (intThreshold > 0)
-                            sbdResults.Append(')');
+                            sbdResults.Append(strRightPar);
 
                         if (blnHasCriticalGlitched)
                         {
@@ -391,13 +399,13 @@ namespace Chummer
                             sbdResults
                                 .Append(await LanguageManager.GetStringAsync(intHitCount >= intThreshold
                                                                                  ? "String_DiceRoller_Success"
-                                                                                 : "String_DiceRoller_Failure").ConfigureAwait(false), strSpace, '(')
-                                .AppendFormat(GlobalSettings.CultureInfo, await LanguageManager.GetStringAsync(intHitCount == 1 ? "String_DiceRoller_Hit" : "String_DiceRoller_Hits").ConfigureAwait(false),
-                                              intHitCount, ')');
+                                                                                 : "String_DiceRoller_Failure").ConfigureAwait(false), strSpace, strLeftPar)
+                                .AppendFastFormat(GlobalSettings.CultureInfo, await LanguageManager.GetStringAsync(intHitCount == 1 ? "String_DiceRoller_Hit" : "String_DiceRoller_Hits").ConfigureAwait(false),
+                                              intHitCount).Append(strRightPar);
                         }
                         else
                         {
-                            sbdResults.AppendFormat(GlobalSettings.CultureInfo,
+                            sbdResults.AppendFastFormat(GlobalSettings.CultureInfo,
                                                     await LanguageManager
                                                           .GetStringAsync(
                                                               intHitCount == 1

@@ -133,6 +133,16 @@ namespace Chummer
         public static bool IsDesignerMode => LicenseManager.UsageMode == LicenseUsageMode.Designtime;
 
         /// <summary>
+        /// Two concatenated <see cref="Environment.NewLine"/>s, cached because it's used so frequently.
+        /// </summary>
+        public static string DoubleNewLine { get; } = string.Concat(Environment.NewLine, Environment.NewLine);
+
+        /// <summary>
+        /// String comparison to use for comparing paths. Potentially important for if/when native Linux support is added, since paths are case-insensitive in Windows but case-sensitive in Linux.
+        /// </summary>
+        public static StringComparison PathStringComparison { get; } = StringComparison.OrdinalIgnoreCase;
+
+        /// <summary>
         /// Cached latest version of Chummer from its GitHub page.
         /// </summary>
         public static Version CachedGitVersion { get; set; }
@@ -189,7 +199,7 @@ namespace Chummer
             }
         }
 
-        private static readonly ConcurrentDictionary<Icon, Bitmap> s_dicCachedIconBitmaps = new ConcurrentDictionary<Icon, Bitmap>();
+        private static readonly LockingDictionary<Icon, Bitmap> s_dicCachedIconBitmaps = new LockingDictionary<Icon, Bitmap>();
 
         /// <summary>
         /// Dictionary assigning icons to singly-initialized instances of their bitmaps.
@@ -197,7 +207,7 @@ namespace Chummer
         /// </summary>
         public static Bitmap GetCachedIconBitmap(Icon objIcon)
         {
-            return s_dicCachedIconBitmaps.GetOrAdd(objIcon, x => x.ToBitmap());
+            return s_dicCachedIconBitmaps.GetOrCheapAdd(objIcon, x => x.ToBitmap());
         }
 
         /// <summary>
@@ -206,11 +216,10 @@ namespace Chummer
         /// </summary>
         public static Task<Bitmap> GetCachedIconBitmapAsync(Icon objIcon, CancellationToken token = default)
         {
-            token.ThrowIfCancellationRequested();
-            return s_dicCachedIconBitmaps.GetOrAddAsync(objIcon, x => TaskExtensions.RunWithoutEC(x.ToBitmap, token), token);
+            return s_dicCachedIconBitmaps.GetOrCheapAddAsync(objIcon, (x, t) => TaskExtensions.RunWithoutEC(x.ToBitmap, t), token);
         }
 
-        private static readonly ConcurrentDictionary<Icon, Bitmap> s_dicStockIconBitmapsForSystemIcons = new ConcurrentDictionary<Icon, Bitmap>();
+        private static readonly LockingDictionary<Icon, Bitmap> s_dicStockIconBitmapsForSystemIcons = new LockingDictionary<Icon, Bitmap>();
 
         /// <summary>
         /// Dictionary assigning Windows stock icons' bitmaps to SystemIcons equivalents.
@@ -218,7 +227,7 @@ namespace Chummer
         /// </summary>
         public static Bitmap GetStockIconBitmapsForSystemIcon(Icon objIcon)
         {
-            return s_dicStockIconBitmapsForSystemIcons.GetOrAdd(objIcon, x =>
+            return s_dicStockIconBitmapsForSystemIcons.GetOrCheapAdd(objIcon, x =>
             {
                 if (x == SystemIcons.Application)
                 {
@@ -265,8 +274,7 @@ namespace Chummer
         /// </summary>
         public static Task<Bitmap> GetStockIconBitmapsForSystemIconAsync(Icon objIcon, CancellationToken token = default)
         {
-            token.ThrowIfCancellationRequested();
-            return s_dicStockIconBitmapsForSystemIcons.GetOrAddAsync(objIcon, x => TaskExtensions.RunWithoutEC(() =>
+            return s_dicStockIconBitmapsForSystemIcons.GetOrCheapAddAsync(objIcon, (x, t) => TaskExtensions.RunWithoutEC(() =>
             {
                 if (x == SystemIcons.Application)
                 {
@@ -304,7 +312,7 @@ namespace Chummer
                 }
 
                 throw new ArgumentOutOfRangeException(nameof(objIcon));
-            }, token), token);
+            }, t), token);
         }
 
         /// <summary>
@@ -412,9 +420,9 @@ namespace Chummer
             foreach (string strFile in Directory.EnumerateFiles(GetDataFolderPath, "*.xml").Select(Path.GetFileName))
             {
                 if (string.IsNullOrEmpty(strFile)
-                    || strFile.StartsWith("amend_", StringComparison.OrdinalIgnoreCase)
-                    || strFile.StartsWith("custom_", StringComparison.OrdinalIgnoreCase)
-                    || strFile.StartsWith("override_", StringComparison.OrdinalIgnoreCase))
+                    || strFile.StartsWith("amend_", PathStringComparison)
+                    || strFile.StartsWith("custom_", PathStringComparison)
+                    || strFile.StartsWith("override_", PathStringComparison))
                     continue;
                 lstFiles.Add(strFile);
             }
@@ -422,7 +430,7 @@ namespace Chummer
             return lstFiles.ToArray();
         });
 
-        public static ReadOnlyCollection<string> BasicDataFileNames => Array.AsReadOnly(s_astrBasicDataFileNames.Value);
+        public static ReadOnlyCollection<string> BasicDataFileNames => s_astrBasicDataFileNames.Value.AsReadOnly();
 
         /// <summary>
         /// Attempts to find any custom data files located in the base data directory (where they would be ignored) and move them to an appropriate directory.
@@ -438,9 +446,9 @@ namespace Chummer
             {
                 token.ThrowIfCancellationRequested();
                 string strFile = Path.GetFileName(strFilePath);
-                if (strFile.StartsWith("amend_", StringComparison.OrdinalIgnoreCase)
-                    || strFile.StartsWith("custom_", StringComparison.OrdinalIgnoreCase)
-                    || strFile.StartsWith("override_", StringComparison.OrdinalIgnoreCase))
+                if (strFile.StartsWith("amend_", PathStringComparison)
+                    || strFile.StartsWith("custom_", PathStringComparison)
+                    || strFile.StartsWith("override_", PathStringComparison))
                 {
                     lstToMove.Add(strFilePath);
                 }
@@ -451,9 +459,9 @@ namespace Chummer
                 token.ThrowIfCancellationRequested();
                 string strFile = Path.GetFileName(strFilePath);
                 string strDestinationFolder;
-                if (strFile.EndsWith("_packs.xml", StringComparison.OrdinalIgnoreCase))
+                if (strFile.EndsWith("_packs.xml", PathStringComparison))
                     strDestinationFolder = GetPacksFolderPath;
-                else if (strFile.EndsWith("_settings.xml", StringComparison.OrdinalIgnoreCase))
+                else if (strFile.EndsWith("_settings.xml", PathStringComparison))
                     strDestinationFolder = GetSettingsFolderPath;
                 else
                     strDestinationFolder = GetLiveCustomDataFolderPath;
@@ -477,7 +485,7 @@ namespace Chummer
                 {
                     if (blnShowErrors)
                         Program.ShowScrollableMessageBox(
-                            string.Format(GlobalSettings.CultureInfo,
+                            StringExtensions.FastFormat(
                                           LanguageManager.GetString("Message_DuplicateFile", token: token), strFile,
                                           strDestinationFolder),
                             LanguageManager.GetString("MessageTitle_DuplicateFile", token: token),
@@ -598,7 +606,7 @@ namespace Chummer
         /// <returns>True if directory does not exist or deletion was successful. False if deletion was unsuccessful.</returns>
         public static bool SafeDeleteDirectory(string strPath, bool blnShowUnauthorizedAccess = false, int intTimeout = DefaultSleepDuration * 600, CancellationToken token = default)
         {
-            return SafelyRunSynchronously(() => SafeDeleteDirectoryCoreAsync(true, strPath, blnShowUnauthorizedAccess, intTimeout, token), token);
+            return SafelyRunSynchronously(t => SafeDeleteDirectoryCoreAsync(true, strPath, blnShowUnauthorizedAccess, intTimeout, t), token);
         }
 
         /// <summary>
@@ -648,7 +656,7 @@ namespace Chummer
                 token.ThrowIfCancellationRequested();
                 try
                 {
-                    if (!strPath.StartsWith(GetStartupPath, StringComparison.OrdinalIgnoreCase) && !strPath.StartsWith(GetTempPath(), StringComparison.OrdinalIgnoreCase))
+                    if (!strPath.StartsWith(GetStartupPath, PathStringComparison) && !strPath.StartsWith(GetTempPath(), PathStringComparison))
                     {
                         token.ThrowIfCancellationRequested();
                         // For safety purposes, do not allow unprompted deleting of any files outside of the Chummer folder itself
@@ -658,7 +666,7 @@ namespace Chummer
                             {
                                 // ReSharper disable once MethodHasAsyncOverloadWithCancellation
                                 if (Program.ShowScrollableMessageBox(
-                                        string.Format(GlobalSettings.CultureInfo,
+                                        StringExtensions.FastFormat(
                                             // ReSharper disable once MethodHasAsyncOverload
                                             LanguageManager.GetString("Message_Prompt_Delete_Existing_File",
                                                 token: token), strPath),
@@ -667,7 +675,7 @@ namespace Chummer
                                     return false;
                             }
                             else if (await Program.ShowScrollableMessageBoxAsync(
-                                         string.Format(GlobalSettings.CultureInfo,
+                                         StringExtensions.FastFormat(
                                              await LanguageManager.GetStringAsync(
                                                      "Message_Prompt_Delete_Existing_File", token: token)
                                                  .ConfigureAwait(false), strPath),
@@ -763,9 +771,9 @@ namespace Chummer
         /// <returns>True if directory does not exist or deletion was successful. False if deletion was unsuccessful.</returns>
         public static bool SafeClearDirectory(string strPath, string strSearchPattern = "*", bool blnRecursive = true, bool blnShowUnauthorizedAccess = false, int intTimeout = DefaultSleepDuration * 600, CancellationToken token = default)
         {
-            return SafelyRunSynchronously(() => SafeClearDirectoryCoreAsync(
+            return SafelyRunSynchronously(t => SafeClearDirectoryCoreAsync(
                                               true, strPath, strSearchPattern, blnRecursive, blnShowUnauthorizedAccess,
-                                              intTimeout, token), token);
+                                              intTimeout, t), token);
         }
 
         /// <summary>
@@ -802,8 +810,8 @@ namespace Chummer
             token.ThrowIfCancellationRequested();
             if (string.IsNullOrEmpty(strPath) || !Directory.Exists(strPath))
                 return true;
-            if (!strPath.StartsWith(GetStartupPath, StringComparison.OrdinalIgnoreCase)
-                && !strPath.StartsWith(GetTempPath(), StringComparison.OrdinalIgnoreCase))
+            if (!strPath.StartsWith(GetStartupPath, PathStringComparison)
+                && !strPath.StartsWith(GetTempPath(), PathStringComparison))
             {
                 // For safety purposes, do not allow unprompted deleting of any files outside of the Chummer folder itself
                 if (blnShowUnauthorizedAccess)
@@ -812,7 +820,7 @@ namespace Chummer
                     {
                         // ReSharper disable once MethodHasAsyncOverloadWithCancellation
                         if (Program.ShowScrollableMessageBox(
-                                string.Format(GlobalSettings.CultureInfo,
+                                StringExtensions.FastFormat(
                                     // ReSharper disable once MethodHasAsyncOverload
                                     LanguageManager.GetString("Message_Prompt_Delete_Existing_File",
                                         token: token), strPath),
@@ -821,7 +829,7 @@ namespace Chummer
                             return false;
                     }
                     else if (await Program.ShowScrollableMessageBoxAsync(
-                                 string.Format(GlobalSettings.CultureInfo,
+                                 StringExtensions.FastFormat(
                                      await LanguageManager.GetStringAsync(
                                              "Message_Prompt_Delete_Existing_File", token: token)
                                          .ConfigureAwait(false), strPath),
@@ -847,8 +855,17 @@ namespace Chummer
             {
                 RunWithoutThreadLock(() =>
                 {
-                    Parallel.ForEach(astrFilesToDelete, () => true,
-                                     (strToDelete, x, y) => FileExtensions.SafeDelete(strToDelete, false, intTimeout, token) && y,
+                    ParallelOptions objOptions = new ParallelOptions
+                    {
+                        CancellationToken = token
+                    };
+                    Parallel.ForEach(astrFilesToDelete, objOptions, () => true,
+                                     (strToDelete, x, y) =>
+                                     {
+                                         if (x.ShouldExitCurrentIteration)
+                                             return false;
+                                         return FileExtensions.SafeDelete(strToDelete, false, intTimeout, token) && y;
+                                     },
                                      blnLoop =>
                                      {
                                          if (!blnLoop)
@@ -858,13 +875,13 @@ namespace Chummer
             }
             else
             {
-                await ParallelExtensions.ForEachAsync(astrFilesToDelete, async (strToDelete, t) =>
+                await ParallelExtensions.ForEachAsync(astrFilesToDelete, async (strToDelete, objSource, t) =>
                 {
-                    if (t.IsCancellationRequested)
+                    if (objSource.IsCancellationRequested)
                         return;
-                    if (!await FileExtensions.SafeDeleteAsync(strToDelete, false, intTimeout, token))
+                    if (!await FileExtensions.SafeDeleteAsync(strToDelete, false, intTimeout, t))
                     {
-                        t.Cancel(false);
+                        objSource.Cancel(false);
                         Interlocked.Exchange(ref intReturn, 0);
                     }
                 }, token).ConfigureAwait(false);
@@ -875,21 +892,14 @@ namespace Chummer
         /// <summary>
         /// Restarts Chummer5a.
         /// </summary>
-        /// <param name="objCulture">Culture info to use when displaying any prompts or warnings. If empty, use the culture info of Chummer's current language.</param>
         /// <param name="strLanguage">Language in which to display any prompts or warnings. If empty, use the language of <paramref name="objCulture"/> (Chummer's current language if that is null).</param>
         /// <param name="strText">Text to display in the prompt to restart. If empty, no prompt is displayed.</param>
         /// <param name="token">Cancellation token to listen to.</param>
-        public static async ValueTask RestartApplication(CultureInfo objCulture = null, string strLanguage = "", string strText = "", CancellationToken token = default)
+        public static async ValueTask RestartApplication(string strLanguage = "", string strText = "", CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
-            if (objCulture == null)
-            {
-                objCulture = GlobalSettings.CultureInfo;
-                if (string.IsNullOrEmpty(strLanguage))
-                    strLanguage = GlobalSettings.Language;
-            }
-            else if (string.IsNullOrEmpty(strLanguage))
-                strLanguage = objCulture.ToString();
+            if (string.IsNullOrEmpty(strLanguage))
+                strLanguage = GlobalSettings.Language;
             if (!string.IsNullOrEmpty(strText))
             {
                 string text = await LanguageManager.GetStringAsync(strText, strLanguage, token: token).ConfigureAwait(false);
@@ -931,7 +941,7 @@ namespace Chummer
                                                                             .GetCharacterNameAsync(token)
                                                                             .ConfigureAwait(false);
                         if (await Program.ShowScrollableMessageBoxAsync(
-                                string.Format(objCulture,
+                                StringExtensions.FastFormat(
                                     await LanguageManager.GetStringAsync(
                                             "Message_UnsavedChanges", strLanguage,
                                             token: token)
@@ -973,7 +983,10 @@ namespace Chummer
                     {
                         foreach (CharacterShared objOpenCharacterForm in lstToProcess)
                         {
-                            string strLoopFileName = objOpenCharacterForm.CharacterObject?.FileName ?? string.Empty;
+                            Character objLoop = objOpenCharacterForm.CharacterObject;
+                            string strLoopFileName = objLoop != null
+                                ? await objLoop.GetFileNameAsync(token).ConfigureAwait(false)
+                                : string.Empty;
                             if (!string.IsNullOrEmpty(strLoopFileName))
                                 sbdArguments.Append('\"', strLoopFileName, "\" ");
                         }
@@ -1124,7 +1137,13 @@ namespace Chummer
         public static Task StartStaTask(Action func, CancellationToken token)
         {
             TaskCompletionSource<bool> tcs = new TaskCompletionSource<bool>();
-            CancellationTokenRegistration objRegistration = token.RegisterWithoutEC(x => ((TaskCompletionSource<bool>)x).TrySetCanceled(token), tcs);
+            Tuple<TaskCompletionSource<bool>, CancellationToken> tupArg = new Tuple<TaskCompletionSource<bool>, CancellationToken>(tcs, token);
+            bool TryCancelTask(object objInnerArg)
+            {
+                Tuple<TaskCompletionSource<bool>, CancellationToken> tupInnerArg = (Tuple<TaskCompletionSource<bool>, CancellationToken>)objInnerArg;
+                return tupInnerArg.Item1.TrySetCanceled(tupInnerArg.Item2);
+            }
+            CancellationTokenRegistration objRegistration = token.RegisterWithoutEC(x => TryCancelTask(x), tupArg);
             try
             {
                 Thread thread = new Thread(() =>
@@ -1162,7 +1181,13 @@ namespace Chummer
         public static Task<T> StartStaTask<T>(Func<T> func, CancellationToken token)
         {
             TaskCompletionSource<T> tcs = new TaskCompletionSource<T>();
-            CancellationTokenRegistration objRegistration = token.RegisterWithoutEC(x => ((TaskCompletionSource<bool>)x).TrySetCanceled(token), tcs);
+            Tuple<TaskCompletionSource<T>, CancellationToken> tupArg = new Tuple<TaskCompletionSource<T>, CancellationToken>(tcs, token);
+            bool TryCancelTask(object objInnerArg)
+            {
+                Tuple<TaskCompletionSource<bool>, CancellationToken> tupInnerArg = (Tuple<TaskCompletionSource<bool>, CancellationToken>)objInnerArg;
+                return tupInnerArg.Item1.TrySetCanceled(tupInnerArg.Item2);
+            }
+            CancellationTokenRegistration objRegistration = token.RegisterWithoutEC(x => TryCancelTask(x), tupArg);
             try
             {
                 Thread thread = new Thread(() =>
@@ -1198,7 +1223,13 @@ namespace Chummer
         public static Task StartStaTask(Task func, CancellationToken token)
         {
             TaskCompletionSource<bool> tcs = new TaskCompletionSource<bool>();
-            CancellationTokenRegistration objRegistration = token.RegisterWithoutEC(x => ((TaskCompletionSource<bool>)x).TrySetCanceled(token), tcs);
+            Tuple<TaskCompletionSource<bool>, CancellationToken> tupArg = new Tuple<TaskCompletionSource<bool>, CancellationToken>(tcs, token);
+            bool TryCancelTask(object objInnerArg)
+            {
+                Tuple<TaskCompletionSource<bool>, CancellationToken> tupInnerArg = (Tuple<TaskCompletionSource<bool>, CancellationToken>)objInnerArg;
+                return tupInnerArg.Item1.TrySetCanceled(tupInnerArg.Item2);
+            }
+            CancellationTokenRegistration objRegistration = token.RegisterWithoutEC(x => TryCancelTask(x), tupArg);
             try
             {
                 Thread thread = new Thread(RunFunction);
@@ -1237,7 +1268,13 @@ namespace Chummer
         public static Task<T> StartStaTask<T>(Task<T> func, CancellationToken token)
         {
             TaskCompletionSource<T> tcs = new TaskCompletionSource<T>();
-            CancellationTokenRegistration objRegistration = token.RegisterWithoutEC(x => ((TaskCompletionSource<bool>)x).TrySetCanceled(token), tcs);
+            Tuple<TaskCompletionSource<T>, CancellationToken> tupArg = new Tuple<TaskCompletionSource<T>, CancellationToken>(tcs, token);
+            bool TryCancelTask(object objInnerArg)
+            {
+                Tuple<TaskCompletionSource<bool>, CancellationToken> tupInnerArg = (Tuple<TaskCompletionSource<bool>, CancellationToken>)objInnerArg;
+                return tupInnerArg.Item1.TrySetCanceled(tupInnerArg.Item2);
+            }
+            CancellationTokenRegistration objRegistration = token.RegisterWithoutEC(x => TryCancelTask(x), tupArg);
             try
             {
                 Thread thread = new Thread(RunFunction);
@@ -1290,6 +1327,26 @@ namespace Chummer
         /// <summary>
         /// Run code on the main (UI) thread in a synchronous fashion.
         /// </summary>
+        public static void RunOnMainThread(Action<CancellationToken> func, JoinableTaskCreationOptions eOptions = JoinableTaskCreationOptions.None, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (Program.IsMainThread)
+                func.Invoke(token);
+            else
+            {
+                JoinableTaskFactory.Run(async () =>
+                {
+                    token.ThrowIfCancellationRequested();
+                    await JoinableTaskFactory.SwitchToMainThreadAsync(token);
+                    token.ThrowIfCancellationRequested();
+                    func.Invoke(token);
+                }, eOptions);
+            }
+        }
+
+        /// <summary>
+        /// Run code on the main (UI) thread in a synchronous fashion.
+        /// </summary>
         public static T RunOnMainThread<T>(Func<T> func, JoinableTaskCreationOptions eOptions = JoinableTaskCreationOptions.None, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
@@ -1301,6 +1358,23 @@ namespace Chummer
                     await JoinableTaskFactory.SwitchToMainThreadAsync(token);
                     token.ThrowIfCancellationRequested();
                     return func.Invoke();
+                }, eOptions);
+        }
+
+        /// <summary>
+        /// Run code on the main (UI) thread in a synchronous fashion.
+        /// </summary>
+        public static T RunOnMainThread<T>(Func<CancellationToken, T> func, JoinableTaskCreationOptions eOptions = JoinableTaskCreationOptions.None, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            return Program.IsMainThread
+                ? func.Invoke(token)
+                : JoinableTaskFactory.Run(async () =>
+                {
+                    token.ThrowIfCancellationRequested();
+                    await JoinableTaskFactory.SwitchToMainThreadAsync(token);
+                    token.ThrowIfCancellationRequested();
+                    return func.Invoke(token);
                 }, eOptions);
         }
 
@@ -1322,6 +1396,21 @@ namespace Chummer
         /// <summary>
         /// Run code on the main (UI) thread in a synchronous fashion.
         /// </summary>
+        public static void RunOnMainThread(Func<CancellationToken, Task> func, JoinableTaskCreationOptions eOptions = JoinableTaskCreationOptions.None, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            JoinableTaskFactory.Run(async () =>
+            {
+                token.ThrowIfCancellationRequested();
+                await JoinableTaskFactory.SwitchToMainThreadAsync(token);
+                token.ThrowIfCancellationRequested();
+                await func.Invoke(token).ConfigureAwait(true);
+            }, eOptions);
+        }
+
+        /// <summary>
+        /// Run code on the main (UI) thread in a synchronous fashion.
+        /// </summary>
         public static T RunOnMainThread<T>(Func<Task<T>> func, JoinableTaskCreationOptions eOptions = JoinableTaskCreationOptions.None, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
@@ -1331,6 +1420,21 @@ namespace Chummer
                 await JoinableTaskFactory.SwitchToMainThreadAsync(token);
                 token.ThrowIfCancellationRequested();
                 return await func.Invoke().ConfigureAwait(true);
+            }, eOptions);
+        }
+
+        /// <summary>
+        /// Run code on the main (UI) thread in a synchronous fashion.
+        /// </summary>
+        public static T RunOnMainThread<T>(Func<CancellationToken, Task<T>> func, JoinableTaskCreationOptions eOptions = JoinableTaskCreationOptions.None, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            return JoinableTaskFactory.Run(async () =>
+            {
+                token.ThrowIfCancellationRequested();
+                await JoinableTaskFactory.SwitchToMainThreadAsync(token);
+                token.ThrowIfCancellationRequested();
+                return await func.Invoke(token).ConfigureAwait(true);
             }, eOptions);
         }
 
@@ -1348,12 +1452,34 @@ namespace Chummer
         /// <summary>
         /// Run code on the main (UI) thread in an awaitable, asynchronous fashion.
         /// </summary>
+        public static async Task RunOnMainThreadAsync(Action<CancellationToken> func, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            await JoinableTaskFactory.SwitchToMainThreadAsync(token);
+            token.ThrowIfCancellationRequested();
+            func.Invoke(token);
+        }
+
+        /// <summary>
+        /// Run code on the main (UI) thread in an awaitable, asynchronous fashion.
+        /// </summary>
         public static async Task<T> RunOnMainThreadAsync<T>(Func<T> func, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
             await JoinableTaskFactory.SwitchToMainThreadAsync(token);
             token.ThrowIfCancellationRequested();
             return func.Invoke();
+        }
+
+        /// <summary>
+        /// Run code on the main (UI) thread in an awaitable, asynchronous fashion.
+        /// </summary>
+        public static async Task<T> RunOnMainThreadAsync<T>(Func<CancellationToken, T> func, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            await JoinableTaskFactory.SwitchToMainThreadAsync(token);
+            token.ThrowIfCancellationRequested();
+            return func.Invoke(token);
         }
 
         /// <summary>
@@ -1370,12 +1496,34 @@ namespace Chummer
         /// <summary>
         /// Run code on the main (UI) thread in a synchronous fashion.
         /// </summary>
+        public static async Task RunOnMainThreadAsync(Func<CancellationToken, Task> func, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            await JoinableTaskFactory.SwitchToMainThreadAsync(token);
+            token.ThrowIfCancellationRequested();
+            await func.Invoke(token).ConfigureAwait(true);
+        }
+
+        /// <summary>
+        /// Run code on the main (UI) thread in a synchronous fashion.
+        /// </summary>
         public static async Task<T> RunOnMainThreadAsync<T>(Func<Task<T>> func, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
             await JoinableTaskFactory.SwitchToMainThreadAsync(token);
             token.ThrowIfCancellationRequested();
             return await func.Invoke().ConfigureAwait(true);
+        }
+
+        /// <summary>
+        /// Run code on the main (UI) thread in a synchronous fashion.
+        /// </summary>
+        public static async Task<T> RunOnMainThreadAsync<T>(Func<CancellationToken, Task<T>> func, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            await JoinableTaskFactory.SwitchToMainThreadAsync(token);
+            token.ThrowIfCancellationRequested();
+            return await func.Invoke(token).ConfigureAwait(true);
         }
 
         /// <summary>
@@ -1616,6 +1764,23 @@ namespace Chummer
         /// </summary>
         /// <param name="func">The code to run.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static void RunInEmptyExecutionContext(Action<CancellationToken> func, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            // ExecutionContext is null if we somehow are suppressing flows the moment we started the program
+            if (s_objEmptyExecutionContext != null)
+                ExecutionContext.Run(s_objEmptyExecutionContext.CreateCopy(), t => func.Invoke((CancellationToken)t),
+                    token);
+            else
+                func.Invoke(token);
+        }
+
+        /// <summary>
+        /// Run some code in a clean (empty) ExecutionContext.
+        /// Useful for weird ExecutionContext flow cases involving async (void) events where AsyncLocals used for locking end up flowing to them when they shouldn't.
+        /// </summary>
+        /// <param name="func">The code to run.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static T RunInEmptyExecutionContext<T>(Func<T> func)
         {
             // ExecutionContext is null if we somehow are suppressing flows the moment we started the program
@@ -1628,6 +1793,27 @@ namespace Chummer
             }
 
             return func.Invoke();
+        }
+
+        /// <summary>
+        /// Run some code in a clean (empty) ExecutionContext.
+        /// Useful for weird ExecutionContext flow cases involving async (void) events where AsyncLocals used for locking end up flowing to them when they shouldn't.
+        /// </summary>
+        /// <param name="func">The code to run.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static T RunInEmptyExecutionContext<T>(Func<CancellationToken, T> func, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            // ExecutionContext is null if we somehow are suppressing flows the moment we started the program
+            if (s_objEmptyExecutionContext != null)
+            {
+                T objReturn = default;
+                ExecutionContext.Run(s_objEmptyExecutionContext.CreateCopy(), t => objReturn = func.Invoke((CancellationToken)t),
+                    token);
+                return objReturn;
+            }
+
+            return func.Invoke(token);
         }
 
         // Empty/default Execution Context that we need for e.g. manual calls of Application.DoEvents so that AsyncLocals in events do not flow from values set in main thread
@@ -1672,12 +1858,43 @@ namespace Chummer
         /// <param name="funcToRun">Code to run.</param>
         /// <param name="token">Cancellation token to use.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static void SafelyRunSynchronously(Func<CancellationToken, Task> funcToRun, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (Program.IsMainThread)
+                JoinableTaskFactory.Run(() => token.IsCancellationRequested ? Task.FromCanceled(token) : funcToRun(token));
+            else
+                funcToRun.Invoke(token).GetAwaiter().GetResult();
+        }
+
+        /// <summary>
+        /// Syntactic sugar for synchronously running an async task in a way that uses the Main Thread's JoinableTaskFactory where possible.
+        /// Warning: much clumsier and slower than just using awaits inside of an async method. Use those instead if possible.
+        /// </summary>
+        /// <param name="funcToRun">Code to run.</param>
+        /// <param name="token">Cancellation token to use.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static T SafelyRunSynchronously<T>(Func<Task<T>> funcToRun, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
             return Program.IsMainThread
                 ? JoinableTaskFactory.Run(() => token.IsCancellationRequested ? Task.FromCanceled<T>(token) : funcToRun())
                 : funcToRun.Invoke().GetAwaiter().GetResult();
+        }
+
+        /// <summary>
+        /// Syntactic sugar for synchronously running an async task in a way that uses the Main Thread's JoinableTaskFactory where possible.
+        /// Warning: much clumsier and slower than just using awaits inside of an async method. Use those instead if possible.
+        /// </summary>
+        /// <param name="funcToRun">Code to run.</param>
+        /// <param name="token">Cancellation token to use.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static T SafelyRunSynchronously<T>(Func<CancellationToken, Task<T>> funcToRun, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            return Program.IsMainThread
+                ? JoinableTaskFactory.Run(() => token.IsCancellationRequested ? Task.FromCanceled<T>(token) : funcToRun(token))
+                : funcToRun.Invoke(token).GetAwaiter().GetResult();
         }
 
         /// <summary>
@@ -1711,6 +1928,41 @@ namespace Chummer
                 {
                     token.ThrowIfCancellationRequested();
                     funcToRun.Invoke().GetAwaiter().GetResult();
+                }
+            }
+        }
+
+        /// <summary>
+        /// Syntactic sugar for synchronously running an async task in a way that uses the Main Thread's JoinableTaskFactory where possible.
+        /// Warning: much clumsier and slower than just using awaits inside of an async method. Use those instead if possible.
+        /// </summary>
+        /// <param name="afuncToRun">Code to run.</param>
+        /// <param name="token">Cancellation token to use.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static void SafelyRunSynchronously(IEnumerable<Func<CancellationToken, Task>> afuncToRun, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (Program.IsMainThread)
+            {
+                JoinableTaskFactory.Run(async () =>
+                {
+                    token.ThrowIfCancellationRequested();
+                    foreach (Func<CancellationToken, Task> funcToRun in afuncToRun)
+                    {
+                        token.ThrowIfCancellationRequested();
+                        Task tskToRun = funcToRun.Invoke(token);
+                        await Task.Yield().ConfigureAwait(true);
+                        await tskToRun.ConfigureAwait(true);
+                    }
+                });
+            }
+            else
+            {
+                token.ThrowIfCancellationRequested();
+                foreach (Func<CancellationToken, Task> funcToRun in afuncToRun)
+                {
+                    token.ThrowIfCancellationRequested();
+                    funcToRun.Invoke(token).GetAwaiter().GetResult();
                 }
             }
         }
@@ -1759,6 +2011,46 @@ namespace Chummer
         /// Syntactic sugar for synchronously running an async task in a way that uses the Main Thread's JoinableTaskFactory where possible.
         /// Warning: much clumsier and slower than just using awaits inside of an async method. Use those instead if possible.
         /// </summary>
+        /// <param name="afuncToRun">Code to run.</param>
+        /// <param name="token">Cancellation token to use.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static T[] SafelyRunSynchronously<T>(IReadOnlyCollection<Func<CancellationToken, Task<T>>> afuncToRun, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            int intCount = afuncToRun.Count;
+            T[] aobjReturn = new T[intCount];
+            if (Program.IsMainThread)
+            {
+                JoinableTaskFactory.Run(async () =>
+                {
+                    token.ThrowIfCancellationRequested();
+                    int i = 0;
+                    foreach (Func<CancellationToken, Task<T>> funcToRun in afuncToRun)
+                    {
+                        token.ThrowIfCancellationRequested();
+                        Task<T> tskToRun = funcToRun.Invoke(token);
+                        await Task.Yield().ConfigureAwait(true);
+                        aobjReturn[i++] = await tskToRun.ConfigureAwait(true);
+                    }
+                });
+            }
+            else
+            {
+                token.ThrowIfCancellationRequested();
+                int i = 0;
+                foreach (Func<CancellationToken, Task<T>> funcToRun in afuncToRun)
+                {
+                    token.ThrowIfCancellationRequested();
+                    aobjReturn[i++] = funcToRun.Invoke(token).GetAwaiter().GetResult();
+                }
+            }
+            return aobjReturn;
+        }
+
+        /// <summary>
+        /// Syntactic sugar for synchronously running an async task in a way that uses the Main Thread's JoinableTaskFactory where possible.
+        /// Warning: much clumsier and slower than just using awaits inside of an async method. Use those instead if possible.
+        /// </summary>
         /// <param name="funcToRun">Code to run.</param>
         /// <param name="eOptions">Task options to use.</param>
         /// <param name="token">Cancellation token to use.</param>
@@ -1780,12 +2072,45 @@ namespace Chummer
         /// <param name="eOptions">Task options to use.</param>
         /// <param name="token">Cancellation token to use.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static void SafelyRunSynchronously(Func<CancellationToken, Task> funcToRun, JoinableTaskCreationOptions eOptions, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (Program.IsMainThread)
+                JoinableTaskFactory.Run(() => token.IsCancellationRequested ? Task.FromCanceled(token) : funcToRun(token), eOptions);
+            else
+                funcToRun.Invoke(token).GetAwaiter().GetResult();
+        }
+
+        /// <summary>
+        /// Syntactic sugar for synchronously running an async task in a way that uses the Main Thread's JoinableTaskFactory where possible.
+        /// Warning: much clumsier and slower than just using awaits inside of an async method. Use those instead if possible.
+        /// </summary>
+        /// <param name="funcToRun">Code to run.</param>
+        /// <param name="eOptions">Task options to use.</param>
+        /// <param name="token">Cancellation token to use.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static T SafelyRunSynchronously<T>(Func<Task<T>> funcToRun, JoinableTaskCreationOptions eOptions, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
             return Program.IsMainThread
                 ? JoinableTaskFactory.Run(() => token.IsCancellationRequested ? Task.FromCanceled<T>(token) : funcToRun(), eOptions)
                 : funcToRun.Invoke().GetAwaiter().GetResult();
+        }
+
+        /// <summary>
+        /// Syntactic sugar for synchronously running an async task in a way that uses the Main Thread's JoinableTaskFactory where possible.
+        /// Warning: much clumsier and slower than just using awaits inside of an async method. Use those instead if possible.
+        /// </summary>
+        /// <param name="funcToRun">Code to run.</param>
+        /// <param name="eOptions">Task options to use.</param>
+        /// <param name="token">Cancellation token to use.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static T SafelyRunSynchronously<T>(Func<CancellationToken, Task<T>> funcToRun, JoinableTaskCreationOptions eOptions, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            return Program.IsMainThread
+                ? JoinableTaskFactory.Run(() => token.IsCancellationRequested ? Task.FromCanceled<T>(token) : funcToRun(token), eOptions)
+                : funcToRun.Invoke(token).GetAwaiter().GetResult();
         }
 
         /// <summary>
@@ -1819,6 +2144,41 @@ namespace Chummer
                 {
                     token.ThrowIfCancellationRequested();
                     funcToRun.Invoke().GetAwaiter().GetResult();
+                }
+            }
+        }
+
+        /// <summary>
+        /// Syntactic sugar for synchronously running an async task in a way that uses the Main Thread's JoinableTaskFactory where possible.
+        /// Warning: much clumsier and slower than just using awaits inside of an async method. Use those instead if possible.
+        /// </summary>
+        /// <param name="afuncToRun">Code to run.</param>
+        /// <param name="eOptions">Task options to use.</param>
+        /// <param name="token">Cancellation token to use.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static void SafelyRunSynchronously(IEnumerable<Func<CancellationToken, Task>> afuncToRun, JoinableTaskCreationOptions eOptions, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (Program.IsMainThread)
+            {
+                JoinableTaskFactory.Run(async () =>
+                {
+                    token.ThrowIfCancellationRequested();
+                    foreach (Func<CancellationToken, Task> funcToRun in afuncToRun)
+                    {
+                        token.ThrowIfCancellationRequested();
+                        Task tskToRun = funcToRun.Invoke(token);
+                        await Task.Yield().ConfigureAwait(true);
+                        await tskToRun.ConfigureAwait(true);
+                    }
+                }, eOptions);
+            }
+            else
+            {
+                foreach (Func<CancellationToken, Task> funcToRun in afuncToRun)
+                {
+                    token.ThrowIfCancellationRequested();
+                    funcToRun.Invoke(token).GetAwaiter().GetResult();
                 }
             }
         }
@@ -1869,6 +2229,47 @@ namespace Chummer
         /// Warning: much clumsier and slower than just using awaits inside of an async method. Use those instead if possible.
         /// </summary>
         /// <param name="afuncToRun">Code to run.</param>
+        /// <param name="eOptions">Task options to use.</param>
+        /// <param name="token">Cancellation token to use.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static T[] SafelyRunSynchronously<T>(IReadOnlyCollection<Func<CancellationToken, Task<T>>> afuncToRun, JoinableTaskCreationOptions eOptions, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            int intCount = afuncToRun.Count;
+            T[] aobjReturn = new T[intCount];
+            if (Program.IsMainThread)
+            {
+                JoinableTaskFactory.Run(async () =>
+                {
+                    token.ThrowIfCancellationRequested();
+                    int i = 0;
+                    foreach (Func<CancellationToken, Task<T>> funcToRun in afuncToRun)
+                    {
+                        token.ThrowIfCancellationRequested();
+                        Task<T> tskToRun = funcToRun.Invoke(token);
+                        await Task.Yield().ConfigureAwait(true);
+                        aobjReturn[i++] = await tskToRun.ConfigureAwait(true);
+                    }
+                }, eOptions);
+            }
+            else
+            {
+                token.ThrowIfCancellationRequested();
+                int i = 0;
+                foreach (Func<CancellationToken, Task<T>> funcToRun in afuncToRun)
+                {
+                    token.ThrowIfCancellationRequested();
+                    aobjReturn[i++] = funcToRun.Invoke(token).GetAwaiter().GetResult();
+                }
+            }
+            return aobjReturn;
+        }
+
+        /// <summary>
+        /// Syntactic sugar for synchronously running an async task in a way that uses the Main Thread's JoinableTaskFactory where possible.
+        /// Warning: much clumsier and slower than just using awaits inside of an async method. Use those instead if possible.
+        /// </summary>
+        /// <param name="afuncToRun">Code to run.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void SafelyRunSynchronously(params Func<Task>[] afuncToRun)
         {
@@ -1882,6 +2283,28 @@ namespace Chummer
         /// <param name="afuncToRun">Code to run.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static T[] SafelyRunSynchronously<T>(params Func<Task<T>>[] afuncToRun)
+        {
+            return SafelyRunSynchronously(afuncToRun, default);
+        }
+
+        /// <summary>
+        /// Syntactic sugar for synchronously running an async task in a way that uses the Main Thread's JoinableTaskFactory where possible.
+        /// Warning: much clumsier and slower than just using awaits inside of an async method. Use those instead if possible.
+        /// </summary>
+        /// <param name="afuncToRun">Code to run.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static void SafelyRunSynchronously(params Func<CancellationToken, Task>[] afuncToRun)
+        {
+            SafelyRunSynchronously(afuncToRun, default);
+        }
+
+        /// <summary>
+        /// Syntactic sugar for synchronously running an async task in a way that uses the Main Thread's JoinableTaskFactory where possible.
+        /// Warning: much clumsier and slower than just using awaits inside of an async method. Use those instead if possible.
+        /// </summary>
+        /// <param name="afuncToRun">Code to run.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static T[] SafelyRunSynchronously<T>(params Func<CancellationToken, Task<T>>[] afuncToRun)
         {
             return SafelyRunSynchronously(afuncToRun, default);
         }
@@ -1959,6 +2382,144 @@ namespace Chummer
         /// Syntactic sugar for synchronously waiting for codes to complete in parallel while still allowing queued invocations to go through.
         /// Warning: much clumsier and slower than just using awaits inside of an async method. Use those instead if possible.
         /// </summary>
+        /// <param name="funcToRun1">First code to execute.</param>
+        /// <param name="funcToRun2">Second code to execute.</param>
+        /// <param name="token">Cancellation token to use.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static void RunWithoutThreadLock(Action funcToRun1, Action funcToRun2, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+
+            if (!EverDoEvents || (Program.IsMainThread && _intIsOkToRunDoEvents < 1))
+            {
+                Action[] afuncToRun = new Action[2]
+                {
+                    funcToRun1,
+                    funcToRun2
+                };
+                if (token == CancellationToken.None)
+                    Parallel.Invoke(afuncToRun);
+                else
+                {
+                    token.ThrowIfCancellationRequested();
+                    ParallelOptions objOptions = new ParallelOptions
+                    {
+                        CancellationToken = token
+                    };
+                    Parallel.Invoke(objOptions, afuncToRun);
+                    token.ThrowIfCancellationRequested();
+                }
+                return;
+            }
+
+            Task objTask = Task.WhenAll(
+                Task.Run(() => funcToRun1.Invoke(), token),
+                Task.Run(() => funcToRun2.Invoke(), token));
+            while (!objTask.IsCompleted)
+                SafeSleep(token);
+            if (objTask.Exception != null)
+                throw objTask.Exception;
+        }
+
+        /// <summary>
+        /// Syntactic sugar for synchronously waiting for codes to complete in parallel while still allowing queued invocations to go through.
+        /// Warning: much clumsier and slower than just using awaits inside of an async method. Use those instead if possible.
+        /// </summary>
+        /// <param name="funcToRun1">First code to execute.</param>
+        /// <param name="funcToRun2">Second code to execute.</param>
+        /// <param name="funcToRun3">Third code to execute.</param>
+        /// <param name="token">Cancellation token to use.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static void RunWithoutThreadLock(Action funcToRun1, Action funcToRun2, Action funcToRun3, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+
+            if (!EverDoEvents || (Program.IsMainThread && _intIsOkToRunDoEvents < 1))
+            {
+                Action[] afuncToRun = new Action[3]
+                {
+                    funcToRun1,
+                    funcToRun2,
+                    funcToRun3
+                };
+                if (token == CancellationToken.None)
+                    Parallel.Invoke(afuncToRun);
+                else
+                {
+                    token.ThrowIfCancellationRequested();
+                    ParallelOptions objOptions = new ParallelOptions
+                    {
+                        CancellationToken = token
+                    };
+                    Parallel.Invoke(objOptions, afuncToRun);
+                    token.ThrowIfCancellationRequested();
+                }
+                return;
+            }
+
+            Task objTask = Task.WhenAll(
+                Task.Run(() => funcToRun1.Invoke(), token),
+                Task.Run(() => funcToRun2.Invoke(), token),
+                Task.Run(() => funcToRun3.Invoke(), token));
+            while (!objTask.IsCompleted)
+                SafeSleep(token);
+            if (objTask.Exception != null)
+                throw objTask.Exception;
+        }
+
+        /// <summary>
+        /// Syntactic sugar for synchronously waiting for codes to complete in parallel while still allowing queued invocations to go through.
+        /// Warning: much clumsier and slower than just using awaits inside of an async method. Use those instead if possible.
+        /// </summary>
+        /// <param name="funcToRun1">First code to execute.</param>
+        /// <param name="funcToRun2">Second code to execute.</param>
+        /// <param name="funcToRun3">Third code to execute.</param>
+        /// <param name="funcToRun4">Fourth code to execute.</param>
+        /// <param name="token">Cancellation token to use.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static void RunWithoutThreadLock(Action funcToRun1, Action funcToRun2, Action funcToRun3, Action funcToRun4, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+
+            if (!EverDoEvents || (Program.IsMainThread && _intIsOkToRunDoEvents < 1))
+            {
+                Action[] afuncToRun = new Action[4]
+                {
+                    funcToRun1,
+                    funcToRun2,
+                    funcToRun3,
+                    funcToRun4
+                };
+                if (token == CancellationToken.None)
+                    Parallel.Invoke(afuncToRun);
+                else
+                {
+                    token.ThrowIfCancellationRequested();
+                    ParallelOptions objOptions = new ParallelOptions
+                    {
+                        CancellationToken = token
+                    };
+                    Parallel.Invoke(objOptions, afuncToRun);
+                    token.ThrowIfCancellationRequested();
+                }
+                return;
+            }
+
+            Task objTask = Task.WhenAll(
+                Task.Run(() => funcToRun1.Invoke(), token),
+                Task.Run(() => funcToRun2.Invoke(), token),
+                Task.Run(() => funcToRun3.Invoke(), token),
+                Task.Run(() => funcToRun4.Invoke(), token));
+            while (!objTask.IsCompleted)
+                SafeSleep(token);
+            if (objTask.Exception != null)
+                throw objTask.Exception;
+        }
+
+        /// <summary>
+        /// Syntactic sugar for synchronously waiting for codes to complete in parallel while still allowing queued invocations to go through.
+        /// Warning: much clumsier and slower than just using awaits inside of an async method. Use those instead if possible.
+        /// </summary>
         /// <param name="afuncToRun">Codes to wait for.</param>
         /// <param name="token">Cancellation token to use.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -2000,6 +2561,83 @@ namespace Chummer
                         CancellationToken = token
                     };
                     Parallel.ForEach(afuncToRun, objOptions, x => x.Invoke());
+                    token.ThrowIfCancellationRequested();
+                }, token);
+
+            while (!objTask.IsCompleted)
+                SafeSleep(token);
+            if (objTask.Exception != null)
+                throw objTask.Exception;
+        }
+
+        /// <summary>
+        /// Syntactic sugar for synchronously waiting for codes to complete in parallel while still allowing queued invocations to go through.
+        /// Warning: much clumsier and slower than just using awaits inside of an async method. Use those instead if possible.
+        /// </summary>
+        /// <param name="afuncToRun">Codes to wait for.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static void RunWithoutThreadLock(params Action<CancellationToken>[] afuncToRun)
+        {
+            RunWithoutThreadLock(afuncToRun, default);
+        }
+
+        /// <summary>
+        /// Syntactic sugar for synchronously waiting for codes to complete in parallel while still allowing queued invocations to go through.
+        /// Warning: much clumsier and slower than just using awaits inside of an async method. Use those instead if possible.
+        /// </summary>
+        /// <param name="afuncToRun">Codes to wait for.</param>
+        /// <param name="token">Cancellation token to use.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static void RunWithoutThreadLock(CancellationToken token, params Action<CancellationToken>[] afuncToRun)
+        {
+            RunWithoutThreadLock(afuncToRun, token);
+        }
+
+        /// <summary>
+        /// Syntactic sugar for synchronously waiting for codes to complete in parallel while still allowing queued invocations to go through.
+        /// Warning: much clumsier and slower than just using awaits inside of an async method. Use those instead if possible.
+        /// </summary>
+        /// <param name="afuncToRun">Codes to wait for.</param>
+        /// <param name="token">Cancellation token to use.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static void RunWithoutThreadLock(IReadOnlyCollection<Action<CancellationToken>> afuncToRun, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            switch (afuncToRun.Count)
+            {
+                case 0:
+                    return;
+                case 1:
+                    RunWithoutThreadLock(afuncToRun.ElementAtBetter(0), token);
+                    return;
+            }
+
+            if (!EverDoEvents || (Program.IsMainThread && _intIsOkToRunDoEvents < 1))
+            {
+                if (token == CancellationToken.None)
+                    Parallel.ForEach(afuncToRun, x => x.Invoke(token));
+                else
+                {
+                    token.ThrowIfCancellationRequested();
+                    ParallelOptions objOptions = new ParallelOptions
+                    {
+                        CancellationToken = token
+                    };
+                    Parallel.ForEach(afuncToRun, objOptions, x => x.Invoke(token));
+                    token.ThrowIfCancellationRequested();
+                }
+                return;
+            }
+
+            Task objTask = token == CancellationToken.None
+                ? Task.Run(() => Parallel.ForEach(afuncToRun, x => x.Invoke(token)), token)
+                : Task.Run(() =>
+                {
+                    ParallelOptions objOptions = new ParallelOptions
+                    {
+                        CancellationToken = token
+                    };
+                    Parallel.ForEach(afuncToRun, objOptions, x => x.Invoke(token));
                     token.ThrowIfCancellationRequested();
                 }, token);
 
@@ -2070,6 +2708,17 @@ namespace Chummer
         /// Syntactic sugar for synchronously waiting for codes to complete in parallel while still allowing queued invocations to go through.
         /// Warning: much clumsier and slower than just using awaits inside of an async method. Use those instead if possible.
         /// </summary>
+        /// <param name="afuncToRun">Codes to wait for.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static T[] RunWithoutThreadLock<T>(CancellationToken token, params Func<T>[] afuncToRun)
+        {
+            return RunWithoutThreadLock(afuncToRun, token);
+        }
+
+        /// <summary>
+        /// Syntactic sugar for synchronously waiting for codes to complete in parallel while still allowing queued invocations to go through.
+        /// Warning: much clumsier and slower than just using awaits inside of an async method. Use those instead if possible.
+        /// </summary>
         /// <param name="lstFuncToRun">Codes to wait for.</param>
         /// <param name="token">Cancellation token to use.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -2122,6 +2771,77 @@ namespace Chummer
                     lstTasks.Clear();
                 }
                 lstTasks.Add(Task.Run(lstFuncToRun.ElementAtBetter(i), token));
+            }
+            int intFinalBatchSize = lstTasks.Count;
+            if (intFinalBatchSize != 0)
+            {
+                Task<T[]> objTask = Task.WhenAll(lstTasks);
+                while (!objTask.IsCompleted)
+                    SafeSleep(token);
+                if (objTask.Exception != null)
+                    throw objTask.Exception;
+                for (int j = 0; j < intFinalBatchSize; ++j)
+                    aobjReturn[intOffset + j] = lstTasks[j].GetAwaiter().GetResult();
+            }
+            return aobjReturn;
+        }
+
+        /// <summary>
+        /// Syntactic sugar for synchronously waiting for codes to complete in parallel while still allowing queued invocations to go through.
+        /// Warning: much clumsier and slower than just using awaits inside of an async method. Use those instead if possible.
+        /// </summary>
+        /// <param name="lstFuncToRun">Codes to wait for.</param>
+        /// <param name="token">Cancellation token to use.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static T[] RunWithoutThreadLock<T>(IReadOnlyCollection<Func<CancellationToken, T>> lstFuncToRun, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            int intLength = lstFuncToRun.Count;
+            if (intLength == 0)
+                return Array.Empty<T>();
+            T[] aobjReturn = new T[intLength];
+            if (intLength == 1)
+            {
+                aobjReturn[0] = RunWithoutThreadLock(lstFuncToRun.ElementAtBetter(0), token);
+                return aobjReturn;
+            }
+            if (!EverDoEvents || (Program.IsMainThread && _intIsOkToRunDoEvents < 1))
+            {
+                if (token == CancellationToken.None)
+                {
+                    Parallel.For(0, intLength, i => aobjReturn[i] = lstFuncToRun.ElementAtBetter(i).Invoke(token));
+                }
+                else
+                {
+                    token.ThrowIfCancellationRequested();
+                    ParallelOptions objOptions = new ParallelOptions
+                    {
+                        CancellationToken = token
+                    };
+                    Parallel.For(0, intLength, objOptions, i => aobjReturn[i] = lstFuncToRun.ElementAtBetter(i).Invoke(token));
+                    token.ThrowIfCancellationRequested();
+                }
+                return aobjReturn;
+            }
+            List<Task<T>> lstTasks = new List<Task<T>>(Math.Min(intLength, MaxParallelBatchSize));
+            int intOffset = 0;
+            int intCycleTracker = 0; // Tracking this way is faster than modulo'ing the iterating index
+            for (int i = 0; i < intLength; ++i)
+            {
+                if (++intCycleTracker > MaxParallelBatchSize)
+                {
+                    intCycleTracker = 1;
+                    Task<T[]> tskLoop = Task.WhenAll(lstTasks);
+                    while (!tskLoop.IsCompleted)
+                        SafeSleep(token);
+                    if (tskLoop.Exception != null)
+                        throw tskLoop.Exception;
+                    for (int j = 0; j < MaxParallelBatchSize; ++j)
+                        aobjReturn[intOffset + j] = lstTasks[j].GetAwaiter().GetResult();
+                    intOffset += MaxParallelBatchSize;
+                    lstTasks.Clear();
+                }
+                lstTasks.Add(Task.Run(() => lstFuncToRun.ElementAtBetter(i).Invoke(token), token));
             }
             int intFinalBatchSize = lstTasks.Count;
             if (intFinalBatchSize != 0)
@@ -2199,7 +2919,7 @@ namespace Chummer
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static T[] RunWithoutThreadLock<T>(params Func<Task<T>>[] afuncToRun)
         {
-            return RunWithoutThreadLock(Array.AsReadOnly(afuncToRun), default);
+            return RunWithoutThreadLock(afuncToRun.AsReadOnly(), default);
         }
 
         /// <summary>
@@ -2329,6 +3049,132 @@ namespace Chummer
         }
 
         /// <summary>
+        /// Syntactic sugar for synchronously waiting for codes to complete in parallel while still allowing queued invocations to go through.
+        /// Warning: much clumsier and slower than just using awaits inside of an async method. Use those instead if possible.
+        /// </summary>
+        /// <param name="lstFuncToRun">Codes to wait for.</param>
+        /// <param name="token">Cancellation token to use.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static T[] RunWithoutThreadLock<T>(IReadOnlyCollection<Func<CancellationToken, Task<T>>> lstFuncToRun, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            int intLength = lstFuncToRun.Count;
+            if (intLength == 0)
+                return Array.Empty<T>();
+            T[] aobjReturn = new T[intLength];
+            if (intLength == 1)
+            {
+                aobjReturn[0] = RunWithoutThreadLock(lstFuncToRun.ElementAtBetter(0), token);
+                return aobjReturn;
+            }
+
+            if (Program.IsMainThread && _intIsOkToRunDoEvents < 1)
+            {
+                token.ThrowIfCancellationRequested();
+                JoinableTaskFactory.Run(async () =>
+                {
+                    token.ThrowIfCancellationRequested();
+                    List<Task<T>> lstMainThreadTasks = new List<Task<T>>(Math.Min(intLength, MaxParallelBatchSize));
+                    int intMainThreadOffset = 0;
+                    int intMainThreadCycleTracker = 0; // Tracking this way is faster than modulo'ing the iterating index
+                    for (int i = 0; i < intLength; ++i)
+                    {
+                        await Task.Yield().ConfigureAwait(true);
+                        if (++intMainThreadCycleTracker > MaxParallelBatchSize)
+                        {
+                            intMainThreadCycleTracker = 1;
+                            await Task.WhenAll(lstMainThreadTasks).ConfigureAwait(true);
+                            for (int j = 0; j < MaxParallelBatchSize; ++j)
+                                aobjReturn[intMainThreadOffset + j] = await lstMainThreadTasks[j].ConfigureAwait(true);
+                            intMainThreadOffset += MaxParallelBatchSize;
+                            lstMainThreadTasks.Clear();
+                        }
+
+                        lstMainThreadTasks.Add(lstFuncToRun.ElementAtBetter(i).Invoke(token));
+                    }
+                    await Task.Yield().ConfigureAwait(true);
+                    int intMainThreadFinalBatchSize = lstMainThreadTasks.Count;
+                    if (intMainThreadFinalBatchSize != 0)
+                    {
+                        await Task.WhenAll(lstMainThreadTasks).ConfigureAwait(true);
+                        for (int j = 0; j < intMainThreadFinalBatchSize; ++j)
+                            aobjReturn[intMainThreadOffset + j] = await lstMainThreadTasks[j].ConfigureAwait(true);
+                    }
+                });
+                token.ThrowIfCancellationRequested();
+                return aobjReturn;
+            }
+            if (!EverDoEvents)
+            {
+                if (token == CancellationToken.None)
+                {
+                    Parallel.For(0, intLength, i =>
+                    {
+                        Task<T> objSyncTask = lstFuncToRun.ElementAtBetter(i).Invoke(token);
+                        if (objSyncTask.Status == TaskStatus.Created)
+                            objSyncTask.RunSynchronously();
+                        T objInnerReturn = objSyncTask.GetAwaiter().GetResult();
+                        if (objSyncTask.Exception != null)
+                            throw objSyncTask.Exception;
+                        aobjReturn[i] = objInnerReturn;
+                    });
+                }
+                else
+                {
+                    token.ThrowIfCancellationRequested();
+                    ParallelOptions objOptions = new ParallelOptions
+                    {
+                        CancellationToken = token
+                    };
+                    Parallel.For(0, intLength, objOptions, i =>
+                    {
+                        Task<T> objSyncTask = lstFuncToRun.ElementAtBetter(i).Invoke(token);
+                        if (objSyncTask.Status == TaskStatus.Created)
+                            objSyncTask.RunSynchronously();
+                        T objInnerReturn = objSyncTask.GetAwaiter().GetResult();
+                        if (objSyncTask.Exception != null)
+                            throw objSyncTask.Exception;
+                        aobjReturn[i] = objInnerReturn;
+                    });
+                    token.ThrowIfCancellationRequested();
+                }
+                return aobjReturn;
+            }
+            List<Task<T>> lstTasks = new List<Task<T>>(Math.Min(intLength, MaxParallelBatchSize));
+            int intOffset = 0;
+            int intCycleTracker = 0; // Tracking this way is faster than modulo'ing the iterating index
+            for (int i = 0; i < intLength; ++i)
+            {
+                if (++intCycleTracker > MaxParallelBatchSize)
+                {
+                    intCycleTracker = 1;
+                    Task<T[]> tskLoop = Task.WhenAll(lstTasks);
+                    while (!tskLoop.IsCompleted)
+                        SafeSleep(token);
+                    if (tskLoop.Exception != null)
+                        throw tskLoop.Exception;
+                    for (int j = 0; j < MaxParallelBatchSize; ++j)
+                        aobjReturn[intOffset + j] = lstTasks[j].GetAwaiter().GetResult();
+                    intOffset += MaxParallelBatchSize;
+                    lstTasks.Clear();
+                }
+                lstTasks.Add(lstFuncToRun.ElementAtBetter(i).Invoke(token));
+            }
+            int intFinalBatchSize = lstTasks.Count;
+            if (intFinalBatchSize != 0)
+            {
+                Task<T[]> objTask = Task.WhenAll(lstTasks);
+                while (!objTask.IsCompleted)
+                    SafeSleep(token);
+                if (objTask.Exception != null)
+                    throw objTask.Exception;
+                for (int j = 0; j < intFinalBatchSize; ++j)
+                    aobjReturn[intOffset + j] = lstTasks[j].GetAwaiter().GetResult();
+            }
+            return aobjReturn;
+        }
+
+        /// <summary>
         /// Syntactic sugar for synchronously waiting for code to complete while still allowing queued invocations to go through.
         /// Warning: much clumsier and slower than just using awaits inside of an async method. Use those instead if possible.
         /// </summary>
@@ -2404,7 +3250,7 @@ namespace Chummer
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void RunWithoutThreadLock(params Func<Task>[] afuncToRun)
         {
-            RunWithoutThreadLock(Array.AsReadOnly(afuncToRun));
+            RunWithoutThreadLock(afuncToRun.AsReadOnly());
         }
 
         /// <summary>
@@ -2416,7 +3262,7 @@ namespace Chummer
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void RunWithoutThreadLock(CancellationToken token, params Func<Task>[] afuncToRun)
         {
-            RunWithoutThreadLock(Array.AsReadOnly(afuncToRun), token);
+            RunWithoutThreadLock(afuncToRun.AsReadOnly(), token);
         }
 
         /// <summary>
@@ -2521,6 +3367,101 @@ namespace Chummer
         /// <param name="lstFuncToRun">Codes to wait for.</param>
         /// <param name="token">Cancellation token to use.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static void RunWithoutThreadLock(IEnumerable<Func<CancellationToken, Task>> lstFuncToRun, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (Program.IsMainThread && _intIsOkToRunDoEvents < 1)
+            {
+                token.ThrowIfCancellationRequested();
+                JoinableTaskFactory.Run(async () =>
+                {
+                    token.ThrowIfCancellationRequested();
+                    using (new FetchSafelyFromSafeObjectPool<List<Task>>(TaskListPool, out List<Task> lstMainThreadTasks))
+                    {
+                        int intMainThreadCounter = 0;
+                        foreach (Func<CancellationToken, Task> funcToRun in lstFuncToRun)
+                        {
+                            await Task.Yield().ConfigureAwait(true);
+                            lstMainThreadTasks.Add(funcToRun.Invoke(token));
+                            if (++intMainThreadCounter != MaxParallelBatchSize)
+                                continue;
+                            await Task.WhenAll(lstMainThreadTasks).ConfigureAwait(true);
+                            lstMainThreadTasks.Clear();
+                            intMainThreadCounter = 0;
+                        }
+
+                        await Task.Yield().ConfigureAwait(true);
+                        await Task.WhenAll(lstMainThreadTasks).ConfigureAwait(true);
+                    }
+                });
+                token.ThrowIfCancellationRequested();
+                return;
+            }
+            if (!EverDoEvents)
+            {
+                if (token == CancellationToken.None)
+                {
+                    Parallel.ForEach(lstFuncToRun, funcToRun =>
+                    {
+                        Task objSyncTask = funcToRun.Invoke(token);
+                        if (objSyncTask.Status == TaskStatus.Created)
+                            objSyncTask.RunSynchronously();
+                        objSyncTask.GetAwaiter().GetResult();
+                        if (objSyncTask.Exception != null)
+                            throw objSyncTask.Exception;
+                    });
+                }
+                else
+                {
+                    token.ThrowIfCancellationRequested();
+                    ParallelOptions objOptions = new ParallelOptions
+                    {
+                        CancellationToken = token
+                    };
+                    Parallel.ForEach(lstFuncToRun, objOptions, funcToRun =>
+                    {
+                        Task objSyncTask = funcToRun.Invoke(token);
+                        if (objSyncTask.Status == TaskStatus.Created)
+                            objSyncTask.RunSynchronously();
+                        objSyncTask.GetAwaiter().GetResult();
+                        if (objSyncTask.Exception != null)
+                            throw objSyncTask.Exception;
+                    });
+                    token.ThrowIfCancellationRequested();
+                }
+                return;
+            }
+            using (new FetchSafelyFromSafeObjectPool<List<Task>>(TaskListPool, out List<Task> lstTasks))
+            {
+                int intCounter = 0;
+                foreach (Func<CancellationToken, Task> funcToRun in lstFuncToRun)
+                {
+                    lstTasks.Add(funcToRun.Invoke(token));
+                    if (++intCounter != MaxParallelBatchSize)
+                        continue;
+                    Task tskLoop = Task.WhenAll(lstTasks);
+                    while (!tskLoop.IsCompleted)
+                        SafeSleep(token);
+                    if (tskLoop.Exception != null)
+                        throw tskLoop.Exception;
+                    lstTasks.Clear();
+                    intCounter = 0;
+                }
+                Task objTask = Task.WhenAll(lstTasks);
+                while (!objTask.IsCompleted)
+                    SafeSleep(token);
+                if (objTask.Exception != null)
+                    throw objTask.Exception;
+            }
+        }
+
+        /// <summary>
+        /// Syntactic sugar for synchronously waiting for codes to complete in parallel while still allowing queued invocations to go through.
+        /// Warning: much clumsier and slower than just using awaits inside of an async method. Use those instead if possible.
+        /// </summary>
+        /// <param name="lstFuncToRun">Codes to wait for.</param>
+        /// <param name="token">Cancellation token to use.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void RunWithoutThreadLock(IReadOnlyCollection<Func<Task>> lstFuncToRun, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
@@ -2600,6 +3541,110 @@ namespace Chummer
                 foreach (Func<Task> funcToRun in lstFuncToRun)
                 {
                     lstTasks.Add(funcToRun());
+                    if (++intCounter != MaxParallelBatchSize)
+                        continue;
+                    Task tskLoop = Task.WhenAll(lstTasks);
+                    while (!tskLoop.IsCompleted)
+                        SafeSleep(token);
+                    if (tskLoop.Exception != null)
+                        throw tskLoop.Exception;
+                    lstTasks.Clear();
+                    intCounter = 0;
+                }
+                Task objTask = Task.WhenAll(lstTasks);
+                while (!objTask.IsCompleted)
+                    SafeSleep(token);
+                if (objTask.Exception != null)
+                    throw objTask.Exception;
+            }
+        }
+
+        /// <summary>
+        /// Syntactic sugar for synchronously waiting for codes to complete in parallel while still allowing queued invocations to go through.
+        /// Warning: much clumsier and slower than just using awaits inside of an async method. Use those instead if possible.
+        /// </summary>
+        /// <param name="lstFuncToRun">Codes to wait for.</param>
+        /// <param name="token">Cancellation token to use.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static void RunWithoutThreadLock(IReadOnlyCollection<Func<CancellationToken, Task>> lstFuncToRun, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            switch (lstFuncToRun.Count)
+            {
+                case 0:
+                    return;
+                case 1:
+                    RunWithoutThreadLock(lstFuncToRun.ElementAtBetter(0), token);
+                    return;
+            }
+
+            if (Program.IsMainThread && _intIsOkToRunDoEvents < 1)
+            {
+                token.ThrowIfCancellationRequested();
+                JoinableTaskFactory.Run(async () =>
+                {
+                    token.ThrowIfCancellationRequested();
+                    using (new FetchSafelyFromSafeObjectPool<List<Task>>(TaskListPool, out List<Task> lstMainThreadTasks))
+                    {
+                        int intMainThreadCounter = 0;
+                        foreach (Func<CancellationToken, Task> funcToRun in lstFuncToRun)
+                        {
+                            await Task.Yield().ConfigureAwait(true);
+                            lstMainThreadTasks.Add(funcToRun.Invoke(token));
+                            if (++intMainThreadCounter != MaxParallelBatchSize)
+                                continue;
+                            await Task.WhenAll(lstMainThreadTasks).ConfigureAwait(true);
+                            lstMainThreadTasks.Clear();
+                            intMainThreadCounter = 0;
+                        }
+
+                        await Task.Yield().ConfigureAwait(true);
+                        await Task.WhenAll(lstMainThreadTasks).ConfigureAwait(true);
+                    }
+                });
+                token.ThrowIfCancellationRequested();
+                return;
+            }
+            if (!EverDoEvents)
+            {
+                if (token == CancellationToken.None)
+                {
+                    Parallel.ForEach(lstFuncToRun, funcToRun =>
+                    {
+                        Task objSyncTask = funcToRun.Invoke(token);
+                        if (objSyncTask.Status == TaskStatus.Created)
+                            objSyncTask.RunSynchronously();
+                        objSyncTask.GetAwaiter().GetResult();
+                        if (objSyncTask.Exception != null)
+                            throw objSyncTask.Exception;
+                    });
+                }
+                else
+                {
+                    token.ThrowIfCancellationRequested();
+                    ParallelOptions objOptions = new ParallelOptions
+                    {
+                        CancellationToken = token
+                    };
+                    Parallel.ForEach(lstFuncToRun, objOptions, funcToRun =>
+                    {
+                        Task objSyncTask = funcToRun.Invoke(token);
+                        if (objSyncTask.Status == TaskStatus.Created)
+                            objSyncTask.RunSynchronously();
+                        objSyncTask.GetAwaiter().GetResult();
+                        if (objSyncTask.Exception != null)
+                            throw objSyncTask.Exception;
+                    });
+                    token.ThrowIfCancellationRequested();
+                }
+                return;
+            }
+            using (new FetchSafelyFromSafeObjectPool<List<Task>>(TaskListPool, out List<Task> lstTasks))
+            {
+                int intCounter = 0;
+                foreach (Func<CancellationToken, Task> funcToRun in lstFuncToRun)
+                {
+                    lstTasks.Add(funcToRun.Invoke(token));
                     if (++intCounter != MaxParallelBatchSize)
                         continue;
                     Task tskLoop = Task.WhenAll(lstTasks);
@@ -2785,6 +3830,10 @@ namespace Chummer
             }
         }
 
+        public const int HandleCountThresholdForWarning = 9500;
+
+        public const int HandleCountThresholdForWarningCharacterEditForm = 7500;
+
         private static readonly XmlWriterSettings _objStandardXmlWriterSettings = new XmlWriterSettings
         { Async = true, Encoding = Encoding.UTF8, Indent = true, IndentChars = "\t" };
 
@@ -2815,6 +3864,11 @@ namespace Chummer
                 Directory.CreateDirectory(s_strTempPath);
             return s_strTempPath;
         }
+
+        /// <summary>
+        /// Threshold to use for "smart" methods that only use parallelization if the call would be expensive enough that the overhead to set up and close down the parallelized runs would be worth it
+        /// </summary>
+        public const int ThresholdToParallelizeForSmartMethods = ushort.MaxValue;
 
         private static readonly DefaultObjectPoolProvider s_ObjObjectPoolProvider = new DefaultObjectPoolProvider
         {
@@ -2880,7 +3934,7 @@ namespace Chummer
         /// </summary>
         [CLSCompliant(false)]
         public static SafeDisposableObjectPool<DebuggableSemaphoreSlim> SemaphorePool { get; }
-            = new SafeDisposableObjectPool<DebuggableSemaphoreSlim>(Math.Max(MaxParallelBatchSize, 4 * (byte.MaxValue + 1)), () => new DebuggableSemaphoreSlim());
+            = new SafeDisposableObjectPool<DebuggableSemaphoreSlim>(Math.Max(MaxParallelBatchSize, 8 * (byte.MaxValue + 1)), () => new DebuggableSemaphoreSlim());
 
         /// <summary>
         /// RecyclableMemoryStreamManager to be used for all RecyclableMemoryStream constructors.

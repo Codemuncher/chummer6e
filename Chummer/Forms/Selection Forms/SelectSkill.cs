@@ -63,7 +63,7 @@ namespace Chummer
             _objXmlDocument = _objCharacter.LoadDataXPath("skills.xml");
         }
 
-        private async void SelectSkill_Load(object sender, EventArgs e)
+        private async void SelectSkill_Load(object _, EventArgs e)
         {
             bool blnForcedExotic = false;
             string strForcedExoticSkillName = string.Empty;
@@ -317,7 +317,7 @@ namespace Chummer
                 {
                     await Program.ShowScrollableMessageBoxAsync(
                         this,
-                        string.Format(GlobalSettings.CultureInfo,
+                        StringExtensions.FastFormat(
                             await LanguageManager
                                 .GetStringAsync("Message_Improvement_EmptySelectionListNamed")
                                 .ConfigureAwait(false),
@@ -360,7 +360,7 @@ namespace Chummer
                     {
                         await Program.ShowScrollableMessageBoxAsync(
                             this,
-                            string.Format(GlobalSettings.CultureInfo,
+                            StringExtensions.FastFormat(
                                 await LanguageManager
                                     .GetStringAsync("Message_Improvement_EmptySelectionListNamed")
                                     .ConfigureAwait(false),
@@ -400,7 +400,7 @@ namespace Chummer
             }
         }
 
-        private void cmdOK_Click(object sender, EventArgs e)
+        private void cmdOK_Click(object _, EventArgs e)
         {
             ValueTuple<string, bool> tupSelected = (ValueTuple<string, bool>)cboSkill.SelectedValue;
             if (tupSelected.Item2)
@@ -411,7 +411,7 @@ namespace Chummer
             Close();
         }
 
-        private void cmdCancel_Click(object sender, EventArgs e)
+        private void cmdCancel_Click(object _, EventArgs e)
         {
             DialogResult = DialogResult.Cancel;
             Close();
@@ -535,7 +535,7 @@ namespace Chummer
 
         #endregion Properties
 
-        private async void cboSkill_SelectedIndexChanged(object sender, EventArgs e)
+        private async void cboSkill_SelectedIndexChanged(object _, EventArgs e)
         {
             ValueTuple<string, bool> tupSelected = (ValueTuple<string, bool>)await cboSkill.DoThreadSafeFuncAsync(x => x.SelectedValue).ConfigureAwait(false);
             if (tupSelected.Item2)

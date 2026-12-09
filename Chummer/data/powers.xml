@@ -28,8 +28,8 @@
       <points>0.25</points>
       <levels>True</levels>
       <limit>1</limit>
-      <source>SR6</source>
-      <page>309</page>
+      <source>SR5</source>
+      <page>308</page>
       <action>Free</action>
     </power>
     <power>
@@ -61,7 +61,7 @@
       <points>0.25</points>
       <levels>True</levels>
       <limit>4</limit>
-      <source>SR6</source>
+      <source>SR5</source>
       <page>309</page>
       <action>Simple</action>
       <bonus>
@@ -282,6 +282,7 @@
       <adeptwayrequires>
         <required>
           <oneof>
+            <quality>The Artisan's Way</quality>
             <quality>The Athlete's Way</quality>
             <quality>The Speaker's Way</quality>
             <quality>The Spiritual Way</quality>
@@ -1025,6 +1026,7 @@
       <limit>1</limit>
       <source>SG</source>
       <page>172</page>
+      <action>Complex</action>
       <adeptway>0.25</adeptway>
     </power>
     <power>
@@ -1293,10 +1295,12 @@
       <limit>1</limit>
       <source>SG</source>
       <page>175</page>
+      <action>Complex</action>
       <adeptway>0.25</adeptway>
       <adeptwayrequires>
         <required>
           <oneof>
+            <quality>The Artisan's Way</quality>
             <quality>The Artist's Way</quality>
             <quality>The Artisan's Way</quality>
             <quality>The Invisible Way</quality>
@@ -1356,6 +1360,11 @@
       <source>BB</source>
       <page>22</page>
       <adeptway>0.5</adeptway>
+      <required>
+        <oneof>
+          <power>Killing Hands</power>
+        </oneof>
+      </required>
     </power>
     <!-- End Region -->
     <!-- Region Stolen Souls -->
@@ -1691,6 +1700,7 @@
       <limit>1</limit>
       <source>HT</source>
       <page>190</page>
+      <action>Simple</action>
       <adeptway>0.25</adeptway>
     </power>
     <power>

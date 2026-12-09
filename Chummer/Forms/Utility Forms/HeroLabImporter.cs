@@ -49,13 +49,13 @@ namespace Chummer
             this.UpdateParentForToolTipControls();
         }
 
-        private async void HeroLabImporter_Load(object sender, EventArgs e)
+        private async void HeroLabImporter_Load(object _, EventArgs e)
         {
             dlgOpenFile.Filter = await LanguageManager.GetStringAsync("DialogFilter_HeroLab").ConfigureAwait(false) + "|"
                 + await LanguageManager.GetStringAsync("DialogFilter_All").ConfigureAwait(false);
         }
 
-        private async void cmdSelectFile_Click(object sender, EventArgs e)
+        private async void cmdSelectFile_Click(object _, EventArgs e)
         {
             // Prompt the user to select a save file to possess.
             if (await this.DoThreadSafeFuncAsync(x => dlgOpenFile.ShowDialog(x)).ConfigureAwait(false) != DialogResult.OK)
@@ -71,7 +71,7 @@ namespace Chummer
                     {
                         x.Nodes.Clear();
                         x.Nodes.Add(objNode);
-                        x.SelectedNode = objNode.Nodes.Count > 0 ? objNode.Nodes[0] : objNode;
+                        x.SelectedNode = objNode.FirstNode ?? objNode;
                     }).ConfigureAwait(false);
                 }
             }
@@ -92,7 +92,7 @@ namespace Chummer
             {
                 await Program.ShowScrollableMessageBoxAsync(
                     this,
-                    string.Format(GlobalSettings.CultureInfo,
+                    StringExtensions.FastFormat(
                         await LanguageManager.GetStringAsync("Message_File_Cannot_Be_Accessed", token: token).ConfigureAwait(false), strFile), token: token).ConfigureAwait(false);
                 return null;
             }
@@ -107,25 +107,25 @@ namespace Chummer
                     foreach (ZipArchiveEntry objEntry in zipArchive.Entries)
                     {
                         string strEntryFullName = objEntry.FullName;
-                        if (strEntryFullName.EndsWith(".xml", StringComparison.OrdinalIgnoreCase)
+                        if (strEntryFullName.EndsWith(".xml", Utils.PathStringComparison)
                             && strEntryFullName.StartsWith("statblocks_xml", StringComparison.Ordinal))
                         {
                             // If we run into any problems loading the character cache, fail out early.
                             try
                             {
-                                await TaskExtensions.RunWithoutEC(() =>
+                                await TaskExtensions.RunWithoutEC(t =>
                                 {
                                     XPathDocument xmlSourceDoc;
                                     using (Stream objStream = objEntry.Open())
                                     {
-                                        token.ThrowIfCancellationRequested();
+                                        t.ThrowIfCancellationRequested();
                                         using (StreamReader sr = new StreamReader(objStream, true))
                                         {
-                                            token.ThrowIfCancellationRequested();
+                                            t.ThrowIfCancellationRequested();
                                             using (XmlReader objXmlReader
                                                    = XmlReader.Create(sr, GlobalSettings.SafeXmlReaderSettings))
                                             {
-                                                token.ThrowIfCancellationRequested();
+                                                t.ThrowIfCancellationRequested();
                                                 xmlSourceDoc = new XPathDocument(objXmlReader);
                                             }
                                         }
@@ -159,7 +159,7 @@ namespace Chummer
                                         : bmpMugshot.ConvertPixelFormat(PixelFormat.Format32bppPArgb);
                                     token.ThrowIfCancellationRequested();
                                     string strKey = Path.GetFileName(strEntryFullName);
-                                    _dicImages.AddOrUpdate(strKey, x => bmpNewMugshot, (x, y) =>
+                                    _dicImages.AddOrUpdate(strKey, _ => bmpNewMugshot, (_, y) =>
                                     {
                                         y.Dispose();
                                         return bmpNewMugshot;
@@ -174,7 +174,7 @@ namespace Chummer
             {
                 await Program.ShowScrollableMessageBoxAsync(
                     this,
-                    string.Format(GlobalSettings.CultureInfo,
+                    StringExtensions.FastFormat(
                         await LanguageManager.GetStringAsync("Message_File_Cannot_Be_Accessed", token: token)
                             .ConfigureAwait(false),
                         strFile), token: token).ConfigureAwait(false);
@@ -184,7 +184,7 @@ namespace Chummer
             {
                 await Program.ShowScrollableMessageBoxAsync(
                     this,
-                    string.Format(GlobalSettings.CultureInfo,
+                    StringExtensions.FastFormat(
                         await LanguageManager.GetStringAsync("Message_File_Cannot_Be_Accessed", token: token)
                             .ConfigureAwait(false),
                         strFile), token: token).ConfigureAwait(false);
@@ -233,7 +233,7 @@ namespace Chummer
                         {
                             objCache.CharacterName = strNameString.Substring(0, intAsIndex);
                             objCache.CharacterAlias
-                                = strNameString.Substring(intAsIndex).TrimStart(" as ").Trim('\'');
+                                = strNameString.Substring(intAsIndex).TrimStart(" as ").TrimNoAlloc('\'');
                         }
                         else
                         {
@@ -431,8 +431,9 @@ namespace Chummer
             if (string.IsNullOrEmpty(strBuildMethod))
                 strBuildMethod = await LanguageManager.GetStringAsync("String_Unknown", token: token).ConfigureAwait(false);
             string strSpace = await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false);
-            strName += strSpace + "(" + strBuildMethod + strSpace + "-" + strSpace
-                       + await LanguageManager.GetStringAsync(objCache.Created ? "Title_CareerMode" : "Title_CreateMode", token: token).ConfigureAwait(false) + ")";
+            strName += strSpace + await LanguageManager.GetStringAsync("String_LeftPar", token: token).ConfigureAwait(false) + strBuildMethod + strSpace + "-" + strSpace
+                       + await LanguageManager.GetStringAsync(objCache.Created ? "Title_CareerMode" : "Title_CreateMode", token: token).ConfigureAwait(false)
+                       + await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false);
             return strName;
         }
 
@@ -515,10 +516,11 @@ namespace Chummer
                 {
                     objMetatypeNode = objMetatypeNode?.TryGetNodeByNameOrId("metavariants/metavariant", objCache.Metavariant);
 
-                    strMetatype += " (" + (objMetatypeNode != null
+                    strMetatype += await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false)
+                        + await LanguageManager.GetStringAsync("String_LeftPar", token: token).ConfigureAwait(false) + (objMetatypeNode != null
                         ? objMetatypeNode.SelectSingleNodeAndCacheExpression("translate", token: token)?.Value
                           ?? objCache.Metavariant
-                        : objCache.Metavariant) + ")";
+                        : objCache.Metavariant) + await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false);
                 }
 
                 await lblMetatype.DoThreadSafeAsync(x =>
@@ -572,12 +574,12 @@ namespace Chummer
             await treCharacterList.DoThreadSafeAsync(x => x.ClearNodeBackground(x.SelectedNode)).ConfigureAwait(false);
         }
 
-        private async void cmdImport_Click(object sender, EventArgs e)
+        private async void cmdImport_Click(object _, EventArgs e)
         {
             await DoImport().ConfigureAwait(false);
         }
 
-        private async void picMugshot_SizeChanged(object sender, EventArgs e)
+        private async void picMugshot_SizeChanged(object _, EventArgs e)
         {
             if (this.IsNullOrDisposed())
                 return;
@@ -592,8 +594,9 @@ namespace Chummer
                 {
                     try
                     {
-                        x.SizeMode = x.Image != null && x.Height >= x.Image.Height
-                                                     && x.Width >= x.Image.Width
+                        Image imgValue = x.Image;
+                        x.SizeMode = imgValue != null && x.Height >= imgValue.Height
+                                                      && x.Width >= imgValue.Width
                             ? PictureBoxSizeMode.CenterImage
                             : PictureBoxSizeMode.Zoom;
                     }
@@ -684,7 +687,7 @@ namespace Chummer
                     }
 
                     //Timekeeper.Start("load_file");
-                    if (!await objCharacter.LoadFromHeroLabFileAsync(strFile, strCharacterId, await objCharacter.GetSettingsKeyAsync(token).ConfigureAwait(false)).ConfigureAwait(false))
+                    if (!await objCharacter.LoadFromHeroLabFileAsync(strFile, strCharacterId, await objCharacter.GetSettingsKeyAsync(token).ConfigureAwait(false), token).ConfigureAwait(false))
                         return;
                     blnLoaded = true;
                     //Timekeeper.Finish("load_file");

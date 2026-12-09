@@ -75,6 +75,8 @@ namespace Chummer.Backend.Equipment
         private string _strMaxRating = string.Empty;
         private string _strRatingLabel = "String_Rating";
         private string _strAllowSubsystems = string.Empty;
+        private string _strAllowedWeaponCategories = string.Empty;
+        private string _strWeaponFilter = string.Empty;
         private bool _blnSuite;
         private bool _blnStolen;
         private string _strLocation = string.Empty;
@@ -86,6 +88,7 @@ namespace Chummer.Backend.Equipment
 
         private readonly TaggedObservableCollection<Cyberware> _lstChildren;
         private readonly TaggedObservableCollection<Gear> _lstGear;
+        private readonly TaggedObservableCollection<Drug> _lstDrug;
         private XmlNode _nodBonus;
         private XmlNode _nodPairBonus;
         private XmlNode _nodWirelessBonus;
@@ -94,6 +97,7 @@ namespace Chummer.Backend.Equipment
         private HashSet<string> _lstIncludeInWirelessPairBonus;
         private bool _blnWirelessOn = true;
         private XmlNode _nodAllowGear;
+        private XmlNode _nodAllowDrug;
         private Improvement.ImprovementSource _eImprovementSource = Improvement.ImprovementSource.Cyberware;
         private string _strNotes = string.Empty;
         private Color _colNotes = ColorManager.HasNotesColor;
@@ -134,6 +138,7 @@ namespace Chummer.Backend.Equipment
 
         private bool _blnDoPropertyChangedInCollectionChanged = true;
 
+#pragma warning disable CA1859 // Use concrete types when possible for improved performance
         // I don't like this, but it's easier than making it a specific property of the cyberware.
         // We're using IReadOnlyCollection and IReadOnlyDictionary to make extra-sure that none of these will get changed
 
@@ -152,6 +157,7 @@ namespace Chummer.Backend.Equipment
                     { "AGI", new HashSet<string> { "Enhanced Agility", "Cyberlimb Augmentation, Agility (2050)" } },
                     { "STR", new HashSet<string> { "Enhanced Strength", "Cyberlimb Augmentation, Strength (2050)" } }
                 };
+#pragma warning restore CA1859 // Use concrete types when possible for improved performance
 
         private static readonly IReadOnlyDictionary<string, IReadOnlyCollection<string>> s_AttributeAffectingCyberwares
             = new Dictionary<string, IReadOnlyCollection<string>>
@@ -216,6 +222,8 @@ namespace Chummer.Backend.Equipment
                     _lstChildren.AddTaggedCollectionChanged(this, CyberwareChildrenOnCollectionChanged);
                     _lstGear = new TaggedObservableCollection<Gear>(LockObject);
                     _lstGear.AddTaggedCollectionChanged(this, GearChildrenOnCollectionChanged);
+                    _lstDrug = new TaggedObservableCollection<Drug>(LockObject);
+                    _lstDrug.AddTaggedCollectionChanged(this, DrugChildrenOnCollectionChanged);
                 }
                 catch
                 {
@@ -362,14 +370,14 @@ namespace Chummer.Backend.Equipment
                                                                             || !string.IsNullOrEmpty(objNewItem.Weight)
                                                                             || objNewItem.GearChildren.DeepAny(
                                                                                 x => x.Children,
-                                                                                x => !string.IsNullOrEmpty(x.Weight))
+                                                                                x => !string.IsNullOrEmpty(x.Weight), token)
                                                                             || objNewItem.Children.DeepAny(
                                                                                 x => x.Children,
                                                                                 y => !string.IsNullOrEmpty(y.Weight)
                                                                                     || y.GearChildren.DeepAny(
                                                                                         x => x.Children,
                                                                                         x => !string
-                                                                                            .IsNullOrEmpty(x.Weight)))))
+                                                                                            .IsNullOrEmpty(x.Weight)), token)))
                                             blnDoEncumbranceRefresh = true;
                                         lstImprovementSourcesToProcess.Add(objNewItem);
                                     }
@@ -421,14 +429,14 @@ namespace Chummer.Backend.Equipment
                                                                         || !string.IsNullOrEmpty(objOldItem.Weight)
                                                                         || objOldItem.GearChildren.DeepAny(
                                                                             x => x.Children,
-                                                                            x => !string.IsNullOrEmpty(x.Weight))
+                                                                            x => !string.IsNullOrEmpty(x.Weight), token)
                                                                         || objOldItem.Children.DeepAny(
                                                                             x => x.Children,
-                                                                            y => !string.IsNullOrEmpty(y.Weight)
+                                                                            (y, t) => !string.IsNullOrEmpty(y.Weight)
                                                                                     || y.GearChildren.DeepAny(
                                                                                         x => x.Children,
                                                                                         x => !string
-                                                                                            .IsNullOrEmpty(x.Weight)))))
+                                                                                            .IsNullOrEmpty(x.Weight), t), token)))
                                     {
                                         blnDoEncumbranceRefresh = true;
                                     }
@@ -487,14 +495,14 @@ namespace Chummer.Backend.Equipment
                                                                         || !string.IsNullOrEmpty(objOldItem.Weight)
                                                                         || objOldItem.GearChildren.DeepAny(
                                                                             x => x.Children,
-                                                                            x => !string.IsNullOrEmpty(x.Weight))
+                                                                            x => !string.IsNullOrEmpty(x.Weight), token)
                                                                         || objOldItem.Children.DeepAny(
                                                                             x => x.Children,
-                                                                            y => !string.IsNullOrEmpty(y.Weight)
+                                                                            (y, t) => !string.IsNullOrEmpty(y.Weight)
                                                                                     || y.GearChildren.DeepAny(
                                                                                         x => x.Children,
                                                                                         x => !string
-                                                                                            .IsNullOrEmpty(x.Weight)))))
+                                                                                            .IsNullOrEmpty(x.Weight), t), token)))
                                     {
                                         blnDoEncumbranceRefresh = true;
                                     }
@@ -539,14 +547,14 @@ namespace Chummer.Backend.Equipment
                                                                         || !string.IsNullOrEmpty(objNewItem.Weight)
                                                                         || objNewItem.GearChildren.DeepAny(
                                                                             x => x.Children,
-                                                                            x => !string.IsNullOrEmpty(x.Weight))
+                                                                            x => !string.IsNullOrEmpty(x.Weight), token)
                                                                         || objNewItem.Children.DeepAny(
                                                                             x => x.Children,
-                                                                            y => !string.IsNullOrEmpty(y.Weight)
+                                                                            (y, t) => !string.IsNullOrEmpty(y.Weight)
                                                                                 || y.GearChildren.DeepAny(
                                                                                     x => x.Children,
                                                                                     x => !string
-                                                                                        .IsNullOrEmpty(x.Weight)))))
+                                                                                        .IsNullOrEmpty(x.Weight), t), token)))
                                         blnDoEncumbranceRefresh = true;
                                     lstImprovementSourcesToProcess.Add(objNewItem);
                                 }
@@ -685,7 +693,7 @@ namespace Chummer.Backend.Equipment
 
                                                 setChangedProperties.Add(strPropertyToUpdate);
                                             }
-                                        }, token: token).ConfigureAwait(false);
+                                        }, token).ConfigureAwait(false);
                                     }
                                 }
                             }
@@ -783,6 +791,41 @@ namespace Chummer.Backend.Equipment
             }
         }
 
+        private async Task DrugChildrenOnCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (e.Action == NotifyCollectionChangedAction.Move)
+                return;
+            IAsyncDisposable objLocker = await LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                switch (e.Action)
+                {
+                    case NotifyCollectionChangedAction.Add:
+                        foreach (Drug objNewItem in e.NewItems)
+                            objNewItem.ParentCyberware = this;
+                        break;
+
+                    case NotifyCollectionChangedAction.Remove:
+                        foreach (Drug objOldItem in e.OldItems)
+                            objOldItem.ParentCyberware = null;
+                        break;
+
+                    case NotifyCollectionChangedAction.Replace:
+                        foreach (Drug objOldItem in e.OldItems)
+                            objOldItem.ParentCyberware = null;
+                        foreach (Drug objNewItem in e.NewItems)
+                            objNewItem.ParentCyberware = this;
+                        break;
+                }
+            }
+            finally
+            {
+                await objLocker.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
         /// <summary>
         /// Create a Cyberware from an XmlNode.
         /// </summary>
@@ -804,10 +847,10 @@ namespace Chummer.Backend.Equipment
             bool blnCreateChildren = true, string strForced = "", Cyberware objParent = null,
             Vehicle objParentVehicle = null, bool blnSkipSelectForms = false, CancellationToken token = default)
         {
-            Utils.SafelyRunSynchronously(() => CreateCoreAsync(true, objXmlCyberware, objGrade, objSource, intRating,
+            Utils.SafelyRunSynchronously(t => CreateCoreAsync(true, objXmlCyberware, objGrade, objSource, intRating,
                 lstWeapons, lstVehicles,
                 blnCreateImprovements, blnCreateChildren, strForced, objParent, objParentVehicle, blnSkipSelectForms,
-                token), token);
+                t), token);
         }
 
         /// <summary>
@@ -915,9 +958,12 @@ namespace Chummer.Backend.Equipment
                     _nodWirelessPairBonus = objXmlCyberware["wirelesspairbonus"];
                     _blnWirelessOn = _nodWirelessBonus != null || _nodWirelessPairBonus != null;
                     _nodAllowGear = objXmlCyberware["allowgear"];
+                    _nodAllowDrug = objXmlCyberware["allowdrug"];
                     objXmlCyberware.TryGetStringFieldQuickly("mountsto", ref _strPlugsIntoModularMount);
                     objXmlCyberware.TryGetStringFieldQuickly("modularmount", ref _strHasModularMount);
                     objXmlCyberware.TryGetStringFieldQuickly("blocksmounts", ref _strBlocksMounts);
+                    objXmlCyberware.TryGetStringFieldQuickly("weaponcategories", ref _strAllowedWeaponCategories);
+                    objXmlCyberware.TryGetStringFieldQuickly("weaponfilter", ref _strWeaponFilter);
 
                     _eImprovementSource = objSource;
                     _objCachedMyXmlNode = null;
@@ -1020,7 +1066,7 @@ namespace Chummer.Backend.Equipment
 
                         foreach (XPathNavigator objPairNameNode in xmlPairInclude.SelectAndCacheExpression("name", token))
                         {
-                            _lstIncludeInPairBonus.Add(objPairNameNode.Value);
+                            _lstIncludeInWirelessPairBonus.Add(objPairNameNode.Value);
                         }
                     }
                     else
@@ -1062,6 +1108,9 @@ namespace Chummer.Backend.Equipment
 
                                 if (blnSync)
                                 {
+                                    string strDescription = StringExtensions.FastFormat(
+                                                       LanguageManager.GetString("String_SelectVariableCost", token: token),
+                                                       CurrentDisplayNameShort);
                                     using (ThreadSafeForm<SelectNumber> frmPickNumber
                                            // ReSharper disable once MethodHasAsyncOverloadWithCancellation
                                            = ThreadSafeForm<SelectNumber>.Get(
@@ -1069,10 +1118,7 @@ namespace Chummer.Backend.Equipment
                                                {
                                                    Minimum = decMin,
                                                    Maximum = decMax,
-                                                   Description = string.Format(
-                                                       GlobalSettings.CultureInfo,
-                                                       LanguageManager.GetString("String_SelectVariableCost", token: token),
-                                                       CurrentDisplayNameShort),
+                                                   Description = strDescription,
                                                    AllowCancel = false
                                                }))
                                     {
@@ -1089,8 +1135,7 @@ namespace Chummer.Backend.Equipment
                                 }
                                 else
                                 {
-                                    string strDescription = string.Format(
-                                        GlobalSettings.CultureInfo,
+                                    string strDescription = StringExtensions.FastFormat(
                                         await LanguageManager.GetStringAsync("String_SelectVariableCost", token: token).ConfigureAwait(false),
                                         await GetCurrentDisplayNameShortAsync(token).ConfigureAwait(false));
                                     int intDecimalPlaces = await (await _objCharacter.GetSettingsAsync(token).ConfigureAwait(false)).GetMaxNuyenDecimalsAsync(token).ConfigureAwait(false);
@@ -1156,7 +1201,7 @@ namespace Chummer.Backend.Equipment
                                                     GlobalSettings
                                                         .InvariantCultureInfo))
                                             : await strLoopRating.CheapReplaceAsync("{Rating}",
-                                                async () => (await GetRatingAsync(token).ConfigureAwait(false)).ToString(
+                                                async t => (await GetRatingAsync(t).ConfigureAwait(false)).ToString(
                                                     GlobalSettings
                                                         .InvariantCultureInfo), token: token).ConfigureAwait(false);
                                         int.TryParse(strLoopRating, NumberStyles.Any, GlobalSettings.InvariantCultureInfo,
@@ -1228,7 +1273,7 @@ namespace Chummer.Backend.Equipment
                                                     GlobalSettings
                                                         .InvariantCultureInfo))
                                             : await strLoopRating.CheapReplaceAsync("{Rating}",
-                                                async () => (await GetRatingAsync(token).ConfigureAwait(false)).ToString(
+                                                async t => (await GetRatingAsync(t).ConfigureAwait(false)).ToString(
                                                     GlobalSettings
                                                         .InvariantCultureInfo), token: token).ConfigureAwait(false);
                                         int.TryParse(strLoopRating, NumberStyles.Any,
@@ -1339,7 +1384,7 @@ namespace Chummer.Backend.Equipment
                         else if (blnSync)
                         {
                             // ReSharper disable once MethodHasAsyncOverloadWithCancellation
-                            if (!GetValidLimbSlot(objXmlCyberware.CreateNavigator()))
+                            if (!GetValidLimbSlot(objXmlCyberware.CreateNavigator(), token))
                                 return;
                         }
                         else if (!await GetValidLimbSlotAsync(objXmlCyberware.CreateNavigator(), token).ConfigureAwait(false))
@@ -1386,9 +1431,9 @@ namespace Chummer.Backend.Equipment
                                 ? _objCharacter.Cyberware.DeepWhere(x => x.Children,
                                     x => x != this && IncludePair.Contains(x.Name) && x.Extra == Extra &&
                                          x.IsModularCurrentlyEquipped, token).ToList()
-                                : await _objCharacter.Cyberware.DeepWhereAsync(x => x.GetChildrenAsync(token),
-                                    async x => x != this && IncludePair.Contains(x.Name) && x.Extra == Extra &&
-                                               await x.GetIsModularCurrentlyEquippedAsync(token).ConfigureAwait(false), token: token).ConfigureAwait(false);
+                                : await _objCharacter.Cyberware.DeepWhereAsync((x, t) => x.GetChildrenAsync(t),
+                                    async (x, t) => x != this && IncludePair.Contains(x.Name) && x.Extra == Extra &&
+                                               await x.GetIsModularCurrentlyEquippedAsync(t).ConfigureAwait(false), token: token).ConfigureAwait(false);
                             int intCount = lstPairableCyberwares.Count;
                             // Need to use slightly different logic if this cyberware has a location (Left or Right) and only pairs with itself because Lefts can only be paired with Rights and Rights only with Lefts
                             if (!string.IsNullOrEmpty(Location) && IncludePair.All(x => x == Name))
@@ -1485,9 +1530,9 @@ namespace Chummer.Backend.Equipment
                     if (blnSync)
                     {
                         if (Children.Count > 0)
-                            Utils.SafelyRunSynchronously(() => CyberwareChildrenOnCollectionChanged(
+                            Utils.SafelyRunSynchronously(t => CyberwareChildrenOnCollectionChanged(
                                 this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Add, Children),
-                                token), token);
+                                t), token);
                     }
                     else if (await (await GetChildrenAsync(token).ConfigureAwait(false)).GetCountAsync(token).ConfigureAwait(false) > 0)
                         await CyberwareChildrenOnCollectionChanged(this,
@@ -1502,10 +1547,11 @@ namespace Chummer.Backend.Equipment
             }
         }
 
-        public bool GetValidLimbSlot(XPathNavigator xpnCyberware)
+        public bool GetValidLimbSlot(XPathNavigator xpnCyberware, CancellationToken token = default)
         {
+            token.ThrowIfCancellationRequested();
             string strForcedSide = string.Empty;
-            using (LockObject.EnterReadLock())
+            using (LockObject.EnterReadLock(token))
             {
                 if (_strForced == "Right" || _strForced == "Left")
                     strForcedSide = _strForced;
@@ -1542,7 +1588,7 @@ namespace Chummer.Backend.Equipment
                             else
                                 dicToUse.Add(strBlockMount, objCheckCyberware.LimbSlotCount);
                         }
-                    });
+                    }, token);
 
                     bool blnAllowLeft = true;
                     bool blnAllowRight = true;
@@ -1633,7 +1679,7 @@ namespace Chummer.Backend.Equipment
                                     return _objCharacter.LimbCount(strLimbTypeOfMount) / 2 < intLimbSlotCount;
                                 });
                             }
-                        });
+                        }, token);
                     // Only one side is allowed.
                     if (blnAllowLeft != blnAllowRight)
                         strForcedSide = blnAllowLeft ? "Left" : "Right";
@@ -1653,13 +1699,14 @@ namespace Chummer.Backend.Equipment
                     using (ThreadSafeForm<SelectSide> frmPickSide = ThreadSafeForm<SelectSide>.Get(() => new SelectSide
                            {
                                Description =
-                                   string.Format(GlobalSettings.CultureInfo,
+                                   StringExtensions.FastFormat(
                                        LanguageManager.GetString("Label_SelectSide"),
                                        CurrentDisplayNameShort)
                            }))
                     {
+                        token.ThrowIfCancellationRequested();
                         // Make sure the dialogue window was not canceled.
-                        if (frmPickSide.ShowDialogSafe(_objCharacter) == DialogResult.Cancel)
+                        if (frmPickSide.ShowDialogSafe(_objCharacter, token) == DialogResult.Cancel)
                         {
                             _guiID = Guid.Empty;
                             return false;
@@ -1694,13 +1741,13 @@ namespace Chummer.Backend.Equipment
                     string strBlocksMounts = await GetBlocksMountsAsync(token).ConfigureAwait(false);
                     Dictionary<string, int> dicNumLeftMountBlockers = new Dictionary<string, int>(6);
                     Dictionary<string, int> dicNumRightMountBlockers = new Dictionary<string, int>(6);
-                    await lstCyberwareToCheck.ForEachAsync(async objCheckCyberware =>
+                    await lstCyberwareToCheck.ForEachAsync(async (objCheckCyberware, t) =>
                     {
-                        string strLoopBlocksMounts = await objCheckCyberware.GetBlocksMountsAsync(token).ConfigureAwait(false);
+                        string strLoopBlocksMounts = await objCheckCyberware.GetBlocksMountsAsync(t).ConfigureAwait(false);
                         if (string.IsNullOrEmpty(strLoopBlocksMounts))
                             return;
                         Dictionary<string, int> dicToUse;
-                        switch ((await objCheckCyberware.GetLocationAsync(token).ConfigureAwait(false)).ToUpperInvariant())
+                        switch ((await objCheckCyberware.GetLocationAsync(t).ConfigureAwait(false)).ToUpperInvariant())
                         {
                             case "LEFT":
                                 dicToUse = dicNumLeftMountBlockers;
@@ -1719,23 +1766,23 @@ namespace Chummer.Backend.Equipment
                         {
                             if (dicToUse.TryGetValue(strBlockMount, out int intExistingLimbCount))
                                 dicToUse[strBlockMount] = intExistingLimbCount +
-                                                          await objCheckCyberware.GetLimbSlotCountAsync(token)
+                                                          await objCheckCyberware.GetLimbSlotCountAsync(t)
                                                               .ConfigureAwait(false);
                             else
                                 dicToUse.Add(strBlockMount,
-                                    await objCheckCyberware.GetLimbSlotCountAsync(token).ConfigureAwait(false));
+                                    await objCheckCyberware.GetLimbSlotCountAsync(t).ConfigureAwait(false));
                         }
                     }, token).ConfigureAwait(false);
 
                     bool blnAllowLeft = true;
                     bool blnAllowRight = true;
                     // Potentially expensive checks that can (and therefore should) be parallelized.
-                    await Task.WhenAll(CheckSide("Left"), CheckSide("Right")).ConfigureAwait(false);
-                    async Task CheckSide(string strSide)
+                    await Task.WhenAll(CheckSide("Left", token), CheckSide("Right", token)).ConfigureAwait(false);
+                    async Task CheckSide(string strSide, CancellationToken innerToken)
                     {
-                        token.ThrowIfCancellationRequested();
+                        innerToken.ThrowIfCancellationRequested();
                         bool blnAllowSide = await xpnCyberware.RequirementsMetAsync(
-                                _objCharacter, objParent, strLocation: strSide, token: token).ConfigureAwait(false);
+                                _objCharacter, objParent, strLocation: strSide, token: innerToken).ConfigureAwait(false);
                         try
                         {
                             if (!blnAllowSide)
@@ -1745,7 +1792,7 @@ namespace Chummer.Backend.Equipment
                             {
                                 string strLimbTypeOfMount = MountToLimbType(strHasModularMount);
                                 blnAllowSide = !string.IsNullOrEmpty(strLimbTypeOfMount)
-                                                && await _objCharacter.LimbCountAsync(strLimbTypeOfMount, token)
+                                                && await _objCharacter.LimbCountAsync(strLimbTypeOfMount, innerToken)
                                                     .ConfigureAwait(false) / 2 >= intNumBlockers;
                                 if (!blnAllowSide)
                                     return;
@@ -1759,12 +1806,12 @@ namespace Chummer.Backend.Equipment
                                     setBlocksMounts.AddRange(strBlocksMounts
                                         .SplitNoAlloc(
                                             ',', StringSplitOptions.RemoveEmptyEntries));
-                                    blnAllowSide = !await lstCyberwareToCheck.AnyAsync(async x =>
+                                    blnAllowSide = !await lstCyberwareToCheck.AnyAsync(async (x, t) =>
                                     {
-                                        string strLoopHasModularMount = await x.GetHasModularMountAsync(token).ConfigureAwait(false);
+                                        string strLoopHasModularMount = await x.GetHasModularMountAsync(t).ConfigureAwait(false);
                                         if (string.IsNullOrEmpty(strLoopHasModularMount))
                                             return false;
-                                        if (await x.GetLocationAsync(token).ConfigureAwait(false) != strSide)
+                                        if (await x.GetLocationAsync(t).ConfigureAwait(false) != strSide)
                                             return false;
                                         if (!setBlocksMounts.Contains(strLoopHasModularMount))
                                             return false;
@@ -1772,12 +1819,12 @@ namespace Chummer.Backend.Equipment
                                         if (string.IsNullOrEmpty(strLimbTypeOfMount))
                                             return true;
 
-                                        int intLimbSlotCount = await GetLimbSlotCountAsync(token).ConfigureAwait(false);
+                                        int intLimbSlotCount = await GetLimbSlotCountAsync(t).ConfigureAwait(false);
                                         if (dicNumRightMountBlockers.TryGetValue(strLoopHasModularMount, out intNumBlockers))
                                             intLimbSlotCount += intNumBlockers;
-                                        return await _objCharacter.LimbCountAsync(strLimbTypeOfMount, token)
+                                        return await _objCharacter.LimbCountAsync(strLimbTypeOfMount, t)
                                             .ConfigureAwait(false) / 2 < intLimbSlotCount;
-                                    }, token).ConfigureAwait(false);
+                                    }, innerToken).ConfigureAwait(false);
                                 }
                             }
                         }
@@ -1811,7 +1858,7 @@ namespace Chummer.Backend.Equipment
                 }
                 else
                 {
-                    string strDescription = string.Format(GlobalSettings.CultureInfo,
+                    string strDescription = StringExtensions.FastFormat(
                         await LanguageManager.GetStringAsync("Label_SelectSide", token: token).ConfigureAwait(false),
                         await GetCurrentDisplayNameShortAsync(token).ConfigureAwait(false));
                     using (ThreadSafeForm<SelectSide> frmPickSide = await ThreadSafeForm<SelectSide>.GetAsync(() =>
@@ -1951,7 +1998,7 @@ namespace Chummer.Backend.Equipment
                                 try
                                 {
                                     if (!objGear.CreateFromNode(objXmlGearDocument, objXmlVehicleGear, lstChildWeapons,
-                                            blnCreateImprovements))
+                                            blnCreateImprovements, objParent: this))
                                     {
                                         objGear.DeleteGear();
                                         continue;
@@ -1961,7 +2008,6 @@ namespace Chummer.Backend.Equipment
                                         objWeapon.ParentID = InternalId;
                                     }
 
-                                    objGear.Parent = this;
                                     objGear.ParentID = InternalId;
                                     GearChildren.Add(objGear);
                                     lstChildWeapons.AddRange(lstWeapons);
@@ -2105,7 +2151,7 @@ namespace Chummer.Backend.Equipment
                                 {
                                     if (!await objGear.CreateFromNodeAsync(objXmlGearDocument, objXmlVehicleGear,
                                             lstChildWeapons,
-                                            blnCreateImprovements, token: token).ConfigureAwait(false))
+                                            blnCreateImprovements, objParent: this, token: token).ConfigureAwait(false))
                                     {
                                         await objGear.DeleteGearAsync(token: token).ConfigureAwait(false);
                                         continue;
@@ -2115,7 +2161,6 @@ namespace Chummer.Backend.Equipment
                                         objWeapon.ParentID = InternalId;
                                     }
 
-                                    await objGear.SetParentAsync(this, token).ConfigureAwait(false);
                                     objGear.ParentID = InternalId;
                                     await GearChildren.AddAsync(objGear, token).ConfigureAwait(false);
                                     lstChildWeapons.AddRange(lstWeapons);
@@ -2295,6 +2340,8 @@ namespace Chummer.Backend.Equipment
                     objWriter.WriteElementString("wirelesspairbonus", string.Empty);
                 if (_nodAllowGear != null)
                     objWriter.WriteRaw(_nodAllowGear.OuterXmlViaPool());
+                if (_nodAllowDrug != null)
+                    objWriter.WriteRaw(_nodAllowDrug.OuterXmlViaPool());
                 objWriter.WriteElementString("improvementsource", _eImprovementSource.ToString());
                 if (_guiWeaponID != Guid.Empty)
                     objWriter.WriteElementString("weaponguid",
@@ -2343,6 +2390,17 @@ namespace Chummer.Backend.Equipment
 
                 #endregion Gear
 
+                #region Drugs
+
+                if (_lstDrug.Count > 0)
+                {
+                    objWriter.WriteStartElement("drugs");
+                    _lstDrug.ForEach(x => x.Save(objWriter));
+                    objWriter.WriteEndElement();
+                }
+
+                #endregion Drugs
+
                 objWriter.WriteElementString("notes", _strNotes.CleanOfXmlInvalidUnicodeChars());
                 objWriter.WriteElementString("notesColor", ColorTranslator.ToHtml(_colNotes));
                 objWriter.WriteElementString("discountedcost",
@@ -2387,7 +2445,7 @@ namespace Chummer.Backend.Equipment
         /// <param name="token">Cancellation token to listen to.</param>
         public void Load(XmlNode objNode, bool blnCopy = false, CancellationToken token = default)
         {
-            Utils.SafelyRunSynchronously(() => LoadCoreAsync(true, objNode, blnCopy, token), token);
+            Utils.SafelyRunSynchronously(t => LoadCoreAsync(true, objNode, blnCopy, t), token);
         }
 
         /// <summary>
@@ -2565,6 +2623,12 @@ namespace Chummer.Backend.Equipment
                         objNode.TryGetBoolFieldQuickly("prototypetranshuman", ref _blnPrototypeTranshuman);
 
                     XmlNode objSourceNode = blnSync ? objMyNode?.Value : await objMyNodeAsync.GetValueAsync(token).ConfigureAwait(false);
+                    if (objSourceNode != null)
+                    {
+                        objSourceNode.TryGetStringFieldQuickly("weaponcategories", ref _strAllowedWeaponCategories);
+                        objSourceNode.TryGetStringFieldQuickly("weaponfilter", ref _strWeaponFilter);
+                    }
+
                     objNode.TryGetNodeWithSourceFallback("bonus", ref _nodBonus, objSourceNode);
                     objNode.TryGetNodeWithSourceFallback("pairbonus", ref _nodPairBonus, objSourceNode);
                     XmlElement xmlPairIncludeNode = objNode["pairinclude"];
@@ -2605,6 +2669,33 @@ namespace Chummer.Backend.Equipment
                                     _lstIncludeInWirelessPairBonus.Add(xmlNameNode.InnerTextViaPool(token));
                             }
                         }
+
+                        // Self-heal shim for older save files where <wirelesspairinclude/> could be present but empty.
+                        // If that happens, wireless pair stacking won't compute because IncludeWirelessPair stays empty.
+                        if (_lstIncludeInWirelessPairBonus.Count == 0
+                            && _objCharacter.LastSavedVersion <= new ValueVersion(5, 226, 0))
+                        {
+                            XmlElement xmlSourceWirelessPairIncludeNode =
+                                (blnSync ? objMyNode.Value : await objMyNodeAsync.GetValueAsync(token).ConfigureAwait(false))
+                                ?["wirelesspairinclude"];
+
+                            if (xmlSourceWirelessPairIncludeNode != null)
+                            {
+                                string strIncludeSelfValue = xmlSourceWirelessPairIncludeNode.GetAttribute("includeself");
+                                if (string.IsNullOrEmpty(strIncludeSelfValue)
+                                    || !strIncludeSelfValue.Equals(bool.FalseString, StringComparison.OrdinalIgnoreCase))
+                                    _lstIncludeInWirelessPairBonus.Add(Name);
+
+                                using (XmlNodeList xmlSourceNameList = xmlSourceWirelessPairIncludeNode.SelectNodes("name"))
+                                {
+                                    if (xmlSourceNameList?.Count > 0)
+                                    {
+                                        foreach (XmlNode xmlNameNode in xmlSourceNameList)
+                                            _lstIncludeInWirelessPairBonus.Add(xmlNameNode.InnerTextViaPool(token));
+                                    }
+                                }
+                            }
+                        }
                     }
 
                     if (!objNode.TryGetBoolFieldQuickly("wirelesson", ref _blnWirelessOn))
@@ -2613,6 +2704,7 @@ namespace Chummer.Backend.Equipment
                     }
 
                     _nodAllowGear = objNode["allowgear"];
+                    _nodAllowDrug = objNode["allowdrug"];
                     // Legacy Sweep
                     if (_strForceGrade != "None" && IsGeneware)
                     {
@@ -2686,8 +2778,8 @@ namespace Chummer.Backend.Equipment
                             {
                                 try
                                 {
-                                    // ReSharper disable once MethodHasAsyncOverloadWithCancellation
-                                    objGear.Load(nodChild, blnCopy);
+                                    // ReSharper disable once MethodHasAsyncOverload
+                                    objGear.Load(nodChild, blnCopy, token);
                                     // ReSharper disable once MethodHasAsyncOverloadWithCancellation
                                     _lstGear.Add(objGear);
                                 }
@@ -2708,6 +2800,48 @@ namespace Chummer.Backend.Equipment
                                 catch
                                 {
                                     await objGear.DeleteGearAsync(token: CancellationToken.None).ConfigureAwait(false);
+                                    throw;
+                                }
+                            }
+                        }
+                    }
+
+                    if (objNode.HasChildWithName("drugs"))
+                    {
+                        XmlNodeList nodChildren = objNode.SelectNodes("drugs/drug");
+                        foreach (XmlNode nodChild in nodChildren)
+                        {
+                            Drug objDrug = new Drug(_objCharacter);
+                            if (blnSync)
+                            {
+                                try
+                                {
+                                    // ReSharper disable once MethodHasAsyncOverload
+                                    objDrug.Load(nodChild, token);
+                                    // ReSharper disable once MethodHasAsyncOverloadWithCancellation
+                                    _lstDrug.Add(objDrug);
+                                    // Legacy gland drugs had no improvements; create disabled group if missing.
+                                    objDrug.GenerateImprovements(token);
+                                }
+                                catch
+                                {
+                                    // ReSharper disable once MethodHasAsyncOverloadWithCancellation
+                                    objDrug.Dispose();
+                                    throw;
+                                }
+                            }
+                            else
+                            {
+                                try
+                                {
+                                    await objDrug.LoadAsync(nodChild, token).ConfigureAwait(false);
+                                    await _lstDrug.AddAsync(objDrug, token).ConfigureAwait(false);
+                                    // Legacy gland drugs had no improvements; create disabled group if missing.
+                                    await objDrug.GenerateImprovementsAsync(token).ConfigureAwait(false);
+                                }
+                                catch
+                                {
+                                    await objDrug.DisposeAsync().ConfigureAwait(false);
                                     throw;
                                 }
                             }
@@ -2852,9 +2986,9 @@ namespace Chummer.Backend.Equipment
                                 else
                                 {
                                     lstPairableCyberwares = await (await _objCharacter.GetCyberwareAsync(token).ConfigureAwait(false)).DeepWhereAsync(
-                                        x => x.GetChildrenAsync(token),
-                                        async x => x != this && IncludePair.Contains(x.Name) && x.Extra == Extra &&
-                                                   await x.GetIsModularCurrentlyEquippedAsync(token).ConfigureAwait(false), token: token).ConfigureAwait(false);
+                                        (x, t) => x.GetChildrenAsync(t),
+                                        async (x, t) => x != this && IncludePair.Contains(x.Name) && x.Extra == Extra &&
+                                                   await x.GetIsModularCurrentlyEquippedAsync(t).ConfigureAwait(false), token: token).ConfigureAwait(false);
                                 }
                                 int intCount = lstPairableCyberwares.Count;
                                 // Need to use slightly different logic if this cyberware has a location (Left or Right) and only pairs with itself because Lefts can only be paired with Rights and Rights only with Lefts
@@ -2917,9 +3051,9 @@ namespace Chummer.Backend.Equipment
                     if (blnSync)
                     {
                         if (Children.Count > 0)
-                            Utils.SafelyRunSynchronously(() => CyberwareChildrenOnCollectionChanged(
+                            Utils.SafelyRunSynchronously(t => CyberwareChildrenOnCollectionChanged(
                                 this,
-                                new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Add, Children), token), token);
+                                new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Add, Children), t), token);
                     }
                     else if (await (await GetChildrenAsync(token).ConfigureAwait(false)).GetCountAsync(token).ConfigureAwait(false) > 0)
                         await CyberwareChildrenOnCollectionChanged(
@@ -2974,13 +3108,22 @@ namespace Chummer.Backend.Equipment
                         string strSpace = await LanguageManager
                             .GetStringAsync("String_Space", strLanguageToPrint, token: token)
                             .ConfigureAwait(false);
+                        string strSeparator = await LanguageManager
+                            .GetStringAsync("String_Comma", strLanguageToPrint, token: token)
+                            .ConfigureAwait(false) + strSpace;
+                        string strLeftPar = await LanguageManager
+                            .GetStringAsync("String_LeftPar", strLanguageToPrint, token: token)
+                            .ConfigureAwait(false);
+                        string strRightPar = await LanguageManager
+                            .GetStringAsync("String_RightPar", strLanguageToPrint, token: token)
+                            .ConfigureAwait(false);
                         using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
                                    out StringBuilder sbdName))
                         using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
                                    out StringBuilder sbdNameEnglish))
                         {
-                            sbdName.Append(await DisplayNameShortAsync(strLanguageToPrint, token).ConfigureAwait(false), strSpace, '(');
-                            sbdNameEnglish.Append(Name, strSpace, '(');
+                            sbdName.Append(await DisplayNameShortAsync(strLanguageToPrint, token).ConfigureAwait(false), strSpace, strLeftPar);
+                            sbdNameEnglish.Append(Name, " (");
                             bool blnFirst = true;
                             foreach (string strAbbrev in CyberlimbAttributeAbbrevs)
                             {
@@ -2988,8 +3131,8 @@ namespace Chummer.Backend.Equipment
                                     .ConfigureAwait(false);
                                 if (!blnFirst)
                                 {
-                                    sbdName.Append(',', strSpace);
-                                    sbdNameEnglish.Append(',', strSpace);
+                                    sbdName.Append(strSeparator);
+                                    sbdNameEnglish.Append(strSeparator);
                                 }
                                 else
                                     blnFirst = false;
@@ -3003,12 +3146,11 @@ namespace Chummer.Backend.Equipment
                                         .ConfigureAwait(false));
                                 else
                                     sbdName.Append(strAbbrev);
-                                sbdName.Append(strSpace).Append(intTotalValue.ToString(objCulture));
-                                sbdNameEnglish.Append(strAbbrev).Append(strSpace)
-                                    .Append(intTotalValue.ToString(GlobalSettings.InvariantCultureInfo));
+                                sbdName.Append(strSpace, intTotalValue.ToString(objCulture));
+                                sbdNameEnglish.Append(strAbbrev, ' ', intTotalValue.ToString(GlobalSettings.InvariantCultureInfo));
                             }
 
-                            sbdName.Append(')');
+                            sbdName.Append(strRightPar);
                             sbdNameEnglish.Append(')');
                             await objWriter.WriteElementStringAsync("name", sbdName.ToString(), token: token)
                                 .ConfigureAwait(false);
@@ -3056,11 +3198,11 @@ namespace Chummer.Backend.Equipment
                     string strWeightFormat = await (await _objCharacter.GetSettingsAsync(token).ConfigureAwait(false)).GetWeightFormatAsync(token).ConfigureAwait(false);
                     await objWriter
                         .WriteElementStringAsync(
-                            "weight", TotalWeight.ToString(strWeightFormat, objCulture),
+                            "weight", (await GetTotalWeightAsync(token).ConfigureAwait(false)).ToString(strWeightFormat, objCulture),
                             token: token).ConfigureAwait(false);
                     await objWriter
                         .WriteElementStringAsync("ownweight",
-                            OwnWeight.ToString(strWeightFormat, objCulture),
+                            (await GetOwnWeightAsync(token).ConfigureAwait(false)).ToString(strWeightFormat, objCulture),
                             token: token).ConfigureAwait(false);
                     await objWriter
                         .WriteElementStringAsync(
@@ -3175,13 +3317,33 @@ namespace Chummer.Backend.Equipment
                         }
                     }
 
+                    if (DrugChildren.Count > 0)
+                    {
+                        // <drugs>
+                        XmlElementWriteHelper objDrugsElement
+                            = await objWriter.StartElementAsync("drugs", token: token).ConfigureAwait(false);
+                        try
+                        {
+                            foreach (Drug objDrug in DrugChildren)
+                            {
+                                await objDrug.Print(objWriter, objCulture, strLanguageToPrint, token)
+                                    .ConfigureAwait(false);
+                            }
+                        }
+                        finally
+                        {
+                            // </drugs>
+                            await objDrugsElement.DisposeAsync().ConfigureAwait(false);
+                        }
+                    }
+
                     // <children>
                     XmlElementWriteHelper objChildrenElement
                         = await objWriter.StartElementAsync("children", token: token).ConfigureAwait(false);
                     try
                     {
                         await (await GetChildrenAsync(token).ConfigureAwait(false)).ForEachAsync(
-                            objChild => objChild.Print(objWriter, objCulture, strLanguageToPrint, token), token).ConfigureAwait(false);
+                            (objChild, t) => objChild.Print(objWriter, objCulture, strLanguageToPrint, t), token).ConfigureAwait(false);
                     }
                     finally
                     {
@@ -3387,6 +3549,23 @@ namespace Chummer.Backend.Equipment
             {
                 using (LockObject.EnterUpgradeableReadLock())
                     _nodAllowGear = value;
+            }
+        }
+
+        /// <summary>
+        /// AllowDrug node from the XML file.
+        /// </summary>
+        public XmlNode AllowDrug
+        {
+            get
+            {
+                using (LockObject.EnterReadLock())
+                    return _nodAllowDrug;
+            }
+            set
+            {
+                using (LockObject.EnterUpgradeableReadLock())
+                    _nodAllowDrug = value;
             }
         }
 
@@ -3619,19 +3798,21 @@ namespace Chummer.Backend.Equipment
             {
                 string strReturn = DisplayNameShort(strLanguage);
                 string strSpace = LanguageManager.GetString("String_Space", strLanguage);
+                string strLeftPar = LanguageManager.GetString("String_LeftPar", strLanguage);
+                string strRightPar = LanguageManager.GetString("String_RightPar", strLanguage);
                 int intRating = Rating;
                 if (intRating > 0 && SourceID != EssenceHoleGUID && SourceID != EssenceAntiHoleGUID)
                 {
                     if (objCulture == null)
                         objCulture = GlobalSettings.CultureInfo;
-                    strReturn += strSpace + "(" + LanguageManager.GetString(RatingLabel, strLanguage) + strSpace
-                                 + intRating.ToString(objCulture) + ")";
+                    strReturn += strSpace + strLeftPar + LanguageManager.GetString(RatingLabel, strLanguage) + strSpace
+                                 + intRating.ToString(objCulture) + strRightPar;
                 }
 
                 if (!string.IsNullOrEmpty(Extra))
                 {
                     // Attempt to retrieve the CharacterAttribute name.
-                    strReturn += strSpace + "(" + _objCharacter.TranslateExtra(Extra, strLanguage) + ")";
+                    strReturn += strSpace + strLeftPar + _objCharacter.TranslateExtra(Extra, strLanguage) + strRightPar;
                 }
 
                 if (!string.IsNullOrEmpty(Location))
@@ -3649,7 +3830,7 @@ namespace Chummer.Backend.Equipment
                     }
 
                     if (!string.IsNullOrEmpty(strSide))
-                        strReturn += strSpace + "(" + strSide + ")";
+                        strReturn += strSpace + strLeftPar + strSide + strRightPar;
                 }
 
                 return strReturn;
@@ -3670,6 +3851,10 @@ namespace Chummer.Backend.Equipment
                 string strReturn = await DisplayNameShortAsync(strLanguage, token).ConfigureAwait(false);
                 string strSpace = await LanguageManager.GetStringAsync("String_Space", strLanguage, token: token)
                     .ConfigureAwait(false);
+                string strLeftPar = await LanguageManager.GetStringAsync("String_LeftPar", strLanguage, token: token)
+                    .ConfigureAwait(false);
+                string strRightPar = await LanguageManager.GetStringAsync("String_RightPar", strLanguage, token: token)
+                    .ConfigureAwait(false);
                 int intRating = await GetRatingAsync(token).ConfigureAwait(false);
                 if (intRating > 0)
                 {
@@ -3678,19 +3863,19 @@ namespace Chummer.Backend.Equipment
                     {
                         if (objCulture == null)
                             objCulture = GlobalSettings.CultureInfo;
-                        strReturn += strSpace + "("
+                        strReturn += strSpace + strLeftPar
                                               + await LanguageManager.GetStringAsync(RatingLabel, strLanguage, token: token)
                                                   .ConfigureAwait(false) + strSpace
-                                              + intRating.ToString(objCulture) + ")";
+                                              + intRating.ToString(objCulture) + strRightPar;
                     }
                 }
 
                 if (!string.IsNullOrEmpty(Extra))
                 {
                     // Attempt to retrieve the CharacterAttribute name.
-                    strReturn += strSpace + "(" + await _objCharacter
+                    strReturn += strSpace + strLeftPar + await _objCharacter
                         .TranslateExtraAsync(Extra, strLanguage, token: token)
-                        .ConfigureAwait(false) + ")";
+                        .ConfigureAwait(false) + strRightPar;
                 }
 
                 if (!string.IsNullOrEmpty(Location))
@@ -3712,7 +3897,7 @@ namespace Chummer.Backend.Equipment
                     }
 
                     if (!string.IsNullOrEmpty(strSide))
-                        strReturn += strSpace + "(" + strSide + ")";
+                        strReturn += strSpace + strLeftPar + strSide + strRightPar;
                 }
 
                 return strReturn;
@@ -3978,7 +4163,7 @@ namespace Chummer.Backend.Equipment
                 }
                 else
                 {
-                    intCount += await (await GetChildrenAsync(token).ConfigureAwait(false)).SumAsync(x => x.GetCyberlimbCountAsync(lstExcludeLimbs, token), token).ConfigureAwait(false);
+                    intCount += await (await GetChildrenAsync(token).ConfigureAwait(false)).SumAsync((x, t) => x.GetCyberlimbCountAsync(lstExcludeLimbs, t), token).ConfigureAwait(false);
                 }
 
                 return intCount;
@@ -4532,6 +4717,11 @@ namespace Chummer.Backend.Equipment
                                 x => !ReferenceEquals(x, this) && IncludeWirelessPair.Contains(x.Name) && x.Extra == Extra &&
                                      x.IsModularCurrentlyEquipped && x.WirelessOn).ToList();
                             int intCount = lstPairableCyberwares.Count;
+                            bool blnWirelessPairReplaceModeAll =
+                                WirelessPairBonus.SelectSingleNodeAndCacheExpressionAsNavigator("@mode")?.Value == "replace"
+                                && lstPairableCyberwares.All(x =>
+                                    !x.WirelessPairBonus.IsNullOrInnerTextIsEmpty() &&
+                                    x.WirelessPairBonus.SelectSingleNodeAndCacheExpressionAsNavigator("@mode")?.Value == "replace");
                             // Need to use slightly different logic if this cyberware has a location (Left or Right) and only pairs with itself because Lefts can only be paired with Rights and Rights only with Lefts
                             if (!string.IsNullOrEmpty(Location) && IncludeWirelessPair.All(x => x == Name))
                             {
@@ -4552,7 +4742,7 @@ namespace Chummer.Backend.Equipment
 
                             string strSourceNameToUse = InternalId + "WirelessPair";
                             ImprovementManager.RemoveImprovements(_objCharacter, SourceType, strSourceNameToUse);
-                            if ((intCount & 1) == 1)
+                            if (blnWirelessPairReplaceModeAll ? intCount > 0 : (intCount & 1) == 1)
                             {
                                 if (WirelessPairBonus?.SelectSingleNodeAndCacheExpressionAsNavigator("@mode")?.Value == "replace")
                                 {
@@ -4573,9 +4763,12 @@ namespace Chummer.Backend.Equipment
                                 strSourceNameToUse = objLoopCyberware.InternalId + "WirelessPair";
                                 ImprovementManager.RemoveImprovements(_objCharacter, objLoopCyberware.SourceType, strSourceNameToUse);
                                 if (objLoopCyberware.WirelessPairBonus.IsNullOrInnerTextIsEmpty())
+                                {
+                                    --intCount;
                                     continue;
+                                }
                                 // Go down the list and create pair bonuses for every second item
-                                if (intCount > 0 && (intCount & 1) == 0)
+                                if (blnWirelessPairReplaceModeAll || (intCount > 0 && (intCount & 1) == 0))
                                 {
                                     if (objLoopCyberware.WirelessPairBonus.SelectSingleNodeAndCacheExpressionAsNavigator("@mode")?.Value == "replace")
                                     {
@@ -4631,8 +4824,13 @@ namespace Chummer.Backend.Equipment
                             // This cyberware should not be included in the count to make things easier (we want to get the same number regardless of whether we call this before or after the actual equipping).
                             List<Cyberware> lstPairableCyberwares = _objCharacter.Cyberware.DeepWhere(x => x.Children,
                                 x => !ReferenceEquals(x, this) && IncludeWirelessPair.Contains(x.Name) && x.Extra == Extra &&
-                                     x.IsModularCurrentlyEquipped && WirelessOn).ToList();
+                                     x.IsModularCurrentlyEquipped && x.WirelessOn).ToList();
                             int intCount = lstPairableCyberwares.Count;
+                            bool blnWirelessPairReplaceModeAll =
+                                WirelessPairBonus.SelectSingleNodeAndCacheExpressionAsNavigator("@mode")?.Value == "replace"
+                                && lstPairableCyberwares.All(x =>
+                                    !x.WirelessPairBonus.IsNullOrInnerTextIsEmpty() &&
+                                    x.WirelessPairBonus.SelectSingleNodeAndCacheExpressionAsNavigator("@mode")?.Value == "replace");
                             // Need to use slightly different logic if this cyberware has a location (Left or Right) and only pairs with itself because Lefts can only be paired with Rights and Rights only with Lefts
                             if (!string.IsNullOrEmpty(Location) && IncludeWirelessPair.All(x => x == Name))
                             {
@@ -4651,7 +4849,7 @@ namespace Chummer.Backend.Equipment
                             }
 
                             ImprovementManager.RemoveImprovements(_objCharacter, SourceType, InternalId + "WirelessPair");
-                            if ((intCount & 1) == 1 && WirelessPairBonus.SelectSingleNodeAndCacheExpressionAsNavigator("@mode")?.Value == "replace")
+                            if (WirelessPairBonus.SelectSingleNodeAndCacheExpressionAsNavigator("@mode")?.Value == "replace")
                             {
                                 ImprovementManager.EnableImprovements(_objCharacter,
                                                                           _objCharacter.Improvements
@@ -4664,9 +4862,12 @@ namespace Chummer.Backend.Equipment
                                 string strSourceNameToUse = objLoopCyberware.InternalId + "WirelessPair";
                                 ImprovementManager.RemoveImprovements(_objCharacter, objLoopCyberware.SourceType, strSourceNameToUse);
                                 if (objLoopCyberware.WirelessPairBonus.IsNullOrInnerTextIsEmpty())
+                                {
+                                    --intCount;
                                     continue;
+                                }
                                 // Go down the list and create pair bonuses for every second item
-                                if (intCount > 0 && (intCount & 1) == 0)
+                                if (blnWirelessPairReplaceModeAll || (intCount > 0 && (intCount & 1) == 0))
                                 {
                                     if (objLoopCyberware.WirelessPairBonus.SelectSingleNodeAndCacheExpressionAsNavigator("@mode")?.Value == "replace")
                                     {
@@ -4763,14 +4964,19 @@ namespace Chummer.Backend.Equipment
                             List<Cyberware> lstPairableCyberwares
                                 = await (await _objCharacter.GetCyberwareAsync(token).ConfigureAwait(false))
                                     .DeepWhereAsync(
-                                        x => x.GetChildrenAsync(token),
-                                        async x => !ReferenceEquals(x, this) && IncludeWirelessPair.Contains(x.Name)
+                                        (x, t) => x.GetChildrenAsync(t),
+                                        async (x, t) => !ReferenceEquals(x, this) && IncludeWirelessPair.Contains(x.Name)
                                                                              && x.Extra == Extra &&
                                                                              await x.GetIsModularCurrentlyEquippedAsync(
-                                                                                     token)
+                                                                                     t)
                                                                                  .ConfigureAwait(false) && x.WirelessOn,
                                         token).ConfigureAwait(false);
                             int intCount = lstPairableCyberwares.Count;
+                            bool blnWirelessPairReplaceModeAll =
+                                WirelessPairBonus.SelectSingleNodeAndCacheExpressionAsNavigator("@mode", token)?.Value == "replace"
+                                && lstPairableCyberwares.All((x, t) =>
+                                    !x.WirelessPairBonus.IsNullOrInnerTextIsEmpty() &&
+                                    x.WirelessPairBonus.SelectSingleNodeAndCacheExpressionAsNavigator("@mode", t)?.Value == "replace", token);
                             // Need to use slightly different logic if this cyberware has a location (Left or Right) and only pairs with itself because Lefts can only be paired with Rights and Rights only with Lefts
                             if (!string.IsNullOrEmpty(Location) && IncludeWirelessPair.All(x => x == Name))
                             {
@@ -4789,7 +4995,7 @@ namespace Chummer.Backend.Equipment
                                 intCount = (intCount > 0).ToInt32();
                             }
 
-                            if ((intCount & 1) == 1)
+                            if (blnWirelessPairReplaceModeAll ? intCount > 0 : (intCount & 1) == 1)
                             {
                                 if (WirelessPairBonus.SelectSingleNodeAndCacheExpressionAsNavigator("@mode", token)
                                         ?.Value == "replace")
@@ -4819,9 +5025,12 @@ namespace Chummer.Backend.Equipment
                                     _objCharacter, objLoopCyberware.SourceType,
                                     strSourceNameToUse, token).ConfigureAwait(false);
                                 if (objLoopCyberware.WirelessPairBonus.IsNullOrInnerTextIsEmpty())
+                                {
+                                    --intCount;
                                     continue;
+                                }
                                 // Go down the list and create pair bonuses for every second item
-                                if (intCount > 0 && (intCount & 1) == 0)
+                                if (blnWirelessPairReplaceModeAll || (intCount > 0 && (intCount & 1) == 0))
                                 {
                                     if (objLoopCyberware.WirelessPairBonus
                                             .SelectSingleNodeAndCacheExpressionAsNavigator("@mode", token)?.Value ==
@@ -4895,14 +5104,19 @@ namespace Chummer.Backend.Equipment
                             List<Cyberware> lstPairableCyberwares
                                 = await (await _objCharacter.GetCyberwareAsync(token).ConfigureAwait(false))
                                     .DeepWhereAsync(
-                                        x => x.GetChildrenAsync(token),
-                                        async x => !ReferenceEquals(x, this) && IncludeWirelessPair.Contains(x.Name)
+                                        (x, t) => x.GetChildrenAsync(t),
+                                        async (x, t) => !ReferenceEquals(x, this) && IncludeWirelessPair.Contains(x.Name)
                                                                              && x.Extra == Extra &&
                                                                              await x.GetIsModularCurrentlyEquippedAsync(
-                                                                                     token)
+                                                                                     t)
                                                                                  .ConfigureAwait(false) && x.WirelessOn,
                                         token).ConfigureAwait(false);
                             int intCount = lstPairableCyberwares.Count;
+                            bool blnWirelessPairReplaceModeAll =
+                                WirelessPairBonus.SelectSingleNodeAndCacheExpressionAsNavigator("@mode", token)?.Value == "replace"
+                                && lstPairableCyberwares.All((x, t) =>
+                                    !x.WirelessPairBonus.IsNullOrInnerTextIsEmpty() &&
+                                    x.WirelessPairBonus.SelectSingleNodeAndCacheExpressionAsNavigator("@mode", t)?.Value == "replace", token);
                             // Need to use slightly different logic if this cyberware has a location (Left or Right) and only pairs with itself because Lefts can only be paired with Rights and Rights only with Lefts
                             if (!string.IsNullOrEmpty(Location) && IncludeWirelessPair.All(x => x == Name))
                             {
@@ -4922,7 +5136,7 @@ namespace Chummer.Backend.Equipment
 
                             await ImprovementManager.RemoveImprovementsAsync(
                                 _objCharacter, SourceType, InternalId + "WirelessPair", token).ConfigureAwait(false);
-                            if ((intCount & 1) == 1 && WirelessPairBonus.SelectSingleNodeAndCacheExpressionAsNavigator("@mode", token)
+                            if (WirelessPairBonus.SelectSingleNodeAndCacheExpressionAsNavigator("@mode", token)
                                     ?.Value == "replace")
                             {
                                 await ImprovementManager.EnableImprovementsAsync(_objCharacter,
@@ -4940,9 +5154,12 @@ namespace Chummer.Backend.Equipment
                                     _objCharacter, objLoopCyberware.SourceType,
                                     strSourceNameToUse, token).ConfigureAwait(false);
                                 if (objLoopCyberware.WirelessPairBonus.IsNullOrInnerTextIsEmpty())
+                                {
+                                    --intCount;
                                     continue;
+                                }
                                 // Go down the list and create pair bonuses for every second item
-                                if (intCount > 0 && (intCount & 1) == 0)
+                                if (blnWirelessPairReplaceModeAll || (intCount > 0 && (intCount & 1) == 0))
                                 {
                                     if (objLoopCyberware.WirelessPairBonus
                                             .SelectSingleNodeAndCacheExpressionAsNavigator("@mode", token)?.Value ==
@@ -4986,8 +5203,8 @@ namespace Chummer.Backend.Equipment
                     }
                 }
 
-                await (await GetChildrenAsync(token).ConfigureAwait(false)).ForEachWithSideEffectsAsync(x => x.RefreshWirelessBonusesAsync(token), token).ConfigureAwait(false);
-                await (await GetGearChildrenAsync(token).ConfigureAwait(false)).ForEachWithSideEffectsAsync(x => x.RefreshWirelessBonusesAsync(token), token).ConfigureAwait(false);
+                await (await GetChildrenAsync(token).ConfigureAwait(false)).ForEachWithSideEffectsAsync((x, t) => x.RefreshWirelessBonusesAsync(t), token).ConfigureAwait(false);
+                await (await GetGearChildrenAsync(token).ConfigureAwait(false)).ForEachWithSideEffectsAsync((x, t) => x.RefreshWirelessBonusesAsync(t), token).ConfigureAwait(false);
             }
             finally
             {
@@ -5207,10 +5424,10 @@ namespace Chummer.Backend.Equipment
                         // This cyberware should not be included in the count to make things easier.
                         List<Cyberware> lstPairableCyberwares
                             = await (await _objCharacter.GetCyberwareAsync(token).ConfigureAwait(false)).DeepWhereAsync(
-                                x => x.GetChildrenAsync(token),
-                                async x => !ReferenceEquals(x, this) && IncludePair.Contains(x.Name)
+                                (x, t) => x.GetChildrenAsync(t),
+                                async (x, t) => !ReferenceEquals(x, this) && IncludePair.Contains(x.Name)
                                                                      && x.Extra == Extra &&
-                                                                     await x.GetIsModularCurrentlyEquippedAsync(token)
+                                                                     await x.GetIsModularCurrentlyEquippedAsync(t)
                                                                             .ConfigureAwait(false),
                                 token).ConfigureAwait(false);
                         int intCount = lstPairableCyberwares.Count;
@@ -5264,10 +5481,10 @@ namespace Chummer.Backend.Equipment
                         // This cyberware should not be included in the count to make things easier (we want to get the same number regardless of whether we call this before or after the actual equipping).
                         List<Cyberware> lstPairableCyberwares
                             = await (await _objCharacter.GetCyberwareAsync(token).ConfigureAwait(false)).DeepWhereAsync(
-                                x => x.GetChildrenAsync(token),
-                                async x => !ReferenceEquals(x, this) && IncludePair.Contains(x.Name)
+                                (x, t) => x.GetChildrenAsync(t),
+                                async (x, t) => !ReferenceEquals(x, this) && IncludePair.Contains(x.Name)
                                                                      && x.Extra == Extra &&
-                                                                     await x.GetIsModularCurrentlyEquippedAsync(token)
+                                                                     await x.GetIsModularCurrentlyEquippedAsync(t)
                                                                             .ConfigureAwait(false),
                                 token).ConfigureAwait(false);
                         int intCount = lstPairableCyberwares.Count;
@@ -5313,9 +5530,9 @@ namespace Chummer.Backend.Equipment
                     }
                 }
 
-                await (await GetGearChildrenAsync(token).ConfigureAwait(false)).ForEachWithSideEffectsAsync(x => x.ChangeEquippedStatusAsync(blnEquip, true, token),
+                await (await GetGearChildrenAsync(token).ConfigureAwait(false)).ForEachWithSideEffectsAsync((x, t) => x.ChangeEquippedStatusAsync(blnEquip, true, t),
                     token).ConfigureAwait(false);
-                await (await GetChildrenAsync(token).ConfigureAwait(false)).ForEachWithSideEffectsAsync(x => x.ChangeModularEquipAsync(blnEquip, true, token),
+                await (await GetChildrenAsync(token).ConfigureAwait(false)).ForEachWithSideEffectsAsync((x, t) => x.ChangeModularEquipAsync(blnEquip, true, t),
                     token).ConfigureAwait(false);
 
                 await RefreshWirelessBonusesAsync(token).ConfigureAwait(false);
@@ -5323,17 +5540,17 @@ namespace Chummer.Backend.Equipment
                 if (!blnSkipEncumbranceOnPropertyChanged && ParentVehicle == null && _objCharacter?.IsLoading == false
                     && (!string.IsNullOrEmpty(Weight)
                         || await (await GetGearChildrenAsync(token).ConfigureAwait(false)).DeepAnyAsync(
-                            async x => await x.Children.ToListAsync(y => y.Equipped, token).ConfigureAwait(false),
+                            async (x, t) => await x.Children.ToListAsync(y => y.Equipped, t).ConfigureAwait(false),
                             x => x.Equipped && !string.IsNullOrEmpty(x.Weight), token).ConfigureAwait(false)
-                        || await (await GetChildrenAsync(token).ConfigureAwait(false)).DeepAnyAsync(x => x.GetChildrenAsync(token),
-                                async y =>
+                        || await (await GetChildrenAsync(token).ConfigureAwait(false)).DeepAnyAsync((x, t) => x.GetChildrenAsync(t),
+                                async (y, t) =>
                                 {
                                     if (!string.IsNullOrEmpty(y.Weight))
                                         return true;
-                                    TaggedObservableCollection<Gear> lstGearChildren = await y.GetGearChildrenAsync(token).ConfigureAwait(false);
+                                    TaggedObservableCollection<Gear> lstGearChildren = await y.GetGearChildrenAsync(t).ConfigureAwait(false);
                                     return await lstGearChildren.DeepAnyAsync(
                                             x => x.Children.Where(z => z.Equipped),
-                                            x => x.Equipped && !string.IsNullOrEmpty(x.Weight), token)
+                                            x => x.Equipped && !string.IsNullOrEmpty(x.Weight), t)
                                         .ConfigureAwait(false);
                                 },
                                 token)
@@ -5471,10 +5688,10 @@ namespace Chummer.Backend.Equipment
         /// <summary>
         /// Rating.
         /// </summary>
-        public int GetRating(bool blnForAttributeEvaluation = false)
+        public int GetRating(bool blnForAttributeEvaluation = false, CancellationToken token = default)
         {
-            using (LockObject.EnterReadLock())
-                return Math.Max(Math.Min(_intRating, GetMaxRating(blnForAttributeEvaluation)), GetMinRating(blnForAttributeEvaluation));
+            using (LockObject.EnterReadLock(token))
+                return Math.Max(Math.Min(_intRating, GetMaxRating(blnForAttributeEvaluation, token)), GetMinRating(blnForAttributeEvaluation, token));
         }
 
         /// <summary>
@@ -5515,12 +5732,12 @@ namespace Chummer.Backend.Equipment
                     return;
                 if (await GearChildren.GetCountAsync(token).ConfigureAwait(false) > 0)
                 {
-                    await GearChildren.ForEachAsync(async objChild =>
+                    await GearChildren.ForEachAsync(async (objChild, t) =>
                     {
                         if (objChild.MaxRating.Contains("Parent") || objChild.MinRating.Contains("Parent"))
                         {
                             // This will update a child's rating if it would become out of bounds due to its parent's rating changing
-                            await objChild.SetRatingAsync(await objChild.GetRatingAsync(token).ConfigureAwait(false), token).ConfigureAwait(false);
+                            await objChild.SetRatingAsync(await objChild.GetRatingAsync(t).ConfigureAwait(false), t).ConfigureAwait(false);
                         }
                     }, token).ConfigureAwait(false);
                 }
@@ -5537,6 +5754,9 @@ namespace Chummer.Backend.Equipment
 
         private void DoPropertyChanges(bool blnDoRating, bool blnDoGrade)
         {
+            if (IsDisposed) // Hacky fix for if we got queued to have this processed, but got deleted by an earlier entry
+                return;
+
             using (LockObject.EnterReadLock())
             {
                 // Do not do property changes if we're not directly equipped to a character
@@ -5717,6 +5937,8 @@ namespace Chummer.Backend.Equipment
         private async Task DoPropertyChangesAsync(bool blnDoRating, bool blnDoGrade, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
+            if (IsDisposed) // Hacky fix for if we got queued to have this processed, but got deleted by an earlier entry
+                return;
             IAsyncDisposable objLocker = await LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
             try
             {
@@ -5801,8 +6023,8 @@ namespace Chummer.Backend.Equipment
                                                                               "Parent Rating",
                                                                               StringComparison.OrdinalIgnoreCase),
                                         token: token).ConfigureAwait(false)
-                                    || await (await GetChildrenAsync(token).ConfigureAwait(false)).AnyAsync(async x =>
-                                            await x.GetIsModularCurrentlyEquippedAsync(token).ConfigureAwait(false)
+                                    || await (await GetChildrenAsync(token).ConfigureAwait(false)).AnyAsync(async (x, t) =>
+                                            await x.GetIsModularCurrentlyEquippedAsync(t).ConfigureAwait(false)
                                             && x.Weight.Contains(
                                                 "Parent Rating", StringComparison.OrdinalIgnoreCase), token: token)
                                         .ConfigureAwait(false))
@@ -5865,8 +6087,8 @@ namespace Chummer.Backend.Equipment
                                     List<Cyberware> lstPairableCyberwares = await (await _objCharacter.GetCyberwareAsync(token).ConfigureAwait(false))
                                         .DeepWhereAsync(
                                             x => x.Children,
-                                            async x => x != this && IncludePair.Contains(x.Name) && x.Extra == Extra &&
-                                                       await x.GetIsModularCurrentlyEquippedAsync(token)
+                                            async (x, t) => x != this && IncludePair.Contains(x.Name) && x.Extra == Extra &&
+                                                       await x.GetIsModularCurrentlyEquippedAsync(t)
                                                            .ConfigureAwait(false), token).ConfigureAwait(false);
                                     int intCount = lstPairableCyberwares.Count;
                                     // Need to use slightly different logic if this cyberware has a location (Left or Right) and only pairs with itself because Lefts can only be paired with Rights and Rights only with Lefts
@@ -5935,22 +6157,25 @@ namespace Chummer.Backend.Equipment
             }
         }
 
-        public string ProcessAttributesInXPath(string strInput, bool blnForAttributeEvaluation = false)
+        public string ProcessAttributesInXPath(string strInput, bool blnForAttributeEvaluation = false, CancellationToken token = default)
         {
+            token.ThrowIfCancellationRequested();
             if (string.IsNullOrEmpty(strInput))
                 return string.Empty;
             if (!strInput.HasValuesNeedingReplacementForXPathProcessing())
                 return strInput;
             using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdInput))
             {
+                token.ThrowIfCancellationRequested();
                 sbdInput.Append(strInput);
-                ProcessAttributesInXPath(sbdInput, strInput, blnForAttributeEvaluation);
+                ProcessAttributesInXPath(sbdInput, strInput, blnForAttributeEvaluation, token);
                 return sbdInput.ToString();
             }
         }
 
-        public StringBuilder ProcessAttributesInXPath(StringBuilder sbdInput, string strOriginal = "", bool blnForAttributeEvaluation = false)
+        public StringBuilder ProcessAttributesInXPath(StringBuilder sbdInput, string strOriginal = "", bool blnForAttributeEvaluation = false, CancellationToken token = default)
         {
+            token.ThrowIfCancellationRequested();
             if (sbdInput.Length == 0)
                 return sbdInput;
             if (!sbdInput.HasValuesNeedingReplacementForXPathProcessing())
@@ -6021,12 +6246,12 @@ namespace Chummer.Backend.Equipment
                     }
                     else if (Category == "Cyberlimb" || IsLimb)
                     {
-                        intSTR = GetAttributeTotalValue("STR");
-                        intSTRValue = GetAttributeValue("STR");
-                        intSTRBase = GetAttributeBaseValue("STR");
-                        intAGI = GetAttributeTotalValue("AGI");
-                        intAGIValue = GetAttributeValue("AGI");
-                        intAGIBase = GetAttributeBaseValue("AGI");
+                        intSTR = GetAttributeTotalValue("STR", token);
+                        intSTRValue = GetAttributeValue("STR", token);
+                        intSTRBase = GetAttributeBaseValue("STR", token);
+                        intAGI = GetAttributeTotalValue("AGI", token);
+                        intAGIValue = GetAttributeValue("AGI", token);
+                        intAGIBase = GetAttributeBaseValue("AGI", token);
                     }
                     else
                     {
@@ -6038,12 +6263,12 @@ namespace Chummer.Backend.Equipment
                         }
                         if (objCyberlimbParent != null)
                         {
-                            intSTR = objCyberlimbParent.GetAttributeTotalValue("STR");
-                            intSTRValue = objCyberlimbParent.GetAttributeValue("STR");
-                            intSTRBase = objCyberlimbParent.GetAttributeBaseValue("STR");
-                            intAGI = objCyberlimbParent.GetAttributeTotalValue("AGI");
-                            intAGIValue = objCyberlimbParent.GetAttributeValue("AGI");
-                            intAGIBase = objCyberlimbParent.GetAttributeBaseValue("AGI");
+                            intSTR = objCyberlimbParent.GetAttributeTotalValue("STR", token);
+                            intSTRValue = objCyberlimbParent.GetAttributeValue("STR", token);
+                            intSTRBase = objCyberlimbParent.GetAttributeBaseValue("STR", token);
+                            intAGI = objCyberlimbParent.GetAttributeTotalValue("AGI", token);
+                            intAGIValue = objCyberlimbParent.GetAttributeValue("AGI", token);
+                            intAGIBase = objCyberlimbParent.GetAttributeBaseValue("AGI", token);
                         }
                         else if (ParentVehicle != null)
                         {
@@ -6091,11 +6316,11 @@ namespace Chummer.Backend.Equipment
             }
 
             if (ParentVehicle != null)
-                ParentVehicle.ProcessAttributesInXPath(sbdInput, strOriginal, dicValueOverrides: dicVehicleValues);
+                ParentVehicle.ProcessAttributesInXPath(sbdInput, strOriginal, dicValueOverrides: dicVehicleValues, token: token);
             else
             {
                 Vehicle.FillAttributesInXPathWithDummies(sbdInput);
-                _objCharacter.ProcessAttributesInXPath(sbdInput, strOriginal, dicVehicleValues);
+                _objCharacter.ProcessAttributesInXPath(sbdInput, strOriginal, dicVehicleValues, token);
             }
             return sbdInput;
         }
@@ -6284,23 +6509,29 @@ namespace Chummer.Backend.Equipment
         /// <summary>
         /// Total Minimum Rating.
         /// </summary>
-        public int GetMinRating(bool blnForAttributeEvaluation = false)
+        public int GetMinRating(bool blnForAttributeEvaluation = false, CancellationToken token = default)
         {
-            int intReturn = 0;
-            using (LockObject.EnterReadLock())
+            token.ThrowIfCancellationRequested();
+            int intReturn = 1;
+            using (LockObject.EnterReadLock(token))
             {
+                token.ThrowIfCancellationRequested();
+                if (GetMaxRating(blnForAttributeEvaluation, token) > 0)
+                    intReturn = 1;
                 string strRating = MinRatingString;
-
-                // Not a simple integer, so we need to start mucking around with strings
-                if (strRating.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decValue))
+                if (!string.IsNullOrEmpty(strRating))
                 {
-                    strRating = ProcessAttributesInXPath(strRating, blnForAttributeEvaluation);
-                    (bool blnIsSuccess, object objProcess) = CommonFunctions.EvaluateInvariantXPath(strRating);
-                    if (blnIsSuccess)
-                        intReturn = ((double)objProcess).StandardRound();
+                    // Not a simple integer, so we need to start mucking around with strings
+                    if (strRating.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decValue))
+                    {
+                        strRating = ProcessAttributesInXPath(strRating, blnForAttributeEvaluation, token);
+                        (bool blnIsSuccess, object objProcess) = CommonFunctions.EvaluateInvariantXPath(strRating, token);
+                        if (blnIsSuccess)
+                            intReturn = ((double)objProcess).StandardRound();
+                    }
+                    else
+                        intReturn = decValue.StandardRound();
                 }
-                else
-                    intReturn = decValue.StandardRound();
             }
 
             return intReturn;
@@ -6321,21 +6552,25 @@ namespace Chummer.Backend.Equipment
             try
             {
                 token.ThrowIfCancellationRequested();
+                if (await GetMaxRatingAsync(blnForAttributeEvaluation, token).ConfigureAwait(false) > 0)
+                    intReturn = 1;
                 string strRating = MinRatingString;
-
-                // Not a simple integer, so we need to start mucking around with strings
-                if (strRating.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decValue))
+                if (!string.IsNullOrEmpty(strRating))
                 {
-                    strRating = await ProcessAttributesInXPathAsync(strRating, blnForAttributeEvaluation, token).ConfigureAwait(false);
+                    // Not a simple integer, so we need to start mucking around with strings
+                    if (strRating.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decValue))
+                    {
+                        strRating = await ProcessAttributesInXPathAsync(strRating, blnForAttributeEvaluation, token).ConfigureAwait(false);
 
-                    (bool blnIsSuccess, object objProcess) = await CommonFunctions
-                                                                   .EvaluateInvariantXPathAsync(strRating, token)
-                                                                   .ConfigureAwait(false);
-                    if (blnIsSuccess)
-                        intReturn = ((double)objProcess).StandardRound();
+                        (bool blnIsSuccess, object objProcess) = await CommonFunctions
+                                                                       .EvaluateInvariantXPathAsync(strRating, token)
+                                                                       .ConfigureAwait(false);
+                        if (blnIsSuccess)
+                            intReturn = ((double)objProcess).StandardRound();
+                    }
+                    else
+                        intReturn = decValue.StandardRound();
                 }
-                else
-                    intReturn = decValue.StandardRound();
             }
             finally
             {
@@ -6370,27 +6605,31 @@ namespace Chummer.Backend.Equipment
         /// <summary>
         /// Total Maximum Rating.
         /// </summary>
-        public int GetMaxRating(bool blnForAttributeEvaluation = false)
+        public int GetMaxRating(bool blnForAttributeEvaluation = false, CancellationToken token = default)
         {
+            token.ThrowIfCancellationRequested();
             int intReturn = 0;
-            using (LockObject.EnterReadLock())
+            using (LockObject.EnterReadLock(token))
             {
+                token.ThrowIfCancellationRequested();
                 string strRating = MaxRatingString;
-
-                // Not a simple integer, so we need to start mucking around with strings
-                if (strRating.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decValue))
+                if (!string.IsNullOrEmpty(strRating))
                 {
-                    strRating = ProcessAttributesInXPath(strRating, blnForAttributeEvaluation);
+                    // Not a simple integer, so we need to start mucking around with strings
+                    if (strRating.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decValue))
+                    {
+                        strRating = ProcessAttributesInXPath(strRating, blnForAttributeEvaluation, token);
 
-                    (bool blnIsSuccess, object objProcess) = CommonFunctions.EvaluateInvariantXPath(strRating);
-                    if (blnIsSuccess)
-                        intReturn = ((double)objProcess).StandardRound();
+                        (bool blnIsSuccess, object objProcess) = CommonFunctions.EvaluateInvariantXPath(strRating, token);
+                        if (blnIsSuccess)
+                            intReturn = ((double)objProcess).StandardRound();
+                    }
+                    else
+                        intReturn = decValue.StandardRound();
                 }
-                else
-                    intReturn = decValue.StandardRound();
-            }
 
-            return intReturn;
+                return intReturn;
+            }
         }
 
         /// <summary>
@@ -6409,27 +6648,29 @@ namespace Chummer.Backend.Equipment
             {
                 token.ThrowIfCancellationRequested();
                 string strRating = MaxRatingString;
-
-                // Not a simple integer, so we need to start mucking around with strings
-                if (strRating.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decValue))
+                if (!string.IsNullOrEmpty(strRating))
                 {
-                    strRating = await ProcessAttributesInXPathAsync(strRating, blnForAttributeEvaluation, token).ConfigureAwait(false);
+                    // Not a simple integer, so we need to start mucking around with strings
+                    if (strRating.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decValue))
+                    {
+                        strRating = await ProcessAttributesInXPathAsync(strRating, blnForAttributeEvaluation, token).ConfigureAwait(false);
 
-                    (bool blnIsSuccess, object objProcess) = await CommonFunctions
-                                                                   .EvaluateInvariantXPathAsync(strRating, token)
-                                                                   .ConfigureAwait(false);
-                    if (blnIsSuccess)
-                        intReturn = ((double)objProcess).StandardRound();
+                        (bool blnIsSuccess, object objProcess) = await CommonFunctions
+                                                                       .EvaluateInvariantXPathAsync(strRating, token)
+                                                                       .ConfigureAwait(false);
+                        if (blnIsSuccess)
+                            intReturn = ((double)objProcess).StandardRound();
+                    }
+                    else
+                        intReturn = decValue.StandardRound();
                 }
-                else
-                    intReturn = decValue.StandardRound();
+
+                return intReturn;
             }
             finally
             {
                 await objLocker.DisposeAsync().ConfigureAwait(false);
             }
-
-            return intReturn;
         }
 
         /// <summary>
@@ -6553,7 +6794,7 @@ namespace Chummer.Backend.Equipment
                     return;
                 bool blnGradeEssenceChanged = value == null || objOldGrade.Essence != value.Essence;
                 // Run through all of the child pieces and make sure their Grade matches.
-                await (await GetChildrenAsync(token).ConfigureAwait(false)).ForEachWithSideEffectsAsync(async objChild =>
+                await (await GetChildrenAsync(token).ConfigureAwait(false)).ForEachWithSideEffectsAsync(async (objChild, t) =>
                 {
                     //Ignore child pieces that have a forcegrade specified.
                     //Generally expected to be items with <forcegrade>None</forcegrade>
@@ -6565,7 +6806,7 @@ namespace Chummer.Backend.Equipment
                         = Interlocked.Exchange(ref objChild._intProcessPropertyChanges, _intProcessPropertyChanges);
                     try
                     {
-                        await objChild.SetGradeAsync(value, token).ConfigureAwait(false);
+                        await objChild.SetGradeAsync(value, t).ConfigureAwait(false);
                     }
                     finally
                     {
@@ -6597,6 +6838,52 @@ namespace Chummer.Backend.Equipment
             {
                 using (LockObject.EnterUpgradeableReadLock())
                     _strAllowSubsystems = value;
+            }
+        }
+
+        /// <summary>
+        /// Limits the weapon selection form to specified categories for custom cyber implant weapons.
+        /// </summary>
+        public string AllowedWeaponCategories
+        {
+            get
+            {
+                using (LockObject.EnterReadLock())
+                    return _strAllowedWeaponCategories;
+            }
+            set
+            {
+                using (LockObject.EnterUpgradeableReadLock())
+                    _strAllowedWeaponCategories = value;
+            }
+        }
+
+        /// <summary>
+        /// XPath filter expression for additional weapon filtering when specifying a custom cyber implant weapon.
+        /// </summary>
+        public string WeaponFilter
+        {
+            get
+            {
+                using (LockObject.EnterReadLock())
+                    return _strWeaponFilter;
+            }
+            set
+            {
+                using (LockObject.EnterUpgradeableReadLock())
+                    _strWeaponFilter = value;
+            }
+        }
+
+        /// <summary>
+        /// Whether this cyberware supports specifying a catalog weapon as its base model.
+        /// </summary>
+        public bool CanSpecifyBaseWeapon
+        {
+            get
+            {
+                using (LockObject.EnterReadLock())
+                    return !string.IsNullOrEmpty(_strAllowedWeaponCategories);
             }
         }
 
@@ -7199,6 +7486,35 @@ namespace Chummer.Backend.Equipment
         }
 
         /// <summary>
+        /// A List of the Drugs attached to the Cyberware (e.g. Chemical Gland contents).
+        /// </summary>
+        public TaggedObservableCollection<Drug> DrugChildren
+        {
+            get
+            {
+                using (LockObject.EnterReadLock())
+                    return _lstDrug;
+            }
+        }
+
+        /// <summary>
+        /// A List of the Drugs attached to the Cyberware (e.g. Chemical Gland contents).
+        /// </summary>
+        public async Task<TaggedObservableCollection<Drug>> GetDrugChildrenAsync(CancellationToken token = default)
+        {
+            IAsyncDisposable objLocker = await LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                return _lstDrug;
+            }
+            finally
+            {
+                await objLocker.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
+        /// <summary>
         /// List of names to include in pair bonus
         /// </summary>
         public HashSet<string> IncludePair
@@ -7734,12 +8050,12 @@ namespace Chummer.Backend.Equipment
                     await SetParentVehicleAsync(value != null ? await value.GetParentVehicleAsync(token).ConfigureAwait(false) : null, token).ConfigureAwait(false);
                     if (await GetIsModularCurrentlyEquippedAsync(token).ConfigureAwait(false) == blnOldEquipped)
                         return;
-                    await GearChildren.ForEachWithSideEffectsAsync(async objGear =>
+                    await GearChildren.ForEachWithSideEffectsAsync(async (objGear, t) =>
                     {
                         if (blnOldEquipped)
-                            await objGear.ChangeEquippedStatusAsync(false, token: token).ConfigureAwait(false);
+                            await objGear.ChangeEquippedStatusAsync(false, token: t).ConfigureAwait(false);
                         else if (objGear.Equipped)
-                            await objGear.ChangeEquippedStatusAsync(true, token: token).ConfigureAwait(false);
+                            await objGear.ChangeEquippedStatusAsync(true, token: t).ConfigureAwait(false);
                     }, token).ConfigureAwait(false);
                 }
                 finally
@@ -7888,12 +8204,12 @@ namespace Chummer.Backend.Equipment
                         if (Interlocked.Exchange(ref _objParentVehicle, value) != value)
                         {
                             bool blnEquipped = await GetIsModularCurrentlyEquippedAsync(token).ConfigureAwait(false);
-                            await (await GetGearChildrenAsync(token).ConfigureAwait(false)).ForEachWithSideEffectsAsync(async objGear =>
+                            await (await GetGearChildrenAsync(token).ConfigureAwait(false)).ForEachWithSideEffectsAsync(async (objGear, t) =>
                             {
                                 if (value != null)
-                                    await objGear.ChangeEquippedStatusAsync(false, token: token).ConfigureAwait(false);
+                                    await objGear.ChangeEquippedStatusAsync(false, token: t).ConfigureAwait(false);
                                 else if (objGear.Equipped && blnEquipped)
-                                    await objGear.ChangeEquippedStatusAsync(true, token: token).ConfigureAwait(false);
+                                    await objGear.ChangeEquippedStatusAsync(true, token: t).ConfigureAwait(false);
                             }, token).ConfigureAwait(false);
                         }
                     }
@@ -7903,7 +8219,7 @@ namespace Chummer.Backend.Equipment
                     }
                 }
 
-                await Children.ForEachWithSideEffectsAsync(x => x.SetParentVehicleAsync(value, token), token)
+                await Children.ForEachWithSideEffectsAsync((x, t) => x.SetParentVehicleAsync(value, t), token)
                     .ConfigureAwait(false);
             }
             finally
@@ -8015,7 +8331,7 @@ namespace Chummer.Backend.Equipment
                     }
                 }
 
-                await (await GetChildrenAsync(token).ConfigureAwait(false)).ForEachWithSideEffectsAsync(x => x.SetPrototypeTranshumanAsync(value, token), token)
+                await (await GetChildrenAsync(token).ConfigureAwait(false)).ForEachWithSideEffectsAsync((x, t) => x.SetPrototypeTranshumanAsync(value, t), token)
                     .ConfigureAwait(false);
             }
             finally
@@ -8211,7 +8527,7 @@ namespace Chummer.Backend.Equipment
                 return !string.IsNullOrWhiteSpace(await GetLimbSlotAsync(token).ConfigureAwait(false))
                        || !string.IsNullOrEmpty(MountToLimbType(await GetPlugsIntoModularMountAsync(token).ConfigureAwait(false)))
                        || (await GetInheritAttributesAsync(token).ConfigureAwait(false) && await (await GetChildrenAsync(token).ConfigureAwait(false))
-                           .AnyAsync(objChild => objChild.GetIsLimbAsync(token), token).ConfigureAwait(false));
+                           .AnyAsync((objChild, t) => objChild.GetIsLimbAsync(t), token).ConfigureAwait(false));
             }
             finally
             {
@@ -8275,7 +8591,7 @@ namespace Chummer.Backend.Equipment
                     blnModifyParentAvail = strAvail.StartsWith('+', '-');
                     if (blnModifyParentAvail)
                         intAvail = 0;
-                    strAvail = strAvail.TrimStart('+');
+                    strAvail = strAvail.TrimStartNoAlloc('+');
                     if (strAvail.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decValue))
                     {
                         if (strAvail.HasValuesNeedingReplacementForXPathProcessing())
@@ -8351,6 +8667,30 @@ namespace Chummer.Backend.Equipment
                     }
                 }
 
+                // Same for drug children (Chemical Gland, etc.).
+                foreach (Drug objChild in DrugChildren)
+                {
+                    AvailabilityValue objLoopAvailTuple = objChild.TotalAvailTuple();
+                    if (!objLoopAvailTuple.AddToParent)
+                        intLoopAvail = Math.Max(intLoopAvail, objLoopAvailTuple.Value);
+                    if (blnCheckChildren)
+                    {
+                        if (objLoopAvailTuple.AddToParent)
+                            intAvail += objLoopAvailTuple.Value;
+                        if (objLoopAvailTuple.Suffix == 'F')
+                            chrLastAvailChar = 'F';
+                        else if (chrLastAvailChar != 'F' && objLoopAvailTuple.Suffix == 'R')
+                            chrLastAvailChar = 'R';
+                    }
+                    else if (blnOrGear)
+                    {
+                        if (objLoopAvailTuple.Suffix == 'F')
+                            chrLastAvailChar = 'F';
+                        else if (chrLastAvailChar != 'F' && objLoopAvailTuple.Suffix == 'R')
+                            chrLastAvailChar = 'R';
+                    }
+                }
+
                 intAvail += ImprovementManager.ValueOf(_objCharacter, Improvement.ImprovementType.Availability, strImprovedName: SourceIDString, blnIncludeNonImproved: true).StandardRound();
 
                 // Avail cannot go below 0. This typically happens when an item with Avail 0 is given the Second Hand category.
@@ -8380,7 +8720,7 @@ namespace Chummer.Backend.Equipment
                 bool blnOrGear = false;
                 if (strAvail.Length > 0)
                 {
-                    strAvail = await strAvail.ProcessFixedValuesStringAsync(() => GetRatingAsync(token), token).ConfigureAwait(false);
+                    strAvail = await strAvail.ProcessFixedValuesStringAsync(GetRatingAsync, token).ConfigureAwait(false);
 
                     blnOrGear = strAvail.EndsWith(" or Gear", StringComparison.Ordinal);
                     if (blnOrGear)
@@ -8395,7 +8735,7 @@ namespace Chummer.Backend.Equipment
                     blnModifyParentAvail = strAvail.StartsWith('+', '-');
                     if (blnModifyParentAvail)
                         intAvail = 0;
-                    strAvail = strAvail.TrimStart('+');
+                    strAvail = strAvail.TrimStartNoAlloc('+');
                     if (strAvail.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decValue))
                     {
                         if (strAvail.HasValuesNeedingReplacementForXPathProcessing())
@@ -8404,13 +8744,13 @@ namespace Chummer.Backend.Equipment
                             {
                                 sbdAvail.Append(strAvail);
                                 await sbdAvail.CheapReplaceAsync(strAvail, "{MinRating}",
-                                                                 async () => (await GetMinRatingAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
+                                                                 async t => (await GetMinRatingAsync(t).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
                                 await sbdAvail.CheapReplaceAsync(strAvail, "MinRating",
-                                                                 async () => (await GetMinRatingAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
+                                                                 async t => (await GetMinRatingAsync(t).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
                                 await sbdAvail.CheapReplaceAsync(strAvail, "{Rating}",
-                                                                 async () => (await GetRatingAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
+                                                                 async t => (await GetRatingAsync(t).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
                                 await sbdAvail.CheapReplaceAsync(strAvail, "Rating",
-                                                                 async () => (await GetRatingAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
+                                                                 async t => (await GetRatingAsync(t).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
                                 await ProcessAttributesInXPathAsync(sbdAvail, strAvail, token: token).ConfigureAwait(false);
                                 strAvail = sbdAvail.ToString();
                             }
@@ -8427,34 +8767,61 @@ namespace Chummer.Backend.Equipment
                 if (blnCheckChildren)
                 {
                     // Run through cyberware children and increase the Avail by any installed Mod whose Avail starts with "+" or "-".
-                    intAvail += await (await GetChildrenAsync(token).ConfigureAwait(false)).SumAsync(async objChild =>
-                        objChild.ParentID != InternalId && await objChild.GetIsModularCurrentlyEquippedAsync(token).ConfigureAwait(false)
-                        && string.IsNullOrEmpty(await objChild.GetPlugsIntoModularMountAsync(token).ConfigureAwait(false)), async objChild =>
+                    intAvail += await (await GetChildrenAsync(token).ConfigureAwait(false)).SumAsync(async (objChild, t) =>
+                        objChild.ParentID != InternalId && await objChild.GetIsModularCurrentlyEquippedAsync(t).ConfigureAwait(false)
+                        && string.IsNullOrEmpty(await objChild.GetPlugsIntoModularMountAsync(t).ConfigureAwait(false)), async (objChild, t) =>
                     {
-                        AvailabilityValue objLoopAvailTuple = await objChild.TotalAvailTupleAsync(token: token).ConfigureAwait(false);
+                        AvailabilityValue objLoopAvailTuple = await objChild.TotalAvailTupleAsync(token: t).ConfigureAwait(false);
                         if (objLoopAvailTuple.Suffix == 'F')
                             chrLastAvailChar = 'F';
                         else if (chrLastAvailChar != 'F' && objLoopAvailTuple.Suffix == 'R')
                             chrLastAvailChar = 'R';
-                        return objLoopAvailTuple.AddToParent ? await objLoopAvailTuple.GetValueAsync(token).ConfigureAwait(false) : 0;
+                        return objLoopAvailTuple.AddToParent ? await objLoopAvailTuple.GetValueAsync(t).ConfigureAwait(false) : 0;
                     }, token).ConfigureAwait(false);
                 }
 
                 int intLoopAvail = 0;
                 // Run through gear children and increase the Avail by any Mod whose Avail starts with "+" or "-".
-                intAvail += await GearChildren.SumAsync(x => x.ParentID != InternalId, async objChild =>
+                intAvail += await GearChildren.SumAsync(x => x.ParentID != InternalId, async (objChild, t) =>
                 {
                     AvailabilityValue objLoopAvailTuple =
-                        await objChild.TotalAvailTupleAsync(token: token).ConfigureAwait(false);
+                        await objChild.TotalAvailTupleAsync(token: t).ConfigureAwait(false);
                     if (!objLoopAvailTuple.AddToParent)
-                        intLoopAvail = Math.Max(intLoopAvail, await objLoopAvailTuple.GetValueAsync(token).ConfigureAwait(false));
+                        intLoopAvail = Math.Max(intLoopAvail, await objLoopAvailTuple.GetValueAsync(t).ConfigureAwait(false));
                     if (blnCheckChildren)
                     {
                         if (objLoopAvailTuple.Suffix == 'F')
                             chrLastAvailChar = 'F';
                         else if (chrLastAvailChar != 'F' && objLoopAvailTuple.Suffix == 'R')
                             chrLastAvailChar = 'R';
-                        return objLoopAvailTuple.AddToParent ? await objLoopAvailTuple.GetValueAsync(token).ConfigureAwait(false) : 0;
+                        return objLoopAvailTuple.AddToParent ? await objLoopAvailTuple.GetValueAsync(t).ConfigureAwait(false) : 0;
+                    }
+
+                    if (blnOrGear)
+                    {
+                        if (objLoopAvailTuple.Suffix == 'F')
+                            chrLastAvailChar = 'F';
+                        else if (chrLastAvailChar != 'F' && objLoopAvailTuple.Suffix == 'R')
+                            chrLastAvailChar = 'R';
+                    }
+
+                    return 0;
+                }, token).ConfigureAwait(false);
+
+                // Same for drug children (Chemical Gland, etc.).
+                intAvail += await DrugChildren.SumAsync(async (objChild, t) =>
+                {
+                    AvailabilityValue objLoopAvailTuple =
+                        await objChild.TotalAvailTupleAsync(token: t).ConfigureAwait(false);
+                    if (!objLoopAvailTuple.AddToParent)
+                        intLoopAvail = Math.Max(intLoopAvail, await objLoopAvailTuple.GetValueAsync(t).ConfigureAwait(false));
+                    if (blnCheckChildren)
+                    {
+                        if (objLoopAvailTuple.Suffix == 'F')
+                            chrLastAvailChar = 'F';
+                        else if (chrLastAvailChar != 'F' && objLoopAvailTuple.Suffix == 'R')
+                            chrLastAvailChar = 'R';
+                        return objLoopAvailTuple.AddToParent ? await objLoopAvailTuple.GetValueAsync(t).ConfigureAwait(false) : 0;
                     }
 
                     if (blnOrGear)
@@ -8548,7 +8915,7 @@ namespace Chummer.Backend.Equipment
                     if (blnSquareBrackets)
                         strReturn = "[" + strCapacity + "]";
 
-                    strSecondHalf = strSecondHalf.Trim('[', ']');
+                    strSecondHalf = strSecondHalf.TrimNoAlloc('[', ']');
                     if (Children.Any(x => x.AddToParentCapacity))
                     {
                         // Run through its Children and deduct the Capacity costs.
@@ -8699,7 +9066,7 @@ namespace Chummer.Backend.Equipment
                 string strCapacity = Capacity;
                 if (string.IsNullOrEmpty(strCapacity))
                     return 0.0m.ToString("#,0.##", objCulture);
-                strCapacity = await strCapacity.ProcessFixedValuesStringAsync(() => GetRatingAsync(token), token).ConfigureAwait(false);
+                strCapacity = await strCapacity.ProcessFixedValuesStringAsync(GetRatingAsync, token).ConfigureAwait(false);
 
                 if (strCapacity == "[*]")
                     return "*";
@@ -8707,21 +9074,21 @@ namespace Chummer.Backend.Equipment
                 int intPos = strCapacity.IndexOf("/[", StringComparison.Ordinal);
                 if (intPos != -1)
                 {
-                    string strFirstHalf = await strCapacity.Substring(0, intPos).ProcessFixedValuesStringAsync(() => GetRatingAsync(token), token).ConfigureAwait(false);
-                    string strSecondHalf = await strCapacity.Substring(intPos + 1).ProcessFixedValuesStringAsync(() => GetRatingAsync(token), token).ConfigureAwait(false);
+                    string strFirstHalf = await strCapacity.Substring(0, intPos).ProcessFixedValuesStringAsync(GetRatingAsync, token).ConfigureAwait(false);
+                    string strSecondHalf = await strCapacity.Substring(intPos + 1).ProcessFixedValuesStringAsync(GetRatingAsync, token).ConfigureAwait(false);
                     bool blnSquareBrackets = strFirstHalf.StartsWith('[');
                     if (blnSquareBrackets && strFirstHalf.Length > 2)
                         strFirstHalf = strFirstHalf.Substring(1, strFirstHalf.Length - 2);
                     if (strFirstHalf.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decValue))
                     {
                         strFirstHalf = await strFirstHalf.CheapReplaceAsync("{MinRating}",
-                                                         async () => (await GetMinRatingAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
+                                                         async t => (await GetMinRatingAsync(t).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
                         strFirstHalf = await strFirstHalf.CheapReplaceAsync("MinRating",
-                                                             async () => (await GetMinRatingAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
+                                                             async t => (await GetMinRatingAsync(t).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
                         strFirstHalf = await strFirstHalf.CheapReplaceAsync("{Rating}",
-                                                         async () => (await GetRatingAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
+                                                         async t => (await GetRatingAsync(t).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
                         strFirstHalf = await strFirstHalf.CheapReplaceAsync("Rating",
-                                                         async () => (await GetRatingAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
+                                                         async t => (await GetRatingAsync(t).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
                         strFirstHalf = await ProcessAttributesInXPathAsync(strFirstHalf, token: token).ConfigureAwait(false);
                         try
                         {
@@ -8746,21 +9113,21 @@ namespace Chummer.Backend.Equipment
                     if (blnSquareBrackets)
                         strReturn = "[" + strCapacity + "]";
 
-                    strSecondHalf = strSecondHalf.Trim('[', ']');
-                    if (await (await GetChildrenAsync(token).ConfigureAwait(false)).AnyAsync(x => x.GetAddToParentCapacityAsync(token), token: token).ConfigureAwait(false))
+                    strSecondHalf = strSecondHalf.TrimNoAlloc('[', ']');
+                    if (await (await GetChildrenAsync(token).ConfigureAwait(false)).AnyAsync((x, t) => x.GetAddToParentCapacityAsync(t), token: token).ConfigureAwait(false))
                     {
                         // Run through its Children and deduct the Capacity costs.
                         using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
                                    out StringBuilder sbdSecondHalf))
                         {
-                            await (await GetChildrenAsync(token).ConfigureAwait(false)).ForEachAsync(async objChildCyberware =>
+                            await (await GetChildrenAsync(token).ConfigureAwait(false)).ForEachAsync(async (objChildCyberware, t) =>
                             {
-                                if (!await objChildCyberware.GetAddToParentCapacityAsync(token).ConfigureAwait(false))
+                                if (!await objChildCyberware.GetAddToParentCapacityAsync(t).ConfigureAwait(false))
                                     return;
                                 if (objChildCyberware.ParentID == InternalId)
                                     return;
 
-                                string strLoopCapacity = await objChildCyberware.GetCalculatedCapacityAsync(GlobalSettings.InvariantCultureInfo, token).ConfigureAwait(false);
+                                string strLoopCapacity = await objChildCyberware.GetCalculatedCapacityAsync(GlobalSettings.InvariantCultureInfo, t).ConfigureAwait(false);
                                 int intLoopPos = strLoopCapacity.IndexOf("/[", StringComparison.Ordinal);
                                 if (intLoopPos != -1)
                                     strLoopCapacity = strLoopCapacity.Substring(intLoopPos + 2,
@@ -8778,13 +9145,13 @@ namespace Chummer.Backend.Equipment
                     if (strSecondHalf.DoesNeedXPathProcessingToBeConvertedToNumber(out decValue))
                     {
                         strSecondHalf = await strSecondHalf.CheapReplaceAsync("{MinRating}",
-                                                         async () => (await GetMinRatingAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
+                                                         async t => (await GetMinRatingAsync(t).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
                         strSecondHalf = await strSecondHalf.CheapReplaceAsync("MinRating",
-                                                             async () => (await GetMinRatingAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
+                                                             async t => (await GetMinRatingAsync(t).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
                         strSecondHalf = await strSecondHalf.CheapReplaceAsync("{Rating}",
-                                                         async () => (await GetRatingAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
+                                                         async t => (await GetRatingAsync(t).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
                         strSecondHalf = await strSecondHalf.CheapReplaceAsync("Rating",
-                                                         async () => (await GetRatingAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
+                                                         async t => (await GetRatingAsync(t).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
                         strSecondHalf = await ProcessAttributesInXPathAsync(strSecondHalf, token: token).ConfigureAwait(false);
                         try
                         {
@@ -8810,7 +9177,7 @@ namespace Chummer.Backend.Equipment
                     strReturn += "/" + strSecondHalf;
                 }
                 else if (strCapacity.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decValue) ||
-                         (strCapacity.StartsWith('[') && await (await GetChildrenAsync(token).ConfigureAwait(false)).AnyAsync(x => x.GetAddToParentCapacityAsync(token), token: token).ConfigureAwait(false)))
+                         (strCapacity.StartsWith('[') && await (await GetChildrenAsync(token).ConfigureAwait(false)).AnyAsync((x, t) => x.GetAddToParentCapacityAsync(t), token: token).ConfigureAwait(false)))
                 {
                     // If the Capacity is determined by the Rating, evaluate the expression.
                     // XPathExpression cannot evaluate while there are square brackets, so remove them if necessary.
@@ -8818,20 +9185,20 @@ namespace Chummer.Backend.Equipment
                     if (blnSquareBrackets)
                     {
                         strCapacity = strCapacity.Substring(1, strCapacity.Length - 2);
-                        if (await (await GetChildrenAsync(token).ConfigureAwait(false)).AnyAsync(x => x.GetAddToParentCapacityAsync(token), token: token).ConfigureAwait(false))
+                        if (await (await GetChildrenAsync(token).ConfigureAwait(false)).AnyAsync((x, t) => x.GetAddToParentCapacityAsync(t), token: token).ConfigureAwait(false))
                         {
                             // Run through its Children and deduct the Capacity costs.
                             using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
                                        out StringBuilder sbdCapacity))
                             {
-                                await (await GetChildrenAsync(token).ConfigureAwait(false)).ForEachAsync(async objChildCyberware =>
+                                await (await GetChildrenAsync(token).ConfigureAwait(false)).ForEachAsync(async (objChildCyberware, t) =>
                                 {
-                                    if (!await objChildCyberware.GetAddToParentCapacityAsync(token).ConfigureAwait(false))
+                                    if (!await objChildCyberware.GetAddToParentCapacityAsync(t).ConfigureAwait(false))
                                         return;
                                     if (objChildCyberware.ParentID == InternalId)
                                         return;
 
-                                    string strLoopCapacity = await objChildCyberware.GetCalculatedCapacityAsync(GlobalSettings.InvariantCultureInfo, token).ConfigureAwait(false);
+                                    string strLoopCapacity = await objChildCyberware.GetCalculatedCapacityAsync(GlobalSettings.InvariantCultureInfo, t).ConfigureAwait(false);
                                     int intLoopPos = strLoopCapacity.IndexOf("/[", StringComparison.Ordinal);
                                     if (intLoopPos != -1)
                                         strLoopCapacity = strLoopCapacity.Substring(intLoopPos + 2,
@@ -8849,13 +9216,13 @@ namespace Chummer.Backend.Equipment
                     }
 
                     strCapacity = await strCapacity.CheapReplaceAsync("{MinRating}",
-                                                         async () => (await GetMinRatingAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
+                                                         async t => (await GetMinRatingAsync(t).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
                     strCapacity = await strCapacity.CheapReplaceAsync("MinRating",
-                                                         async () => (await GetMinRatingAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
+                                                         async t => (await GetMinRatingAsync(t).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
                     strCapacity = await strCapacity.CheapReplaceAsync("{Rating}",
-                                                     async () => (await GetRatingAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
+                                                     async t => (await GetRatingAsync(t).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
                     strCapacity = await strCapacity.CheapReplaceAsync("Rating",
-                                                     async () => (await GetRatingAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
+                                                     async t => (await GetRatingAsync(t).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
                     strCapacity = await ProcessAttributesInXPathAsync(strCapacity, token: token).ConfigureAwait(false);
                     (bool blnIsSuccess, object objProcess) =
                         await CommonFunctions.EvaluateInvariantXPathAsync(strCapacity, token).ConfigureAwait(false);
@@ -8942,9 +9309,9 @@ namespace Chummer.Backend.Equipment
             }
         }
 
-        public decimal GetCalculatedESSPrototypeInvariant(int intRating, Grade objGrade)
+        public decimal GetCalculatedESSPrototypeInvariant(int intRating, Grade objGrade, CancellationToken token = default)
         {
-            return Utils.SafelyRunSynchronously(() => GetCalculatedESSPrototypeInvariantCoreAsync(true, intRating, objGrade));
+            return Utils.SafelyRunSynchronously(t => GetCalculatedESSPrototypeInvariantCoreAsync(true, intRating, objGrade, t), token);
         }
 
         public Task<decimal> GetCalculatedESSPrototypeInvariantAsync(int intRating, Grade objGrade, CancellationToken token = default)
@@ -8979,9 +9346,9 @@ namespace Chummer.Backend.Equipment
 
                 string strESS = ESS;
                 if (blnSync)
-                    strESS = strESS.ProcessFixedValuesString(() => Rating);
+                    strESS = strESS.ProcessFixedValuesString(() => Rating, token);
                 else
-                    strESS = await strESS.ProcessFixedValuesStringAsync(() => GetRatingAsync(token), token).ConfigureAwait(false);
+                    strESS = await strESS.ProcessFixedValuesStringAsync(GetRatingAsync, token).ConfigureAwait(false);
                 if (strESS.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decReturn))
                 {
                     if (strESS.HasValuesNeedingReplacementForXPathProcessing())
@@ -9001,18 +9368,18 @@ namespace Chummer.Backend.Equipment
                             strESS = strESS.CheapReplace("Rating",
                                                   () => Rating.ToString(GlobalSettings.InvariantCultureInfo));
                             // ReSharper disable once MethodHasAsyncOverloadWithCancellation
-                            strESS = ProcessAttributesInXPath(strESS);
+                            strESS = ProcessAttributesInXPath(strESS, token: token);
                         }
                         else
                         {
                             strESS = await strESS.CheapReplaceAsync("{MinRating}",
-                                                             async () => (await GetMinRatingAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
+                                                             async t => (await GetMinRatingAsync(t).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
                             strESS = await strESS.CheapReplaceAsync("MinRating",
-                                                             async () => (await GetMinRatingAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
+                                                             async t => (await GetMinRatingAsync(t).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
                             strESS = await strESS.CheapReplaceAsync("{Rating}",
-                                                             async () => (await GetRatingAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
+                                                             async t => (await GetRatingAsync(t).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
                             strESS = await strESS.CheapReplaceAsync("Rating",
-                                                             async () => (await GetRatingAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
+                                                             async t => (await GetRatingAsync(t).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
                             strESS = await ProcessAttributesInXPathAsync(strESS, token: token).ConfigureAwait(false);
                         }
                     }
@@ -9051,21 +9418,21 @@ namespace Chummer.Backend.Equipment
                             if (blnSync)
                             {
                                 UpdateMultipliers(Improvement.ImprovementType.CyberwareEssCost,
-                                    Improvement.ImprovementType.CyberwareTotalEssMultiplier);
+                                    Improvement.ImprovementType.CyberwareTotalEssMultiplier, token);
                                 if (!_objCharacter.Created)
                                     UpdateMultipliers(Improvement.ImprovementType.CyberwareEssCostNonRetroactive,
                                         Improvement.ImprovementType
-                                            .CyberwareTotalEssMultiplierNonRetroactive);
+                                            .CyberwareTotalEssMultiplierNonRetroactive, token);
                             }
                             else
                             {
                                 await UpdateMultipliersAsync(Improvement.ImprovementType.CyberwareEssCost,
-                                        Improvement.ImprovementType.CyberwareTotalEssMultiplier)
+                                        Improvement.ImprovementType.CyberwareTotalEssMultiplier, token)
                                     .ConfigureAwait(false);
                                 if (!await _objCharacter.GetCreatedAsync(token).ConfigureAwait(false))
                                     await UpdateMultipliersAsync(
                                             Improvement.ImprovementType.CyberwareEssCostNonRetroactive,
-                                            Improvement.ImprovementType.CyberwareTotalEssMultiplierNonRetroactive)
+                                            Improvement.ImprovementType.CyberwareTotalEssMultiplierNonRetroactive, token)
                                         .ConfigureAwait(false);
                             }
 
@@ -9075,21 +9442,21 @@ namespace Chummer.Backend.Equipment
                             if (blnSync)
                             {
                                 UpdateMultipliers(Improvement.ImprovementType.BiowareEssCost,
-                                    Improvement.ImprovementType.BiowareTotalEssMultiplier);
+                                    Improvement.ImprovementType.BiowareTotalEssMultiplier, token);
                                 if (!_objCharacter.Created)
                                     UpdateMultipliers(Improvement.ImprovementType.BiowareEssCostNonRetroactive,
                                         Improvement.ImprovementType
-                                            .BiowareTotalEssMultiplierNonRetroactive);
+                                            .BiowareTotalEssMultiplierNonRetroactive, token);
                             }
                             else
                             {
                                 await UpdateMultipliersAsync(Improvement.ImprovementType.BiowareEssCost,
-                                        Improvement.ImprovementType.BiowareTotalEssMultiplier)
+                                        Improvement.ImprovementType.BiowareTotalEssMultiplier, token)
                                     .ConfigureAwait(false);
                                 if (!await _objCharacter.GetCreatedAsync(token).ConfigureAwait(false))
                                     await UpdateMultipliersAsync(
                                             Improvement.ImprovementType.BiowareEssCostNonRetroactive,
-                                            Improvement.ImprovementType.BiowareTotalEssMultiplierNonRetroactive)
+                                            Improvement.ImprovementType.BiowareTotalEssMultiplierNonRetroactive, token)
                                         .ConfigureAwait(false);
                             }
 
@@ -9116,30 +9483,30 @@ namespace Chummer.Backend.Equipment
                         case Improvement.ImprovementSource.Cyberware when IsGeneware:
                             if (blnSync)
                                 UpdateMultipliers(Improvement.ImprovementType.GenetechEssMultiplier,
-                                    Improvement.ImprovementType.None);
+                                    Improvement.ImprovementType.None, token);
                             else
                                 await UpdateMultipliersAsync(Improvement.ImprovementType.GenetechEssMultiplier,
-                                    Improvement.ImprovementType.None).ConfigureAwait(false);
+                                    Improvement.ImprovementType.None, token).ConfigureAwait(false);
                             break;
                         // Apply the character's Geneware Essence cost multiplier if applicable. Since Geneware does not use Grades, we only check the genetechessmultiplier improvement.
                         case Improvement.ImprovementSource.Bioware when IsGeneware:
                             if (blnSync)
                                 UpdateMultipliers(Improvement.ImprovementType.GenetechEssMultiplier,
-                                    Improvement.ImprovementType.None);
+                                    Improvement.ImprovementType.None, token);
                             else
                                 await UpdateMultipliersAsync(Improvement.ImprovementType.GenetechEssMultiplier,
-                                    Improvement.ImprovementType.None).ConfigureAwait(false);
+                                    Improvement.ImprovementType.None, token).ConfigureAwait(false);
                             break;
                     }
 
                     void UpdateMultipliers(Improvement.ImprovementType eBaseMultiplier,
-                        Improvement.ImprovementType eTotalMultiplier)
+                        Improvement.ImprovementType eTotalMultiplier, CancellationToken innerToken)
                     {
                         if (eBaseMultiplier != Improvement.ImprovementType.None)
                         {
                             List<Improvement> lstUsedImprovements =
                                 ImprovementManager.GetCachedImprovementListForValueOf(
-                                    _objCharacter, eBaseMultiplier, token: token);
+                                    _objCharacter, eBaseMultiplier, token: innerToken);
                             if (lstUsedImprovements.Count != 0)
                             {
                                 foreach (Improvement objImprovement in lstUsedImprovements)
@@ -9151,7 +9518,7 @@ namespace Chummer.Backend.Equipment
                         {
                             List<Improvement> lstUsedImprovements =
                                 ImprovementManager.GetCachedImprovementListForValueOf(
-                                    _objCharacter, eTotalMultiplier, token: token);
+                                    _objCharacter, eTotalMultiplier, token: innerToken);
                             if (lstUsedImprovements.Count != 0)
                             {
                                 foreach (Improvement objImprovement in lstUsedImprovements)
@@ -9161,14 +9528,14 @@ namespace Chummer.Backend.Equipment
                     }
 
                     async ValueTask UpdateMultipliersAsync(Improvement.ImprovementType eBaseMultiplier,
-                        Improvement.ImprovementType eTotalMultiplier)
+                        Improvement.ImprovementType eTotalMultiplier, CancellationToken innerToken)
                     {
                         if (eBaseMultiplier != Improvement.ImprovementType.None)
                         {
                             List<Improvement> lstUsedImprovements =
                                 await ImprovementManager
                                     .GetCachedImprovementListForValueOfAsync(
-                                        _objCharacter, eBaseMultiplier, token: token).ConfigureAwait(false);
+                                        _objCharacter, eBaseMultiplier, token: innerToken).ConfigureAwait(false);
                             if (lstUsedImprovements.Count != 0)
                             {
                                 foreach (Improvement objImprovement in lstUsedImprovements)
@@ -9182,7 +9549,7 @@ namespace Chummer.Backend.Equipment
                             List<Improvement> lstUsedImprovements =
                                 await ImprovementManager
                                     .GetCachedImprovementListForValueOfAsync(
-                                        _objCharacter, eTotalMultiplier, token: token).ConfigureAwait(false);
+                                        _objCharacter, eTotalMultiplier, token: innerToken).ConfigureAwait(false);
                             if (lstUsedImprovements.Count != 0)
                             {
                                 foreach (Improvement objImprovement in lstUsedImprovements)
@@ -9222,18 +9589,18 @@ namespace Chummer.Backend.Equipment
                                     strPostModifierExpression = strPostModifierExpression.CheapReplace("Rating",
                                         () => Rating.ToString(GlobalSettings.InvariantCultureInfo));
                                     // ReSharper disable once MethodHasAsyncOverloadWithCancellation
-                                    strPostModifierExpression = ProcessAttributesInXPath(strPostModifierExpression);
+                                    strPostModifierExpression = ProcessAttributesInXPath(strPostModifierExpression, token: token);
                                 }
                                 else
                                 {
                                     strPostModifierExpression = await strPostModifierExpression.CheapReplaceAsync("{MinRating}",
-                                                                     async () => (await GetMinRatingAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
+                                                                     async t => (await GetMinRatingAsync(t).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
                                     strPostModifierExpression = await strPostModifierExpression.CheapReplaceAsync("MinRating",
-                                                                     async () => (await GetMinRatingAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
+                                                                     async t => (await GetMinRatingAsync(t).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
                                     strPostModifierExpression = await strPostModifierExpression.CheapReplaceAsync("{Rating}",
-                                                                     async () => (await GetRatingAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
+                                                                     async t => (await GetRatingAsync(t).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
                                     strPostModifierExpression = await strPostModifierExpression.CheapReplaceAsync("Rating",
-                                                                     async () => (await GetRatingAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
+                                                                     async t => (await GetRatingAsync(t).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
                                     strPostModifierExpression = await ProcessAttributesInXPathAsync(strPostModifierExpression, token: token).ConfigureAwait(false);
                                 }
                             }
@@ -9276,15 +9643,15 @@ namespace Chummer.Backend.Equipment
                 }
                 else if (_objCharacter != null && await _objCharacter.GetIsPrototypeTranshumanAsync(token).ConfigureAwait(false))
                     decReturn += await (await GetChildrenAsync(token).ConfigureAwait(false)).SumAsync(
-                        async objChild => await objChild.GetAddToParentESSAsync(token).ConfigureAwait(false) && !await objChild.GetPrototypeTranshumanAsync(token).ConfigureAwait(false),
-                        async objChild =>
+                        async (objChild, t) => await objChild.GetAddToParentESSAsync(t).ConfigureAwait(false) && !await objChild.GetPrototypeTranshumanAsync(t).ConfigureAwait(false),
+                        async (objChild, t) =>
                             await objChild.GetCalculatedESSPrototypeInvariantAsync(
-                                await objChild.GetRatingAsync(token).ConfigureAwait(false), objGrade, token).ConfigureAwait(false), token: token).ConfigureAwait(false);
+                                await objChild.GetRatingAsync(t).ConfigureAwait(false), objGrade, t).ConfigureAwait(false), token: token).ConfigureAwait(false);
                 else
-                    decReturn += await (await GetChildrenAsync(token).ConfigureAwait(false)).SumAsync(objChild => objChild.GetAddToParentESSAsync(token),
-                            async objChild =>
+                    decReturn += await (await GetChildrenAsync(token).ConfigureAwait(false)).SumAsync((objChild, t) => objChild.GetAddToParentESSAsync(t),
+                            async (objChild, t) =>
                                 await objChild.GetCalculatedESSPrototypeInvariantAsync(
-                                    await objChild.GetRatingAsync(token).ConfigureAwait(false), objGrade, token).ConfigureAwait(false), token: token)
+                                    await objChild.GetRatingAsync(t).ConfigureAwait(false), objGrade, t).ConfigureAwait(false), token: token)
                         .ConfigureAwait(false);
 
                 return decReturn;
@@ -9420,7 +9787,7 @@ namespace Chummer.Backend.Equipment
                     }
                 }
 
-                strExpression = await strExpression.ProcessFixedValuesStringAsync(() => GetRatingAsync(token), token).ConfigureAwait(false);
+                strExpression = await strExpression.ProcessFixedValuesStringAsync(GetRatingAsync, token).ConfigureAwait(false);
 
                 if (strExpression.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decValue))
                 {
@@ -9429,12 +9796,12 @@ namespace Chummer.Backend.Equipment
                         using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdValue))
                         {
                             sbdValue.Append(strExpression);
-                            await sbdValue.CheapReplaceAsync(strExpression, "{Rating}", async () => (await GetRatingAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
-                            await sbdValue.CheapReplaceAsync(strExpression, "{MinRating}", async () => (await GetMinRatingAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
+                            await sbdValue.CheapReplaceAsync(strExpression, "{Rating}", async t => (await GetRatingAsync(t).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
+                            await sbdValue.CheapReplaceAsync(strExpression, "{MinRating}", async t => (await GetMinRatingAsync(t).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
                             foreach (string strMatrixAttribute in MatrixAttributes.MatrixAttributeStrings)
                             {
                                 await sbdValue.CheapReplaceAsync(strExpression, "{Gear " + strMatrixAttribute + "}",
-                                    () => (Parent?.GetBaseMatrixAttribute(strMatrixAttribute) ?? 0)
+                                    async t => (Parent != null ? await Parent.GetBaseMatrixAttributeAsync(strMatrixAttribute, t).ConfigureAwait(false) : 0)
                                         .ToString(
                                             GlobalSettings
                                                 .InvariantCultureInfo), token: token).ConfigureAwait(false);
@@ -9446,13 +9813,13 @@ namespace Chummer.Backend.Equipment
                                     strExpression.Contains("{Children " + strMatrixAttribute + "}"))
                                 {
                                     int intTotalChildrenValue = await (await GetChildrenAsync(token).ConfigureAwait(false))
-                                        .SumAsync(x => x.GetIsModularCurrentlyEquippedAsync(token),
-                                            x => x.GetBaseMatrixAttributeAsync(strMatrixAttribute, token), token: token)
+                                        .SumAsync((x, t) => x.GetIsModularCurrentlyEquippedAsync(t),
+                                            (x, t) => x.GetBaseMatrixAttributeAsync(strMatrixAttribute, t), token: token)
                                         .ConfigureAwait(false);
 
                                     intTotalChildrenValue += await (await GetGearChildrenAsync(token).ConfigureAwait(false))
                                         .SumAsync(x => x.Equipped,
-                                            x => x.GetBaseMatrixAttributeAsync(strMatrixAttribute, token), token: token)
+                                            (x, t) => x.GetBaseMatrixAttributeAsync(strMatrixAttribute, t), token: token)
                                         .ConfigureAwait(false);
 
                                     sbdValue.Replace("{Children " + strMatrixAttribute + "}",
@@ -9514,11 +9881,11 @@ namespace Chummer.Backend.Equipment
                 if (!strAttributeName.StartsWith("Mod ", StringComparison.Ordinal))
                     strAttributeName = "Mod " + strAttributeName;
 
-                intReturn += await Children.SumAsync(x => x.GetIsModularCurrentlyEquippedAsync(token),
-                    x => x.GetTotalMatrixAttributeAsync(strAttributeName, token), token: token).ConfigureAwait(false);
+                intReturn += await Children.SumAsync((x, t) => x.GetIsModularCurrentlyEquippedAsync(t),
+                    (x, t) => x.GetTotalMatrixAttributeAsync(strAttributeName, t), token).ConfigureAwait(false);
 
                 intReturn += await GearChildren.SumAsync(x => x.Equipped,
-                    x => x.GetTotalMatrixAttributeAsync(strAttributeName, token), token).ConfigureAwait(false);
+                    (x, t) => x.GetTotalMatrixAttributeAsync(strAttributeName, t), token).ConfigureAwait(false);
 
                 return intReturn;
             }
@@ -9532,7 +9899,7 @@ namespace Chummer.Backend.Equipment
         {
             if (string.IsNullOrEmpty(strExpression))
                 return "0";
-            string strCostExpression = strExpression.ProcessFixedValuesString(funcRating).TrimStart('+');
+            string strCostExpression = strExpression.ProcessFixedValuesString(funcRating).TrimStartNoAlloc('+');
             if (!strCostExpression.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decReturn))
                 return decReturn.ToString(GlobalSettings.InvariantCultureInfo);
             using (LockObject.EnterReadLock())
@@ -9555,14 +9922,16 @@ namespace Chummer.Backend.Equipment
                         }
                         if (strCostExpression.Contains("Parent Gear Cost") && _objParent != null)
                         {
-                            decTotalParentGearCost = _objParent.GearChildren.Sum(loopGear => loopGear.CalculatedCost);
+                            decTotalParentGearCost = _objParent.GearChildren.Sum(loopGear => loopGear.CalculatedCost)
+                                                     + _objParent.DrugChildren.Sum(loopDrug => loopDrug.TotalCost);
                         }
                     }
 
                     decimal decTotalGearCost = 0;
-                    if (GearChildren.Count > 0 && strCostExpression.Contains("Gear Cost"))
+                    if (GearChildren.Count + DrugChildren.Count > 0 && strCostExpression.Contains("Gear Cost"))
                     {
-                        decTotalGearCost = GearChildren.Sum(loopGear => loopGear.CalculatedCost);
+                        decTotalGearCost = GearChildren.Sum(loopGear => loopGear.CalculatedCost)
+                                           + DrugChildren.Sum(loopDrug => loopDrug.TotalCost);
                     }
 
                     decimal decTotalChildrenCost = 0;
@@ -9615,7 +9984,7 @@ namespace Chummer.Backend.Equipment
             token.ThrowIfCancellationRequested();
             if (string.IsNullOrEmpty(strExpression))
                 return "0";
-            string strCostExpression = (await strExpression.ProcessFixedValuesStringAsync(funcRating, token).ConfigureAwait(false)).TrimStart('+');
+            string strCostExpression = (await strExpression.ProcessFixedValuesStringAsync(funcRating, token).ConfigureAwait(false)).TrimStartNoAlloc('+');
             if (!strCostExpression.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decReturn))
                 return decReturn.ToString(GlobalSettings.InvariantCultureInfo);
             IAsyncDisposable objLocker = await LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
@@ -9634,8 +10003,8 @@ namespace Chummer.Backend.Equipment
                             {
 
                                 strParentCost = await _objParent.ProcessCostExpressionAsync(_objParent.Cost,
-                                    () => _objParent.GetRatingAsync(token),
-                                    () => _objParent.GetGradeAsync(token), this, token).ConfigureAwait(false);
+                                    t => _objParent.GetRatingAsync(t),
+                                    t => _objParent.GetGradeAsync(t), this, token).ConfigureAwait(false);
                             }
                             else
                             {
@@ -9646,14 +10015,17 @@ namespace Chummer.Backend.Equipment
                         if (strCostExpression.Contains("Parent Gear Cost") && _objParent != null)
                         {
                             decTotalParentGearCost = await (await _objParent.GetGearChildrenAsync(token).ConfigureAwait(false))
-                                .SumAsync(loopGear => loopGear.GetCalculatedCostAsync(token), token).ConfigureAwait(false);
+                                                         .SumAsync((loopGear, t) => loopGear.GetCalculatedCostAsync(t), token).ConfigureAwait(false)
+                                                     + await (await _objParent.GetDrugChildrenAsync(token).ConfigureAwait(false))
+                                                         .SumAsync((loopDrug, t) => loopDrug.GetTotalCostAsync(t), token).ConfigureAwait(false);
                         }
                     }
 
                     decimal decTotalGearCost = 0;
                     if (strCostExpression.Contains("Gear Cost"))
                     {
-                        decTotalGearCost = await (await GetGearChildrenAsync(token).ConfigureAwait(false)).SumAsync(loopGear => loopGear.GetCalculatedCostAsync(token), token).ConfigureAwait(false);
+                        decTotalGearCost = await (await GetGearChildrenAsync(token).ConfigureAwait(false)).SumAsync((loopGear, t) => loopGear.GetCalculatedCostAsync(t), token).ConfigureAwait(false)
+                                           + await (await GetDrugChildrenAsync(token).ConfigureAwait(false)).SumAsync((loopDrug, t) => loopDrug.GetTotalCostAsync(t), token).ConfigureAwait(false);
                     }
 
                     decimal decTotalChildrenCost = 0;
@@ -9662,7 +10034,7 @@ namespace Chummer.Backend.Equipment
                         Grade objGrade = await funcGrade().ConfigureAwait(false);
                         decTotalChildrenCost = await (await GetChildrenAsync(token).ConfigureAwait(false))
                             .SumAsync(x => !ReferenceEquals(x, objIgnoreChild),
-                                async x => await x.CalculatedTotalCostAsync(() => x.GetRatingAsync(token), objGrade, token).ConfigureAwait(false),
+                                async (x, t1) => await x.CalculatedTotalCostAsync(t2 => x.GetRatingAsync(t2), objGrade, t1).ConfigureAwait(false),
                                 token).ConfigureAwait(false);
                     }
 
@@ -9682,17 +10054,329 @@ namespace Chummer.Backend.Equipment
                         sbdCost.Replace("Children Cost",
                                         decTotalChildrenCost.ToString(GlobalSettings.InvariantCultureInfo));
                         await sbdCost.CheapReplaceAsync(strCostExpression, "{MinRating}",
-                                                        async () => (await GetMinRatingAsync(token).ConfigureAwait(false)).ToString(
+                                                        async t => (await GetMinRatingAsync(t).ConfigureAwait(false)).ToString(
                                                             GlobalSettings.InvariantCultureInfo),
                                                         token: token).ConfigureAwait(false);
                         await sbdCost.CheapReplaceAsync(strCostExpression, "MinRating",
-                                                        async () => (await GetMinRatingAsync(token).ConfigureAwait(false)).ToString(
+                                                        async t => (await GetMinRatingAsync(t).ConfigureAwait(false)).ToString(
                                                             GlobalSettings.InvariantCultureInfo),
                                                         token: token).ConfigureAwait(false);
                         await ProcessAttributesInXPathAsync(sbdCost, strCostExpression, token: token).ConfigureAwait(false);
                         if (strCostExpression.Contains("Rating"))
                         {
                             string strRating = (await funcRating().ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo);
+                            sbdCost.Replace("{Rating}", strRating);
+                            sbdCost.Replace("Rating", strRating);
+                        }
+                        strCostExpression = sbdCost.ToString();
+                    }
+                }
+
+                (bool blnIsSuccess, object objProcess) = await CommonFunctions.EvaluateInvariantXPathAsync(strCostExpression, token).ConfigureAwait(false);
+                return blnIsSuccess
+                    ? Convert.ToDecimal((double)objProcess).ToString(GlobalSettings.InvariantCultureInfo)
+                    : strCostExpression;
+            }
+            finally
+            {
+                await objLocker.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
+        public async Task<string> ProcessCostExpressionAsync(string strExpression, Func<CancellationToken, Task<int>> funcRating, Func<Task<Grade>> funcGrade, Cyberware objIgnoreChild = null, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (string.IsNullOrEmpty(strExpression))
+                return "0";
+            string strCostExpression = (await strExpression.ProcessFixedValuesStringAsync(funcRating, token).ConfigureAwait(false)).TrimStartNoAlloc('+');
+            if (!strCostExpression.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decReturn))
+                return decReturn.ToString(GlobalSettings.InvariantCultureInfo);
+            IAsyncDisposable objLocker = await LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                if (strCostExpression.HasValuesNeedingReplacementForXPathProcessing())
+                {
+                    string strParentCost = "0";
+                    decimal decTotalParentGearCost = 0;
+                    if (_objParent != null || _objParentVehicle != null)
+                    {
+                        if (strCostExpression.Contains("Parent Cost"))
+                        {
+                            if (_objParent != null)
+                            {
+
+                                strParentCost = await _objParent.ProcessCostExpressionAsync(_objParent.Cost,
+                                    t => _objParent.GetRatingAsync(t),
+                                    t => _objParent.GetGradeAsync(t), this, token).ConfigureAwait(false);
+                            }
+                            else
+                            {
+                                VehicleMod objMod = (await _objParentVehicle.FindVehicleCyberwareAsync(x => x.InternalId == InternalId, token).ConfigureAwait(false)).Item2;
+                                strParentCost = (await objMod.GetOwnCostAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo);
+                            }
+                        }
+                        if (strCostExpression.Contains("Parent Gear Cost") && _objParent != null)
+                        {
+                            decTotalParentGearCost = await (await _objParent.GetGearChildrenAsync(token).ConfigureAwait(false))
+                                                         .SumAsync((loopGear, t) => loopGear.GetCalculatedCostAsync(t), token).ConfigureAwait(false)
+                                                     + await (await _objParent.GetDrugChildrenAsync(token).ConfigureAwait(false))
+                                                         .SumAsync((loopDrug, t) => loopDrug.GetTotalCostAsync(t), token).ConfigureAwait(false);
+                        }
+                    }
+
+                    decimal decTotalGearCost = 0;
+                    if (strCostExpression.Contains("Gear Cost"))
+                    {
+                        decTotalGearCost = await (await GetGearChildrenAsync(token).ConfigureAwait(false)).SumAsync((loopGear, t) => loopGear.GetCalculatedCostAsync(t), token).ConfigureAwait(false)
+                                           + await (await GetDrugChildrenAsync(token).ConfigureAwait(false)).SumAsync((loopDrug, t) => loopDrug.GetTotalCostAsync(t), token).ConfigureAwait(false);
+                    }
+
+                    decimal decTotalChildrenCost = 0;
+                    if (strCostExpression.Contains("Children Cost"))
+                    {
+                        Grade objGrade = await funcGrade().ConfigureAwait(false);
+                        decTotalChildrenCost = await (await GetChildrenAsync(token).ConfigureAwait(false))
+                            .SumAsync(x => !ReferenceEquals(x, objIgnoreChild),
+                                async (x, t1) => await x.CalculatedTotalCostAsync(t2 => x.GetRatingAsync(t2), objGrade, t1).ConfigureAwait(false),
+                                token).ConfigureAwait(false);
+                    }
+
+                    using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdCost))
+                    {
+                        sbdCost.Append(strCostExpression);
+                        sbdCost.Replace("{Parent Cost}", strParentCost);
+                        sbdCost.Replace("Parent Cost", strParentCost);
+                        sbdCost.Replace("{Parent Gear Cost}",
+                                        decTotalParentGearCost.ToString(GlobalSettings.InvariantCultureInfo));
+                        sbdCost.Replace("Parent Gear Cost",
+                                        decTotalParentGearCost.ToString(GlobalSettings.InvariantCultureInfo));
+                        sbdCost.Replace("{Gear Cost}", decTotalGearCost.ToString(GlobalSettings.InvariantCultureInfo));
+                        sbdCost.Replace("Gear Cost", decTotalGearCost.ToString(GlobalSettings.InvariantCultureInfo));
+                        sbdCost.Replace("{Children Cost}",
+                                        decTotalChildrenCost.ToString(GlobalSettings.InvariantCultureInfo));
+                        sbdCost.Replace("Children Cost",
+                                        decTotalChildrenCost.ToString(GlobalSettings.InvariantCultureInfo));
+                        await sbdCost.CheapReplaceAsync(strCostExpression, "{MinRating}",
+                                                        async t => (await GetMinRatingAsync(t).ConfigureAwait(false)).ToString(
+                                                            GlobalSettings.InvariantCultureInfo),
+                                                        token: token).ConfigureAwait(false);
+                        await sbdCost.CheapReplaceAsync(strCostExpression, "MinRating",
+                                                        async t => (await GetMinRatingAsync(t).ConfigureAwait(false)).ToString(
+                                                            GlobalSettings.InvariantCultureInfo),
+                                                        token: token).ConfigureAwait(false);
+                        await ProcessAttributesInXPathAsync(sbdCost, strCostExpression, token: token).ConfigureAwait(false);
+                        if (strCostExpression.Contains("Rating"))
+                        {
+                            string strRating = (await funcRating(token).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo);
+                            sbdCost.Replace("{Rating}", strRating);
+                            sbdCost.Replace("Rating", strRating);
+                        }
+                        strCostExpression = sbdCost.ToString();
+                    }
+                }
+
+                (bool blnIsSuccess, object objProcess) = await CommonFunctions.EvaluateInvariantXPathAsync(strCostExpression, token).ConfigureAwait(false);
+                return blnIsSuccess
+                    ? Convert.ToDecimal((double)objProcess).ToString(GlobalSettings.InvariantCultureInfo)
+                    : strCostExpression;
+            }
+            finally
+            {
+                await objLocker.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
+        public async Task<string> ProcessCostExpressionAsync(string strExpression, Func<Task<int>> funcRating, Func<CancellationToken, Task<Grade>> funcGrade, Cyberware objIgnoreChild = null, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (string.IsNullOrEmpty(strExpression))
+                return "0";
+            string strCostExpression = (await strExpression.ProcessFixedValuesStringAsync(funcRating, token).ConfigureAwait(false)).TrimStartNoAlloc('+');
+            if (!strCostExpression.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decReturn))
+                return decReturn.ToString(GlobalSettings.InvariantCultureInfo);
+            IAsyncDisposable objLocker = await LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                if (strCostExpression.HasValuesNeedingReplacementForXPathProcessing())
+                {
+                    string strParentCost = "0";
+                    decimal decTotalParentGearCost = 0;
+                    if (_objParent != null || _objParentVehicle != null)
+                    {
+                        if (strCostExpression.Contains("Parent Cost"))
+                        {
+                            if (_objParent != null)
+                            {
+
+                                strParentCost = await _objParent.ProcessCostExpressionAsync(_objParent.Cost,
+                                    t => _objParent.GetRatingAsync(t),
+                                    t => _objParent.GetGradeAsync(t), this, token).ConfigureAwait(false);
+                            }
+                            else
+                            {
+                                VehicleMod objMod = (await _objParentVehicle.FindVehicleCyberwareAsync(x => x.InternalId == InternalId, token).ConfigureAwait(false)).Item2;
+                                strParentCost = (await objMod.GetOwnCostAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo);
+                            }
+                        }
+                        if (strCostExpression.Contains("Parent Gear Cost") && _objParent != null)
+                        {
+                            decTotalParentGearCost = await (await _objParent.GetGearChildrenAsync(token).ConfigureAwait(false))
+                                                         .SumAsync((loopGear, t) => loopGear.GetCalculatedCostAsync(t), token).ConfigureAwait(false)
+                                                     + await (await _objParent.GetDrugChildrenAsync(token).ConfigureAwait(false))
+                                                         .SumAsync((loopDrug, t) => loopDrug.GetTotalCostAsync(t), token).ConfigureAwait(false);
+                        }
+                    }
+
+                    decimal decTotalGearCost = 0;
+                    if (strCostExpression.Contains("Gear Cost"))
+                    {
+                        decTotalGearCost = await (await GetGearChildrenAsync(token).ConfigureAwait(false)).SumAsync((loopGear, t) => loopGear.GetCalculatedCostAsync(t), token).ConfigureAwait(false)
+                                           + await (await GetDrugChildrenAsync(token).ConfigureAwait(false)).SumAsync((loopDrug, t) => loopDrug.GetTotalCostAsync(t), token).ConfigureAwait(false);
+                    }
+
+                    decimal decTotalChildrenCost = 0;
+                    if (strCostExpression.Contains("Children Cost"))
+                    {
+                        Grade objGrade = await funcGrade(token).ConfigureAwait(false);
+                        decTotalChildrenCost = await (await GetChildrenAsync(token).ConfigureAwait(false))
+                            .SumAsync(x => !ReferenceEquals(x, objIgnoreChild),
+                                async (x, t1) => await x.CalculatedTotalCostAsync(t2 => x.GetRatingAsync(t2), objGrade, t1).ConfigureAwait(false),
+                                token).ConfigureAwait(false);
+                    }
+
+                    using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdCost))
+                    {
+                        sbdCost.Append(strCostExpression);
+                        sbdCost.Replace("{Parent Cost}", strParentCost);
+                        sbdCost.Replace("Parent Cost", strParentCost);
+                        sbdCost.Replace("{Parent Gear Cost}",
+                                        decTotalParentGearCost.ToString(GlobalSettings.InvariantCultureInfo));
+                        sbdCost.Replace("Parent Gear Cost",
+                                        decTotalParentGearCost.ToString(GlobalSettings.InvariantCultureInfo));
+                        sbdCost.Replace("{Gear Cost}", decTotalGearCost.ToString(GlobalSettings.InvariantCultureInfo));
+                        sbdCost.Replace("Gear Cost", decTotalGearCost.ToString(GlobalSettings.InvariantCultureInfo));
+                        sbdCost.Replace("{Children Cost}",
+                                        decTotalChildrenCost.ToString(GlobalSettings.InvariantCultureInfo));
+                        sbdCost.Replace("Children Cost",
+                                        decTotalChildrenCost.ToString(GlobalSettings.InvariantCultureInfo));
+                        await sbdCost.CheapReplaceAsync(strCostExpression, "{MinRating}",
+                                                        async t => (await GetMinRatingAsync(t).ConfigureAwait(false)).ToString(
+                                                            GlobalSettings.InvariantCultureInfo),
+                                                        token: token).ConfigureAwait(false);
+                        await sbdCost.CheapReplaceAsync(strCostExpression, "MinRating",
+                                                        async t => (await GetMinRatingAsync(t).ConfigureAwait(false)).ToString(
+                                                            GlobalSettings.InvariantCultureInfo),
+                                                        token: token).ConfigureAwait(false);
+                        await ProcessAttributesInXPathAsync(sbdCost, strCostExpression, token: token).ConfigureAwait(false);
+                        if (strCostExpression.Contains("Rating"))
+                        {
+                            string strRating = (await funcRating().ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo);
+                            sbdCost.Replace("{Rating}", strRating);
+                            sbdCost.Replace("Rating", strRating);
+                        }
+                        strCostExpression = sbdCost.ToString();
+                    }
+                }
+
+                (bool blnIsSuccess, object objProcess) = await CommonFunctions.EvaluateInvariantXPathAsync(strCostExpression, token).ConfigureAwait(false);
+                return blnIsSuccess
+                    ? Convert.ToDecimal((double)objProcess).ToString(GlobalSettings.InvariantCultureInfo)
+                    : strCostExpression;
+            }
+            finally
+            {
+                await objLocker.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
+        public async Task<string> ProcessCostExpressionAsync(string strExpression, Func<CancellationToken, Task<int>> funcRating, Func<CancellationToken, Task<Grade>> funcGrade, Cyberware objIgnoreChild = null, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (string.IsNullOrEmpty(strExpression))
+                return "0";
+            string strCostExpression = (await strExpression.ProcessFixedValuesStringAsync(funcRating, token).ConfigureAwait(false)).TrimStartNoAlloc('+');
+            if (!strCostExpression.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decReturn))
+                return decReturn.ToString(GlobalSettings.InvariantCultureInfo);
+            IAsyncDisposable objLocker = await LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                if (strCostExpression.HasValuesNeedingReplacementForXPathProcessing())
+                {
+                    string strParentCost = "0";
+                    decimal decTotalParentGearCost = 0;
+                    if (_objParent != null || _objParentVehicle != null)
+                    {
+                        if (strCostExpression.Contains("Parent Cost"))
+                        {
+                            if (_objParent != null)
+                            {
+
+                                strParentCost = await _objParent.ProcessCostExpressionAsync(_objParent.Cost,
+                                    t => _objParent.GetRatingAsync(t),
+                                    t => _objParent.GetGradeAsync(t), this, token).ConfigureAwait(false);
+                            }
+                            else
+                            {
+                                VehicleMod objMod = (await _objParentVehicle.FindVehicleCyberwareAsync(x => x.InternalId == InternalId, token).ConfigureAwait(false)).Item2;
+                                strParentCost = (await objMod.GetOwnCostAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo);
+                            }
+                        }
+                        if (strCostExpression.Contains("Parent Gear Cost") && _objParent != null)
+                        {
+                            decTotalParentGearCost = await (await _objParent.GetGearChildrenAsync(token).ConfigureAwait(false))
+                                                         .SumAsync((loopGear, t) => loopGear.GetCalculatedCostAsync(t), token).ConfigureAwait(false)
+                                                     + await (await _objParent.GetDrugChildrenAsync(token).ConfigureAwait(false))
+                                                         .SumAsync((loopDrug, t) => loopDrug.GetTotalCostAsync(t), token).ConfigureAwait(false);
+                        }
+                    }
+
+                    decimal decTotalGearCost = 0;
+                    if (strCostExpression.Contains("Gear Cost"))
+                    {
+                        decTotalGearCost = await (await GetGearChildrenAsync(token).ConfigureAwait(false)).SumAsync((loopGear, t) => loopGear.GetCalculatedCostAsync(t), token).ConfigureAwait(false)
+                                           + await (await GetDrugChildrenAsync(token).ConfigureAwait(false)).SumAsync((loopDrug, t) => loopDrug.GetTotalCostAsync(t), token).ConfigureAwait(false);
+                    }
+
+                    decimal decTotalChildrenCost = 0;
+                    if (strCostExpression.Contains("Children Cost"))
+                    {
+                        Grade objGrade = await funcGrade(token).ConfigureAwait(false);
+                        decTotalChildrenCost = await (await GetChildrenAsync(token).ConfigureAwait(false))
+                            .SumAsync(x => !ReferenceEquals(x, objIgnoreChild),
+                                async (x, t1) => await x.CalculatedTotalCostAsync(t2 => x.GetRatingAsync(t2), objGrade, t1).ConfigureAwait(false),
+                                token).ConfigureAwait(false);
+                    }
+
+                    using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdCost))
+                    {
+                        sbdCost.Append(strCostExpression);
+                        sbdCost.Replace("{Parent Cost}", strParentCost);
+                        sbdCost.Replace("Parent Cost", strParentCost);
+                        sbdCost.Replace("{Parent Gear Cost}",
+                                        decTotalParentGearCost.ToString(GlobalSettings.InvariantCultureInfo));
+                        sbdCost.Replace("Parent Gear Cost",
+                                        decTotalParentGearCost.ToString(GlobalSettings.InvariantCultureInfo));
+                        sbdCost.Replace("{Gear Cost}", decTotalGearCost.ToString(GlobalSettings.InvariantCultureInfo));
+                        sbdCost.Replace("Gear Cost", decTotalGearCost.ToString(GlobalSettings.InvariantCultureInfo));
+                        sbdCost.Replace("{Children Cost}",
+                                        decTotalChildrenCost.ToString(GlobalSettings.InvariantCultureInfo));
+                        sbdCost.Replace("Children Cost",
+                                        decTotalChildrenCost.ToString(GlobalSettings.InvariantCultureInfo));
+                        await sbdCost.CheapReplaceAsync(strCostExpression, "{MinRating}",
+                                                        async t => (await GetMinRatingAsync(t).ConfigureAwait(false)).ToString(
+                                                            GlobalSettings.InvariantCultureInfo),
+                                                        token: token).ConfigureAwait(false);
+                        await sbdCost.CheapReplaceAsync(strCostExpression, "MinRating",
+                                                        async t => (await GetMinRatingAsync(t).ConfigureAwait(false)).ToString(
+                                                            GlobalSettings.InvariantCultureInfo),
+                                                        token: token).ConfigureAwait(false);
+                        await ProcessAttributesInXPathAsync(sbdCost, strCostExpression, token: token).ConfigureAwait(false);
+                        if (strCostExpression.Contains("Rating"))
+                        {
+                            string strRating = (await funcRating(token).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo);
                             sbdCost.Replace("{Rating}", strRating);
                             sbdCost.Replace("Rating", strRating);
                         }
@@ -9800,6 +10484,8 @@ namespace Chummer.Backend.Equipment
 
                 // Add in the cost of all Gear plugins.
                 decReturn += GearChildren.Sum(x => x.TotalCost);
+                // Nested drugs (e.g. Chemical Gland) count like gear for total cost.
+                decReturn += DrugChildren.Sum(x => x.TotalCost);
 
                 return decReturn;
             }
@@ -9817,9 +10503,64 @@ namespace Chummer.Backend.Equipment
         }
 
         /// <summary>
+        /// Total cost of the just the Cyberware itself before we factor in any multipliers.
+        /// </summary>
+        public async Task<decimal> CalculatedOwnCostPreMultipliersAsync(Func<CancellationToken, Task<int>> funcRating, Func<Task<Grade>> funcGrade, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            string strReturn = await ProcessCostExpressionAsync(Cost, funcRating, funcGrade, token: token).ConfigureAwait(false);
+            decimal.TryParse(strReturn, NumberStyles.Any, GlobalSettings.InvariantCultureInfo, out decimal decReturn);
+            return decReturn;
+        }
+
+        /// <summary>
+        /// Total cost of the just the Cyberware itself before we factor in any multipliers.
+        /// </summary>
+        public async Task<decimal> CalculatedOwnCostPreMultipliersAsync(Func<Task<int>> funcRating, Func<CancellationToken, Task<Grade>> funcGrade, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            string strReturn = await ProcessCostExpressionAsync(Cost, funcRating, funcGrade, token: token).ConfigureAwait(false);
+            decimal.TryParse(strReturn, NumberStyles.Any, GlobalSettings.InvariantCultureInfo, out decimal decReturn);
+            return decReturn;
+        }
+
+        /// <summary>
+        /// Total cost of the just the Cyberware itself before we factor in any multipliers.
+        /// </summary>
+        public async Task<decimal> CalculatedOwnCostPreMultipliersAsync(Func<CancellationToken, Task<int>> funcRating, Func<CancellationToken, Task<Grade>> funcGrade, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            string strReturn = await ProcessCostExpressionAsync(Cost, funcRating, funcGrade, token: token).ConfigureAwait(false);
+            decimal.TryParse(strReturn, NumberStyles.Any, GlobalSettings.InvariantCultureInfo, out decimal decReturn);
+            return decReturn;
+        }
+
+        /// <summary>
         /// Total cost of the Cyberware and its plugins.
         /// </summary>
         public async Task<decimal> CalculatedTotalCostAsync(Func<Task<int>> funcRating, Grade objGrade, CancellationToken token = default)
+        {
+            IAsyncDisposable objLocker = await LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                decimal decReturn = await CalculatedTotalCostWithoutModifiersAsync(funcRating, objGrade, token).ConfigureAwait(false);
+
+                if (_blnSuite)
+                    decReturn *= 0.9m;
+
+                return decReturn;
+            }
+            finally
+            {
+                await objLocker.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
+        /// <summary>
+        /// Total cost of the Cyberware and its plugins.
+        /// </summary>
+        public async Task<decimal> CalculatedTotalCostAsync(Func<CancellationToken, Task<int>> funcRating, Grade objGrade, CancellationToken token = default)
         {
             IAsyncDisposable objLocker = await LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
             try
@@ -9875,19 +10616,19 @@ namespace Chummer.Backend.Equipment
                 }
 
                 // Add in the cost of all child components.
-                decReturn += await Children.SumAsync(objChild => objChild.Capacity != "[*]", async objChild =>
+                decReturn += await Children.SumAsync(objChild => objChild.Capacity != "[*]", async (objChild, t1) =>
                 {
                     // If the child cost starts with "*", multiply the item's base cost.
                     if (objChild.Cost.StartsWith('*'))
                     {
                         decimal decPluginCost = decCost;
                         string strChildCost = await objChild.ProcessCostExpressionAsync(objChild.Cost.TrimStartOnce('*'),
-                            () => objChild.GetRatingAsync(token),
-                            () => objChild.GetGradeAsync(token), token: token).ConfigureAwait(false);
+                            t2 => objChild.GetRatingAsync(t2),
+                            t2 => objChild.GetGradeAsync(t2), token: t1).ConfigureAwait(false);
                         if (strChildCost.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decChildCost))
                         {
                             string strToEvaluate = "(" + decPluginCost.ToString(GlobalSettings.InvariantCultureInfo) + ") * ((" + strChildCost + ") - 1)";
-                            (bool blnIsSuccess, object objProcess) = await CommonFunctions.EvaluateInvariantXPathAsync(strToEvaluate, token).ConfigureAwait(false);
+                            (bool blnIsSuccess, object objProcess) = await CommonFunctions.EvaluateInvariantXPathAsync(strToEvaluate, t1).ConfigureAwait(false);
                             if (blnIsSuccess)
                                 decPluginCost = Convert.ToDecimal((double)objProcess);
                         }
@@ -9901,12 +10642,92 @@ namespace Chummer.Backend.Equipment
                     }
 
                     return await objChild.CalculatedTotalCostWithoutModifiersAsync(
-                               () => objChild.GetRatingAsync(token), objGrade, token).ConfigureAwait(false)
+                               t2 => objChild.GetRatingAsync(t2), objGrade, t1).ConfigureAwait(false)
                            * ChildCostMultiplier;
                 }, token).ConfigureAwait(false);
 
                 // Add in the cost of all Gear plugins.
-                decReturn += await GearChildren.SumAsync(x => x.GetTotalCostAsync(token), token).ConfigureAwait(false);
+                decReturn += await GearChildren.SumAsync((x, t) => x.GetTotalCostAsync(t), token).ConfigureAwait(false);
+                decReturn += await DrugChildren.SumAsync((x, t) => x.GetTotalCostAsync(t), token).ConfigureAwait(false);
+
+                return decReturn;
+            }
+            finally
+            {
+                await objLocker.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
+        /// <summary>
+        /// Identical to TotalCost, but without the Improvement and Suite multipliers which would otherwise be doubled.
+        /// </summary>
+        private async Task<decimal> CalculatedTotalCostWithoutModifiersAsync(Func<CancellationToken, Task<int>> funcRating, Grade objGrade, CancellationToken token = default)
+        {
+            IAsyncDisposable objLocker = await LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                decimal decCost = await CalculatedOwnCostPreMultipliersAsync(funcRating, () => Task.FromResult(objGrade), token).ConfigureAwait(false);
+                decimal decReturn = decCost;
+
+                // Factor in the Cost multiplier of the selected CyberwareGrade.
+                decReturn *= objGrade.Cost;
+
+                if (DiscountCost)
+                    decReturn *= 0.9m;
+
+                // Genetech Cost multiplier.
+                if (IsGeneware)
+                {
+                    List<Improvement> lstUsedImprovements = await ImprovementManager
+                                                                  .GetCachedImprovementListForValueOfAsync(
+                                                                      _objCharacter,
+                                                                      Improvement.ImprovementType
+                                                                          .GenetechCostMultiplier,
+                                                                      token: token).ConfigureAwait(false);
+                    if (lstUsedImprovements.Count != 0)
+                    {
+                        decimal decMultiplier = lstUsedImprovements.Aggregate(
+                            1.0m, (current, objImprovement) => current - (1.0m - objImprovement.Value / 100.0m));
+
+                        decReturn *= decMultiplier;
+                    }
+                }
+
+                // Add in the cost of all child components.
+                decReturn += await Children.SumAsync(objChild => objChild.Capacity != "[*]", async (objChild, t1) =>
+                {
+                    // If the child cost starts with "*", multiply the item's base cost.
+                    if (objChild.Cost.StartsWith('*'))
+                    {
+                        decimal decPluginCost = decCost;
+                        string strChildCost = await objChild.ProcessCostExpressionAsync(objChild.Cost.TrimStartOnce('*'),
+                            t2 => objChild.GetRatingAsync(t2),
+                            t2 => objChild.GetGradeAsync(t2), token: t1).ConfigureAwait(false);
+                        if (strChildCost.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decChildCost))
+                        {
+                            string strToEvaluate = "(" + decPluginCost.ToString(GlobalSettings.InvariantCultureInfo) + ") * ((" + strChildCost + ") - 1)";
+                            (bool blnIsSuccess, object objProcess) = await CommonFunctions.EvaluateInvariantXPathAsync(strToEvaluate, t1).ConfigureAwait(false);
+                            if (blnIsSuccess)
+                                decPluginCost = Convert.ToDecimal((double)objProcess);
+                        }
+                        else
+                            decPluginCost *= decChildCost - 1.0m;
+
+                        if (objChild.DiscountCost)
+                            decPluginCost *= 0.9m;
+
+                        return decPluginCost;
+                    }
+
+                    return await objChild.CalculatedTotalCostWithoutModifiersAsync(
+                               t2 => objChild.GetRatingAsync(t2), objGrade, t1).ConfigureAwait(false)
+                           * ChildCostMultiplier;
+                }, token).ConfigureAwait(false);
+
+                // Add in the cost of all Gear plugins.
+                decReturn += await GearChildren.SumAsync((x, t) => x.GetTotalCostAsync(t), token).ConfigureAwait(false);
+                decReturn += await DrugChildren.SumAsync((x, t) => x.GetTotalCostAsync(t), token).ConfigureAwait(false);
 
                 return decReturn;
             }
@@ -9954,7 +10775,7 @@ namespace Chummer.Backend.Equipment
                                 () => objChild.Rating, () => objChild.Grade);
                             if (strChildCost.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decChildCost))
                             {
-                                string strToEvaluate = "(" + decPluginCost.ToString(GlobalSettings.InvariantCultureInfo) + ") * ((" + strChildCost + ") - 1)";
+                                string strToEvaluate = "(".ConcatFast(decPluginCost.ToString(GlobalSettings.InvariantCultureInfo), ") * ((", strChildCost, ") - 1)");
                                 (bool blnIsSuccess, object objProcess) = CommonFunctions.EvaluateInvariantXPath(strToEvaluate);
                                 if (blnIsSuccess)
                                     decPluginCost = Convert.ToDecimal((double)objProcess);
@@ -9993,7 +10814,7 @@ namespace Chummer.Backend.Equipment
             try
             {
                 token.ThrowIfCancellationRequested();
-                return await CalculatedStolenTotalCostAsync(() => GetRatingAsync(token), await GetGradeAsync(token).ConfigureAwait(false), blnStolen, token).ConfigureAwait(false);
+                return await CalculatedStolenTotalCostAsync(GetRatingAsync, await GetGradeAsync(token).ConfigureAwait(false), blnStolen, token).ConfigureAwait(false);
             }
             finally
             {
@@ -10019,21 +10840,21 @@ namespace Chummer.Backend.Equipment
                     decReturn *= 0.9m;
 
                 // Add in the cost of all child components.
-                decReturn += await (await GetChildrenAsync(token).ConfigureAwait(false)).SumAsync(objChild => objChild.Capacity != "[*]", async objChild =>
+                decReturn += await (await GetChildrenAsync(token).ConfigureAwait(false)).SumAsync(objChild => objChild.Capacity != "[*]", async (objChild, t1) =>
                 {
                     // If the child cost starts with "*", multiply the item's base cost.
                     if (objChild.Cost.StartsWith('*'))
                     {
                         if (objChild.Stolen != blnStolen)
                             return 0;
-                        decimal decPluginCost = await decCost.GetValueAsync(token).ConfigureAwait(false);
+                        decimal decPluginCost = await decCost.GetValueAsync(t1).ConfigureAwait(false);
                         string strChildCost = await objChild.ProcessCostExpressionAsync(objChild.Cost.TrimStartOnce('*'),
-                            () => objChild.GetRatingAsync(token),
-                            () => objChild.GetGradeAsync(token), token: token).ConfigureAwait(false);
+                            t2 => objChild.GetRatingAsync(t2),
+                            t2 => objChild.GetGradeAsync(t2), token: t1).ConfigureAwait(false);
                         if (strChildCost.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decChildCost))
                         {
-                            string strToEvaluate = "(" + decPluginCost.ToString(GlobalSettings.InvariantCultureInfo) + ") * ((" + strChildCost + ") - 1)";
-                            (bool blnIsSuccess, object objProcess) = await CommonFunctions.EvaluateInvariantXPathAsync(strToEvaluate, token).ConfigureAwait(false);
+                            string strToEvaluate = "(".ConcatFast(decPluginCost.ToString(GlobalSettings.InvariantCultureInfo), ") * ((", strChildCost, ") - 1)");
+                            (bool blnIsSuccess, object objProcess) = await CommonFunctions.EvaluateInvariantXPathAsync(strToEvaluate, t1).ConfigureAwait(false);
                             if (blnIsSuccess)
                                 decPluginCost = Convert.ToDecimal((double)objProcess);
                         }
@@ -10046,7 +10867,70 @@ namespace Chummer.Backend.Equipment
                     }
 
                     return await objChild.CalculatedStolenTotalCostAsync(
-                               () => objChild.GetRatingAsync(token), objGrade, blnStolen, token).ConfigureAwait(false)
+                               t2 => objChild.GetRatingAsync(t2), objGrade, blnStolen, t1).ConfigureAwait(false)
+                           * ChildCostMultiplier;
+                }, token).ConfigureAwait(false);
+
+                // Add in the cost of all Gear plugins.
+                decReturn += GearChildren.Sum(objGear => objGear.CalculatedStolenTotalCost(blnStolen));
+
+                if (_blnSuite)
+                    decReturn *= 0.9m;
+
+                return decReturn;
+            }
+            finally
+            {
+                await objLocker.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
+        public async Task<decimal> CalculatedStolenTotalCostAsync(Func<CancellationToken, Task<int>> funcRating, Grade objGrade, bool blnStolen, CancellationToken token = default)
+        {
+            IAsyncDisposable objLocker = await LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                AsyncLazy<decimal> decCost = new AsyncLazy<decimal>(
+                    () => CalculatedOwnCostPreMultipliersAsync(funcRating, () => Task.FromResult(objGrade), token),
+                    Utils.JoinableTaskFactory);
+                decimal decReturn = Stolen == blnStolen ? await decCost.GetValueAsync(token).ConfigureAwait(false) : 0;
+
+                // Factor in the Cost multiplier of the selected CyberwareGrade.
+                decReturn *= objGrade.Cost;
+
+                if (DiscountCost)
+                    decReturn *= 0.9m;
+
+                // Add in the cost of all child components.
+                decReturn += await (await GetChildrenAsync(token).ConfigureAwait(false)).SumAsync(objChild => objChild.Capacity != "[*]", async (objChild, t1) =>
+                {
+                    // If the child cost starts with "*", multiply the item's base cost.
+                    if (objChild.Cost.StartsWith('*'))
+                    {
+                        if (objChild.Stolen != blnStolen)
+                            return 0;
+                        decimal decPluginCost = await decCost.GetValueAsync(t1).ConfigureAwait(false);
+                        string strChildCost = await objChild.ProcessCostExpressionAsync(objChild.Cost.TrimStartOnce('*'),
+                            t2 => objChild.GetRatingAsync(t2),
+                            t2 => objChild.GetGradeAsync(t2), token: t1).ConfigureAwait(false);
+                        if (strChildCost.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decChildCost))
+                        {
+                            string strToEvaluate = "(".ConcatFast(decPluginCost.ToString(GlobalSettings.InvariantCultureInfo), ") * ((", strChildCost, ") - 1)");
+                            (bool blnIsSuccess, object objProcess) = await CommonFunctions.EvaluateInvariantXPathAsync(strToEvaluate, t1).ConfigureAwait(false);
+                            if (blnIsSuccess)
+                                decPluginCost = Convert.ToDecimal((double)objProcess);
+                        }
+                        else
+                            decPluginCost *= decChildCost - 1.0m;
+                        if (objChild.DiscountCost)
+                            decPluginCost *= 0.9m;
+
+                        return decPluginCost;
+                    }
+
+                    return await objChild.CalculatedStolenTotalCostAsync(
+                               t2 => objChild.GetRatingAsync(t2), objGrade, blnStolen, t1).ConfigureAwait(false)
                            * ChildCostMultiplier;
                 }, token).ConfigureAwait(false);
 
@@ -10114,6 +10998,34 @@ namespace Chummer.Backend.Equipment
             }
         }
 
+        /// <summary>
+        /// Cost of just the Cyberware itself.
+        /// </summary>
+        public async Task<decimal> CalculatedOwnCostAsync(Func<CancellationToken, Task<int>> funcRating, Grade objGrade, CancellationToken token = default)
+        {
+            IAsyncDisposable objLocker = await LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                decimal decReturn = await CalculatedOwnCostPreMultipliersAsync(funcRating, () => Task.FromResult(objGrade), token).ConfigureAwait(false);
+
+                // Factor in the Cost multiplier of the selected CyberwareGrade.
+                decReturn *= objGrade.Cost;
+
+                if (DiscountCost)
+                    decReturn *= 0.9m;
+
+                if (_blnSuite)
+                    decReturn *= 0.9m;
+
+                return decReturn;
+            }
+            finally
+            {
+                await objLocker.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
         public decimal TotalCost
         {
             get
@@ -10129,7 +11041,7 @@ namespace Chummer.Backend.Equipment
             try
             {
                 token.ThrowIfCancellationRequested();
-                return await CalculatedTotalCostAsync(() => GetRatingAsync(token), await GetGradeAsync(token).ConfigureAwait(false), token).ConfigureAwait(false);
+                return await CalculatedTotalCostAsync(GetRatingAsync, await GetGradeAsync(token).ConfigureAwait(false), token).ConfigureAwait(false);
             }
             finally
             {
@@ -10152,7 +11064,7 @@ namespace Chummer.Backend.Equipment
             try
             {
                 token.ThrowIfCancellationRequested();
-                return await CalculatedOwnCostAsync(() => GetRatingAsync(token), await GetGradeAsync(token).ConfigureAwait(false), token).ConfigureAwait(false);
+                return await CalculatedOwnCostAsync(GetRatingAsync, await GetGradeAsync(token).ConfigureAwait(false), token).ConfigureAwait(false);
             }
             finally
             {
@@ -10172,7 +11084,7 @@ namespace Chummer.Backend.Equipment
                 string strWeightExpression = Weight;
                 if (string.IsNullOrEmpty(strWeightExpression))
                     return 0;
-                strWeightExpression = strWeightExpression.ProcessFixedValuesString(funcRating).TrimStart('+');
+                strWeightExpression = strWeightExpression.ProcessFixedValuesString(funcRating).TrimStartNoAlloc('+');
                 string strParentWeight = "0";
                 decimal decTotalParentGearWeight = 0;
                 if (_objParent != null)
@@ -10222,6 +11134,343 @@ namespace Chummer.Backend.Equipment
         }
 
         /// <summary>
+        /// Total weight of the just the Cyberware itself before we factor in any multipliers.
+        /// </summary>
+        public decimal CalculatedOwnWeight(Func<CancellationToken, int> funcRating, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            using (LockObject.EnterReadLock(token))
+            {
+                if (!string.IsNullOrEmpty(ParentID))
+                    return 0;
+                string strWeightExpression = Weight;
+                if (string.IsNullOrEmpty(strWeightExpression))
+                    return 0;
+                strWeightExpression = strWeightExpression.ProcessFixedValuesString(funcRating, token).TrimStartNoAlloc('+');
+                string strParentWeight = "0";
+                decimal decTotalParentGearWeight = 0;
+                if (_objParent != null)
+                {
+                    token.ThrowIfCancellationRequested();
+                    if (strWeightExpression.Contains("Parent Weight"))
+                        strParentWeight = _objParent.Weight;
+                    if (strWeightExpression.Contains("Parent Gear Weight"))
+                        decTotalParentGearWeight
+                            = _objParent.GearChildren.Sum(loopGear => loopGear.OwnWeight * loopGear.Quantity);
+                }
+
+                decimal decTotalGearWeight = 0;
+                if (GearChildren.Count > 0 && strWeightExpression.Contains("Gear Weight"))
+                {
+                    token.ThrowIfCancellationRequested();
+                    decTotalGearWeight = GearChildren.Sum(loopGear => loopGear.OwnWeight * loopGear.Quantity);
+                }
+
+                decimal decTotalChildrenWeight = 0;
+                if (Children.Count > 0 && strWeightExpression.Contains("Children Weight"))
+                {
+                    token.ThrowIfCancellationRequested();
+                    decTotalChildrenWeight
+                        = Children.Sum(x => x.CalculatedTotalWeight(() => x.Rating));
+                }
+
+                decimal decReturn = 0;
+                using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdWeight))
+                {
+                    token.ThrowIfCancellationRequested();
+                    sbdWeight.Append(strWeightExpression);
+                    sbdWeight.Replace("Parent Weight", strParentWeight);
+                    sbdWeight.Replace("Parent Gear Weight",
+                                      decTotalParentGearWeight.ToString(GlobalSettings.InvariantCultureInfo));
+                    sbdWeight.Replace("Gear Weight", decTotalGearWeight.ToString(GlobalSettings.InvariantCultureInfo));
+                    sbdWeight.Replace("Children Weight",
+                                      decTotalChildrenWeight.ToString(GlobalSettings.InvariantCultureInfo));
+                    token.ThrowIfCancellationRequested();
+                    sbdWeight.CheapReplace(strWeightExpression, "MinRating",
+                                           () => MinRating.ToString(GlobalSettings.InvariantCultureInfo));
+                    token.ThrowIfCancellationRequested();
+                    sbdWeight.CheapReplace("Rating", t => funcRating(t).ToString(GlobalSettings.InvariantCultureInfo), token: token);
+                    token.ThrowIfCancellationRequested();
+                    ProcessAttributesInXPath(sbdWeight, strWeightExpression, token: token);
+                    (bool blnIsSuccess, object objProcess)
+                        = CommonFunctions.EvaluateInvariantXPath(sbdWeight.ToString(), token);
+                    if (blnIsSuccess)
+                        decReturn = Convert.ToDecimal((double)objProcess);
+                }
+
+                return decReturn;
+            }
+        }
+
+        /// <summary>
+        /// Total weight of the just the Cyberware itself before we factor in any multipliers.
+        /// </summary>
+        public async Task<decimal> CalculatedOwnWeightAsync(Func<int> funcRating, CancellationToken token = default)
+        {
+            IAsyncDisposable objLocker = await LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                if (!string.IsNullOrEmpty(ParentID))
+                    return 0;
+                string strWeightExpression = Weight;
+                if (string.IsNullOrEmpty(strWeightExpression))
+                    return 0;
+                strWeightExpression = strWeightExpression.ProcessFixedValuesString(funcRating, token).TrimStartNoAlloc('+');
+                string strParentWeight = "0";
+                decimal decTotalParentGearWeight = 0;
+                if (_objParent != null)
+                {
+                    if (strWeightExpression.Contains("Parent Weight"))
+                        strParentWeight = _objParent.Weight;
+                    if (strWeightExpression.Contains("Parent Gear Weight"))
+                        decTotalParentGearWeight
+                            = await _objParent.GearChildren.SumAsync(async (x, t) => await x.GetOwnWeightAsync(t).ConfigureAwait(false) * x.Quantity, token).ConfigureAwait(false);
+                }
+
+                decimal decTotalGearWeight = 0;
+                if (await GearChildren.GetCountAsync(token).ConfigureAwait(false) > 0 && strWeightExpression.Contains("Gear Weight"))
+                {
+                    decTotalGearWeight = await GearChildren.SumAsync(async (x, t) => await x.GetOwnWeightAsync(t).ConfigureAwait(false) * x.Quantity, token).ConfigureAwait(false);
+                }
+
+                decimal decTotalChildrenWeight = 0;
+                if (await Children.GetCountAsync(token).ConfigureAwait(false) > 0 && strWeightExpression.Contains("Children Weight"))
+                {
+                    decTotalChildrenWeight
+                        = await Children.SumAsync((x, t) => x.CalculatedTotalWeightAsync(t2 => x.GetRatingAsync(t2), t), token).ConfigureAwait(false);
+                }
+
+                decimal decReturn = 0;
+                using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdWeight))
+                {
+                    sbdWeight.Append(strWeightExpression);
+                    sbdWeight.Replace("Parent Weight", strParentWeight);
+                    sbdWeight.Replace("Parent Gear Weight",
+                                      decTotalParentGearWeight.ToString(GlobalSettings.InvariantCultureInfo));
+                    sbdWeight.Replace("Gear Weight", decTotalGearWeight.ToString(GlobalSettings.InvariantCultureInfo));
+                    sbdWeight.Replace("Children Weight",
+                                      decTotalChildrenWeight.ToString(GlobalSettings.InvariantCultureInfo));
+                    await sbdWeight.CheapReplaceAsync(strWeightExpression, "MinRating",
+                                           async t => (await GetMinRatingAsync(t).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
+                    sbdWeight.CheapReplace("Rating", () => funcRating().ToString(GlobalSettings.InvariantCultureInfo));
+                    await ProcessAttributesInXPathAsync(sbdWeight, strWeightExpression, token: token).ConfigureAwait(false);
+                    (bool blnIsSuccess, object objProcess)
+                        = await CommonFunctions.EvaluateInvariantXPathAsync(sbdWeight.ToString(), token).ConfigureAwait(false);
+                    if (blnIsSuccess)
+                        decReturn = Convert.ToDecimal((double)objProcess);
+                }
+
+                return decReturn;
+            }
+            finally
+            {
+                await objLocker.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
+        /// <summary>
+        /// Total weight of the just the Cyberware itself before we factor in any multipliers.
+        /// </summary>
+        public async Task<decimal> CalculatedOwnWeightAsync(Func<CancellationToken, int> funcRating, CancellationToken token = default)
+        {
+            IAsyncDisposable objLocker = await LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                if (!string.IsNullOrEmpty(ParentID))
+                    return 0;
+                string strWeightExpression = Weight;
+                if (string.IsNullOrEmpty(strWeightExpression))
+                    return 0;
+                strWeightExpression = strWeightExpression.ProcessFixedValuesString(funcRating, token).TrimStartNoAlloc('+');
+                string strParentWeight = "0";
+                decimal decTotalParentGearWeight = 0;
+                if (_objParent != null)
+                {
+                    if (strWeightExpression.Contains("Parent Weight"))
+                        strParentWeight = _objParent.Weight;
+                    if (strWeightExpression.Contains("Parent Gear Weight"))
+                        decTotalParentGearWeight
+                            = await _objParent.GearChildren.SumAsync(async (x, t) => await x.GetOwnWeightAsync(t).ConfigureAwait(false) * x.Quantity, token).ConfigureAwait(false);
+                }
+
+                decimal decTotalGearWeight = 0;
+                if (await GearChildren.GetCountAsync(token).ConfigureAwait(false) > 0 && strWeightExpression.Contains("Gear Weight"))
+                {
+                    decTotalGearWeight = await GearChildren.SumAsync(async (x, t) => await x.GetOwnWeightAsync(t).ConfigureAwait(false) * x.Quantity, token).ConfigureAwait(false);
+                }
+
+                decimal decTotalChildrenWeight = 0;
+                if (await Children.GetCountAsync(token).ConfigureAwait(false) > 0 && strWeightExpression.Contains("Children Weight"))
+                {
+                    decTotalChildrenWeight
+                        = await Children.SumAsync((x, t) => x.CalculatedTotalWeightAsync(t2 => x.GetRatingAsync(t2), t), token).ConfigureAwait(false);
+                }
+
+                decimal decReturn = 0;
+                using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdWeight))
+                {
+                    sbdWeight.Append(strWeightExpression);
+                    sbdWeight.Replace("Parent Weight", strParentWeight);
+                    sbdWeight.Replace("Parent Gear Weight",
+                                      decTotalParentGearWeight.ToString(GlobalSettings.InvariantCultureInfo));
+                    sbdWeight.Replace("Gear Weight", decTotalGearWeight.ToString(GlobalSettings.InvariantCultureInfo));
+                    sbdWeight.Replace("Children Weight",
+                                      decTotalChildrenWeight.ToString(GlobalSettings.InvariantCultureInfo));
+                    await sbdWeight.CheapReplaceAsync(strWeightExpression, "MinRating",
+                                           async t => (await GetMinRatingAsync(t).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
+                    sbdWeight.CheapReplace("Rating", t => funcRating(t).ToString(GlobalSettings.InvariantCultureInfo), token: token);
+                    await ProcessAttributesInXPathAsync(sbdWeight, strWeightExpression, token: token).ConfigureAwait(false);
+                    (bool blnIsSuccess, object objProcess)
+                        = await CommonFunctions.EvaluateInvariantXPathAsync(sbdWeight.ToString(), token).ConfigureAwait(false);
+                    if (blnIsSuccess)
+                        decReturn = Convert.ToDecimal((double)objProcess);
+                }
+
+                return decReturn;
+            }
+            finally
+            {
+                await objLocker.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
+        /// <summary>
+        /// Total weight of the just the Cyberware itself before we factor in any multipliers.
+        /// </summary>
+        public async Task<decimal> CalculatedOwnWeightAsync(Func<Task<int>> funcRating, CancellationToken token = default)
+        {
+            IAsyncDisposable objLocker = await LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                if (!string.IsNullOrEmpty(ParentID))
+                    return 0;
+                string strWeightExpression = Weight;
+                if (string.IsNullOrEmpty(strWeightExpression))
+                    return 0;
+                strWeightExpression = (await strWeightExpression.ProcessFixedValuesStringAsync(funcRating, token).ConfigureAwait(false)).TrimStartNoAlloc('+');
+                string strParentWeight = "0";
+                decimal decTotalParentGearWeight = 0;
+                if (_objParent != null)
+                {
+                    if (strWeightExpression.Contains("Parent Weight"))
+                        strParentWeight = _objParent.Weight;
+                    if (strWeightExpression.Contains("Parent Gear Weight"))
+                        decTotalParentGearWeight
+                            = await _objParent.GearChildren.SumAsync(async (x, t) => await x.GetOwnWeightAsync(t).ConfigureAwait(false) * x.Quantity, token).ConfigureAwait(false);
+                }
+
+                decimal decTotalGearWeight = 0;
+                if (await GearChildren.GetCountAsync(token).ConfigureAwait(false) > 0 && strWeightExpression.Contains("Gear Weight"))
+                {
+                    decTotalGearWeight = await GearChildren.SumAsync(async (x, t) => await x.GetOwnWeightAsync(t).ConfigureAwait(false) * x.Quantity, token).ConfigureAwait(false);
+                }
+
+                decimal decTotalChildrenWeight = 0;
+                if (await Children.GetCountAsync(token).ConfigureAwait(false) > 0 && strWeightExpression.Contains("Children Weight"))
+                {
+                    decTotalChildrenWeight
+                        = await Children.SumAsync((x, t) => x.CalculatedTotalWeightAsync(t2 => x.GetRatingAsync(t2), t), token).ConfigureAwait(false);
+                }
+
+                decimal decReturn = 0;
+                using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdWeight))
+                {
+                    sbdWeight.Append(strWeightExpression);
+                    sbdWeight.Replace("Parent Weight", strParentWeight);
+                    sbdWeight.Replace("Parent Gear Weight",
+                                      decTotalParentGearWeight.ToString(GlobalSettings.InvariantCultureInfo));
+                    sbdWeight.Replace("Gear Weight", decTotalGearWeight.ToString(GlobalSettings.InvariantCultureInfo));
+                    sbdWeight.Replace("Children Weight",
+                                      decTotalChildrenWeight.ToString(GlobalSettings.InvariantCultureInfo));
+                    await sbdWeight.CheapReplaceAsync(strWeightExpression, "MinRating",
+                                           async t => (await GetMinRatingAsync(t).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
+                    await sbdWeight.CheapReplaceAsync("Rating", async () => (await funcRating().ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
+                    await ProcessAttributesInXPathAsync(sbdWeight, strWeightExpression, token: token).ConfigureAwait(false);
+                    (bool blnIsSuccess, object objProcess)
+                        = await CommonFunctions.EvaluateInvariantXPathAsync(sbdWeight.ToString(), token).ConfigureAwait(false);
+                    if (blnIsSuccess)
+                        decReturn = Convert.ToDecimal((double)objProcess);
+                }
+
+                return decReturn;
+            }
+            finally
+            {
+                await objLocker.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
+        /// <summary>
+        /// Total weight of the just the Cyberware itself before we factor in any multipliers.
+        /// </summary>
+        public async Task<decimal> CalculatedOwnWeightAsync(Func<CancellationToken, Task<int>> funcRating, CancellationToken token = default)
+        {
+            IAsyncDisposable objLocker = await LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                if (!string.IsNullOrEmpty(ParentID))
+                    return 0;
+                string strWeightExpression = Weight;
+                if (string.IsNullOrEmpty(strWeightExpression))
+                    return 0;
+                strWeightExpression = (await strWeightExpression.ProcessFixedValuesStringAsync(funcRating, token).ConfigureAwait(false)).TrimStartNoAlloc('+');
+                string strParentWeight = "0";
+                decimal decTotalParentGearWeight = 0;
+                if (_objParent != null)
+                {
+                    if (strWeightExpression.Contains("Parent Weight"))
+                        strParentWeight = _objParent.Weight;
+                    if (strWeightExpression.Contains("Parent Gear Weight"))
+                        decTotalParentGearWeight
+                            = await _objParent.GearChildren.SumAsync(async (x, t) => await x.GetOwnWeightAsync(t).ConfigureAwait(false) * x.Quantity, token).ConfigureAwait(false);
+                }
+
+                decimal decTotalGearWeight = 0;
+                if (await GearChildren.GetCountAsync(token).ConfigureAwait(false) > 0 && strWeightExpression.Contains("Gear Weight"))
+                {
+                    decTotalGearWeight = await GearChildren.SumAsync(async (x, t) => await x.GetOwnWeightAsync(t).ConfigureAwait(false) * x.Quantity, token).ConfigureAwait(false);
+                }
+
+                decimal decTotalChildrenWeight = 0;
+                if (await Children.GetCountAsync(token).ConfigureAwait(false) > 0 && strWeightExpression.Contains("Children Weight"))
+                {
+                    decTotalChildrenWeight
+                        = await Children.SumAsync((x, t) => x.CalculatedTotalWeightAsync(t2 => x.GetRatingAsync(t2), t), token).ConfigureAwait(false);
+                }
+
+                decimal decReturn = 0;
+                using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdWeight))
+                {
+                    sbdWeight.Append(strWeightExpression);
+                    sbdWeight.Replace("Parent Weight", strParentWeight);
+                    sbdWeight.Replace("Parent Gear Weight",
+                                      decTotalParentGearWeight.ToString(GlobalSettings.InvariantCultureInfo));
+                    sbdWeight.Replace("Gear Weight", decTotalGearWeight.ToString(GlobalSettings.InvariantCultureInfo));
+                    sbdWeight.Replace("Children Weight",
+                                      decTotalChildrenWeight.ToString(GlobalSettings.InvariantCultureInfo));
+                    await sbdWeight.CheapReplaceAsync(strWeightExpression, "MinRating",
+                                           async t => (await GetMinRatingAsync(t).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
+                    await sbdWeight.CheapReplaceAsync("Rating", async t => (await funcRating(t).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
+                    await ProcessAttributesInXPathAsync(sbdWeight, strWeightExpression, token: token).ConfigureAwait(false);
+                    (bool blnIsSuccess, object objProcess)
+                        = await CommonFunctions.EvaluateInvariantXPathAsync(sbdWeight.ToString(), token).ConfigureAwait(false);
+                    if (blnIsSuccess)
+                        decReturn = Convert.ToDecimal((double)objProcess);
+                }
+
+                return decReturn;
+            }
+            finally
+            {
+                await objLocker.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
+        /// <summary>
         /// Total weight of the Cyberware and its plugins.
         /// </summary>
         public decimal CalculatedTotalWeight(Func<int> funcRating)
@@ -10239,7 +11488,7 @@ namespace Chummer.Backend.Equipment
                     // If the child cost starts with "*", multiply the item's base cost.
                     if (objChild.Weight.StartsWith('*'))
                     {
-                        if (decimal.TryParse(objChild.Weight.TrimStart('*'), NumberStyles.Any, GlobalSettings.InvariantCultureInfo, out decimal decPluginWeight))
+                        if (decimal.TryParse(objChild.Weight.TrimStartNoAlloc('*'), NumberStyles.Any, GlobalSettings.InvariantCultureInfo, out decimal decPluginWeight))
                         {
                             --decPluginWeight;
                             decPluginWeight *= decWeight;
@@ -10257,6 +11506,216 @@ namespace Chummer.Backend.Equipment
             }
         }
 
+        /// <summary>
+        /// Total weight of the Cyberware and its plugins.
+        /// </summary>
+        public decimal CalculatedTotalWeight(Func<CancellationToken, int> funcRating, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            using (LockObject.EnterReadLock(token))
+            {
+                decimal decWeight = CalculatedOwnWeight(funcRating, token);
+                decimal decReturn = decWeight;
+
+                // Add in the weight of all child components.
+                foreach (Cyberware objChild in Children.Where(x => x.IsModularCurrentlyEquipped))
+                {
+                    token.ThrowIfCancellationRequested();
+                    if (objChild.Capacity == "[*]")
+                        continue;
+                    // If the child cost starts with "*", multiply the item's base cost.
+                    if (objChild.Weight.StartsWith('*'))
+                    {
+                        if (decimal.TryParse(objChild.Weight.TrimStartNoAlloc('*'), NumberStyles.Any, GlobalSettings.InvariantCultureInfo, out decimal decPluginWeight))
+                        {
+                            --decPluginWeight;
+                            decPluginWeight *= decWeight;
+                            decReturn += decPluginWeight;
+                        }
+                    }
+                    else
+                        decReturn += objChild.CalculatedTotalWeight(() => objChild.Rating);
+                }
+
+                // Add in the weight of all Gear plugins.
+                decReturn += GearChildren.Sum(x => x.Equipped, objGear => objGear.TotalWeight, token);
+
+                return decReturn;
+            }
+        }
+
+        /// <summary>
+        /// Total weight of the Cyberware and its plugins.
+        /// </summary>
+        public async Task<decimal> CalculatedTotalWeightAsync(Func<int> funcRating, CancellationToken token = default)
+        {
+            IAsyncDisposable objLocker = await LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                decimal decWeight = await CalculatedOwnWeightAsync(funcRating, token).ConfigureAwait(false);
+                decimal decReturn = decWeight;
+
+                // Add in the weight of all child components.
+                decReturn += await Children.SumAsync(x => x.IsModularCurrentlyEquipped, (objChild, t) =>
+                {
+                    if (objChild.Capacity == "[*]")
+                        return Task.FromResult(0.0m);
+                    // If the child cost starts with "*", multiply the item's base cost.
+                    if (objChild.Weight.StartsWith('*'))
+                    {
+                        if (decimal.TryParse(objChild.Weight.TrimStartNoAlloc('*'), NumberStyles.Any, GlobalSettings.InvariantCultureInfo, out decimal decPluginWeight))
+                        {
+                            --decPluginWeight;
+                            decPluginWeight *= decWeight;
+                            return Task.FromResult(decPluginWeight);
+                        }
+                        return Task.FromResult(0.0m);
+                    }
+                    else
+                        return objChild.CalculatedTotalWeightAsync(t2 => objChild.GetRatingAsync(t2), t);
+                }, token).ConfigureAwait(false);
+
+                // Add in the weight of all Gear plugins.
+                decReturn += await GearChildren.SumAsync(x => x.Equipped, (x, t) => x.GetTotalWeightAsync(t), token).ConfigureAwait(false);
+
+                return decReturn;
+            }
+            finally
+            {
+                await objLocker.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
+        /// <summary>
+        /// Total weight of the Cyberware and its plugins.
+        /// </summary>
+        public async Task<decimal> CalculatedTotalWeightAsync(Func<CancellationToken, int> funcRating, CancellationToken token = default)
+        {
+            IAsyncDisposable objLocker = await LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                decimal decWeight = await CalculatedOwnWeightAsync(funcRating, token).ConfigureAwait(false);
+                decimal decReturn = decWeight;
+
+                // Add in the weight of all child components.
+                decReturn += await Children.SumAsync(x => x.IsModularCurrentlyEquipped, (objChild, t) =>
+                {
+                    if (objChild.Capacity == "[*]")
+                        return Task.FromResult(0.0m);
+                    // If the child cost starts with "*", multiply the item's base cost.
+                    if (objChild.Weight.StartsWith('*'))
+                    {
+                        if (decimal.TryParse(objChild.Weight.TrimStartNoAlloc('*'), NumberStyles.Any, GlobalSettings.InvariantCultureInfo, out decimal decPluginWeight))
+                        {
+                            --decPluginWeight;
+                            decPluginWeight *= decWeight;
+                            return Task.FromResult(decPluginWeight);
+                        }
+                        return Task.FromResult(0.0m);
+                    }
+                    else
+                        return objChild.CalculatedTotalWeightAsync(t2 => objChild.GetRatingAsync(t2), t);
+                }, token).ConfigureAwait(false);
+
+                // Add in the weight of all Gear plugins.
+                decReturn += await GearChildren.SumAsync(x => x.Equipped, (x, t) => x.GetTotalWeightAsync(t), token).ConfigureAwait(false);
+
+                return decReturn;
+            }
+            finally
+            {
+                await objLocker.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
+        /// <summary>
+        /// Total weight of the Cyberware and its plugins.
+        /// </summary>
+        public async Task<decimal> CalculatedTotalWeightAsync(Func<Task<int>> funcRating, CancellationToken token = default)
+        {
+            IAsyncDisposable objLocker = await LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                decimal decWeight = await CalculatedOwnWeightAsync(funcRating, token).ConfigureAwait(false);
+                decimal decReturn = decWeight;
+
+                // Add in the weight of all child components.
+                decReturn += await Children.SumAsync(x => x.IsModularCurrentlyEquipped, (objChild, t) =>
+                {
+                    if (objChild.Capacity == "[*]")
+                        return Task.FromResult(0.0m);
+                    // If the child cost starts with "*", multiply the item's base cost.
+                    if (objChild.Weight.StartsWith('*'))
+                    {
+                        if (decimal.TryParse(objChild.Weight.TrimStartNoAlloc('*'), NumberStyles.Any, GlobalSettings.InvariantCultureInfo, out decimal decPluginWeight))
+                        {
+                            --decPluginWeight;
+                            decPluginWeight *= decWeight;
+                            return Task.FromResult(decPluginWeight);
+                        }
+                        return Task.FromResult(0.0m);
+                    }
+                    else
+                        return objChild.CalculatedTotalWeightAsync(t2 => objChild.GetRatingAsync(t2), t);
+                }, token).ConfigureAwait(false);
+
+                // Add in the weight of all Gear plugins.
+                decReturn += await GearChildren.SumAsync(x => x.Equipped, (x, t) => x.GetTotalWeightAsync(t), token).ConfigureAwait(false);
+
+                return decReturn;
+            }
+            finally
+            {
+                await objLocker.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
+        /// <summary>
+        /// Total weight of the Cyberware and its plugins.
+        /// </summary>
+        public async Task<decimal> CalculatedTotalWeightAsync(Func<CancellationToken, Task<int>> funcRating, CancellationToken token = default)
+        {
+            IAsyncDisposable objLocker = await LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                decimal decWeight = await CalculatedOwnWeightAsync(funcRating, token).ConfigureAwait(false);
+                decimal decReturn = decWeight;
+
+                // Add in the weight of all child components.
+                decReturn += await Children.SumAsync(x => x.IsModularCurrentlyEquipped, (objChild, t) =>
+                {
+                    if (objChild.Capacity == "[*]")
+                        return Task.FromResult(0.0m);
+                    // If the child cost starts with "*", multiply the item's base cost.
+                    if (objChild.Weight.StartsWith('*'))
+                    {
+                        if (decimal.TryParse(objChild.Weight.TrimStartNoAlloc('*'), NumberStyles.Any, GlobalSettings.InvariantCultureInfo, out decimal decPluginWeight))
+                        {
+                            --decPluginWeight;
+                            decPluginWeight *= decWeight;
+                            return Task.FromResult(decPluginWeight);
+                        }
+                        return Task.FromResult(0.0m);
+                    }
+                    else
+                        return objChild.CalculatedTotalWeightAsync(t2 => objChild.GetRatingAsync(t2), t);
+                }, token).ConfigureAwait(false);
+
+                // Add in the weight of all Gear plugins.
+                decReturn += await GearChildren.SumAsync(x => x.Equipped, (x, t) => x.GetTotalWeightAsync(t), token).ConfigureAwait(false);
+
+                return decReturn;
+            }
+            finally
+            {
+                await objLocker.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
         public decimal TotalWeight
         {
             get
@@ -10266,12 +11725,40 @@ namespace Chummer.Backend.Equipment
             }
         }
 
+        public async Task<decimal> GetTotalWeightAsync(CancellationToken token = default)
+        {
+            IAsyncDisposable objLocker = await LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                return await CalculatedTotalWeightAsync(GetRatingAsync, token).ConfigureAwait(false);
+            }
+            finally
+            {
+                await objLocker.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
         public decimal OwnWeight
         {
             get
             {
                 using (LockObject.EnterReadLock())
                     return CalculatedOwnWeight(() => Rating);
+            }
+        }
+
+        public async Task<decimal> GetOwnWeightAsync(CancellationToken token = default)
+        {
+            IAsyncDisposable objLocker = await LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                return await CalculatedOwnWeightAsync(GetRatingAsync, token).ConfigureAwait(false);
+            }
+            finally
+            {
+                await objLocker.DisposeAsync().ConfigureAwait(false);
             }
         }
 
@@ -10394,11 +11881,11 @@ namespace Chummer.Backend.Equipment
                     strBaseCapacity = strBaseCapacity.Substring(0, strBaseCapacity.IndexOf('/'));
                     decimal.TryParse(strBaseCapacity, NumberStyles.Any, GlobalSettings.InvariantCultureInfo, out decCapacity);
                     // Run through its Children and deduct the Capacity costs.
-                    decCapacity -= await (await GetChildrenAsync(token).ConfigureAwait(false)).SumAsync(async objChildCyberware =>
+                    decCapacity -= await (await GetChildrenAsync(token).ConfigureAwait(false)).SumAsync(async (objChildCyberware, t) =>
                                        // Skip children that are built into the parent
-                                       !await objChildCyberware.PlugsIntoTargetCyberwareAsync(this, token).ConfigureAwait(false) && objChildCyberware.ParentID != InternalId, async objChildCyberware =>
+                                       !await objChildCyberware.PlugsIntoTargetCyberwareAsync(this, t).ConfigureAwait(false) && objChildCyberware.ParentID != InternalId, async (objChildCyberware, t) =>
                                   {
-                                      string strCapacity = await objChildCyberware.GetCalculatedCapacityAsync(GlobalSettings.InvariantCultureInfo, token).ConfigureAwait(false);
+                                      string strCapacity = await objChildCyberware.GetCalculatedCapacityAsync(GlobalSettings.InvariantCultureInfo, t).ConfigureAwait(false);
                                       int intPos = strCapacity.IndexOf("/[", StringComparison.Ordinal);
                                       if (intPos != -1)
                                           strCapacity = strCapacity.Substring(intPos + 2,
@@ -10411,9 +11898,9 @@ namespace Chummer.Backend.Equipment
                                       return decTemp;
                                   }, token).ConfigureAwait(false)
                                   // Run through its Children and deduct the Capacity costs.
-                                  + await (await GetGearChildrenAsync(token).ConfigureAwait(false)).SumAsync(x => !x.IncludedInParent, async objChildGear =>
+                                  + await (await GetGearChildrenAsync(token).ConfigureAwait(false)).SumAsync(x => !x.IncludedInParent, async (objChildGear, t) =>
                                   {
-                                      string strCapacity = await objChildGear.GetCalculatedArmorCapacityAsync(GlobalSettings.InvariantCultureInfo, token).ConfigureAwait(false);
+                                      string strCapacity = await objChildGear.GetCalculatedArmorCapacityAsync(GlobalSettings.InvariantCultureInfo, t).ConfigureAwait(false);
                                       int intPos = strCapacity.IndexOf("/[", StringComparison.Ordinal);
                                       if (intPos != -1)
                                           strCapacity = strCapacity.Substring(
@@ -10431,11 +11918,11 @@ namespace Chummer.Backend.Equipment
                     // Get the Cyberware base Capacity.
                     decimal.TryParse(await GetCalculatedCapacityAsync(GlobalSettings.InvariantCultureInfo, token).ConfigureAwait(false), NumberStyles.Any, GlobalSettings.InvariantCultureInfo, out decCapacity);
                     // Run through its Children and deduct the Capacity costs.
-                    decCapacity -= await (await GetChildrenAsync(token).ConfigureAwait(false)).SumAsync(async objChildCyberware =>
+                    decCapacity -= await (await GetChildrenAsync(token).ConfigureAwait(false)).SumAsync(async (objChildCyberware, t) =>
                                        // Skip children that are built into the parent
-                                       !await objChildCyberware.PlugsIntoTargetCyberwareAsync(this, token).ConfigureAwait(false) && objChildCyberware.ParentID != InternalId, async objChildCyberware =>
+                                       !await objChildCyberware.PlugsIntoTargetCyberwareAsync(this, t).ConfigureAwait(false) && objChildCyberware.ParentID != InternalId, async (objChildCyberware, t) =>
                                   {
-                                      string strCapacity = await objChildCyberware.GetCalculatedCapacityAsync(GlobalSettings.InvariantCultureInfo, token).ConfigureAwait(false);
+                                      string strCapacity = await objChildCyberware.GetCalculatedCapacityAsync(GlobalSettings.InvariantCultureInfo, t).ConfigureAwait(false);
                                       int intPos = strCapacity.IndexOf("/[", StringComparison.Ordinal);
                                       if (intPos != -1)
                                           strCapacity = strCapacity.Substring(
@@ -10448,9 +11935,9 @@ namespace Chummer.Backend.Equipment
                                       return decTemp;
                                   }, token).ConfigureAwait(false)
                                   // Run through its Children and deduct the Capacity costs.
-                                  + await (await GetGearChildrenAsync(token).ConfigureAwait(false)).SumAsync(x => !x.IncludedInParent, async objChildGear =>
+                                  + await (await GetGearChildrenAsync(token).ConfigureAwait(false)).SumAsync(x => !x.IncludedInParent, async (objChildGear, t) =>
                                   {
-                                      string strCapacity = await objChildGear.GetCalculatedCapacityAsync(GlobalSettings.InvariantCultureInfo, token).ConfigureAwait(false);
+                                      string strCapacity = await objChildGear.GetCalculatedCapacityAsync(GlobalSettings.InvariantCultureInfo, t).ConfigureAwait(false);
                                       int intPos = strCapacity.IndexOf("/[", StringComparison.Ordinal);
                                       if (intPos != -1)
                                           strCapacity = strCapacity.Substring(
@@ -10480,7 +11967,7 @@ namespace Chummer.Backend.Equipment
                 {
                     if (Capacity.Contains('[') && !Capacity.Contains("/["))
                         return CalculatedCapacity;
-                    return string.Format(GlobalSettings.CultureInfo,
+                    return StringExtensions.FastFormat(
                                          LanguageManager.GetString("String_CapacityRemaining"),
                                          CalculatedCapacity,
                                          CapacityRemaining.ToString("#,0.##", GlobalSettings.CultureInfo));
@@ -10497,7 +11984,7 @@ namespace Chummer.Backend.Equipment
                 token.ThrowIfCancellationRequested();
                 if (Capacity.Contains('[') && !Capacity.Contains("/["))
                     return await GetCalculatedCapacityAsync(token).ConfigureAwait(false);
-                return string.Format(GlobalSettings.CultureInfo,
+                return StringExtensions.FastFormat(
                     await LanguageManager.GetStringAsync("String_CapacityRemaining", token: token).ConfigureAwait(false),
                     await GetCalculatedCapacityAsync(token).ConfigureAwait(false),
                     (await GetCapacityRemainingAsync(token).ConfigureAwait(false)).ToString("#,0.##", GlobalSettings.CultureInfo));
@@ -10571,12 +12058,14 @@ namespace Chummer.Backend.Equipment
         /// <summary>
         /// Base Cyberlimb attribute value (before modifiers and customization).
         /// </summary>
-        public int GetAttributeBaseValue(string strAbbrev)
+        public int GetAttributeBaseValue(string strAbbrev, CancellationToken token = default)
         {
+            token.ThrowIfCancellationRequested();
             if (!CyberlimbAttributeAbbrevs.Contains(strAbbrev))
                 return 0;
-            using (LockObject.EnterReadLock())
+            using (LockObject.EnterReadLock(token))
             {
+                token.ThrowIfCancellationRequested();
                 if (Category != "Cyberlimb" && !IsLimb)
                     return 0;
                 switch (strAbbrev.ToUpperInvariant())
@@ -10627,13 +12116,15 @@ namespace Chummer.Backend.Equipment
         /// <summary>
         /// Unaugmented Cyberlimb attribute value (before modifiers).
         /// </summary>
-        public int GetAttributeValue(string strAbbrev)
+        public int GetAttributeValue(string strAbbrev, CancellationToken token = default)
         {
+            token.ThrowIfCancellationRequested();
             if (!CyberlimbAttributeAbbrevs.Contains(strAbbrev))
                 return 0;
-            using (LockObject.EnterReadLock())
+            using (LockObject.EnterReadLock(token))
             {
-                int intValue = GetAttributeBaseValue(strAbbrev);
+                token.ThrowIfCancellationRequested();
+                int intValue = GetAttributeBaseValue(strAbbrev, token);
                 if (Children.Count > 0
                     && s_AttributeCustomizationCyberwares.TryGetValue(
                         strAbbrev, out IReadOnlyCollection<string> setNamesToCheck))
@@ -10643,18 +12134,18 @@ namespace Chummer.Backend.Equipment
                     {
                         if (setNamesToCheck.Contains(objChild.Name))
                             lstCustomizationWare.Add(objChild);
-                    });
+                    }, token: token);
 
                     if (lstCustomizationWare.Count > 0)
                     {
                         intValue = lstCustomizationWare.Count > 1
-                            ? lstCustomizationWare.Max(s => s.GetRating(true))
-                            : lstCustomizationWare[0].GetRating(true);
+                            ? lstCustomizationWare.Max((s, t) => s.GetRating(true, t), token)
+                            : lstCustomizationWare[0].GetRating(true, token);
                     }
                 }
 
                 return ParentVehicle == null
-                    ? Math.Min(intValue, _objCharacter.GetAttribute(strAbbrev)?.TotalMaximum ?? 0)
+                    ? Math.Min(intValue, _objCharacter.GetAttribute(strAbbrev, token: token)?.TotalMaximum ?? 0)
                     : Math.Min(intValue, Math.Max(ParentVehicle.TotalBody * 2, 1));
             }
         }
@@ -10721,18 +12212,21 @@ namespace Chummer.Backend.Equipment
         /// <summary>
         /// Total value for an attribute on a cyberlimb.
         /// </summary>
-        public int GetAttributeTotalValue(string strAbbrev)
+        public int GetAttributeTotalValue(string strAbbrev, CancellationToken token = default)
         {
+            token.ThrowIfCancellationRequested();
             if (!CyberlimbAttributeAbbrevs.Contains(strAbbrev))
                 return 0;
-            using (LockObject.EnterReadLock())
+            using (LockObject.EnterReadLock(token))
             {
+                token.ThrowIfCancellationRequested();
                 if (InheritAttributes)
                 {
                     int intAverageAttribute = 0;
                     int intCyberlimbChildrenNumber = 0;
                     foreach (int intChildTotalValue in Children.Select(x => x.GetAttributeTotalValue(strAbbrev)))
                     {
+                        token.ThrowIfCancellationRequested();
                         if (intChildTotalValue <= 0)
                             continue;
                         ++intCyberlimbChildrenNumber;
@@ -10759,7 +12253,7 @@ namespace Chummer.Backend.Equipment
                     {
                         if (setNamesToCheck.Contains(objChild.Name))
                             lstEnhancementWare.Add(objChild);
-                    });
+                    }, token);
 
                     if (lstEnhancementWare.Count > 0)
                     {
@@ -10773,14 +12267,14 @@ namespace Chummer.Backend.Equipment
                 {
                     intBonus += _objCharacter.RedlinerBonus;
                     // Add CyberlimbAttributeBonus improvements
-                    intBonus += ImprovementManager.ValueOf(_objCharacter, Improvement.ImprovementType.CyberlimbAttributeBonus, strImprovedName: strAbbrev).StandardRound();
+                    intBonus += ImprovementManager.ValueOf(_objCharacter, Improvement.ImprovementType.CyberlimbAttributeBonus, strImprovedName: strAbbrev, token: token).StandardRound();
                 }
 
                 intBonus = Math.Min(intBonus, _objCharacter.Settings.CyberlimbAttributeBonusCap);
 
-                int intReturn = GetAttributeValue(strAbbrev) + intBonus;
+                int intReturn = GetAttributeValue(strAbbrev, token) + intBonus;
                 return ParentVehicle == null
-                    ? Math.Min(intReturn, _objCharacter.GetAttribute(strAbbrev)?.TotalAugmentedMaximum ?? 0)
+                    ? Math.Min(intReturn, _objCharacter.GetAttribute(strAbbrev, token: token)?.TotalAugmentedMaximum ?? 0)
                     : Math.Min(intReturn, Math.Max(ParentVehicle.TotalBody * 2, 1));
             }
         }
@@ -10800,9 +12294,9 @@ namespace Chummer.Backend.Equipment
                 if (await GetInheritAttributesAsync(token).ConfigureAwait(false))
                 {
                     int intAverageAttribute = 0;
-                    int intCyberlimbChildrenNumber = await (await GetChildrenAsync(token).ConfigureAwait(false)).SumAsync(async objChild =>
+                    int intCyberlimbChildrenNumber = await (await GetChildrenAsync(token).ConfigureAwait(false)).SumAsync(async (objChild, t) =>
                     {
-                        int intChildTotalValue = await objChild.GetAttributeTotalValueAsync(strAbbrev, token)
+                        int intChildTotalValue = await objChild.GetAttributeTotalValueAsync(strAbbrev, t)
                                                                .ConfigureAwait(false);
                         if (intChildTotalValue <= 0)
                             return 0;
@@ -10831,7 +12325,7 @@ namespace Chummer.Backend.Equipment
                     {
                         if (setNamesToCheck.Contains(objChild.Name))
                             lstEnhancementWare.Add(objChild);
-                    }, token: token).ConfigureAwait(false);
+                    }, token).ConfigureAwait(false);
                     if (lstEnhancementWare.Count > 0)
                     {
                         intBonus = await lstEnhancementWare[0].GetRatingAsync(token).ConfigureAwait(false);
@@ -11137,8 +12631,8 @@ namespace Chummer.Backend.Equipment
                 return (await GetCanFormPersonaAsync(token).ConfigureAwait(false)).Contains("Self")
                        || (await ChildrenWithMatrixAttributes
                                .AnyAsync(
-                                   async x =>
-                                       (await x.GetCanFormPersonaAsync(token).ConfigureAwait(false)).Contains("Parent"),
+                                   async (x, t) =>
+                                       (await x.GetCanFormPersonaAsync(t).ConfigureAwait(false)).Contains("Parent"),
                                    token: token).ConfigureAwait(false) &&
                            await this.GetTotalMatrixAttributeAsync("Device Rating", token).ConfigureAwait(false) > 0);
             }
@@ -11438,6 +12932,13 @@ namespace Chummer.Backend.Equipment
                 }
 
                 decReturn += GearChildren.AsEnumerableWithSideEffects().Sum(x => x.DeleteGear(false));
+                while (DrugChildren.Count > 0)
+                {
+                    Drug objDrug = DrugChildren[0];
+                    decReturn += objDrug.TotalCost;
+                    // Keep ParentCyberware so Remove clears DrugChildren and drug improvements.
+                    objDrug.Remove(false);
+                }
 
                 // Fix for legacy characters with old addqualities improvements.
                 XPathNodeIterator xmlOldAddQualitiesList
@@ -11480,15 +12981,15 @@ namespace Chummer.Backend.Equipment
                 token.ThrowIfCancellationRequested();
                 // Unequip all modular children first so that we don't delete them
                 Cyberware objModularChild
-                    = await (await GetChildrenAsync(token).ConfigureAwait(false)).DeepFirstOrDefaultAsync(x => x.GetChildrenAsync(token), async x => !string.IsNullOrEmpty(await x.GetPlugsIntoModularMountAsync(token).ConfigureAwait(false)), token).ConfigureAwait(false);
+                    = await (await GetChildrenAsync(token).ConfigureAwait(false)).DeepFirstOrDefaultAsync((x, t) => x.GetChildrenAsync(t), async (x, t) => !string.IsNullOrEmpty(await x.GetPlugsIntoModularMountAsync(t).ConfigureAwait(false)), token).ConfigureAwait(false);
                 while (objModularChild != null)
                 {
                     await (await GetChildrenAsync(token).ConfigureAwait(false)).RemoveAsync(objModularChild, token).ConfigureAwait(false);
                     await (await _objCharacter.GetCyberwareAsync(token).ConfigureAwait(false)).AddAsync(objModularChild, token).ConfigureAwait(false);
                     await objModularChild.ChangeModularEquipAsync(false, token: token).ConfigureAwait(false);
                     objModularChild
-                        = await (await GetChildrenAsync(token).ConfigureAwait(false)).DeepFirstOrDefaultAsync(x => x.GetChildrenAsync(token),
-                            async x => !string.IsNullOrEmpty(await x.GetPlugsIntoModularMountAsync(token).ConfigureAwait(false)), token).ConfigureAwait(false);
+                        = await (await GetChildrenAsync(token).ConfigureAwait(false)).DeepFirstOrDefaultAsync((x, t) => x.GetChildrenAsync(t),
+                            async (x, t) => !string.IsNullOrEmpty(await x.GetPlugsIntoModularMountAsync(t).ConfigureAwait(false)), token).ConfigureAwait(false);
                 }
 
                 // Remove the cyberware from the actual parent
@@ -11527,7 +13028,7 @@ namespace Chummer.Backend.Equipment
 
                 // Remove any children the Gear may have.
                 decReturn = await (await GetChildrenAsync(token).ConfigureAwait(false))
-                                  .SumWithSideEffectsAsync(x => x.DeleteCyberwareAsync(false, token: token),
+                                  .SumWithSideEffectsAsync((x, t) => x.DeleteCyberwareAsync(false, token: t),
                                             token: token)
                                   .ConfigureAwait(false);
 
@@ -11536,35 +13037,35 @@ namespace Chummer.Backend.Equipment
                 {
                     List<Weapon> lstWeapons = await _objCharacter.Weapons
                         .DeepWhereAsync(x => x.Children, x => x.ParentID == InternalId, token).ConfigureAwait(false);
-                    await _objCharacter.Vehicles.ForEachAsync(async objVehicle =>
+                    await _objCharacter.Vehicles.ForEachAsync(async (objVehicle, t1) =>
                     {
                         lstWeapons.AddRange(await objVehicle.Weapons
-                            .DeepWhereAsync(x => x.Children, x => x.ParentID == InternalId, token)
+                            .DeepWhereAsync(x => x.Children, x => x.ParentID == InternalId, t1)
                             .ConfigureAwait(false));
-                        await objVehicle.Mods.ForEachAsync(async objMod =>
+                        await objVehicle.Mods.ForEachAsync(async (objMod, t2) =>
                         {
                             lstWeapons.AddRange(await objMod.Weapons
-                                .DeepWhereAsync(x => x.Children, x => x.ParentID == InternalId, token)
+                                .DeepWhereAsync(x => x.Children, x => x.ParentID == InternalId, t2)
                                 .ConfigureAwait(false));
-                        }, token).ConfigureAwait(false);
+                        }, t1).ConfigureAwait(false);
 
-                        await objVehicle.WeaponMounts.ForEachAsync(async objMount =>
+                        await objVehicle.WeaponMounts.ForEachAsync(async (objMount, t2) =>
                         {
                             lstWeapons.AddRange(await objMount.Weapons
-                                .DeepWhereAsync(x => x.Children, x => x.ParentID == InternalId, token)
+                                .DeepWhereAsync(x => x.Children, x => x.ParentID == InternalId, t2)
                                 .ConfigureAwait(false));
-                            await objMount.Mods.ForEachAsync(async objMod =>
+                            await objMount.Mods.ForEachAsync(async (objMod, t3) =>
                             {
                                 lstWeapons.AddRange(await objMod.Weapons
-                                    .DeepWhereAsync(x => x.Children, x => x.ParentID == InternalId, token)
+                                    .DeepWhereAsync(x => x.Children, x => x.ParentID == InternalId, t3)
                                     .ConfigureAwait(false));
-                            }, token).ConfigureAwait(false);
-                        }, token).ConfigureAwait(false);
+                            }, t2).ConfigureAwait(false);
+                        }, t1).ConfigureAwait(false);
                     }, token).ConfigureAwait(false);
 
-                    decReturn += await lstWeapons.SumAsync(async objDeleteWeapon =>
-                            await objDeleteWeapon.GetTotalCostAsync(token).ConfigureAwait(false)
-                            + await objDeleteWeapon.DeleteWeaponAsync(token: token).ConfigureAwait(false), token)
+                    decReturn += await lstWeapons.SumAsync(async (objDeleteWeapon, t) =>
+                            await objDeleteWeapon.GetTotalCostAsync(t).ConfigureAwait(false)
+                            + await objDeleteWeapon.DeleteWeaponAsync(token: t).ConfigureAwait(false), token)
                         .ConfigureAwait(false);
                 }
 
@@ -11604,10 +13105,10 @@ namespace Chummer.Backend.Equipment
                     // This cyberware should not be included in the count to make things easier.
                     List<Cyberware> lstPairableCyberwares
                         = await (await _objCharacter.GetCyberwareAsync(token).ConfigureAwait(false)).DeepWhereAsync(
-                            x => x.GetChildrenAsync(token),
-                            async x => !ReferenceEquals(x, this) && IncludePair.Contains(x.Name)
+                            (x, t) => x.GetChildrenAsync(t),
+                            async (x, t) => !ReferenceEquals(x, this) && IncludePair.Contains(x.Name)
                                                                  && x.Extra == Extra &&
-                                                                 await x.GetIsModularCurrentlyEquippedAsync(token)
+                                                                 await x.GetIsModularCurrentlyEquippedAsync(t)
                                                                         .ConfigureAwait(false),
                             token).ConfigureAwait(false);
                     int intCount = lstPairableCyberwares.Count;
@@ -11663,10 +13164,10 @@ namespace Chummer.Backend.Equipment
                     // This cyberware should not be included in the count to make things easier.
                     List<Cyberware> lstPairableCyberwares
                         = await (await _objCharacter.GetCyberwareAsync(token).ConfigureAwait(false)).DeepWhereAsync(
-                            x => x.GetChildrenAsync(token),
-                            async x => !ReferenceEquals(x, this) && IncludeWirelessPair.Contains(x.Name)
+                            (x, t) => x.GetChildrenAsync(t),
+                            async (x, t) => !ReferenceEquals(x, this) && IncludeWirelessPair.Contains(x.Name)
                                                                  && x.Extra == Extra &&
-                                                                 await x.GetIsModularCurrentlyEquippedAsync(token)
+                                                                 await x.GetIsModularCurrentlyEquippedAsync(t)
                                                                         .ConfigureAwait(false),
                             token).ConfigureAwait(false);
                     int intCount = lstPairableCyberwares.Count;
@@ -11747,8 +13248,15 @@ namespace Chummer.Backend.Equipment
                     }
                 }
 
-                decReturn += await GearChildren.SumWithSideEffectsAsync(x => x.DeleteGearAsync(false, token), token)
+                decReturn += await GearChildren.SumWithSideEffectsAsync((x, t) => x.DeleteGearAsync(false, t), token)
                                                .ConfigureAwait(false);
+                while (await DrugChildren.GetCountAsync(token).ConfigureAwait(false) > 0)
+                {
+                    Drug objDrug = await DrugChildren.GetValueAtAsync(0, token).ConfigureAwait(false);
+                    decReturn += await objDrug.GetTotalCostAsync(token).ConfigureAwait(false);
+                    // Keep ParentCyberware so RemoveAsync clears DrugChildren and drug improvements.
+                    await objDrug.RemoveAsync(false, token).ConfigureAwait(false);
+                }
 
                 // Fix for legacy characters with old addqualities improvements.
                 XPathNavigator objDataNode = await this.GetNodeXPathAsync(token: token).ConfigureAwait(false);
@@ -11804,6 +13312,7 @@ namespace Chummer.Backend.Equipment
                 token.ThrowIfCancellationRequested();
 
                 bool blnSwallowGear = false;
+                bool blnUseChildAvail = false;
                 Gear objSwallowedGear = null;
 
                 if (string.IsNullOrEmpty(ParentID))
@@ -11811,7 +13320,7 @@ namespace Chummer.Backend.Equipment
                     int intGearAvailToCheck = 0;
                     AvailabilityValue objTotalAvail = await TotalAvailTupleAsync(token: token).ConfigureAwait(false);
 
-                    // If parent ends with 'or Gear', swallow highest gear child
+                    // If parent ends with 'or Gear', swallow highest gear/drug child
                     if (Avail.EndsWith("or Gear", StringComparison.OrdinalIgnoreCase))
                     {
                         TaggedObservableCollection<Gear> gearChildren = await GetGearChildrenAsync(token).ConfigureAwait(false);
@@ -11827,15 +13336,30 @@ namespace Chummer.Backend.Equipment
                                 objHighestGear = gearChild;
                             }
                         }
-                        if (objHighestGear != null)
+
+                        foreach (Drug objDrugChild in await GetDrugChildrenAsync(token).ConfigureAwait(false))
                         {
-                            blnSwallowGear = true;
+                            AvailabilityValue drugAvailValue = await objDrugChild.TotalAvailTupleAsync(token: token).ConfigureAwait(false);
+                            int drugAvailInt = await drugAvailValue.GetValueAsync(token).ConfigureAwait(false);
+                            if (drugAvailInt > highestAvail)
+                            {
+                                highestAvail = drugAvailInt;
+                                objHighestGear = null; // drug wins; do not swallow a gear
+                            }
+                        }
+
+                        if (highestAvail != int.MinValue)
+                        {
+                            blnUseChildAvail = true;
+                            blnSwallowGear = objHighestGear != null;
                             intGearAvailToCheck = highestAvail;
                             objSwallowedGear = objHighestGear;
                         }
                     }
 
-                    int intAvailInt = blnSwallowGear ? intGearAvailToCheck : await objTotalAvail.GetValueAsync(token).ConfigureAwait(false);
+                    int intAvailInt = blnUseChildAvail
+                        ? intGearAvailToCheck
+                        : await objTotalAvail.GetValueAsync(token).ConfigureAwait(false);
 
                     if (!objTotalAvail.AddToParent &&
                         intAvailInt > await (await _objCharacter.GetSettingsAsync(token).ConfigureAwait(false)).GetMaximumAvailabilityAsync(token).ConfigureAwait(false))
@@ -11851,13 +13375,17 @@ namespace Chummer.Backend.Equipment
                         string strNameToUse = await GetCurrentDisplayNameAsync(token).ConfigureAwait(false);
                         Cyberware objParent = await GetParentAsync(token).ConfigureAwait(false);
                         if (objParent != null)
-                            strNameToUse += await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false) + "("
-                                                                                                       + await objParent.GetCurrentDisplayNameAsync(token).ConfigureAwait(false) + ")";
+                            strNameToUse += await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false)
+                                + await LanguageManager.GetStringAsync("String_LeftPar", token: token).ConfigureAwait(false)
+                                + await objParent.GetCurrentDisplayNameAsync(token).ConfigureAwait(false)
+                                + await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false);
 
                         Grade objGrade = await GetGradeAsync(token).ConfigureAwait(false);
                         if (objGrade.Avail != 0)
-                            strNameToUse += await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false) + "("
-                                                                                                       + await objGrade.GetCurrentDisplayNameAsync(token).ConfigureAwait(false) + ")";
+                            strNameToUse += await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false)
+                                + await LanguageManager.GetStringAsync("String_LeftPar", token: token).ConfigureAwait(false)
+                                + await objGrade.GetCurrentDisplayNameAsync(token).ConfigureAwait(false)
+                                + await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false);
 
                         if (intLowestValidRestrictedGearAvail >= 0
                             && dicRestrictedGearLimits[intLowestValidRestrictedGearAvail] > 0)
@@ -11876,11 +13404,11 @@ namespace Chummer.Backend.Equipment
 
                 // Recursively check children (cyberware)
                 intRestrictedCount += await (await GetChildrenAsync(token).ConfigureAwait(false))
-                    .SumAsync(objChild =>
+                    .SumAsync((objChild, t) =>
                         objChild.CheckRestrictedGear(
                             dicRestrictedGearLimits, sbdAvailItems,
                             sbdRestrictedItems,
-                            token), token: token)
+                            t), token: token)
                     .ConfigureAwait(false);
 
                 // Recursively check gear children, skipping the swallowed gear
@@ -11949,7 +13477,7 @@ namespace Chummer.Backend.Equipment
                     sbdBannedItems.AppendLine().Append("\t\t", await GetCurrentDisplayNameAsync(token).ConfigureAwait(false));
                 }
 
-                await (await GetChildrenAsync(token).ConfigureAwait(false)).ForEachAsync(objChild => objChild.CheckBannedGradesAsync(sbdBannedItems, token), token)
+                await (await GetChildrenAsync(token).ConfigureAwait(false)).ForEachAsync((objChild, t) => objChild.CheckBannedGradesAsync(sbdBannedItems, t), token)
                               .ConfigureAwait(false);
             }
             finally
@@ -11985,21 +13513,31 @@ namespace Chummer.Backend.Equipment
                 };
 
                 TreeNodeCollection lstChildNodes = objNode.Nodes;
-                await (await GetChildrenAsync(token).ConfigureAwait(false)).ForEachAsync(async objChild =>
+                await (await GetChildrenAsync(token).ConfigureAwait(false)).ForEachAsync(async (objChild, t) =>
                 {
-                    TreeNode objLoopNode = await objChild.CreateTreeNode(cmsCyberware, cmsGear, token).ConfigureAwait(false);
+                    TreeNode objLoopNode = await objChild.CreateTreeNode(cmsCyberware, cmsGear, t).ConfigureAwait(false);
                     if (objLoopNode != null)
                         lstChildNodes.Add(objLoopNode);
                 }, token).ConfigureAwait(false);
 
-                await (await GetGearChildrenAsync(token).ConfigureAwait(false)).ForEachAsync(async objGear =>
+                await (await GetGearChildrenAsync(token).ConfigureAwait(false)).ForEachAsync(async (objGear, t) =>
                 {
-                    TreeNode objLoopNode = await objGear.CreateTreeNode(cmsGear, null, token).ConfigureAwait(false);
+                    TreeNode objLoopNode = await objGear.CreateTreeNode(cmsGear, null, t).ConfigureAwait(false);
                     if (objLoopNode != null)
                         lstChildNodes.Add(objLoopNode);
                 }, token).ConfigureAwait(false);
 
-                if (lstChildNodes.Count > 0)
+                await (await GetDrugChildrenAsync(token).ConfigureAwait(false)).ForEachAsync(async (objDrug, t) =>
+                {
+                    TreeNode objLoopNode = await objDrug.CreateTreeNode(t).ConfigureAwait(false);
+                    if (objLoopNode != null)
+                    {
+                        objLoopNode.ContextMenuStrip = cmsCyberware;
+                        lstChildNodes.Add(objLoopNode);
+                    }
+                }, token).ConfigureAwait(false);
+
+                if (objNode.GetNodeCount(false) > 0)
                     objNode.Expand();
 
                 return objNode;
@@ -12057,30 +13595,41 @@ namespace Chummer.Backend.Equipment
         {
             if (blnAdd)
             {
-                Task FuncCyberwareBeforeClearToAdd(object x, NotifyCollectionChangedEventArgs y,
+                Task FuncCyberwareBeforeClearToAdd(object _, NotifyCollectionChangedEventArgs y,
                     CancellationToken innerToken = default) =>
                     this.RefreshChildrenCyberwareClearBindings(treCyberware, y, innerToken);
 
-                Task FuncCyberwareToAdd(object x, NotifyCollectionChangedEventArgs y, CancellationToken innerToken = default) =>
-                    this.RefreshChildrenCyberware(treCyberware, cmsCyberware, cmsCyberwareGear, null, y,
+                Task FuncCyberwareToAdd(object _, NotifyCollectionChangedEventArgs y, CancellationToken innerToken = default) =>
+                    this.RefreshChildrenCyberware(treCyberware, cmsCyberware, cmsCyberwareGear, y,
                         funcMakeDirty, token: innerToken);
 
-                Task FuncGearBeforeClearToAdd(object x, NotifyCollectionChangedEventArgs y,
+                Task FuncGearBeforeClearToAdd(object _, NotifyCollectionChangedEventArgs y,
                     CancellationToken innerToken = default) =>
                     this.RefreshChildrenGearsClearBindings(treCyberware, y, innerToken);
 
-                Task FuncGearToAdd(object x, NotifyCollectionChangedEventArgs y, CancellationToken innerToken = default) =>
-                    this.RefreshChildrenGears(treCyberware, cmsCyberwareGear, null, () => Children.GetCountAsync(innerToken), y,
+                Task FuncGearToAdd(object _, NotifyCollectionChangedEventArgs y, CancellationToken innerToken = default) =>
+                    this.RefreshChildrenGears(treCyberware, cmsCyberwareGear, null, t => Children.GetCountAsync(t), y,
                         funcMakeDirty, token: innerToken);
+
+                async Task<int> FuncDrugOffset(CancellationToken innerToken = default)
+                {
+                    return await Children.GetCountAsync(innerToken).ConfigureAwait(false)
+                           + await GearChildren.GetCountAsync(innerToken).ConfigureAwait(false);
+                }
+
+                Task FuncDrugToAdd(object _, NotifyCollectionChangedEventArgs y, CancellationToken innerToken = default) =>
+                    RefreshChildrenDrugs(treCyberware, cmsCyberware, t => FuncDrugOffset(t), y, innerToken);
 
                 Children.AddTaggedBeforeClearCollectionChanged(treCyberware, FuncCyberwareBeforeClearToAdd);
                 Children.AddTaggedCollectionChanged(treCyberware, FuncCyberwareToAdd);
                 GearChildren.AddTaggedBeforeClearCollectionChanged(treCyberware, FuncGearBeforeClearToAdd);
                 GearChildren.AddTaggedCollectionChanged(treCyberware, FuncGearToAdd);
+                DrugChildren.AddTaggedCollectionChanged(treCyberware, FuncDrugToAdd);
                 if (funcMakeDirty != null)
                 {
                     Children.AddTaggedCollectionChanged(treCyberware, funcMakeDirty);
                     GearChildren.AddTaggedCollectionChanged(treCyberware, funcMakeDirty);
+                    DrugChildren.AddTaggedCollectionChanged(treCyberware, funcMakeDirty);
                 }
 
                 foreach (Cyberware objChild in Children)
@@ -12099,6 +13648,7 @@ namespace Chummer.Backend.Equipment
                 Children.RemoveTaggedAsyncCollectionChanged(treCyberware);
                 GearChildren.RemoveTaggedAsyncBeforeClearCollectionChanged(treCyberware);
                 GearChildren.RemoveTaggedAsyncCollectionChanged(treCyberware);
+                DrugChildren.RemoveTaggedAsyncCollectionChanged(treCyberware);
                 foreach (Cyberware objChild in Children)
                     objChild.SetupChildrenCyberwareCollectionChanged(false, treCyberware);
                 foreach (Gear objGear in GearChildren)
@@ -12112,40 +13662,52 @@ namespace Chummer.Backend.Equipment
         {
             TaggedObservableCollection<Cyberware> lstChildren = await GetChildrenAsync(token).ConfigureAwait(false);
             TaggedObservableCollection<Gear> lstGearChildren = await GetGearChildrenAsync(token).ConfigureAwait(false);
+            TaggedObservableCollection<Drug> lstDrugChildren = await GetDrugChildrenAsync(token).ConfigureAwait(false);
             if (blnAdd)
             {
-                Task FuncCyberwareBeforeClearToAdd(object x, NotifyCollectionChangedEventArgs y,
+                Task FuncCyberwareBeforeClearToAdd(object _, NotifyCollectionChangedEventArgs y,
                     CancellationToken innerToken = default) =>
                     this.RefreshChildrenCyberwareClearBindings(treCyberware, y, innerToken);
 
-                Task FuncCyberwareToAdd(object x, NotifyCollectionChangedEventArgs y, CancellationToken innerToken = default) =>
-                    this.RefreshChildrenCyberware(treCyberware, cmsCyberware, cmsCyberwareGear, null, y,
+                Task FuncCyberwareToAdd(object _, NotifyCollectionChangedEventArgs y, CancellationToken innerToken = default) =>
+                    this.RefreshChildrenCyberware(treCyberware, cmsCyberware, cmsCyberwareGear, y,
                         funcMakeDirty, token: innerToken);
 
-                Task FuncGearBeforeClearToAdd(object x, NotifyCollectionChangedEventArgs y,
+                Task FuncGearBeforeClearToAdd(object _, NotifyCollectionChangedEventArgs y,
                     CancellationToken innerToken = default) =>
                     this.RefreshChildrenGearsClearBindings(treCyberware, y, innerToken);
 
-                Task FuncGearToAdd(object x, NotifyCollectionChangedEventArgs y, CancellationToken innerToken = default) =>
-                    this.RefreshChildrenGears(treCyberware, cmsCyberwareGear, null, () => Children.GetCountAsync(innerToken), y,
+                Task FuncGearToAdd(object _, NotifyCollectionChangedEventArgs y, CancellationToken innerToken = default) =>
+                    this.RefreshChildrenGears(treCyberware, cmsCyberwareGear, null, t => Children.GetCountAsync(t), y,
                         funcMakeDirty, token: innerToken);
+
+                async Task<int> FuncDrugOffset(CancellationToken innerToken = default)
+                {
+                    return await lstChildren.GetCountAsync(innerToken).ConfigureAwait(false)
+                           + await lstGearChildren.GetCountAsync(innerToken).ConfigureAwait(false);
+                }
+
+                Task FuncDrugToAdd(object _, NotifyCollectionChangedEventArgs y, CancellationToken innerToken = default) =>
+                    RefreshChildrenDrugs(treCyberware, cmsCyberware, t => FuncDrugOffset(t), y, innerToken);
 
                 lstChildren.AddTaggedBeforeClearCollectionChanged(treCyberware, FuncCyberwareBeforeClearToAdd);
                 lstChildren.AddTaggedCollectionChanged(treCyberware, FuncCyberwareToAdd);
                 lstGearChildren.AddTaggedBeforeClearCollectionChanged(treCyberware, FuncGearBeforeClearToAdd);
                 lstGearChildren.AddTaggedCollectionChanged(treCyberware, FuncGearToAdd);
+                lstDrugChildren.AddTaggedCollectionChanged(treCyberware, FuncDrugToAdd);
                 if (funcMakeDirty != null)
                 {
                     lstChildren.AddTaggedCollectionChanged(treCyberware, funcMakeDirty);
                     lstGearChildren.AddTaggedCollectionChanged(treCyberware, funcMakeDirty);
+                    lstDrugChildren.AddTaggedCollectionChanged(treCyberware, funcMakeDirty);
                 }
 
                 await lstChildren.ForEachWithSideEffectsAsync(
-                    objChild => objChild.SetupChildrenCyberwareCollectionChangedAsync(true, treCyberware, cmsCyberware,
-                        cmsCyberwareGear, funcMakeDirty, token), token).ConfigureAwait(false);
+                    (objChild, t) => objChild.SetupChildrenCyberwareCollectionChangedAsync(true, treCyberware, cmsCyberware,
+                        cmsCyberwareGear, funcMakeDirty, t), token).ConfigureAwait(false);
                 await lstGearChildren.ForEachWithSideEffectsAsync(
-                    objChild => objChild.SetupChildrenGearsCollectionChangedAsync(true, treCyberware, cmsCyberwareGear,
-                        null, funcMakeDirty, token: token), token).ConfigureAwait(false);
+                    (objChild, t) => objChild.SetupChildrenGearsCollectionChangedAsync(true, treCyberware, cmsCyberwareGear,
+                        null, funcMakeDirty, token: t), token).ConfigureAwait(false);
             }
             else
             {
@@ -12153,12 +13715,370 @@ namespace Chummer.Backend.Equipment
                 await lstChildren.RemoveTaggedAsyncCollectionChangedAsync(treCyberware, token).ConfigureAwait(false);
                 await lstGearChildren.RemoveTaggedAsyncBeforeClearCollectionChangedAsync(treCyberware, token).ConfigureAwait(false);
                 await lstGearChildren.RemoveTaggedAsyncCollectionChangedAsync(treCyberware, token).ConfigureAwait(false);
+                await lstDrugChildren.RemoveTaggedAsyncCollectionChangedAsync(treCyberware, token).ConfigureAwait(false);
                 await lstChildren.ForEachWithSideEffectsAsync(
-                    objChild => objChild.SetupChildrenCyberwareCollectionChangedAsync(false, treCyberware,
-                        token: token), token).ConfigureAwait(false);
+                    (objChild, t) => objChild.SetupChildrenCyberwareCollectionChangedAsync(false, treCyberware,
+                        token: t), token).ConfigureAwait(false);
                 await lstGearChildren.ForEachWithSideEffectsAsync(
-                    objChild => objChild.SetupChildrenGearsCollectionChangedAsync(false, treCyberware, token: token),
+                    (objChild, t) => objChild.SetupChildrenGearsCollectionChangedAsync(false, treCyberware, token: t),
                     token).ConfigureAwait(false);
+            }
+        }
+
+        /// <summary>
+        /// Minimal tree refresh for DrugChildren. RefreshChildrenGears only accepts Gear.
+        /// </summary>
+        private async Task RefreshChildrenDrugs(TreeView treCyberware, ContextMenuStrip cmsCyberware,
+            NotifyCollectionChangedEventArgs e, CancellationToken token = default)
+        {
+            if (e == null || treCyberware == null)
+                return;
+
+            TreeNode nodParent = await treCyberware.DoThreadSafeFuncAsync(x => x.FindNodeByTag(this), token: token).ConfigureAwait(false);
+            if (nodParent == null)
+                return;
+
+            switch (e.Action)
+            {
+                case NotifyCollectionChangedAction.Add:
+                    {
+                        int intNewIndex = e.NewStartingIndex;
+                        foreach (Drug objDrug in e.NewItems)
+                        {
+                            await AddDrugToTree(objDrug, intNewIndex, innerToken: token).ConfigureAwait(false);
+                            ++intNewIndex;
+                        }
+
+                        break;
+                    }
+
+                case NotifyCollectionChangedAction.Remove:
+                    {
+                        foreach (Drug objDrug in e.OldItems)
+                        {
+                            await treCyberware.DoThreadSafeAsync(() => nodParent.FindNodeByTag(objDrug)?.Remove(), token: token)
+                                .ConfigureAwait(false);
+                        }
+
+                        break;
+                    }
+
+                case NotifyCollectionChangedAction.Replace:
+                    {
+                        string strSelectedId
+                            = (await treCyberware.DoThreadSafeFuncAsync(x => x.SelectedNode?.Tag, token: token).ConfigureAwait(false) as IHasInternalId)?.InternalId
+                              ?? string.Empty;
+                        foreach (Drug objDrug in e.OldItems)
+                        {
+                            await treCyberware.DoThreadSafeAsync(() => nodParent.FindNodeByTag(objDrug)?.Remove(), token: token)
+                                .ConfigureAwait(false);
+                        }
+
+                        int intNewIndex = e.NewStartingIndex;
+                        foreach (Drug objDrug in e.NewItems)
+                        {
+                            await AddDrugToTree(objDrug, intNewIndex, innerToken: token).ConfigureAwait(false);
+                            ++intNewIndex;
+                        }
+
+                        await treCyberware.DoThreadSafeAsync(x => x.SelectedNode = x.FindNode(strSelectedId), token: token)
+                            .ConfigureAwait(false);
+                        break;
+                    }
+
+                case NotifyCollectionChangedAction.Move:
+                    {
+                        string strSelectedId
+                            = (await treCyberware.DoThreadSafeFuncAsync(x => x.SelectedNode?.Tag, token: token).ConfigureAwait(false) as IHasInternalId)?.InternalId
+                              ?? string.Empty;
+                        await treCyberware.DoThreadSafeAsync(() =>
+                        {
+                            foreach (Drug objDrug in e.OldItems)
+                                nodParent.FindNodeByTag(objDrug)?.Remove();
+                        }, token: token).ConfigureAwait(false);
+                        int intNewIndex = e.NewStartingIndex;
+                        foreach (Drug objDrug in e.NewItems)
+                        {
+                            await AddDrugToTree(objDrug, intNewIndex, innerToken: token).ConfigureAwait(false);
+                            ++intNewIndex;
+                        }
+
+                        await treCyberware.DoThreadSafeAsync(x => x.SelectedNode = x.FindNode(strSelectedId), token: token)
+                            .ConfigureAwait(false);
+                        break;
+                    }
+
+                case NotifyCollectionChangedAction.Reset:
+                    {
+                        await treCyberware.DoThreadSafeAsync(() =>
+                        {
+                            for (int i = nodParent.GetNodeCount(false) - 1; i >= 0; --i)
+                            {
+                                TreeNode objNode = nodParent.Nodes[i];
+                                if (objNode.Tag is Drug)
+                                    objNode.Remove();
+                            }
+                        }, token: token).ConfigureAwait(false);
+                        break;
+                    }
+            }
+
+            async ValueTask AddDrugToTree(Drug objDrug, int intIndex = -1, bool blnSingleAdd = true, CancellationToken innerToken = default)
+            {
+                TreeNode objNode = await objDrug.CreateTreeNode(innerToken).ConfigureAwait(false);
+                if (objNode == null)
+                    return;
+                objNode.ContextMenuStrip = cmsCyberware;
+                await treCyberware.DoThreadSafeAsync(() =>
+                {
+                    nodParent.Nodes.AddOrInsert(objNode, intIndex);
+                    nodParent.Expand();
+                }, token: innerToken).ConfigureAwait(false);
+                if (blnSingleAdd)
+                    await treCyberware.DoThreadSafeAsync(x => x.SelectedNode = objNode, token: innerToken)
+                        .ConfigureAwait(false);
+            }
+        }
+
+        /// <summary>
+        /// Minimal tree refresh for DrugChildren. RefreshChildrenGears only accepts Gear.
+        /// </summary>
+        private async Task RefreshChildrenDrugs(TreeView treCyberware, ContextMenuStrip cmsCyberware,
+            Func<Task<int>> funcOffset, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
+        {
+            if (e == null || treCyberware == null)
+                return;
+
+            TreeNode nodParent = await treCyberware.DoThreadSafeFuncAsync(x => x.FindNodeByTag(this), token: token).ConfigureAwait(false);
+            if (nodParent == null)
+                return;
+
+            switch (e.Action)
+            {
+                case NotifyCollectionChangedAction.Add:
+                    {
+                        int intNewIndex = e.NewStartingIndex;
+                        if (funcOffset != null)
+                            intNewIndex += await funcOffset.Invoke().ConfigureAwait(false);
+                        foreach (Drug objDrug in e.NewItems)
+                        {
+                            await AddDrugToTree(objDrug, intNewIndex, innerToken: token).ConfigureAwait(false);
+                            ++intNewIndex;
+                        }
+
+                        break;
+                    }
+
+                case NotifyCollectionChangedAction.Remove:
+                    {
+                        foreach (Drug objDrug in e.OldItems)
+                        {
+                            await treCyberware.DoThreadSafeAsync(() => nodParent.FindNodeByTag(objDrug)?.Remove(), token: token)
+                                .ConfigureAwait(false);
+                        }
+
+                        break;
+                    }
+
+                case NotifyCollectionChangedAction.Replace:
+                    {
+                        string strSelectedId
+                            = (await treCyberware.DoThreadSafeFuncAsync(x => x.SelectedNode?.Tag, token: token).ConfigureAwait(false) as IHasInternalId)?.InternalId
+                              ?? string.Empty;
+                        foreach (Drug objDrug in e.OldItems)
+                        {
+                            await treCyberware.DoThreadSafeAsync(() => nodParent.FindNodeByTag(objDrug)?.Remove(), token: token)
+                                .ConfigureAwait(false);
+                        }
+
+                        int intNewIndex = e.NewStartingIndex;
+                        if (funcOffset != null)
+                            intNewIndex += await funcOffset.Invoke().ConfigureAwait(false);
+                        foreach (Drug objDrug in e.NewItems)
+                        {
+                            await AddDrugToTree(objDrug, intNewIndex, innerToken: token).ConfigureAwait(false);
+                            ++intNewIndex;
+                        }
+
+                        await treCyberware.DoThreadSafeAsync(x => x.SelectedNode = x.FindNode(strSelectedId), token: token)
+                            .ConfigureAwait(false);
+                        break;
+                    }
+
+                case NotifyCollectionChangedAction.Move:
+                    {
+                        string strSelectedId
+                            = (await treCyberware.DoThreadSafeFuncAsync(x => x.SelectedNode?.Tag, token: token).ConfigureAwait(false) as IHasInternalId)?.InternalId
+                              ?? string.Empty;
+                        await treCyberware.DoThreadSafeAsync(() =>
+                        {
+                            foreach (Drug objDrug in e.OldItems)
+                                nodParent.FindNodeByTag(objDrug)?.Remove();
+                        }, token: token).ConfigureAwait(false);
+                        int intNewIndex = e.NewStartingIndex;
+                        if (funcOffset != null)
+                            intNewIndex += await funcOffset.Invoke().ConfigureAwait(false);
+                        foreach (Drug objDrug in e.NewItems)
+                        {
+                            await AddDrugToTree(objDrug, intNewIndex, innerToken: token).ConfigureAwait(false);
+                            ++intNewIndex;
+                        }
+
+                        await treCyberware.DoThreadSafeAsync(x => x.SelectedNode = x.FindNode(strSelectedId), token: token)
+                            .ConfigureAwait(false);
+                        break;
+                    }
+
+                case NotifyCollectionChangedAction.Reset:
+                    {
+                        await treCyberware.DoThreadSafeAsync(() =>
+                        {
+                            for (int i = nodParent.GetNodeCount(false) - 1; i >= 0; --i)
+                            {
+                                TreeNode objNode = nodParent.Nodes[i];
+                                if (objNode.Tag is Drug)
+                                    objNode.Remove();
+                            }
+                        }, token: token).ConfigureAwait(false);
+                        break;
+                    }
+            }
+
+            async ValueTask AddDrugToTree(Drug objDrug, int intIndex = -1, bool blnSingleAdd = true, CancellationToken innerToken = default)
+            {
+                TreeNode objNode = await objDrug.CreateTreeNode(innerToken).ConfigureAwait(false);
+                if (objNode == null)
+                    return;
+                objNode.ContextMenuStrip = cmsCyberware;
+                await treCyberware.DoThreadSafeAsync(() =>
+                {
+                    nodParent.Nodes.AddOrInsert(objNode, intIndex);
+                    nodParent.Expand();
+                }, token: innerToken).ConfigureAwait(false);
+                if (blnSingleAdd)
+                    await treCyberware.DoThreadSafeAsync(x => x.SelectedNode = objNode, token: innerToken)
+                        .ConfigureAwait(false);
+            }
+        }
+
+        /// <summary>
+        /// Minimal tree refresh for DrugChildren. RefreshChildrenGears only accepts Gear.
+        /// </summary>
+        private async Task RefreshChildrenDrugs(TreeView treCyberware, ContextMenuStrip cmsCyberware,
+            Func<CancellationToken, Task<int>> funcOffset, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
+        {
+            if (e == null || treCyberware == null)
+                return;
+
+            TreeNode nodParent = await treCyberware.DoThreadSafeFuncAsync(x => x.FindNodeByTag(this), token: token).ConfigureAwait(false);
+            if (nodParent == null)
+                return;
+
+            switch (e.Action)
+            {
+                case NotifyCollectionChangedAction.Add:
+                    {
+                        int intNewIndex = e.NewStartingIndex;
+                        if (funcOffset != null)
+                            intNewIndex += await funcOffset.Invoke(token).ConfigureAwait(false);
+                        foreach (Drug objDrug in e.NewItems)
+                        {
+                            await AddDrugToTree(objDrug, intNewIndex, innerToken: token).ConfigureAwait(false);
+                            ++intNewIndex;
+                        }
+
+                        break;
+                    }
+
+                case NotifyCollectionChangedAction.Remove:
+                    {
+                        foreach (Drug objDrug in e.OldItems)
+                        {
+                            await treCyberware.DoThreadSafeAsync(() => nodParent.FindNodeByTag(objDrug)?.Remove(), token: token)
+                                .ConfigureAwait(false);
+                        }
+
+                        break;
+                    }
+
+                case NotifyCollectionChangedAction.Replace:
+                    {
+                        string strSelectedId
+                            = (await treCyberware.DoThreadSafeFuncAsync(x => x.SelectedNode?.Tag, token: token).ConfigureAwait(false) as IHasInternalId)?.InternalId
+                              ?? string.Empty;
+                        foreach (Drug objDrug in e.OldItems)
+                        {
+                            await treCyberware.DoThreadSafeAsync(() => nodParent.FindNodeByTag(objDrug)?.Remove(), token: token)
+                                .ConfigureAwait(false);
+                        }
+
+                        int intNewIndex = e.NewStartingIndex;
+                        if (funcOffset != null)
+                            intNewIndex += await funcOffset.Invoke(token).ConfigureAwait(false);
+                        foreach (Drug objDrug in e.NewItems)
+                        {
+                            await AddDrugToTree(objDrug, intNewIndex, innerToken: token).ConfigureAwait(false);
+                            ++intNewIndex;
+                        }
+
+                        await treCyberware.DoThreadSafeAsync(x => x.SelectedNode = x.FindNode(strSelectedId), token: token)
+                            .ConfigureAwait(false);
+                        break;
+                    }
+
+                case NotifyCollectionChangedAction.Move:
+                    {
+                        string strSelectedId
+                            = (await treCyberware.DoThreadSafeFuncAsync(x => x.SelectedNode?.Tag, token: token).ConfigureAwait(false) as IHasInternalId)?.InternalId
+                              ?? string.Empty;
+                        await treCyberware.DoThreadSafeAsync(() =>
+                        {
+                            foreach (Drug objDrug in e.OldItems)
+                                nodParent.FindNodeByTag(objDrug)?.Remove();
+                        }, token: token).ConfigureAwait(false);
+                        int intNewIndex = e.NewStartingIndex;
+                        if (funcOffset != null)
+                            intNewIndex += await funcOffset.Invoke(token).ConfigureAwait(false);
+                        foreach (Drug objDrug in e.NewItems)
+                        {
+                            await AddDrugToTree(objDrug, intNewIndex, innerToken: token).ConfigureAwait(false);
+                            ++intNewIndex;
+                        }
+
+                        await treCyberware.DoThreadSafeAsync(x => x.SelectedNode = x.FindNode(strSelectedId), token: token)
+                            .ConfigureAwait(false);
+                        break;
+                    }
+
+                case NotifyCollectionChangedAction.Reset:
+                    {
+                        await treCyberware.DoThreadSafeAsync(() =>
+                        {
+                            for (int i = nodParent.GetNodeCount(false) - 1; i >= 0; --i)
+                            {
+                                TreeNode objNode = nodParent.Nodes[i];
+                                if (objNode.Tag is Drug)
+                                    objNode.Remove();
+                            }
+                        }, token: token).ConfigureAwait(false);
+                        break;
+                    }
+            }
+
+            async ValueTask AddDrugToTree(Drug objDrug, int intIndex = -1, bool blnSingleAdd = true, CancellationToken innerToken = default)
+            {
+                TreeNode objNode = await objDrug.CreateTreeNode(innerToken).ConfigureAwait(false);
+                if (objNode == null)
+                    return;
+                objNode.ContextMenuStrip = cmsCyberware;
+                await treCyberware.DoThreadSafeAsync(() =>
+                {
+                    nodParent.Nodes.AddOrInsert(objNode, intIndex);
+                    nodParent.Expand();
+                }, token: innerToken).ConfigureAwait(false);
+                if (blnSingleAdd)
+                    await treCyberware.DoThreadSafeAsync(x => x.SelectedNode = objNode, token: innerToken)
+                        .ConfigureAwait(false);
             }
         }
 
@@ -12517,9 +14437,8 @@ namespace Chummer.Backend.Equipment
                                 Gear objPluginGear = new Gear(_objCharacter);
                                 try
                                 {
-                                    if (objPluginGear.ImportHeroLabGear(xmlPluginToAdd, this.GetNode(), lstWeapons))
+                                    if (objPluginGear.ImportHeroLabGear(xmlPluginToAdd, this.GetNode(), lstWeapons, this))
                                     {
-                                        objPluginGear.Parent = this;
                                         GearChildren.Add(objPluginGear);
                                     }
                                 }
@@ -12700,7 +14619,7 @@ namespace Chummer.Backend.Equipment
                 }
                 // Create the Expense Log Entry for the sale.
                 ExpenseLogEntry objExpense = new ExpenseLogEntry(_objCharacter);
-                objExpense.Create(decAmount, strEntry + " " + CurrentDisplayNameShort, ExpenseType.Nuyen,
+                objExpense.Create(decAmount, strEntry + LanguageManager.GetString("String_Space") + CurrentDisplayNameShort, ExpenseType.Nuyen,
                     DateTime.Now);
                 _objCharacter.ExpenseEntries.AddWithSort(objExpense);
                 _objCharacter.Nuyen += decAmount;
@@ -12777,7 +14696,8 @@ namespace Chummer.Backend.Equipment
                 // Create the Expense Log Entry for the sale.
                 ExpenseLogEntry objExpense = new ExpenseLogEntry(_objCharacter);
                 objExpense.Create(decAmount,
-                    strEntry + " " + await GetCurrentDisplayNameShortAsync(token).ConfigureAwait(false),
+                    strEntry + await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false)
+                    + await GetCurrentDisplayNameShortAsync(token).ConfigureAwait(false),
                     ExpenseType.Nuyen,
                     DateTime.Now);
                 await _objCharacter.ExpenseEntries.AddWithSortAsync(objExpense, token: token).ConfigureAwait(false);
@@ -12879,8 +14799,10 @@ namespace Chummer.Backend.Equipment
                         string strName = await GetCurrentDisplayNameShortAsync(token).ConfigureAwait(false);
                         if (guidSourceID == EssenceHoleGUID || guidSourceID == EssenceAntiHoleGUID)
                         {
-                            strName += await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false) + "(" +
-                                       (await GetRatingAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.CultureInfo) + ")";
+                            strName += await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false)
+                                + await LanguageManager.GetStringAsync("String_LeftPar", token: token).ConfigureAwait(false)
+                                + (await GetRatingAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.CultureInfo)
+                                + await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false);
                         }
 
                         objExpense.Create(decCost * -1,
@@ -12999,13 +14921,15 @@ namespace Chummer.Backend.Equipment
                 if (blnDoGradeChange || blnDoRatingChange)
                 {
                     strExpense +=
-                        "(" + await LanguageManager.GetStringAsync("String_Grade", token: token).ConfigureAwait(false) +
+                        await LanguageManager.GetStringAsync("String_LeftPar", token: token).ConfigureAwait(false)
+                        + await LanguageManager.GetStringAsync("String_Grade", token: token).ConfigureAwait(false) +
                         strSpace + await objOldGrade.GetCurrentDisplayNameAsync(token).ConfigureAwait(false)
                         + strSpace + "->" + await objGrade.GetCurrentDisplayNameAsync(token).ConfigureAwait(false)
                         + strSpace + await LanguageManager.GetStringAsync(RatingLabel, token: token)
                             .ConfigureAwait(false)
                         + intOldRating.ToString(GlobalSettings.CultureInfo)
-                        + strSpace + "->" + strSpace + intRating.ToString(GlobalSettings.CultureInfo) + ")";
+                        + strSpace + "->" + strSpace + intRating.ToString(GlobalSettings.CultureInfo)
+                        + await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false);
                 }
 
                 // Create the Expense Log Entry.
@@ -13154,7 +15078,7 @@ namespace Chummer.Backend.Equipment
                         return false;
                     string strInputHasModularMount = await objCyberware.GetHasModularMountAsync(token).ConfigureAwait(false);
                     if (await (await GetChildrenAsync(token).ConfigureAwait(false)).AnyAsync(
-                            async x => await x.GetPlugsIntoModularMountAsync(token).ConfigureAwait(false) == strInputHasModularMount,
+                            async (x, t) => await x.GetPlugsIntoModularMountAsync(t).ConfigureAwait(false) == strInputHasModularMount,
                             token: token).ConfigureAwait(false))
                         return false;
 
@@ -13184,7 +15108,7 @@ namespace Chummer.Backend.Equipment
                     if (!string.IsNullOrEmpty(strLoopHasModularMount))
                         setHasMounts.Add(strLoopHasModularMount);
                     foreach (Cyberware objLoopCyberware in await (await GetChildrenAsync(token).ConfigureAwait(false)).DeepWhereAsync(
-                                 x => x.GetChildrenAsync(token), async x => string.IsNullOrEmpty(await x.GetPlugsIntoModularMountAsync(token).ConfigureAwait(false)), token: token).ConfigureAwait(false))
+                                 (x, t) => x.GetChildrenAsync(t), async (x, t) => string.IsNullOrEmpty(await x.GetPlugsIntoModularMountAsync(t).ConfigureAwait(false)), token: token).ConfigureAwait(false))
                     {
                         foreach (string strLoop in (await objLoopCyberware.GetBlocksMountsAsync(token).ConfigureAwait(false)).SplitNoAlloc(
                                      ','))
@@ -13223,8 +15147,8 @@ namespace Chummer.Backend.Equipment
                         return true;
                     if (string.IsNullOrEmpty(await objCyberware.GetLocationAsync(token).ConfigureAwait(false)) &&
                         string.IsNullOrEmpty(await GetLocationAsync(token).ConfigureAwait(false)) &&
-                        (await (await GetChildrenAsync(token).ConfigureAwait(false)).AllAsync(async x => await x.GetLocationAsync(token).ConfigureAwait(false) != "Left", token: token).ConfigureAwait(false)
-                         || await (await GetChildrenAsync(token).ConfigureAwait(false)).AllAsync(async x => await x.GetLocationAsync(token).ConfigureAwait(false) != "Right",
+                        (await (await GetChildrenAsync(token).ConfigureAwait(false)).AllAsync(async (x, t) => await x.GetLocationAsync(t).ConfigureAwait(false) != "Left", token: token).ConfigureAwait(false)
+                         || await (await GetChildrenAsync(token).ConfigureAwait(false)).AllAsync(async (x, t) => await x.GetLocationAsync(t).ConfigureAwait(false) != "Right",
                              token: token).ConfigureAwait(false)))
                         return true;
                     return (await objCyberware.GetBlocksMountsAsync(token).ConfigureAwait(false)).SplitNoAlloc(',')
@@ -13250,6 +15174,7 @@ namespace Chummer.Backend.Equipment
             {
                 _lstChildren.EnumerateWithSideEffects().ForEach(x => x.Dispose());
                 _lstGear.EnumerateWithSideEffects().ForEach(x => x.Dispose());
+                _lstDrug.EnumerateWithSideEffects().ForEach(x => x.Dispose());
             }
 
             DisposeSelf();
@@ -13263,6 +15188,7 @@ namespace Chummer.Backend.Equipment
             {
                 _lstChildren.Dispose();
                 _lstGear.Dispose();
+                _lstDrug.Dispose();
                 Utils.StringHashSetPool.Return(ref _lstIncludeInPairBonus);
                 Utils.StringHashSetPool.Return(ref _lstIncludeInWirelessPairBonus);
             }
@@ -13278,6 +15204,7 @@ namespace Chummer.Backend.Equipment
             {
                 await _lstChildren.ForEachWithSideEffectsAsync(async x => await x.DisposeAsync().ConfigureAwait(false)).ConfigureAwait(false);
                 await _lstGear.ForEachWithSideEffectsAsync(async x => await x.DisposeAsync().ConfigureAwait(false)).ConfigureAwait(false);
+                await _lstDrug.ForEachWithSideEffectsAsync(async x => await x.DisposeAsync().ConfigureAwait(false)).ConfigureAwait(false);
             }
             finally
             {
@@ -13296,6 +15223,7 @@ namespace Chummer.Backend.Equipment
             {
                 await _lstChildren.DisposeAsync().ConfigureAwait(false);
                 await _lstGear.DisposeAsync().ConfigureAwait(false);
+                await _lstDrug.DisposeAsync().ConfigureAwait(false);
                 Utils.StringHashSetPool.Return(ref _lstIncludeInPairBonus);
                 Utils.StringHashSetPool.Return(ref _lstIncludeInWirelessPairBonus);
             }

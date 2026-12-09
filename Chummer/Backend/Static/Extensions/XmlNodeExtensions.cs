@@ -110,14 +110,7 @@ namespace Chummer
                 //Otherwise just log it
 #if DEBUG
                 System.Reflection.MethodBase mth = new StackTrace().GetFrame(1).GetMethod();
-                string errorMsg = string.Format
-                    (
-                        GlobalSettings.InvariantCultureInfo,
-                        "Tried to read missing field \"{0}\" in {1}.{2}",
-                        field,
-                        mth.ReflectedType?.Name,
-                        mth
-                    );
+                string errorMsg = "Tried to read missing field \"".ConcatFast(field, "\" in ", mth.ReflectedType?.Name ?? "Unknown", ".", mth.ToString());
 #else
                 string errorMsg = "Tried to read missing field \"" + field + "\"";
 #endif
@@ -162,22 +155,10 @@ namespace Chummer
                 //builds due to inlining
                 System.Reflection.MethodBase mth
                     = new StackTrace().GetFrame(2).GetMethod();
-                string errorMsg = string.Format
-                    (
-                        GlobalSettings.InvariantCultureInfo,
-                        "Tried to read missing field \"{0}\" of type \"{1}\" in {1}.{2}",
-                        field,
-                        typeof(T),
-                        mth.ReflectedType?.Name
-                    );
+                string strTypeName = typeof(T).Name;
+                string errorMsg = "Tried to read missing field \"".ConcatFast(field, "\" of type \"", strTypeName, "\" in ", strTypeName, ".", mth.ReflectedType?.Name ?? "Unknown");
 #else //So if DEBUG flag is missing we don't reflect info
-                string errorMsg = string.Format
-                    (
-                        GlobalSettings.InvariantCultureInfo,
-                        "Tried to read missing field \"{0}\" of type \"{1}\"",
-                        field,
-                        typeof(T)
-                    );
+                string errorMsg = "Tried to read missing field \"".ConcatFast(field, "\" of type \"", typeof(T).Name, "\"");
 #endif
                 Log.Error(errorMsg);
                 //Assign something
@@ -452,17 +433,19 @@ namespace Chummer
             }
 
             string strIdCleaned = strId.CleanXPath();
-            objReturn = node.SelectSingleNode(strPath + "[name = " + strIdCleaned
-                                         + (string.IsNullOrEmpty(strExtraXPath)
-                                             ? "]"
-                                             : " and (" + strExtraXPath + ")]"));
+            if (string.IsNullOrEmpty(strExtraXPath))
+            {
+                objReturn = node.SelectSingleNode(string.Concat(strPath, "[name = ", strIdCleaned, "]"));
+                if (objReturn != null)
+                    return objReturn;
+                // There are cases where we use ids that are not Guids (e.g., custom improvements), so we need this part as well.
+                return node.SelectSingleNode(string.Concat(strPath, "[id = ", strIdCleaned, "]"));
+            }
+            objReturn = node.SelectSingleNode(strPath.ConcatFast("[name = ", strIdCleaned, " and (", strExtraXPath, ")]"));
             if (objReturn != null)
                 return objReturn;
             // There are cases where we use ids that are not Guids (e.g., custom improvements), so we need this part as well.
-            return node.SelectSingleNode(strPath + "[id = " + strIdCleaned
-                                         + (string.IsNullOrEmpty(strExtraXPath)
-                                             ? "]"
-                                             : " and (" + strExtraXPath + ")]"));
+            return node.SelectSingleNode(strPath.ConcatFast("[id = ", strIdCleaned, " and (", strExtraXPath, ")]"));
         }
 
         /// <summary>
@@ -475,9 +458,9 @@ namespace Chummer
                 return null;
             string strSuffix = string.IsNullOrEmpty(strExtraXPath) ? "]" : " and (" + strExtraXPath + ")]";
             string strId = guidId.ToString("D", GlobalSettings.InvariantCultureInfo);
-            return node.SelectSingleNode(strPath + "[id = " + strId.CleanXPath() + strSuffix)
+            return node.SelectSingleNode(string.Concat(strPath, "[id = ", strId.CleanXPath(), strSuffix))
                    // Split into two separate queries because the case-insensitive search here can be expensive if we're doing it a lot
-                   ?? node.SelectSingleNode(strPath + "[translate(id, 'abcdef', 'ABCDEF') = " + strId.ToUpperInvariant().CleanXPath() + strSuffix);
+                   ?? node.SelectSingleNode(string.Concat(strPath, "[translate(id, 'abcdef', 'ABCDEF') = ", strId.ToUpperInvariant().CleanXPath(), strSuffix));
         }
 
         /// <summary>
@@ -552,13 +535,12 @@ namespace Chummer
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool TryGetNodeWithSourceFallback(this XmlNode objSavedNode, string strFieldName, ref XmlElement read, XmlNode objSourceNode)
         {
-            XmlElement objElement = objSavedNode?[strFieldName] as XmlElement;
-            if (objElement != null && !objElement.IsNullOrInnerTextIsEmpty())
+            if (objSavedNode?[strFieldName] is XmlElement objElement && !objElement.IsNullOrInnerTextIsEmpty())
             {
                 read = objElement;
                 return true;
             }
-            read = objSourceNode?[strFieldName] as XmlElement;
+            read = objSourceNode?[strFieldName];
             return read != null;
         }
 
@@ -610,8 +592,7 @@ namespace Chummer
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool TryGetNodeWithSourceFallback(this XmlNode objSavedNode, string strFieldName, ref XmlElement read, XPathNavigator objSourceNavigator)
         {
-            XmlElement objElement = objSavedNode?[strFieldName] as XmlElement;
-            if (objElement != null && !objElement.IsNullOrInnerTextIsEmpty())
+            if (objSavedNode?[strFieldName] is XmlElement objElement && !objElement.IsNullOrInnerTextIsEmpty())
             {
                 read = objElement;
                 return true;

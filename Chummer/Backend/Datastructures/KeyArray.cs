@@ -30,7 +30,7 @@ namespace Chummer
     /// Structured array built for working properly as a key to dictionaries. Read-only to make sure keys remain immutable.
     /// </summary>
     /// <typeparam name="T"></typeparam>
-    public readonly struct KeyArray<T> : IReadOnlyList<T>, IEquatable<KeyArray<T>>
+    public readonly struct KeyArray<T> : IList<T>, IReadOnlyList<T>, IEquatable<KeyArray<T>>
     {
         private readonly T[] _aobjItems;
         private readonly int _intLength;
@@ -38,22 +38,103 @@ namespace Chummer
 
         public KeyArray(IEnumerable<T> lstItems)
         {
-            _aobjItems = lstItems.ToArray();
+            _aobjItems = lstItems.ToArrayBetter();
             _intLength = _aobjItems.Length;
             _intHashCode = _aobjItems.GetEnsembleHashCode();
         }
 
-        private KeyArray(T[] aobjItems)
+        public KeyArray(params T[] aobjItems)
         {
-            _aobjItems = aobjItems;
-            _intLength = _aobjItems.Length;
+            _intLength = aobjItems.Length;
+            _aobjItems = new T[_intLength];
+            Array.Copy(aobjItems, 0, _aobjItems, 0, _intLength);
+            _intHashCode = _aobjItems.GetEnsembleHashCode();
+        }
+
+        public KeyArray(T objItem0)
+        {
+            _intLength = 1;
+            _aobjItems = new T[_intLength];
+            _aobjItems[0] = objItem0;
+            _intHashCode = _aobjItems.GetEnsembleHashCode();
+        }
+
+        public KeyArray(T objItem0, T objItem1)
+        {
+            _intLength = 2;
+            _aobjItems = new T[_intLength];
+            _aobjItems[0] = objItem0;
+            _aobjItems[1] = objItem1;
+            _intHashCode = _aobjItems.GetEnsembleHashCode();
+        }
+
+        public KeyArray(T objItem0, T objItem1, T objItem2)
+        {
+            _intLength = 3;
+            _aobjItems = new T[_intLength];
+            _aobjItems[0] = objItem0;
+            _aobjItems[1] = objItem1;
+            _aobjItems[2] = objItem2;
+            _intHashCode = _aobjItems.GetEnsembleHashCode();
+        }
+
+        public KeyArray(T objItem0, T objItem1, T objItem2, T objItem3)
+        {
+            _intLength = 4;
+            _aobjItems = new T[_intLength];
+            _aobjItems[0] = objItem0;
+            _aobjItems[1] = objItem1;
+            _aobjItems[2] = objItem2;
+            _aobjItems[3] = objItem3;
+            _intHashCode = _aobjItems.GetEnsembleHashCode();
+        }
+
+        public KeyArray(T objItem0, ICollection<T> lstItems)
+        {
+            _intLength = 1 + lstItems.Count;
+            _aobjItems = new T[_intLength];
+            _aobjItems[0] = objItem0;
+            lstItems.CopyTo(_aobjItems, 1);
+            _intHashCode = _aobjItems.GetEnsembleHashCode();
+        }
+
+        public KeyArray(T objItem0, T objItem1, ICollection<T> lstItems)
+        {
+            _intLength = 2 + lstItems.Count;
+            _aobjItems = new T[_intLength];
+            _aobjItems[0] = objItem0;
+            _aobjItems[1] = objItem1;
+            lstItems.CopyTo(_aobjItems, 2);
+            _intHashCode = _aobjItems.GetEnsembleHashCode();
+        }
+
+        public KeyArray(T objItem0, T objItem1, T objItem2, ICollection<T> lstItems)
+        {
+            _intLength = 3 + lstItems.Count;
+            _aobjItems = new T[_intLength];
+            _aobjItems[0] = objItem0;
+            _aobjItems[1] = objItem1;
+            _aobjItems[2] = objItem2;
+            lstItems.CopyTo(_aobjItems, 3);
+            _intHashCode = _aobjItems.GetEnsembleHashCode();
+        }
+
+        public KeyArray(T objItem0, T objItem1, T objItem2, T objItem3, ICollection<T> lstItems)
+        {
+            _intLength = 4 + lstItems.Count;
+            _aobjItems = new T[_intLength];
+            _aobjItems[0] = objItem0;
+            _aobjItems[1] = objItem1;
+            _aobjItems[2] = objItem2;
+            _aobjItems[3] = objItem3;
+            lstItems.CopyTo(_aobjItems, 4);
             _intHashCode = _aobjItems.GetEnsembleHashCode();
         }
 
         public static async Task<KeyArray<T>> NewAsync(IAsyncEnumerable<T> lstItems, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
-            return new KeyArray<T>((await lstItems.ToListAsync(token).ConfigureAwait(false)).ToArray());
+            return new KeyArray<T>(await lstItems.ToListAsync(token).ConfigureAwait(false));
         }
 
         /// <inheritdoc />
@@ -92,15 +173,80 @@ namespace Chummer
         /// <inheritdoc cref="Array.Length" />
         public int Length => _intLength;
 
+        /// <inheritdoc cref="Array.Length" />
+        public int Count => _intLength;
+
+        public bool IsReadOnly => true;
+
         /// <inheritdoc />
-        public T this[int index] => _aobjItems[index];
+        public T this[int index]
+        {
+            get => _aobjItems[index];
+            set => throw new NotSupportedException();
+        }
 
         /// <inheritdoc />
         public override int GetHashCode() => _intHashCode;
 
         public static bool operator ==(KeyArray<T> lhs, KeyArray<T> rhs) => lhs.Equals(rhs);
 
+        public static bool operator ==(KeyArray<T> lhs, KeyArray<string> rhs) => lhs.Equals(rhs);
+
         public static bool operator !=(KeyArray<T> lhs, KeyArray<T> rhs) => !(lhs == rhs);
+
+        public static bool operator !=(KeyArray<T> lhs, KeyArray<string> rhs) => !(lhs == rhs);
+
+        /// <inheritdoc />
+        public bool Equals(KeyArray<string> other)
+        {
+            if (GetHashCode() != other.GetHashCode())
+                return false;
+            if (Length != other.Length)
+                return false;
+            if (_aobjItems is string[] aobjItemsStringCast)
+            {
+                for (int i = 0; i < Length; ++i)
+                {
+                    string strLoop = aobjItemsStringCast[i];
+                    if (strLoop == null)
+                    {
+                        if (other[i] != null)
+                            return false;
+                    }
+                    else if (!strLoop.Equals(other[i], StringComparison.Ordinal))
+                        return false;
+                }
+            }
+            else if (_aobjItems is IEquatable<string>[] aobjItemsCast)
+            {
+                for (int i = 0; i < Length; ++i)
+                {
+                    IEquatable<string> objLoop = aobjItemsCast[i];
+                    if (objLoop == null)
+                    {
+                        if (other[i] != null)
+                            return false;
+                    }
+                    else if (!objLoop.Equals(other[i]))
+                        return false;
+                }
+            }
+            else
+            {
+                for (int i = 0; i < Length; ++i)
+                {
+                    T objLoop = this[i];
+                    if (objLoop == null)
+                    {
+                        if (other[i] != null)
+                            return false;
+                    }
+                    else if (!objLoop.Equals(other[i]))
+                        return false;
+                }
+            }
+            return true;
+        }
 
         /// <inheritdoc />
         public bool Equals(KeyArray<T> other)
@@ -109,10 +255,33 @@ namespace Chummer
                 return false;
             if (Length != other.Length)
                 return false;
-            for (int i = 0; i < Length; ++i)
+            if (_aobjItems is IEquatable<T>[] aobjItemsCast)
             {
-                if (!Equals(this[i], other[i]))
-                    return false;
+                for (int i = 0; i < Length; ++i)
+                {
+                    IEquatable<T> objLoop = aobjItemsCast[i];
+                    if (objLoop == null)
+                    {
+                        if (other[i] != null)
+                            return false;
+                    }
+                    else if (!objLoop.Equals(other[i]))
+                        return false;
+                }
+            }
+            else
+            {
+                for (int i = 0; i < Length; ++i)
+                {
+                    T objLoop = this[i];
+                    if (objLoop == null)
+                    {
+                        if (other[i] != null)
+                            return false;
+                    }
+                    else if (!objLoop.Equals(other[i]))
+                        return false;
+                }
             }
             return true;
         }
@@ -121,6 +290,36 @@ namespace Chummer
         public override bool Equals(object obj)
         {
             return obj != null && Equals((KeyArray<T>)obj);
+        }
+
+        public int IndexOf(T item)
+        {
+            return Array.IndexOf(_aobjItems, item);
+        }
+
+        public void Insert(int index, T item)
+        {
+            throw new NotSupportedException();
+        }
+
+        public void RemoveAt(int index)
+        {
+            throw new NotSupportedException();
+        }
+
+        public void Add(T item)
+        {
+            throw new NotSupportedException();
+        }
+
+        public void Clear()
+        {
+            throw new NotSupportedException();
+        }
+
+        public bool Remove(T item)
+        {
+            throw new NotSupportedException();
         }
     }
 }

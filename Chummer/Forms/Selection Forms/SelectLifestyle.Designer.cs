@@ -38,7 +38,7 @@ namespace Chummer
             System.Windows.Forms.TreeNode treeNode2 = new System.Windows.Forms.TreeNode("Negative Qualities");
             System.Windows.Forms.TreeNode treeNode3 = new System.Windows.Forms.TreeNode("Entertainments");
             System.Windows.Forms.TreeNode treeNode4 = new System.Windows.Forms.TreeNode("Free Matrix Grids");
-            this.Label_SelectAdvancedLifestyle_Upgrade_Comforts = new System.Windows.Forms.Label();
+            this.lblRatingLabel = new System.Windows.Forms.Label();
             this.cmdOKAdd = new System.Windows.Forms.Button();
             this.cmdCancel = new System.Windows.Forms.Button();
             this.cmdOK = new System.Windows.Forms.Button();
@@ -111,19 +111,19 @@ namespace Chummer
             this.tlpLifestyleQuality.SuspendLayout();
             this.SuspendLayout();
             // 
-            // Label_SelectAdvancedLifestyle_Upgrade_Comforts
+            // lblRatingLabel
             // 
-            this.Label_SelectAdvancedLifestyle_Upgrade_Comforts.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
-            this.Label_SelectAdvancedLifestyle_Upgrade_Comforts.AutoSize = true;
-            this.tlpRight.SetColumnSpan(this.Label_SelectAdvancedLifestyle_Upgrade_Comforts, 2);
-            this.Label_SelectAdvancedLifestyle_Upgrade_Comforts.Location = new System.Drawing.Point(191, 60);
-            this.Label_SelectAdvancedLifestyle_Upgrade_Comforts.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
-            this.Label_SelectAdvancedLifestyle_Upgrade_Comforts.Name = "Label_SelectAdvancedLifestyle_Upgrade_Comforts";
-            this.Label_SelectAdvancedLifestyle_Upgrade_Comforts.Size = new System.Drawing.Size(41, 13);
-            this.Label_SelectAdvancedLifestyle_Upgrade_Comforts.TabIndex = 2;
-            this.Label_SelectAdvancedLifestyle_Upgrade_Comforts.Tag = "Label_SelectAdvancedLifestyle_Rating";
-            this.Label_SelectAdvancedLifestyle_Upgrade_Comforts.Text = "Rating:";
-            this.Label_SelectAdvancedLifestyle_Upgrade_Comforts.TextAlign = System.Drawing.ContentAlignment.BottomLeft;
+            this.lblRatingLabel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
+            this.lblRatingLabel.AutoSize = true;
+            this.tlpRight.SetColumnSpan(this.lblRatingLabel, 2);
+            this.lblRatingLabel.Location = new System.Drawing.Point(191, 60);
+            this.lblRatingLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblRatingLabel.Name = "lblRatingLabel";
+            this.lblRatingLabel.Size = new System.Drawing.Size(41, 13);
+            this.lblRatingLabel.TabIndex = 2;
+            this.lblRatingLabel.Tag = "Label_SelectAdvancedLifestyle_Rating";
+            this.lblRatingLabel.Text = "Rating:";
+            this.lblRatingLabel.TextAlign = System.Drawing.ContentAlignment.BottomLeft;
             // 
             // cmdOKAdd
             // 
@@ -416,6 +416,7 @@ namespace Chummer
             this.lblQualitySource.TabIndex = 69;
             this.lblQualitySource.Text = "[Source]";
             this.lblQualitySource.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.lblQualitySource.ToolTipText = "";
             this.lblQualitySource.Click += new System.EventHandler(this.OpenSourceFromLabel);
             // 
             // lblQualitySourceLabel
@@ -504,7 +505,7 @@ namespace Chummer
             this.lblBonusLP.Anchor = System.Windows.Forms.AnchorStyles.Right;
             this.lblBonusLP.AutoSize = true;
             this.tlpRight.SetColumnSpan(this.lblBonusLP, 2);
-            this.lblBonusLP.Location = new System.Drawing.Point(195, 234);
+            this.lblBonusLP.Location = new System.Drawing.Point(217, 234);
             this.lblBonusLP.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
             this.lblBonusLP.Name = "lblBonusLP";
             this.tlpRight.SetRowSpan(this.lblBonusLP, 2);
@@ -562,8 +563,8 @@ namespace Chummer
             treeNode2,
             treeNode3,
             treeNode4});
-            this.tlpMain.SetRowSpan(this.treLifestyleQualities, 4);
-            this.treLifestyleQualities.Size = new System.Drawing.Size(300, 508);
+            this.tlpMain.SetRowSpan(this.treLifestyleQualities, 3);
+            this.treLifestyleQualities.Size = new System.Drawing.Size(300, 479);
             this.treLifestyleQualities.TabIndex = 53;
             this.treLifestyleQualities.AfterSelect += new System.Windows.Forms.TreeViewEventHandler(this.treLifestyleQualities_AfterSelect);
             // 
@@ -616,7 +617,7 @@ namespace Chummer
             this.tlpRight.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
             this.tlpRight.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
             this.tlpRight.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tlpRight.Controls.Add(this.Label_SelectAdvancedLifestyle_Upgrade_Comforts, 2, 1);
+            this.tlpRight.Controls.Add(this.lblRatingLabel, 2, 1);
             this.tlpRight.Controls.Add(this.lblSource, 1, 10);
             this.tlpRight.Controls.Add(this.lblComforts, 1, 2);
             this.tlpRight.Controls.Add(this.lblSourceLabel, 0, 10);
@@ -712,6 +713,11 @@ namespace Chummer
             this.nudArea.Name = "nudArea";
             this.nudArea.Size = new System.Drawing.Size(41, 20);
             this.nudArea.TabIndex = 40;
+            this.nudArea.Value = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
             // 
             // nudSecurity
             // 
@@ -732,6 +738,11 @@ namespace Chummer
             this.nudSecurity.Name = "nudSecurity";
             this.nudSecurity.Size = new System.Drawing.Size(41, 20);
             this.nudSecurity.TabIndex = 41;
+            this.nudSecurity.Value = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
             // 
             // lblSecurity
             // 
@@ -789,6 +800,11 @@ namespace Chummer
             this.nudRoommates.Name = "nudRoommates";
             this.nudRoommates.Size = new System.Drawing.Size(56, 20);
             this.nudRoommates.TabIndex = 15;
+            this.nudRoommates.Value = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
             this.nudRoommates.ValueChanged += new System.EventHandler(this.nudRoommates_ValueChanged);
             // 
             // chkSplitCostWithRoommates
@@ -800,10 +816,11 @@ namespace Chummer
             this.chkSplitCostWithRoommates.Location = new System.Drawing.Point(191, 174);
             this.chkSplitCostWithRoommates.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
             this.chkSplitCostWithRoommates.Name = "chkSplitCostWithRoommates";
-            this.chkSplitCostWithRoommates.Size = new System.Drawing.Size(97, 17);
+            this.chkSplitCostWithRoommates.Size = new System.Drawing.Size(75, 17);
             this.chkSplitCostWithRoommates.TabIndex = 74;
             this.chkSplitCostWithRoommates.Tag = "Label_SelectAdvancedLifestyle_Tenant";
             this.chkSplitCostWithRoommates.Text = "Split Costs";
+            this.chkSplitCostWithRoommates.ToolTipText = "";
             this.chkSplitCostWithRoommates.UseVisualStyleBackColor = true;
             // 
             // chkTrustFund
@@ -818,6 +835,7 @@ namespace Chummer
             this.chkTrustFund.Size = new System.Drawing.Size(77, 17);
             this.chkTrustFund.TabIndex = 54;
             this.chkTrustFund.Text = "Trust Fund";
+            this.chkTrustFund.ToolTipText = "";
             this.chkTrustFund.UseVisualStyleBackColor = true;
             this.chkTrustFund.Visible = false;
             this.chkTrustFund.CheckedChanged += new System.EventHandler(this.chkTrustFund_Changed);
@@ -950,7 +968,7 @@ namespace Chummer
             // 
             this.nudBonusLP.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
             this.nudBonusLP.AutoSize = true;
-            this.nudBonusLP.Location = new System.Drawing.Point(281, 237);
+            this.nudBonusLP.Location = new System.Drawing.Point(303, 237);
             this.nudBonusLP.Maximum = new decimal(new int[] {
             100,
             0,
@@ -965,6 +983,11 @@ namespace Chummer
             this.tlpRight.SetRowSpan(this.nudBonusLP, 2);
             this.nudBonusLP.Size = new System.Drawing.Size(41, 20);
             this.nudBonusLP.TabIndex = 82;
+            this.nudBonusLP.Value = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
             this.nudBonusLP.Visible = false;
             // 
             // chkBonusLPRandomize
@@ -974,7 +997,7 @@ namespace Chummer
             this.chkBonusLPRandomize.Checked = true;
             this.chkBonusLPRandomize.CheckState = System.Windows.Forms.CheckState.Checked;
             this.chkBonusLPRandomize.DefaultColorScheme = true;
-            this.chkBonusLPRandomize.Location = new System.Drawing.Point(328, 238);
+            this.chkBonusLPRandomize.Location = new System.Drawing.Point(350, 238);
             this.chkBonusLPRandomize.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
             this.chkBonusLPRandomize.Name = "chkBonusLPRandomize";
             this.tlpRight.SetRowSpan(this.chkBonusLPRandomize, 2);
@@ -982,6 +1005,7 @@ namespace Chummer
             this.chkBonusLPRandomize.TabIndex = 83;
             this.chkBonusLPRandomize.Tag = "Checkbox_Randomize1D6";
             this.chkBonusLPRandomize.Text = "Randomize 1D6";
+            this.chkBonusLPRandomize.ToolTipText = "";
             this.chkBonusLPRandomize.UseVisualStyleBackColor = true;
             this.chkBonusLPRandomize.Visible = false;
             this.chkBonusLPRandomize.CheckedChanged += new System.EventHandler(this.chkTravelerBonusLPRandomize_CheckedChanged);
@@ -1005,6 +1029,11 @@ namespace Chummer
             this.nudComforts.Name = "nudComforts";
             this.nudComforts.Size = new System.Drawing.Size(41, 20);
             this.nudComforts.TabIndex = 39;
+            this.nudComforts.Value = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
             // 
             // tlpLifestyleQuality
             // 
@@ -1045,10 +1074,11 @@ namespace Chummer
             this.chkQualityUseLPCost.TabIndex = 78;
             this.chkQualityUseLPCost.Tag = "Label_SelectAdvancedLifestyle_LPContribution";
             this.chkQualityUseLPCost.Text = "Use Lifestyle Points to Pay for Quality";
+            this.chkQualityUseLPCost.ToolTipText = "";
             this.chkQualityUseLPCost.UseVisualStyleBackColor = true;
             this.chkQualityUseLPCost.CheckedChanged += new System.EventHandler(this.chkQualityContributesLP_CheckedChanged);
             // 
-            // SelectLifestyleAdvanced
+            // SelectLifestyle
             // 
             this.AcceptButton = this.cmdOK;
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
@@ -1094,7 +1124,7 @@ namespace Chummer
         }
         #endregion
 
-        private System.Windows.Forms.Label Label_SelectAdvancedLifestyle_Upgrade_Comforts;
+        private System.Windows.Forms.Label lblRatingLabel;
         private System.Windows.Forms.Button cmdOKAdd;
         private System.Windows.Forms.Button cmdCancel;
         private System.Windows.Forms.Button cmdOK;
@@ -1123,7 +1153,7 @@ namespace Chummer
         private Chummer.ColorableCheckBox chkTrustFund;
         private System.Windows.Forms.Label lblQualityLp;
         private System.Windows.Forms.Label lblQualityLPLabel;
-        private LabelWithToolTip lblQualitySource;
+        private Chummer.LabelWithToolTip lblQualitySource;
         private System.Windows.Forms.Label lblQualitySourceLabel;
         private System.Windows.Forms.Label lblQualityCost;
         private System.Windows.Forms.Label lblQualityCostLabel;

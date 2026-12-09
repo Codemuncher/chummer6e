@@ -58,6 +58,7 @@ namespace Chummer
             this.UpdateParentForToolTipControls();
             if (_objLifestyle.StyleType == LifestyleType.Standard)
             {
+                lblRatingLabel.Visible = false;
                 lblAreaLabel.Visible = false;
                 lblArea.Visible = false;
                 nudArea.Visible = false;
@@ -121,7 +122,7 @@ namespace Chummer
                             foreach (LifestyleQuality objQuality in e.NewItems)
                             {
                                 token.ThrowIfCancellationRequested();
-                                await AddToTree(objQuality).ConfigureAwait(false);
+                                await AddToTree(objQuality, token).ConfigureAwait(false);
                             }
 
                             break;
@@ -137,7 +138,7 @@ namespace Chummer
                                     {
                                         TreeNode objParent = objNode.Parent;
                                         objNode.Remove();
-                                        if (objParent.Level == 0 && objParent.Nodes.Count == 0)
+                                        if (objParent.Level == 0 && objParent.GetNodeCount(false) == 0)
                                             objParent.Remove();
                                     }
                                 }, token: token).ConfigureAwait(false);
@@ -164,7 +165,7 @@ namespace Chummer
 
                             foreach (LifestyleQuality objQuality in e.NewItems)
                             {
-                                await AddToTree(objQuality).ConfigureAwait(false);
+                                await AddToTree(objQuality, token).ConfigureAwait(false);
                             }
 
                             if (lstOldParents.Count > 0)
@@ -173,7 +174,7 @@ namespace Chummer
                                 {
                                     foreach (TreeNode objOldParent in lstOldParents)
                                     {
-                                        if (objOldParent.Level == 0 && objOldParent.Nodes.Count == 0)
+                                        if (objOldParent.Level == 0 && objOldParent.GetNodeCount(false) == 0)
                                             objOldParent.Remove();
                                     }
                                 }, token: token).ConfigureAwait(false);
@@ -185,20 +186,20 @@ namespace Chummer
 
                     break;
 
-                    async ValueTask AddToTree(LifestyleQuality objQuality)
+                    async ValueTask AddToTree(LifestyleQuality objQuality, CancellationToken innerToken)
                     {
-                        TreeNode objNode = await objQuality.CreateTreeNode(token).ConfigureAwait(false);
+                        TreeNode objNode = await objQuality.CreateTreeNode(innerToken).ConfigureAwait(false);
                         if (objNode == null)
                             return;
                         TreeNode objParentNode;
-                        if (await objQuality.GetIsFreeGridAsync(token).ConfigureAwait(false))
+                        if (await objQuality.GetIsFreeGridAsync(innerToken).ConfigureAwait(false))
                         {
                             if (nodFreeGridsRoot == null)
                             {
                                 nodFreeGridsRoot = new TreeNode
                                 {
                                     Tag = "Node_SelectAdvancedLifestyle_FreeMatrixGrids",
-                                    Text = await LanguageManager.GetStringAsync("Node_SelectAdvancedLifestyle_FreeMatrixGrids", token: token).ConfigureAwait(false)
+                                    Text = await LanguageManager.GetStringAsync("Node_SelectAdvancedLifestyle_FreeMatrixGrids", token: innerToken).ConfigureAwait(false)
                                 };
                                 // ReSharper disable once AssignNullToNotNullAttribute
                                 await treLifestyleQualities.DoThreadSafeAsync(x =>
@@ -209,7 +210,7 @@ namespace Chummer
                                         // ReSharper disable once AssignNullToNotNullAttribute
                                         + (nodEntertainmentsRoot == null ? 0 : 1), nodFreeGridsRoot);
                                     nodFreeGridsRoot.Expand();
-                                }, token: token).ConfigureAwait(false);
+                                }, token: innerToken).ConfigureAwait(false);
                             }
                             objParentNode = nodFreeGridsRoot;
                         }
@@ -224,7 +225,7 @@ namespace Chummer
                                         {
                                             Tag = "Node_SelectAdvancedLifestyle_PositiveQualities",
                                             Text = await LanguageManager.GetStringAsync(
-                                                "Node_SelectAdvancedLifestyle_PositiveQualities", token: token).ConfigureAwait(false)
+                                                "Node_SelectAdvancedLifestyle_PositiveQualities", token: innerToken).ConfigureAwait(false)
                                         };
                                         // ReSharper disable once AssignNullToNotNullAttribute
                                         await treLifestyleQualities.DoThreadSafeAsync(x =>
@@ -232,7 +233,7 @@ namespace Chummer
                                             x.Nodes.Insert(0,
                                                            nodPositiveQualityRoot);
                                             nodPositiveQualityRoot.Expand();
-                                        }, token: token).ConfigureAwait(false);
+                                        }, token: innerToken).ConfigureAwait(false);
                                     }
 
                                     objParentNode = nodPositiveQualityRoot;
@@ -245,7 +246,7 @@ namespace Chummer
                                         {
                                             Tag = "Node_SelectAdvancedLifestyle_NegativeQualities",
                                             Text = await LanguageManager.GetStringAsync(
-                                                "Node_SelectAdvancedLifestyle_NegativeQualities", token: token).ConfigureAwait(false)
+                                                "Node_SelectAdvancedLifestyle_NegativeQualities", token: innerToken).ConfigureAwait(false)
                                         };
                                         // ReSharper disable once AssignNullToNotNullAttribute
                                         await treLifestyleQualities.DoThreadSafeAsync(x =>
@@ -253,7 +254,7 @@ namespace Chummer
                                             x.Nodes.Insert(nodPositiveQualityRoot == null ? 0 : 1,
                                                            nodNegativeQualityRoot);
                                             nodNegativeQualityRoot.Expand();
-                                        }, token: token).ConfigureAwait(false);
+                                        }, token: innerToken).ConfigureAwait(false);
                                     }
 
                                     objParentNode = nodNegativeQualityRoot;
@@ -266,7 +267,7 @@ namespace Chummer
                                         {
                                             Tag = "Node_SelectAdvancedLifestyle_Entertainments",
                                             Text = await LanguageManager.GetStringAsync(
-                                                "Node_SelectAdvancedLifestyle_Entertainments", token: token).ConfigureAwait(false)
+                                                "Node_SelectAdvancedLifestyle_Entertainments", token: innerToken).ConfigureAwait(false)
                                         };
                                         await treLifestyleQualities.DoThreadSafeAsync(x =>
                                         {
@@ -275,7 +276,7 @@ namespace Chummer
                                                 // ReSharper disable once AssignNullToNotNullAttribute
                                                 + (nodNegativeQualityRoot == null ? 0 : 1), nodEntertainmentsRoot);
                                             nodEntertainmentsRoot.Expand();
-                                        }, token: token).ConfigureAwait(false);
+                                        }, token: innerToken).ConfigureAwait(false);
                                     }
 
                                     objParentNode = nodEntertainmentsRoot;
@@ -288,7 +289,7 @@ namespace Chummer
                             if (objParentNode == null)
                                 return;
                             TreeNodeCollection lstParentNodeChildren = objParentNode.Nodes;
-                            int intNodesCount = lstParentNodeChildren.Count;
+                            int intNodesCount = objParentNode.GetNodeCount(false);
                             int intTargetIndex = 0;
                             for (; intTargetIndex < intNodesCount; ++intTargetIndex)
                             {
@@ -300,7 +301,7 @@ namespace Chummer
 
                             lstParentNodeChildren.Insert(intTargetIndex, objNode);
                             x.SelectedNode = objNode;
-                        }, token: token).ConfigureAwait(false);
+                        }, token: innerToken).ConfigureAwait(false);
                     }
                 }
             }
@@ -317,12 +318,12 @@ namespace Chummer
 
             await treLifestyleQualities.DoThreadSafeAsync(x => x.Nodes.Clear(), token: token).ConfigureAwait(false);
 
-            await _objLifestyle.LifestyleQualities.ForEachAsync(async objQuality =>
+            await _objLifestyle.LifestyleQualities.ForEachAsync(async (objQuality, t) =>
             {
-                TreeNode objNode = await objQuality.CreateTreeNode(token).ConfigureAwait(false);
+                TreeNode objNode = await objQuality.CreateTreeNode(t).ConfigureAwait(false);
                 if (objNode == null)
                     return;
-                if (await objQuality.GetIsFreeGridAsync(token).ConfigureAwait(false))
+                if (await objQuality.GetIsFreeGridAsync(t).ConfigureAwait(false))
                 {
                     if (nodFreeGridsRoot == null)
                     {
@@ -330,7 +331,7 @@ namespace Chummer
                         {
                             Tag = "Node_SelectAdvancedLifestyle_PositiveQualities",
                             Text = await LanguageManager
-                                .GetStringAsync("Node_SelectAdvancedLifestyle_PositiveQualities", token: token)
+                                .GetStringAsync("Node_SelectAdvancedLifestyle_PositiveQualities", token: t)
                                 .ConfigureAwait(false)
                         };
                         nodFreeGridsRoot = objNewNode;
@@ -341,11 +342,11 @@ namespace Chummer
                         {
                             x.Nodes.Insert(intOffset, objNewNode);
                             objNewNode.Expand();
-                        }, token: token).ConfigureAwait(false);
+                        }, token: t).ConfigureAwait(false);
                     }
 
                     TreeNode root = nodFreeGridsRoot;
-                    await treLifestyleQualities.DoThreadSafeAsync(() => root.Nodes.Add(objNode), token: token)
+                    await treLifestyleQualities.DoThreadSafeAsync(() => root.Nodes.Add(objNode), token: t)
                         .ConfigureAwait(false);
                 }
                 else
@@ -361,7 +362,7 @@ namespace Chummer
                                     Tag = "Node_SelectAdvancedLifestyle_PositiveQualities",
                                     Text = await LanguageManager.GetStringAsync(
                                             "Node_SelectAdvancedLifestyle_PositiveQualities",
-                                            token: token)
+                                            token: t)
                                         .ConfigureAwait(false)
                                 };
                                 nodPositiveQualityRoot = objNewNode;
@@ -369,11 +370,11 @@ namespace Chummer
                                 {
                                     x.Nodes.Insert(0, objNewNode);
                                     objNewNode.Expand();
-                                }, token: token).ConfigureAwait(false);
+                                }, token: t).ConfigureAwait(false);
                             }
 
                             TreeNode root = nodPositiveQualityRoot;
-                            await treLifestyleQualities.DoThreadSafeAsync(() => root.Nodes.Add(objNode), token: token)
+                            await treLifestyleQualities.DoThreadSafeAsync(() => root.Nodes.Add(objNode), token: t)
                                 .ConfigureAwait(false);
                             break;
                         }
@@ -386,7 +387,7 @@ namespace Chummer
                                     Tag = "Node_SelectAdvancedLifestyle_NegativeQualities",
                                     Text = await LanguageManager.GetStringAsync(
                                             "Node_SelectAdvancedLifestyle_NegativeQualities",
-                                            token: token)
+                                            token: t)
                                         .ConfigureAwait(false)
                                 };
                                 nodNegativeQualityRoot = objNewNode;
@@ -395,11 +396,11 @@ namespace Chummer
                                 {
                                     x.Nodes.Insert(intOffset, objNewNode);
                                     objNewNode.Expand();
-                                }, token: token).ConfigureAwait(false);
+                                }, token: t).ConfigureAwait(false);
                             }
 
                             TreeNode root = nodNegativeQualityRoot;
-                            await treLifestyleQualities.DoThreadSafeAsync(() => root.Nodes.Add(objNode), token: token)
+                            await treLifestyleQualities.DoThreadSafeAsync(() => root.Nodes.Add(objNode), token: t)
                                 .ConfigureAwait(false);
                             break;
                         }
@@ -412,7 +413,7 @@ namespace Chummer
                                     Tag = "Node_SelectAdvancedLifestyle_Entertainments",
                                     Text = await LanguageManager.GetStringAsync(
                                             "Node_SelectAdvancedLifestyle_Entertainments",
-                                            token: token)
+                                            token: t)
                                         .ConfigureAwait(false)
                                 };
                                 nodEntertainmentsRoot = objNewNode;
@@ -422,12 +423,12 @@ namespace Chummer
                                 {
                                     x.Nodes.Insert(intOffset, objNewNode);
                                     objNewNode.Expand();
-                                }, token: token).ConfigureAwait(false);
+                                }, token: t).ConfigureAwait(false);
                             }
 
                             TreeNode root = nodEntertainmentsRoot;
                             await treLifestyleQualities
-                                .DoThreadSafeAsync(() => root.Nodes.Add(objNode), token: token)
+                                .DoThreadSafeAsync(() => root.Nodes.Add(objNode), token: t)
                                 .ConfigureAwait(false);
                             break;
                         }
@@ -438,7 +439,7 @@ namespace Chummer
             await treLifestyleQualities.DoThreadSafeAsync(x => x.SortCustomAlphabetically(strSelectedNode), token: token).ConfigureAwait(false);
         }
 
-        private async void SelectAdvancedLifestyle_Load(object sender, EventArgs e)
+        private async void SelectAdvancedLifestyle_Load(object _, EventArgs e)
         {
             // Populate the Advanced Lifestyle ComboBoxes.
             // Lifestyles.
@@ -692,19 +693,19 @@ namespace Chummer
             await RefreshSelectedLifestyle().ConfigureAwait(false);
         }
 
-        private async void cmdOK_Click(object sender, EventArgs e)
+        private async void cmdOK_Click(object _, EventArgs e)
         {
             AddAgain = false;
             await AcceptForm().ConfigureAwait(false);
         }
 
-        private void cmdCancel_Click(object sender, EventArgs e)
+        private void cmdCancel_Click(object _, EventArgs e)
         {
             DialogResult = DialogResult.Cancel;
             Close();
         }
 
-        private void chkTrustFund_Changed(object sender, EventArgs e)
+        private void chkTrustFund_Changed(object _, EventArgs e)
         {
             if (_intSkipRefresh > 0)
                 return;
@@ -717,20 +718,20 @@ namespace Chummer
             nudRoommates.Enabled = !chkTrustFund.Checked;
         }
 
-        private async void cmdOKAdd_Click(object sender, EventArgs e)
+        private async void cmdOKAdd_Click(object _, EventArgs e)
         {
             AddAgain = true;
             await AcceptForm().ConfigureAwait(false);
         }
 
-        private async void cboBaseLifestyle_SelectedIndexChanged(object sender, EventArgs e)
+        private async void cboBaseLifestyle_SelectedIndexChanged(object _, EventArgs e)
         {
             if (_intSkipRefresh > 0)
                 return;
             await RefreshSelectedLifestyle().ConfigureAwait(false);
         }
 
-        private void nudRoommates_ValueChanged(object sender, EventArgs e)
+        private void nudRoommates_ValueChanged(object _, EventArgs e)
         {
             if (_intSkipRefresh > 0)
                 return;
@@ -745,7 +746,7 @@ namespace Chummer
                 chkSplitCostWithRoommates.Enabled = true;
         }
 
-        private async void cmdAddQuality_Click(object sender, EventArgs e)
+        private async void cmdAddQuality_Click(object _, EventArgs e)
         {
             bool blnAddAgain;
             do
@@ -785,7 +786,7 @@ namespace Chummer
             while (blnAddAgain);
         }
 
-        private async void cmdDeleteQuality_Click(object sender, EventArgs e)
+        private async void cmdDeleteQuality_Click(object _, EventArgs e)
         {
             // Locate the selected Quality.
             TreeNode objNode = await treLifestyleQualities.DoThreadSafeFuncAsync(x => x.SelectedNode).ConfigureAwait(false);
@@ -841,7 +842,7 @@ namespace Chummer
             }
         }
 
-        private async void chkQualityContributesLP_CheckedChanged(object sender, EventArgs e)
+        private async void chkQualityContributesLP_CheckedChanged(object _, EventArgs e)
         {
             if (_intSkipRefresh > 0 || await _objLifestyle.GetStyleTypeAsync().ConfigureAwait(false) == LifestyleType.Standard)
                 return;
@@ -858,7 +859,7 @@ namespace Chummer
             await treLifestyleQualities.DoThreadSafeAsync(() => objNode.Text = strNewTreeNodeText).ConfigureAwait(false);
         }
 
-        private async void chkTravelerBonusLPRandomize_CheckedChanged(object sender, EventArgs e)
+        private async void chkTravelerBonusLPRandomize_CheckedChanged(object _, EventArgs e)
         {
             if (await _objLifestyle.GetStyleTypeAsync().ConfigureAwait(false) == LifestyleType.Standard)
                 return;
@@ -878,7 +879,7 @@ namespace Chummer
         }
 
         // Hacky solutions to data binding causing cursor to reset whenever the user is typing something in: have text changes start a timer, and have a 1s delay in the timer update fire the text update
-        private void cboCity_SelectedIndexChanged(object sender, EventArgs e)
+        private void cboCity_SelectedIndexChanged(object _, EventArgs e)
         {
             if (_tmrCityChangeTimer == null)
                 return;
@@ -889,7 +890,7 @@ namespace Chummer
             _tmrCityChangeTimer.Start();
         }
 
-        private void cboDistrict_SelectedIndexChanged(object sender, EventArgs e)
+        private void cboDistrict_SelectedIndexChanged(object _, EventArgs e)
         {
             if (_tmrDistrictChangeTimer == null)
                 return;
@@ -900,7 +901,7 @@ namespace Chummer
             _tmrDistrictChangeTimer.Start();
         }
 
-        private void cboBorough_SelectedIndexChanged(object sender, EventArgs e)
+        private void cboBorough_SelectedIndexChanged(object _, EventArgs e)
         {
             if (_tmrBoroughChangeTimer == null)
                 return;
@@ -911,7 +912,7 @@ namespace Chummer
             _tmrBoroughChangeTimer.Start();
         }
 
-        private async void CityChangeTimer_Tick(object sender, EventArgs e)
+        private async void CityChangeTimer_Tick(object _, EventArgs e)
         {
             _tmrCityChangeTimer.Stop();
             Interlocked.Increment(ref _intUpdatingCity);
@@ -928,7 +929,7 @@ namespace Chummer
             await RefreshDistrictList().ConfigureAwait(false);
         }
 
-        private async void DistrictChangeTimer_Tick(object sender, EventArgs e)
+        private async void DistrictChangeTimer_Tick(object _, EventArgs e)
         {
             _tmrDistrictChangeTimer.Stop();
             Interlocked.Increment(ref _intUpdatingDistrict);
@@ -945,7 +946,7 @@ namespace Chummer
             await RefreshBoroughList().ConfigureAwait(false);
         }
 
-        private async void BoroughChangeTimer_Tick(object sender, EventArgs e)
+        private async void BoroughChangeTimer_Tick(object _, EventArgs e)
         {
             _tmrBoroughChangeTimer.Stop();
             Interlocked.Increment(ref _intUpdatingBorough);
@@ -1100,12 +1101,12 @@ namespace Chummer
                 string strBaseLifestyleName
                     = await cboBaseLifestyle.DoThreadSafeFuncAsync(x => x.Text, token).ConfigureAwait(false);
                 if (string.IsNullOrWhiteSpace(strBaseLifestyleName))
-                    strBonusLP = string.Format(GlobalSettings.CultureInfo, strBonusLP, string.Empty);
+                    strBonusLP = StringExtensions.FastFormat(strBonusLP, string.Empty);
                 else
                 {
                     string strSpace = await LanguageManager.GetStringAsync("String_Space", token: token)
                                                            .ConfigureAwait(false);
-                    strBonusLP = string.Format(GlobalSettings.CultureInfo, strBonusLP, strBaseLifestyleName + strSpace);
+                    strBonusLP = StringExtensions.FastFormat(strBonusLP, strBaseLifestyleName + strSpace);
                 }
                 await lblBonusLP.DoThreadSafeAsync(x =>
                 {
@@ -1146,7 +1147,7 @@ namespace Chummer
             }
         }
 
-        private async void OpenSourceFromLabel(object sender, EventArgs e)
+        private async void OpenSourceFromLabel(object sender, EventArgs _)
         {
             await CommonFunctions.OpenPdfFromControl(sender).ConfigureAwait(false);
         }

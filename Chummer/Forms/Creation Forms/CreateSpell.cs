@@ -21,6 +21,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -48,7 +49,7 @@ namespace Chummer
             _objXmlDocument = objCharacter.LoadDataXPath("spells.xml");
         }
 
-        private async void CreateSpell_Load(object sender, EventArgs e)
+        private async void CreateSpell_Load(object _, EventArgs e)
         {
             await lblDV.DoThreadSafeAsync(x => x.Text = 0.ToString(GlobalSettings.CultureInfo)).ConfigureAwait(false);
 
@@ -106,7 +107,7 @@ namespace Chummer
             await CalculateDrain().ConfigureAwait(false);
         }
 
-        private async void cboCategory_SelectedIndexChanged(object sender, EventArgs e)
+        private async void cboCategory_SelectedIndexChanged(object _, EventArgs e)
         {
             if (await cboCategory.DoThreadSafeFuncAsync(x => x.SelectedValue.ToString()).ConfigureAwait(false) == "Health")
             {
@@ -123,22 +124,22 @@ namespace Chummer
             await CalculateDrain().ConfigureAwait(false);
         }
 
-        private async void cboType_SelectedIndexChanged(object sender, EventArgs e)
+        private async void cboType_SelectedIndexChanged(object _, EventArgs e)
         {
             await CalculateDrain().ConfigureAwait(false);
         }
 
-        private async void cboRange_SelectedIndexChanged(object sender, EventArgs e)
+        private async void cboRange_SelectedIndexChanged(object _, EventArgs e)
         {
             await CalculateDrain().ConfigureAwait(false);
         }
 
-        private async void cboDuration_SelectedIndexChanged(object sender, EventArgs e)
+        private async void cboDuration_SelectedIndexChanged(object _, EventArgs e)
         {
             await CalculateDrain().ConfigureAwait(false);
         }
 
-        private async void chkModifier_CheckedChanged(object sender, EventArgs e)
+        private async void chkModifier_CheckedChanged(object _, EventArgs e)
         {
             await cboType.DoThreadSafeAsync(x => x.Enabled = true).ConfigureAwait(false);
             if (_intSkipRefresh > 0)
@@ -558,7 +559,7 @@ namespace Chummer
             await CalculateDrain().ConfigureAwait(false);
         }
 
-        private async void chkRestricted_CheckedChanged(object sender, EventArgs e)
+        private async void chkRestricted_CheckedChanged(object _, EventArgs e)
         {
             await chkVeryRestricted.DoThreadSafeAsync(x => x.Enabled = !chkRestricted.Checked).ConfigureAwait(false);
             await CalculateDrain().ConfigureAwait(false);
@@ -570,7 +571,7 @@ namespace Chummer
             }).ConfigureAwait(false);
         }
 
-        private async void chkVeryRestricted_CheckedChanged(object sender, EventArgs e)
+        private async void chkVeryRestricted_CheckedChanged(object _, EventArgs e)
         {
             await chkRestricted.DoThreadSafeAsync(x => x.Enabled = !chkVeryRestricted.Checked).ConfigureAwait(false);
             await CalculateDrain().ConfigureAwait(false);
@@ -582,22 +583,22 @@ namespace Chummer
             }).ConfigureAwait(false);
         }
 
-        private async void nudNumberOfEffects_ValueChanged(object sender, EventArgs e)
+        private async void nudNumberOfEffects_ValueChanged(object _, EventArgs e)
         {
             await CalculateDrain().ConfigureAwait(false);
         }
 
-        private async void chkArea_CheckedChanged(object sender, EventArgs e)
+        private async void chkArea_CheckedChanged(object _, EventArgs e)
         {
             await CalculateDrain().ConfigureAwait(false);
         }
 
-        private async void cmdOK_Click(object sender, EventArgs e)
+        private async void cmdOK_Click(object _, EventArgs e)
         {
             await AcceptForm().ConfigureAwait(false);
         }
 
-        private void cmdCancel_Click(object sender, EventArgs e)
+        private void cmdCancel_Click(object _, EventArgs e)
         {
             DialogResult = DialogResult.Cancel;
             Close();
@@ -911,7 +912,7 @@ namespace Chummer
                             if (!string.IsNullOrEmpty(x.Text))
                             {
                                 x.Visible = true;
-                                x.Text += string.Format(GlobalSettings.CultureInfo, strCheckBoxFormat, x.Tag);
+                                x.Text += StringExtensions.FastFormat(strCheckBoxFormat, x.Tag?.ToString() ?? string.Empty);
                             }
                         }, token: token).ConfigureAwait(false);
                         break;
@@ -925,7 +926,7 @@ namespace Chummer
                                 if (string.IsNullOrEmpty(chkInnerCheckbox.Text))
                                     continue;
                                 chkInnerCheckbox.Visible = true;
-                                chkInnerCheckbox.Text += string.Format(GlobalSettings.CultureInfo, strCheckBoxFormat, chkInnerCheckbox.Tag);
+                                chkInnerCheckbox.Text += StringExtensions.FastFormat(strCheckBoxFormat, chkInnerCheckbox.Tag?.ToString() ?? string.Empty);
                             }
                         }, token: token).ConfigureAwait(false);
                         break;
@@ -1030,7 +1031,9 @@ namespace Chummer
             if (strCategory == "Health" && await chkModifier1.DoThreadSafeFuncAsync(x => x.Checked, token: token).ConfigureAwait(false))
             {
                 // Health Spells use (Damage Value) as their base.
-                strBase = "(" + await LanguageManager.GetStringAsync("String_SpellDamageValue", token: token).ConfigureAwait(false) + ")";
+                strBase = await LanguageManager.GetStringAsync("String_LeftPar", token: token).ConfigureAwait(false)
+                    + await LanguageManager.GetStringAsync("String_SpellDamageValue", token: token).ConfigureAwait(false)
+                    + await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false);
             }
             else
             {
@@ -1045,10 +1048,10 @@ namespace Chummer
                 strDV = string.Empty;
             string strText = await (strBase + strDV).Replace('/', '÷').Replace('*', '×')
                                                     .CheapReplaceAsync(
-                                                        "F", () => LanguageManager.GetStringAsync("String_SpellForce", token: token), token: token)
+                                                        "F", t => LanguageManager.GetStringAsync("String_SpellForce", token: t), token: token)
                                                     .CheapReplaceAsync("Damage Value",
-                                                                       () => LanguageManager.GetStringAsync(
-                                                                           "String_SpellDamageValue", token: token), token: token).ConfigureAwait(false);
+                                                                       t => LanguageManager.GetStringAsync(
+                                                                           "String_SpellDamageValue", token: t), token: token).ConfigureAwait(false);
             await lblDV.DoThreadSafeAsync(x => x.Text = strText, token: token).ConfigureAwait(false);
 
             return strBase + strDV;
@@ -1060,109 +1063,94 @@ namespace Chummer
         private async Task AcceptForm(CancellationToken token = default)
         {
             string strMessage = string.Empty;
-            // Make sure a name has been provided.
-            if (string.IsNullOrWhiteSpace(await txtName.DoThreadSafeFuncAsync(x => x.Text, token: token).ConfigureAwait(false)))
+            using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdMessage))
             {
-                if (!string.IsNullOrEmpty(strMessage))
-                    strMessage += Environment.NewLine;
-                strMessage += await LanguageManager.GetStringAsync("Message_SpellName", token: token).ConfigureAwait(false);
-            }
+                // Make sure a name has been provided.
+                if (string.IsNullOrWhiteSpace(await txtName.DoThreadSafeFuncAsync(x => x.Text, token: token).ConfigureAwait(false)))
+                {
+                    sbdMessage.AppendLine(await LanguageManager.GetStringAsync("Message_SpellName", token: token).ConfigureAwait(false));
+                }
 
-            // Make sure a Restricted value if the field is enabled.
-            if (txtRestriction.Enabled && string.IsNullOrWhiteSpace(await txtRestriction.DoThreadSafeFuncAsync(x => x.Text, token: token).ConfigureAwait(false)))
-            {
-                if (!string.IsNullOrEmpty(strMessage))
-                    strMessage += Environment.NewLine;
-                strMessage += await LanguageManager.GetStringAsync("Message_SpellRestricted", token: token).ConfigureAwait(false);
-            }
+                // Make sure a Restricted value if the field is enabled.
+                if (txtRestriction.Enabled && string.IsNullOrWhiteSpace(await txtRestriction.DoThreadSafeFuncAsync(x => x.Text, token: token).ConfigureAwait(false)))
+                {
+                    sbdMessage.AppendLine(await LanguageManager.GetStringAsync("Message_SpellRestricted", token: token).ConfigureAwait(false));
+                }
 
-            switch (await cboCategory.DoThreadSafeFuncAsync(x => x.SelectedValue.ToString(), token: token).ConfigureAwait(false))
-            {
-                // Make sure the Spell has met all of its requirements.
-                case "Combat":
-                    {
-                        // Either Direct or Indirect must be selected.
-                        if (!await chkModifier1.DoThreadSafeFuncAsync(x => x.Checked, token: token).ConfigureAwait(false) && !await chkModifier2.DoThreadSafeFuncAsync(x => x.Checked, token: token).ConfigureAwait(false))
+                switch (await cboCategory.DoThreadSafeFuncAsync(x => x.SelectedValue.ToString(), token: token).ConfigureAwait(false))
+                {
+                    // Make sure the Spell has met all of its requirements.
+                    case "Combat":
                         {
-                            if (!string.IsNullOrEmpty(strMessage))
-                                strMessage += Environment.NewLine;
-                            strMessage += await LanguageManager.GetStringAsync("Message_CombatSpellRequirement1", token: token).ConfigureAwait(false);
-                        }
+                            // Either Direct or Indirect must be selected.
+                            if (!await chkModifier1.DoThreadSafeFuncAsync(x => x.Checked, token: token).ConfigureAwait(false) && !await chkModifier2.DoThreadSafeFuncAsync(x => x.Checked, token: token).ConfigureAwait(false))
+                            {
+                                sbdMessage.AppendLine(await LanguageManager.GetStringAsync("Message_CombatSpellRequirement1", token: token).ConfigureAwait(false));
+                            }
 
-                        // Either Physical damage or Stun damage must be selected.
-                        if (!await chkModifier4.DoThreadSafeFuncAsync(x => x.Checked, token: token).ConfigureAwait(false) && !await chkModifier5.DoThreadSafeFuncAsync(x => x.Checked, token: token).ConfigureAwait(false))
+                            // Either Physical damage or Stun damage must be selected.
+                            if (!await chkModifier4.DoThreadSafeFuncAsync(x => x.Checked, token: token).ConfigureAwait(false) && !await chkModifier5.DoThreadSafeFuncAsync(x => x.Checked, token: token).ConfigureAwait(false))
+                            {
+                                sbdMessage.AppendLine(await LanguageManager.GetStringAsync("Message_CombatSpellRequirement2", token: token).ConfigureAwait(false));
+                            }
+
+                            break;
+                        }
+                    case "Detection":
                         {
-                            if (!string.IsNullOrEmpty(strMessage))
-                                strMessage += Environment.NewLine;
-                            strMessage += await LanguageManager.GetStringAsync("Message_CombatSpellRequirement2", token: token).ConfigureAwait(false);
-                        }
+                            // Either Directional, Area, or Psychic must be selected.
+                            if (!await chkModifier1.DoThreadSafeFuncAsync(x => x.Checked, token: token).ConfigureAwait(false) && !await chkModifier2.DoThreadSafeFuncAsync(x => x.Checked, token: token).ConfigureAwait(false) && !await chkModifier3.DoThreadSafeFuncAsync(x => x.Checked, token: token).ConfigureAwait(false))
+                            {
+                                sbdMessage.AppendLine(await LanguageManager.GetStringAsync("Message_DetectionSpellRequirement1", token: token).ConfigureAwait(false));
+                            }
 
+                            // Either Active or Passive must be selected.
+                            if (!await chkModifier4.DoThreadSafeFuncAsync(x => x.Checked, token: token).ConfigureAwait(false) && !await chkModifier5.DoThreadSafeFuncAsync(x => x.Checked, token: token).ConfigureAwait(false))
+                            {
+                                sbdMessage.AppendLine(await LanguageManager.GetStringAsync("Message_DetectionSpellRequirement2", token: token).ConfigureAwait(false));
+                            }
+
+                            break;
+                        }
+                    case "Health":
+                        // Nothing special.
                         break;
-                    }
-                case "Detection":
-                    {
-                        // Either Directional, Area, or Psychic must be selected.
-                        if (!await chkModifier1.DoThreadSafeFuncAsync(x => x.Checked, token: token).ConfigureAwait(false) && !await chkModifier2.DoThreadSafeFuncAsync(x => x.Checked, token: token).ConfigureAwait(false) && !await chkModifier3.DoThreadSafeFuncAsync(x => x.Checked, token: token).ConfigureAwait(false))
+
+                    case "Illusion":
                         {
-                            if (!string.IsNullOrEmpty(strMessage))
-                                strMessage += Environment.NewLine;
-                            strMessage += await LanguageManager.GetStringAsync("Message_DetectionSpellRequirement1", token: token).ConfigureAwait(false);
-                        }
+                            // Either Obvious or Realistic must be selected.
+                            if (!await chkModifier1.DoThreadSafeFuncAsync(x => x.Checked, token: token).ConfigureAwait(false) && !await chkModifier2.DoThreadSafeFuncAsync(x => x.Checked, token: token).ConfigureAwait(false))
+                            {
+                                sbdMessage.AppendLine(await LanguageManager.GetStringAsync("Message_IllusionSpellRequirement1", token: token).ConfigureAwait(false));
+                            }
 
-                        // Either Active or Passive must be selected.
-                        if (!await chkModifier4.DoThreadSafeFuncAsync(x => x.Checked, token: token).ConfigureAwait(false) && !await chkModifier5.DoThreadSafeFuncAsync(x => x.Checked, token: token).ConfigureAwait(false))
+                            // Either Single-Sense or Multi-Sense must be selected.
+                            if (!await chkModifier3.DoThreadSafeFuncAsync(x => x.Checked, token: token).ConfigureAwait(false) && !await chkModifier4.DoThreadSafeFuncAsync(x => x.Checked, token: token).ConfigureAwait(false))
+                            {
+                                sbdMessage.AppendLine(await LanguageManager.GetStringAsync("Message_IllusionSpellRequirement2", token: token).ConfigureAwait(false));
+                            }
+
+                            break;
+                        }
+                    case "Manipulation":
                         {
-                            if (!string.IsNullOrEmpty(strMessage))
-                                strMessage += Environment.NewLine;
-                            strMessage += await LanguageManager.GetStringAsync("Message_DetectionSpellRequirement2", token: token).ConfigureAwait(false);
+                            // Either Environmental, Mental, or Physical must be selected.
+                            if (!await chkModifier1.DoThreadSafeFuncAsync(x => x.Checked, token: token).ConfigureAwait(false) && !await chkModifier2.DoThreadSafeFuncAsync(x => x.Checked, token: token).ConfigureAwait(false) && !await chkModifier3.DoThreadSafeFuncAsync(x => x.Checked, token: token).ConfigureAwait(false))
+                            {
+                                sbdMessage.AppendLine(await LanguageManager.GetStringAsync("Message_ManipulationSpellRequirement1", token: token).ConfigureAwait(false));
+                            }
+
+                            // Either Minor Change or Major Change must be selected.
+                            if (!await chkModifier4.DoThreadSafeFuncAsync(x => x.Checked, token: token).ConfigureAwait(false) && !await chkModifier5.DoThreadSafeFuncAsync(x => x.Checked, token: token).ConfigureAwait(false))
+                            {
+                                sbdMessage.AppendLine(await LanguageManager.GetStringAsync("Message_ManipulationSpellRequirement2", token: token).ConfigureAwait(false));
+                            }
+
+                            break;
                         }
-
-                        break;
-                    }
-                case "Health":
-                    // Nothing special.
-                    break;
-
-                case "Illusion":
-                    {
-                        // Either Obvious or Realistic must be selected.
-                        if (!await chkModifier1.DoThreadSafeFuncAsync(x => x.Checked, token: token).ConfigureAwait(false) && !await chkModifier2.DoThreadSafeFuncAsync(x => x.Checked, token: token).ConfigureAwait(false))
-                        {
-                            if (!string.IsNullOrEmpty(strMessage))
-                                strMessage += Environment.NewLine;
-                            strMessage += await LanguageManager.GetStringAsync("Message_IllusionSpellRequirement1", token: token).ConfigureAwait(false);
-                        }
-
-                        // Either Single-Sense or Multi-Sense must be selected.
-                        if (!await chkModifier3.DoThreadSafeFuncAsync(x => x.Checked, token: token).ConfigureAwait(false) && !await chkModifier4.DoThreadSafeFuncAsync(x => x.Checked, token: token).ConfigureAwait(false))
-                        {
-                            if (!string.IsNullOrEmpty(strMessage))
-                                strMessage += Environment.NewLine;
-                            strMessage += await LanguageManager.GetStringAsync("Message_IllusionSpellRequirement2", token: token).ConfigureAwait(false);
-                        }
-
-                        break;
-                    }
-                case "Manipulation":
-                    {
-                        // Either Environmental, Mental, or Physical must be selected.
-                        if (!await chkModifier1.DoThreadSafeFuncAsync(x => x.Checked, token: token).ConfigureAwait(false) && !await chkModifier2.DoThreadSafeFuncAsync(x => x.Checked, token: token).ConfigureAwait(false) && !await chkModifier3.DoThreadSafeFuncAsync(x => x.Checked, token: token).ConfigureAwait(false))
-                        {
-                            if (!string.IsNullOrEmpty(strMessage))
-                                strMessage += Environment.NewLine;
-                            strMessage += await LanguageManager.GetStringAsync("Message_ManipulationSpellRequirement1", token: token).ConfigureAwait(false);
-                        }
-
-                        // Either Minor Change or Major Change must be selected.
-                        if (!await chkModifier4.DoThreadSafeFuncAsync(x => x.Checked, token: token).ConfigureAwait(false) && !await chkModifier5.DoThreadSafeFuncAsync(x => x.Checked, token: token).ConfigureAwait(false))
-                        {
-                            if (!string.IsNullOrEmpty(strMessage))
-                                strMessage += Environment.NewLine;
-                            strMessage += await LanguageManager.GetStringAsync("Message_ManipulationSpellRequirement2", token: token).ConfigureAwait(false);
-                        }
-
-                        break;
-                    }
+                }
+                if (sbdMessage.Length > 0)
+                    strMessage = sbdMessage.ToTrimmedString();
             }
 
             // Show the message if necessary.

@@ -279,7 +279,7 @@ namespace Chummer.UI.Skills
                 try
                 {
                     cboName.PopulateWithListItems(_objCharacter.SkillsSection.MyDefaultKnowledgeSkills, token: _objMyToken);
-                    cboName.DoThreadSafe((x, y) =>
+                    cboName.DoThreadSafe(x =>
                     {
                         x.SelectedIndex = -1;
                         x.Text = strWritableName;
@@ -346,6 +346,15 @@ namespace Chummer.UI.Skills
                                                                     x => x.GetAddSpecToolTipAsync(_objMyToken)
                                                                           ,
                                                                     _objMyToken);
+
+                    bool blnCanHaveSpecs = _objSkill.CanHaveSpecs;
+                    this.DoThreadSafe(x =>
+                    {
+                        if (x.btnAddSpec != null) // Need check because this method could fire when a create mode character is being saved into career mode
+                            x.btnAddSpec.Visible = blnCanHaveSpecs;
+                        if (x.lblSpec != null) // Need check because this method could fire when a create mode character is being saved into career mode
+                            x.lblSpec.Font = blnCanHaveSpecs ? _fntNormalSpec : _fntStrikethroughSpec;
+                    }, _objMyToken);
                 }
                 else
                 {
@@ -387,8 +396,10 @@ namespace Chummer.UI.Skills
                     bool blnEnableNative
                         = _objSkill.IsNativeLanguage
                           || _objCharacter.SkillsSection.HasAvailableNativeLanguageSlots;
-                    chkNativeLanguage.DoThreadSafe((x, y) => x.Enabled = blnEnableNative, _objMyToken);
+                    chkNativeLanguage.DoThreadSafe(x => x.Enabled = blnEnableNative, _objMyToken);
 
+                    bool blnCanHaveSpecs = _objSkill.CanHaveSpecs;
+                    chkKarma.DoThreadSafe(x => x.Enabled = blnCanHaveSpecs, _objMyToken);
                     string strDisplaySpec = _objSkill.CurrentDisplaySpecialization;
                     Interlocked.Increment(ref _intUpdatingSpec);
                     try
@@ -404,6 +415,7 @@ namespace Chummer.UI.Skills
                                 if (x.SelectedIndex == -1)
                                     x.Text = strDisplaySpec;
                             }
+                            x.Enabled = blnCanHaveSpecs;
                         }, _objMyToken);
                     }
                     finally
@@ -581,6 +593,15 @@ namespace Chummer.UI.Skills
                                                                 nameof(KnowledgeSkill.AddSpecToolTip),
                                                                 x => x.GetAddSpecToolTipAsync(_objMyToken)
                                                                       , token).ConfigureAwait(false);
+
+                bool blnCanHaveSpecs = await _objSkill.GetCanHaveSpecsAsync(token).ConfigureAwait(false);
+                await this.DoThreadSafeAsync(x =>
+                {
+                    if (x.btnAddSpec != null) // Need check because this method could fire when a create mode character is being saved into career mode
+                        x.btnAddSpec.Visible = blnCanHaveSpecs;
+                    if (x.lblSpec != null) // Need check because this method could fire when a create mode character is being saved into career mode
+                        x.lblSpec.Font = blnCanHaveSpecs ? _fntNormalSpec : _fntStrikethroughSpec;
+                }, token).ConfigureAwait(false);
             }
             else
             {
@@ -628,6 +649,8 @@ namespace Chummer.UI.Skills
                 await chkNativeLanguage.DoThreadSafeAsync(x => x.Enabled = blnEnableNative, token)
                                        .ConfigureAwait(false);
 
+                bool blnCanHaveSpecs = await _objSkill.GetCanHaveSpecsAsync(token).ConfigureAwait(false);
+                await chkKarma.DoThreadSafeAsync(x => x.Enabled = blnCanHaveSpecs , token).ConfigureAwait(false);
                 string strDisplaySpec = await _objSkill.GetCurrentDisplaySpecializationAsync(token)
                                                        .ConfigureAwait(false);
                 Interlocked.Increment(ref _intUpdatingSpec);
@@ -647,6 +670,7 @@ namespace Chummer.UI.Skills
                             if (x.SelectedIndex == -1)
                                 x.Text = strDisplaySpec;
                         }
+                        x.Enabled = blnCanHaveSpecs;
                     }, token: token).ConfigureAwait(false);
                 }
                 finally
@@ -703,22 +727,31 @@ namespace Chummer.UI.Skills
             token.ThrowIfCancellationRequested();
             if (Interlocked.CompareExchange(ref _intLoaded, 1, 0) > 0)
                 return;
-            IAsyncDisposable objLocker = await _objSkill.LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
+            CursorWait objCursorWait
+                    = await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
             try
             {
-                token.ThrowIfCancellationRequested();
-                await DoDataBindingsAsync(token).ConfigureAwait(false);
+                IAsyncDisposable objLocker = await _objSkill.LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
+                try
+                {
+                    token.ThrowIfCancellationRequested();
+                    await DoDataBindingsAsync(token).ConfigureAwait(false);
+                }
+                finally
+                {
+                    await objLocker.DisposeAsync().ConfigureAwait(false);
+                }
             }
             finally
             {
-                await objLocker.DisposeAsync().ConfigureAwait(false);
+                await objCursorWait.DisposeAsync().ConfigureAwait(false);
             }
 
             Interlocked.Decrement(ref _intUpdatingName);
             Interlocked.Decrement(ref _intUpdatingSpec);
         }
 
-        private async void KnowledgeSkillControl_Load(object sender, EventArgs e)
+        private async void KnowledgeSkillControl_Load(object _, EventArgs e)
         {
             try
             {
@@ -731,7 +764,7 @@ namespace Chummer.UI.Skills
             }
         }
 
-        private async Task OnSkillsSectionPropertyChanged(object sender, PropertyChangedEventArgs e, CancellationToken token = default)
+        private async Task OnSkillsSectionPropertyChanged(object _, PropertyChangedEventArgs e, CancellationToken token = default)
         {
             try
             {
@@ -753,7 +786,7 @@ namespace Chummer.UI.Skills
             }
         }
 
-        private async Task Skill_PropertyChanged(object sender, MultiplePropertiesChangedEventArgs e,
+        private async Task Skill_PropertyChanged(object _, MultiplePropertiesChangedEventArgs e,
             CancellationToken token = default)
         {
             bool blnAll = e.PropertyNames == default;
@@ -780,15 +813,17 @@ namespace Chummer.UI.Skills
                 }
 
                 // Has to be here instead of done through data bindings because of weird potential memory leak via ComboBox subscription
-                if ((blnAll || e.PropertyNames.Contains(nameof(KnowledgeSkill.CanHaveSpecs))))
+                if (blnAll || e.PropertyNames.Contains(nameof(KnowledgeSkill.CanHaveSpecs)))
                 {
                     bool blnCanHaveSpecs = await _objSkill.GetCanHaveSpecsAsync(token).ConfigureAwait(false);
                     if (await _objCharacter.GetCreatedAsync(token).ConfigureAwait(false))
                     {
                         await this.DoThreadSafeAsync(x =>
                         {
-                            x.btnAddSpec.Visible = blnCanHaveSpecs;
-                            x.lblSpec.Font = blnCanHaveSpecs ? _fntNormalSpec : _fntStrikethroughSpec;
+                            if (x.btnAddSpec != null) // Need check because this method could fire when a create mode character is being saved into career mode
+                                x.btnAddSpec.Visible = blnCanHaveSpecs;
+                            if (x.lblSpec != null) // Need check because this method could fire when a create mode character is being saved into career mode
+                                x.lblSpec.Font = blnCanHaveSpecs ? _fntNormalSpec : _fntStrikethroughSpec;
                         }, token).ConfigureAwait(false);
                     }
                     else
@@ -985,104 +1020,50 @@ namespace Chummer.UI.Skills
             }
         }
 
-        private async void btnCareerIncrease_Click(object sender, EventArgs e)
+        private async void btnCareerIncrease_Click(object _, EventArgs e)
         {
             try
             {
-                IAsyncDisposable objLocker = await _objSkill.LockObject.EnterUpgradeableReadLockAsync(_objMyToken).ConfigureAwait(false);
+                CursorWait objCursorWait
+                    = await CursorWait.NewAsync(this, token: _objMyToken).ConfigureAwait(false);
                 try
                 {
-                    _objMyToken.ThrowIfCancellationRequested();
-                    int intKarmaCost = await _objSkill.GetUpgradeKarmaCostAsync(_objMyToken).ConfigureAwait(false);
-
-                    if (intKarmaCost == -1)
-                        return; //TODO: more descriptive
-                    string strConfirm = string.Format(GlobalSettings.CultureInfo,
-                        await LanguageManager
-                            .GetStringAsync(
-                                "Message_ConfirmKarmaExpense", token: _objMyToken)
-                            .ConfigureAwait(false),
-                        await _objSkill.GetCurrentDisplayNameAsync(_objMyToken)
-                            .ConfigureAwait(false),
-                        await _objSkill.GetRatingAsync(_objMyToken).ConfigureAwait(false)
-                        + 1,
-                        intKarmaCost,
-                        await cboType
-                            .DoThreadSafeFuncAsync(
-                                x => x.GetItemText(x.SelectedItem), token: _objMyToken)
-                            .ConfigureAwait(false));
-
-                    if (!await CommonFunctions.ConfirmKarmaExpenseAsync(strConfirm, _objMyToken).ConfigureAwait(false))
-                        return;
-
-                    await _objSkill.Upgrade(_objMyToken).ConfigureAwait(false);
-                }
-                finally
-                {
-                    await objLocker.DisposeAsync().ConfigureAwait(false);
-                }
-            }
-            catch (OperationCanceledException)
-            {
-                //swallow this
-            }
-        }
-
-        private async void btnAddSpec_Click(object sender, EventArgs e)
-        {
-            try
-            {
-                IAsyncDisposable objLocker = await _objSkill.LockObject.EnterUpgradeableReadLockAsync(_objMyToken)
-                    .ConfigureAwait(false);
-                try
-                {
-                    _objMyToken.ThrowIfCancellationRequested();
-                    int intPrice = await (await _objCharacter.GetSettingsAsync(_objMyToken).ConfigureAwait(false))
-                        .GetKarmaKnowledgeSpecializationAsync(_objMyToken).ConfigureAwait(false);
-
-                    int intTotalBaseRating = await _objSkill.GetTotalBaseRatingAsync(_objMyToken).ConfigureAwait(false);
-                    decimal decExtraSpecCost = 0;
-                    decimal decSpecCostMultiplier = 1.0m;
-                    foreach (Improvement objImprovement in await ImprovementManager.GetCachedImprovementListForValueOfAsync(_objCharacter, Improvement.ImprovementType.SkillCategorySpecializationKarmaCost, _objSkill.SkillCategory, true, _objMyToken).ConfigureAwait(false))
+                    IAsyncDisposable objLocker = await _objSkill.LockObject.EnterUpgradeableReadLockAsync(_objMyToken).ConfigureAwait(false);
+                    try
                     {
-                        if (objImprovement.Minimum <= intTotalBaseRating)
-                            decExtraSpecCost += objImprovement.Value;
-                    }
-                    foreach (Improvement objImprovement in await ImprovementManager.GetCachedImprovementListForValueOfAsync(_objCharacter, Improvement.ImprovementType.SkillCategorySpecializationKarmaCostMultiplier, _objSkill.SkillCategory, true, _objMyToken).ConfigureAwait(false))
-                    {
-                        if (objImprovement.Minimum <= intTotalBaseRating)
-                            decSpecCostMultiplier *= objImprovement.Value / 100.0m;
-                    }
+                        _objMyToken.ThrowIfCancellationRequested();
+                        int intKarmaCost = await _objSkill.GetUpgradeKarmaCostAsync(_objMyToken).ConfigureAwait(false);
 
-                    if (decSpecCostMultiplier != 1.0m)
-                        intPrice = (intPrice * decSpecCostMultiplier + decExtraSpecCost).StandardRound();
-                    else
-                        intPrice += decExtraSpecCost.StandardRound(); //Spec
+                        if (intKarmaCost == -1)
+                            return; //TODO: more descriptive
+                        string strConfirm = StringExtensions.FastFormat(GlobalSettings.CultureInfo,
+                            await LanguageManager
+                                .GetStringAsync(
+                                    "Message_ConfirmKarmaExpense", token: _objMyToken)
+                                .ConfigureAwait(false),
+                            await _objSkill.GetCurrentDisplayNameAsync(_objMyToken)
+                                .ConfigureAwait(false),
+                            await _objSkill.GetRatingAsync(_objMyToken).ConfigureAwait(false)
+                            + 1,
+                            intKarmaCost,
+                            await cboType
+                                .DoThreadSafeFuncAsync(
+                                    x => x.GetItemText(x.SelectedItem), token: _objMyToken)
+                                .ConfigureAwait(false));
 
-                    string strConfirm = string.Format(GlobalSettings.CultureInfo,
-                        await LanguageManager
-                            .GetStringAsync(
-                                "Message_ConfirmKarmaExpenseSkillSpecialization", token: _objMyToken)
-                            .ConfigureAwait(false), intPrice);
-
-                    if (!await CommonFunctions.ConfirmKarmaExpenseAsync(strConfirm, _objMyToken).ConfigureAwait(false))
-                        return;
-
-                    using (ThreadSafeForm<SelectSpec> selectForm =
-                           await ThreadSafeForm<SelectSpec>.GetAsync(() => new SelectSpec(_objSkill)
-                               { Mode = "Knowledge" }, _objMyToken).ConfigureAwait(false))
-                    {
-                        if (await selectForm.ShowDialogSafeAsync(_objCharacter, _objMyToken)
-                                .ConfigureAwait(false)
-                            != DialogResult.OK)
+                        if (!await CommonFunctions.ConfirmKarmaExpenseAsync(strConfirm, _objMyToken).ConfigureAwait(false))
                             return;
-                        await _objSkill.AddSpecialization(selectForm.MyForm.SelectedItem, _objMyToken)
-                            .ConfigureAwait(false);
+
+                        await _objSkill.Upgrade(_objMyToken).ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        await objLocker.DisposeAsync().ConfigureAwait(false);
                     }
                 }
                 finally
                 {
-                    await objLocker.DisposeAsync().ConfigureAwait(false);
+                    await objCursorWait.DisposeAsync().ConfigureAwait(false);
                 }
             }
             catch (OperationCanceledException)
@@ -1091,7 +1072,79 @@ namespace Chummer.UI.Skills
             }
         }
 
-        private async void cmdDelete_Click(object sender, EventArgs e)
+        private async void btnAddSpec_Click(object _, EventArgs e)
+        {
+            try
+            {
+                CursorWait objCursorWait
+                    = await CursorWait.NewAsync(this, token: _objMyToken).ConfigureAwait(false);
+                try
+                {
+                    IAsyncDisposable objLocker = await _objSkill.LockObject.EnterUpgradeableReadLockAsync(_objMyToken)
+                    .ConfigureAwait(false);
+                    try
+                    {
+                        _objMyToken.ThrowIfCancellationRequested();
+                        int intPrice = await (await _objCharacter.GetSettingsAsync(_objMyToken).ConfigureAwait(false))
+                            .GetKarmaKnowledgeSpecializationAsync(_objMyToken).ConfigureAwait(false);
+
+                        int intTotalBaseRating = await _objSkill.GetTotalBaseRatingAsync(_objMyToken).ConfigureAwait(false);
+                        decimal decExtraSpecCost = 0;
+                        decimal decSpecCostMultiplier = 1.0m;
+                        foreach (Improvement objImprovement in await ImprovementManager.GetCachedImprovementListForValueOfAsync(_objCharacter, Improvement.ImprovementType.SkillCategorySpecializationKarmaCost, _objSkill.SkillCategory, true, _objMyToken).ConfigureAwait(false))
+                        {
+                            if (objImprovement.Minimum <= intTotalBaseRating)
+                                decExtraSpecCost += objImprovement.Value;
+                        }
+                        foreach (Improvement objImprovement in await ImprovementManager.GetCachedImprovementListForValueOfAsync(_objCharacter, Improvement.ImprovementType.SkillCategorySpecializationKarmaCostMultiplier, _objSkill.SkillCategory, true, _objMyToken).ConfigureAwait(false))
+                        {
+                            if (objImprovement.Minimum <= intTotalBaseRating)
+                                decSpecCostMultiplier *= objImprovement.Value / 100.0m;
+                        }
+
+                        if (decSpecCostMultiplier != 1.0m)
+                            intPrice = (intPrice * decSpecCostMultiplier + decExtraSpecCost).StandardRound();
+                        else
+                            intPrice += decExtraSpecCost.StandardRound(); //Spec
+
+                        string strConfirm = StringExtensions.FastFormat(GlobalSettings.CultureInfo,
+                            await LanguageManager
+                                .GetStringAsync(
+                                    "Message_ConfirmKarmaExpenseSkillSpecialization", token: _objMyToken)
+                                .ConfigureAwait(false), intPrice);
+
+                        if (!await CommonFunctions.ConfirmKarmaExpenseAsync(strConfirm, _objMyToken).ConfigureAwait(false))
+                            return;
+
+                        using (ThreadSafeForm<SelectSpec> selectForm =
+                               await ThreadSafeForm<SelectSpec>.GetAsync(() => new SelectSpec(_objSkill)
+                               { Mode = "Knowledge" }, _objMyToken).ConfigureAwait(false))
+                        {
+                            if (await selectForm.ShowDialogSafeAsync(_objCharacter, _objMyToken)
+                                    .ConfigureAwait(false)
+                                != DialogResult.OK)
+                                return;
+                            await _objSkill.AddSpecialization(selectForm.MyForm.SelectedItem, _objMyToken)
+                                .ConfigureAwait(false);
+                        }
+                    }
+                    finally
+                    {
+                        await objLocker.DisposeAsync().ConfigureAwait(false);
+                    }
+                }
+                finally
+                {
+                    await objCursorWait.DisposeAsync().ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+        }
+
+        private async void cmdDelete_Click(object _, EventArgs e)
         {
             try
             {
@@ -1155,19 +1208,19 @@ namespace Chummer.UI.Skills
             return Controls.OfType<ButtonWithToolTip>().FirstOrDefault(c => c.ClientRectangle.Contains(pt));
         }
 
-        private void OnMouseMove(object sender, MouseEventArgs e)
+        private void OnMouseMove(object _, MouseEventArgs e)
         {
             ActiveButton = FindToolTipControl(e.Location);
         }
 
-        private void OnMouseLeave(object sender, EventArgs e)
+        private void OnMouseLeave(object _, EventArgs e)
         {
             ActiveButton = null;
         }
 
         #endregion ButtonWithToolTip Visibility workaround
 
-        private void KnowledgeSkillControl_DpiChangedAfterParent(object sender, EventArgs e)
+        private void KnowledgeSkillControl_DpiChangedAfterParent(object _, EventArgs e)
         {
             AdjustForDpi();
         }
@@ -1183,7 +1236,7 @@ namespace Chummer.UI.Skills
         }
 
         // Hacky solutions to data binding causing cursor to reset whenever the user is typing something in: have text changes start a timer, and have a 1s delay in the timer update fire the text update
-        private void cboName_TextChanged(object sender, EventArgs e)
+        private void cboName_TextChanged(object _, EventArgs e)
         {
             if (_tmrNameChangeTimer == null)
                 return;
@@ -1194,7 +1247,7 @@ namespace Chummer.UI.Skills
             _tmrNameChangeTimer.Start();
         }
 
-        private void cboSpec_TextChanged(object sender, EventArgs e)
+        private void cboSpec_TextChanged(object _, EventArgs e)
         {
             if (_tmrSpecChangeTimer == null)
                 return;
@@ -1205,7 +1258,7 @@ namespace Chummer.UI.Skills
             _tmrSpecChangeTimer.Start();
         }
 
-        private async void NameChangeTimer_Tick(object sender, EventArgs e)
+        private async void NameChangeTimer_Tick(object _, EventArgs e)
         {
             try
             {
@@ -1228,7 +1281,7 @@ namespace Chummer.UI.Skills
             }
         }
 
-        private async void SpecChangeTimer_Tick(object sender, EventArgs e)
+        private async void SpecChangeTimer_Tick(object _, EventArgs e)
         {
             try
             {
@@ -1236,8 +1289,12 @@ namespace Chummer.UI.Skills
                 Interlocked.Increment(ref _intUpdatingSpec);
                 try
                 {
-                    string strSpec = await cboSpec.DoThreadSafeFuncAsync(x => x.Text, token: _objMyToken)
-                                                  .ConfigureAwait(false);
+                    string strSpec = await cboSpec.DoThreadSafeFuncAsync(x =>
+                    {
+                        if (x.SelectedIndex >= 0 && x.SelectedValue != null)
+                            return x.SelectedValue.ToString();
+                        return x.Text;
+                    }, token: _objMyToken).ConfigureAwait(false);
                     await _objSkill.SetTopMostDisplaySpecializationAsync(strSpec, _objMyToken).ConfigureAwait(false);
                 }
                 finally

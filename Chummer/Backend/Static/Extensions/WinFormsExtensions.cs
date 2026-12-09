@@ -30,6 +30,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Chummer.Annotations;
+using Chummer.Backend.Equipment;
 using NLog;
 using Timer = System.Windows.Forms.Timer;
 
@@ -102,24 +103,31 @@ namespace Chummer
                 return Utils.RunOnMainThreadAsync(() => frmForm.ShowDialog(owner), token);
 
             TaskCompletionSource<DialogResult> objCompletionSource = new TaskCompletionSource<DialogResult>();
-            using (token.RegisterWithoutEC(x => ((TaskCompletionSource<DialogResult>)x).TrySetCanceled(token), objCompletionSource))
+            Tuple<TaskCompletionSource<DialogResult>, CancellationToken> tupArgs = new Tuple<TaskCompletionSource<DialogResult>, CancellationToken>(objCompletionSource, token);
+            using (token.RegisterWithoutEC(TrySetTaskCanceled, tupArgs))
             {
-                void BeginShow(Form frmInner)
+                void BeginShow(Form frmInner, CancellationToken innerToken)
                 {
                     frmInner.Shown += FormOnShown;
                     frmInner.Show(owner);
 
                     void FormOnShown(object sender, EventArgs args)
                     {
-                        frmForm.DoThreadSafe(x => x.Close(), token);
-                        objCompletionSource.SetResult(frmForm.DoThreadSafeFunc(x => x.DialogResult, token));
+                        frmForm.DoThreadSafe(x => x.Close(), innerToken);
+                        objCompletionSource.SetResult(frmForm.DoThreadSafeFunc(x => x.DialogResult, innerToken));
                     }
                 }
 
-                Action<Form> funcBegin = BeginShow;
-                frmForm.BeginInvoke(funcBegin, frmForm);
+                Action<Form, CancellationToken> funcBegin = BeginShow;
+                frmForm.BeginInvoke(funcBegin, frmForm, token);
                 return objCompletionSource.Task;
             }
+        }
+
+        private static void TrySetTaskCanceled(object objArgs)
+        {
+            Tuple<TaskCompletionSource<DialogResult>, CancellationToken> tupArgs = (Tuple<TaskCompletionSource<DialogResult>, CancellationToken>)objArgs;
+            tupArgs.Item1.TrySetCanceled(tupArgs.Item2);
         }
 
         /// <summary>
@@ -155,8 +163,8 @@ namespace Chummer
             }
 
             TaskCompletionSource<DialogResult> objCompletionSource = new TaskCompletionSource<DialogResult>();
-            CancellationTokenRegistration objCancelRegistration
-                = token.RegisterWithoutEC(x => ((TaskCompletionSource<DialogResult>)x).TrySetCanceled(token), objCompletionSource);
+            Tuple<TaskCompletionSource<DialogResult>, CancellationToken> tupArgs = new Tuple<TaskCompletionSource<DialogResult>, CancellationToken>(objCompletionSource, token);
+            CancellationTokenRegistration objCancelRegistration = token.RegisterWithoutEC(TrySetTaskCanceled, tupArgs);
             try
             {
                 frmForm.BeginInvoke(new Action(() =>
@@ -204,9 +212,9 @@ namespace Chummer
             }
 
             TaskCompletionSource<DialogResult> objCompletionSource = new TaskCompletionSource<DialogResult>();
-            CancellationTokenRegistration objCancelRegistration
-                = token.RegisterWithoutEC(x => ((TaskCompletionSource<DialogResult>)x).TrySetCanceled(token), objCompletionSource);
-            void BeginShow(Form frmInner)
+            Tuple<TaskCompletionSource<DialogResult>, CancellationToken> tupArgs = new Tuple<TaskCompletionSource<DialogResult>, CancellationToken>(objCompletionSource, token);
+            CancellationTokenRegistration objCancelRegistration = token.RegisterWithoutEC(TrySetTaskCanceled, tupArgs);
+            void BeginShow(Form frmInner, CancellationToken innerToken)
             {
                 try
                 {
@@ -220,16 +228,16 @@ namespace Chummer
                 }
                 void FormOnShown(object sender, EventArgs args)
                 {
-                    frmForm.DoThreadSafe(x => x.Close(), token);
-                    objCompletionSource.SetResult(frmForm.DoThreadSafeFunc(x => x.DialogResult, token));
+                    frmForm.DoThreadSafe(x => x.Close(), innerToken);
+                    objCompletionSource.SetResult(frmForm.DoThreadSafeFunc(x => x.DialogResult, innerToken));
                     objCancelRegistration.Dispose();
                 }
             }
 
             try
             {
-                Action<Form> funcBegin = BeginShow;
-                frmForm.BeginInvoke(funcBegin, frmForm);
+                Action<Form, CancellationToken> funcBegin = BeginShow;
+                frmForm.BeginInvoke(funcBegin, frmForm, token);
                 return objCompletionSource.Task;
             }
             catch
@@ -360,7 +368,7 @@ namespace Chummer
                 if (objControl == null)
                     funcToRun.Invoke(token);
                 else
-                    Utils.RunOnMainThread(() => funcToRun(token), token: token);
+                    Utils.RunOnMainThread(t => funcToRun(t), token: token);
             }
             catch (ObjectDisposedException) // e)
             {
@@ -405,7 +413,7 @@ namespace Chummer
                 if (objControl == null)
                     funcToRun.Invoke(null, token);
                 else
-                    Utils.RunOnMainThread(() => funcToRun(objControl, token), token: token);
+                    Utils.RunOnMainThread(t => funcToRun(objControl, t), token: token);
             }
             catch (ObjectDisposedException) // e)
             {
@@ -548,7 +556,7 @@ namespace Chummer
             {
                 return objControl == null
                     ? Task.Run(() => funcToRun(token), token)
-                    : Utils.RunOnMainThreadAsync(() => funcToRun(token), token);
+                    : Utils.RunOnMainThreadAsync(t => funcToRun(t), token);
             }
             catch (ObjectDisposedException) // e)
             {
@@ -597,7 +605,7 @@ namespace Chummer
             {
                 return objControl == null
                     ? Task.Run(() => funcToRun(null, token), token)
-                    : Utils.RunOnMainThreadAsync(() => funcToRun(objControl, token), token);
+                    : Utils.RunOnMainThreadAsync(t => funcToRun(objControl, t), token);
             }
             catch (ObjectDisposedException) // e)
             {
@@ -733,7 +741,7 @@ namespace Chummer
             {
                 return objControl == null
                     ? funcToRun.Invoke(token)
-                    : Utils.RunOnMainThread(() => funcToRun(token), token: token);
+                    : Utils.RunOnMainThread(t => funcToRun(t), token: token);
             }
             catch (ObjectDisposedException) // e)
             {
@@ -779,7 +787,7 @@ namespace Chummer
             {
                 return objControl == null
                     ? funcToRun.Invoke(null, token)
-                    : Utils.RunOnMainThread(() => funcToRun(objControl, token), token: token);
+                    : Utils.RunOnMainThread(t => funcToRun(objControl, t), token: token);
             }
             catch (ObjectDisposedException) // e)
             {
@@ -926,7 +934,7 @@ namespace Chummer
             {
                 return objControl == null
                     ? Task.Run(() => funcToRun(token), token)
-                    : Utils.RunOnMainThreadAsync(() => funcToRun(token), token);
+                    : Utils.RunOnMainThreadAsync(t => funcToRun(t), token);
             }
             catch (ObjectDisposedException) // e)
             {
@@ -976,7 +984,7 @@ namespace Chummer
             {
                 return objControl == null
                     ? Task.Run(() => funcToRun(null, token), token)
-                    : Utils.RunOnMainThreadAsync(() => funcToRun(objControl, token), token);
+                    : Utils.RunOnMainThreadAsync(t => funcToRun(objControl, t), token);
             }
             catch (ObjectDisposedException) // e)
             {
@@ -1091,7 +1099,7 @@ namespace Chummer
             }
 
             T3 objData = Utils.SafelyRunSynchronously(() => funcAsyncDataGetter.Invoke(objDataSource), token);
-            objControl.DoThreadSafe((x, y) => funcControlSetter.Invoke(x, objData), token);
+            objControl.DoThreadSafe(x => funcControlSetter.Invoke(x, objData), token);
             objDataSource.PropertyChangedAsync += OnPropertyChangedAsync;
             try
             {
@@ -1102,7 +1110,7 @@ namespace Chummer
                 RemoveEvent(null, default);
                 throw;
             }
-            void RemoveEvent(object sender, EventArgs e)
+            void RemoveEvent(object _, EventArgs e)
             {
                 try
                 {
@@ -1115,12 +1123,79 @@ namespace Chummer
             }
             return;
 
-            async Task OnPropertyChangedAsync(object sender, PropertyChangedEventArgs e, CancellationToken innerToken = default)
+            async Task OnPropertyChangedAsync(object _, PropertyChangedEventArgs e, CancellationToken innerToken = default)
             {
                 innerToken.ThrowIfCancellationRequested();
                 if (e.PropertyName == strDataMember)
                 {
                     T3 objInnerData = await funcAsyncDataGetter.Invoke(objDataSource).ConfigureAwait(false);
+                    await objControl.DoThreadSafeAsync(y => funcControlSetter.Invoke(y, objInnerData), token: innerToken).ConfigureAwait(false);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Bind a control's property to a data property with an async getter in one direction. Similar to a one-way databinding, but the processing is done
+        /// with async tasks, thus bypassing potential synchronous locking issues.
+        /// </summary>
+        /// <typeparam name="T1">Control type of <paramref name="objControl"/>.</typeparam>
+        /// <typeparam name="T2">Source for the data property.</typeparam>
+        /// <typeparam name="T3">Type of the data property that will be bound to the control</typeparam>
+        /// <param name="objControl">Control to bind.</param>
+        /// <param name="funcControlSetter">Setter function to use to set the appropriate property of <paramref name="objControl"/>.</param>
+        /// <param name="objDataSource">Instance owner of <paramref name="strDataMember"/>.</param>
+        /// <param name="strDataMember">Name of the property of <paramref name="objDataSource"/> that is being bound to <paramref name="objControl"/> through the <paramref name="funcControlSetter"/> setter.</param>
+        /// <param name="funcAsyncDataGetter">Asynchronous getter function of <paramref name="strDataMember"/>.</param>
+        /// <param name="token">Cancellation token to listen to for this assignment.</param>
+        public static void RegisterOneWayAsyncDataBinding<T1, T2, T3>(
+            this T1 objControl, Action<T1, T3> funcControlSetter, T2 objDataSource, string strDataMember,
+            Func<T2, CancellationToken, Task<T3>> funcAsyncDataGetter, CancellationToken token = default)
+            where T1 : Control where T2 : INotifyPropertyChangedAsync
+        {
+            if (objControl == null)
+                return;
+            if (!objControl.IsHandleCreated)
+            {
+                Utils.RunOnMainThread(() =>
+                {
+                    if (!objControl.IsHandleCreated)
+                    {
+                        IntPtr _ = objControl.Handle; // accessing Handle forces its creation
+                    }
+                }, token: token);
+            }
+
+            T3 objData = Utils.SafelyRunSynchronously(t => funcAsyncDataGetter.Invoke(objDataSource, t), token);
+            objControl.DoThreadSafe(x => funcControlSetter.Invoke(x, objData), token);
+            objDataSource.PropertyChangedAsync += OnPropertyChangedAsync;
+            try
+            {
+                Utils.RunOnMainThread(() => objControl.Disposed += RemoveEvent, token: token);
+            }
+            catch
+            {
+                RemoveEvent(null, default);
+                throw;
+            }
+            void RemoveEvent(object _, EventArgs e)
+            {
+                try
+                {
+                    objDataSource.PropertyChangedAsync -= OnPropertyChangedAsync;
+                }
+                catch (ObjectDisposedException)
+                {
+                    //swallow this
+                }
+            }
+            return;
+
+            async Task OnPropertyChangedAsync(object _, PropertyChangedEventArgs e, CancellationToken innerToken = default)
+            {
+                innerToken.ThrowIfCancellationRequested();
+                if (e.PropertyName == strDataMember)
+                {
+                    T3 objInnerData = await funcAsyncDataGetter.Invoke(objDataSource, innerToken).ConfigureAwait(false);
                     await objControl.DoThreadSafeAsync(y => funcControlSetter.Invoke(y, objInnerData), token: innerToken).ConfigureAwait(false);
                 }
             }
@@ -1170,7 +1245,7 @@ namespace Chummer
                 RemoveEvent(null, default);
                 throw;
             }
-            void RemoveEvent(object sender, EventArgs e)
+            void RemoveEvent(object _, EventArgs e)
             {
                 try
                 {
@@ -1183,12 +1258,82 @@ namespace Chummer
             }
             return;
 
-            async Task OnPropertyChangedAsync(object sender, PropertyChangedEventArgs e, CancellationToken innerToken = default)
+            async Task OnPropertyChangedAsync(object _, PropertyChangedEventArgs e, CancellationToken innerToken = default)
             {
                 innerToken.ThrowIfCancellationRequested();
                 if (e.PropertyName == strDataMember)
                 {
                     T3 objInnerData = await funcAsyncDataGetter.Invoke(objDataSource).ConfigureAwait(false);
+                    await objControl
+                        .DoThreadSafeAsync(y => funcControlSetter.Invoke(y, objInnerData), token: innerToken)
+                        .ConfigureAwait(false);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Bind a control's property to a data property with an async getter in one direction. Similar to a one-way databinding, but the processing is done
+        /// with async tasks, thus bypassing potential synchronous locking issues.
+        /// </summary>
+        /// <typeparam name="T1">Control type of <paramref name="objControl"/>.</typeparam>
+        /// <typeparam name="T2">Source for the data property.</typeparam>
+        /// <typeparam name="T3">Type of the data property that will be bound to the control</typeparam>
+        /// <param name="objControl">Control to bind.</param>
+        /// <param name="funcControlSetter">Setter function to use to set the appropriate property of <paramref name="objControl"/>.</param>
+        /// <param name="objDataSource">Instance owner of <paramref name="strDataMember"/>.</param>
+        /// <param name="strDataMember">Name of the property of <paramref name="objDataSource"/> that is being bound to <paramref name="objControl"/> through the <paramref name="funcControlSetter"/> setter.</param>
+        /// <param name="funcAsyncDataGetter">Asynchronous getter function of <paramref name="strDataMember"/>.</param>
+        /// <param name="token">Cancellation token to listen to for this assignment.</param>
+        public static async Task RegisterOneWayAsyncDataBindingAsync<T1, T2, T3>(
+            this T1 objControl, Action<T1, T3> funcControlSetter, T2 objDataSource, string strDataMember,
+            Func<T2, CancellationToken, Task<T3>> funcAsyncDataGetter, CancellationToken token = default)
+            where T1 : Control where T2 : INotifyPropertyChangedAsync
+        {
+            if (objControl == null)
+                return;
+            if (!objControl.IsHandleCreated)
+            {
+                await Utils.RunOnMainThreadAsync(() =>
+                {
+                    if (!objControl.IsHandleCreated)
+                    {
+                        IntPtr _ = objControl.Handle; // accessing Handle forces its creation
+                    }
+                }, token).ConfigureAwait(false);
+            }
+
+            T3 objData = await funcAsyncDataGetter.Invoke(objDataSource, token).ConfigureAwait(false);
+            await objControl.DoThreadSafeAsync(x => funcControlSetter.Invoke(x, objData), token)
+                .ConfigureAwait(false);
+            objDataSource.PropertyChangedAsync += OnPropertyChangedAsync;
+            try
+            {
+                await Utils.RunOnMainThreadAsync(() => objControl.Disposed += RemoveEvent, token: token).ConfigureAwait(false);
+            }
+            catch
+            {
+                RemoveEvent(null, default);
+                throw;
+            }
+            void RemoveEvent(object _, EventArgs e)
+            {
+                try
+                {
+                    objDataSource.PropertyChangedAsync -= OnPropertyChangedAsync;
+                }
+                catch (ObjectDisposedException)
+                {
+                    //swallow this
+                }
+            }
+            return;
+
+            async Task OnPropertyChangedAsync(object _, PropertyChangedEventArgs e, CancellationToken innerToken = default)
+            {
+                innerToken.ThrowIfCancellationRequested();
+                if (e.PropertyName == strDataMember)
+                {
+                    T3 objInnerData = await funcAsyncDataGetter.Invoke(objDataSource, innerToken).ConfigureAwait(false);
                     await objControl
                         .DoThreadSafeAsync(y => funcControlSetter.Invoke(y, objInnerData), token: innerToken)
                         .ConfigureAwait(false);
@@ -1234,7 +1379,7 @@ namespace Chummer
             }
 
             T3 objData = Utils.SafelyRunSynchronously(() => funcAsyncDataGetter.Invoke(objDataSource), token);
-            objControl.DoThreadSafe((x, y) => funcControlSetter.Invoke(x, objData), token);
+            objControl.DoThreadSafe(x => funcControlSetter.Invoke(x, objData), token);
 
             int intSkipControlSetter = 0;
             int intSkipDataSetter = 0;
@@ -1248,7 +1393,7 @@ namespace Chummer
                 RemoveEvent(null, default);
                 throw;
             }
-            void RemoveEvent(object sender, EventArgs e)
+            void RemoveEvent(object _, EventArgs e)
             {
                 try
                 {
@@ -1263,7 +1408,7 @@ namespace Chummer
             funcControlEventHandlerAdder.Invoke(objControl, FuncControlEventHandler);
             return;
 
-            async Task OnPropertyChangedAsync(object sender, PropertyChangedEventArgs e, CancellationToken innerToken = default)
+            async Task OnPropertyChangedAsync(object _, PropertyChangedEventArgs e, CancellationToken innerToken = default)
             {
                 innerToken.ThrowIfCancellationRequested();
                 if (e.PropertyName == strDataMember && intSkipControlSetter == 0)
@@ -1283,7 +1428,7 @@ namespace Chummer
                 }
             }
 
-            async void FuncControlEventHandler(object sender, EventArgs e)
+            async void FuncControlEventHandler(object _, EventArgs e)
             {
                 if (intSkipDataSetter > 0)
                     return;
@@ -1292,12 +1437,357 @@ namespace Chummer
                     T3 objInnerData = await objControl.DoThreadSafeFuncAsync(funcControlGetter, dataSetterToken)
                         .ConfigureAwait(false);
                     T3 objOldInnerData = await funcAsyncDataGetter.Invoke(objDataSource).ConfigureAwait(false);
-                    if (Equals(objInnerData, objOldInnerData))
+                    if ((objInnerData == null && objOldInnerData == null) || objInnerData?.Equals(objOldInnerData) == true)
                         return;
                     Interlocked.Increment(ref intSkipControlSetter);
                     try
                     {
                         await funcAsyncDataSetter.Invoke(objDataSource, objInnerData).ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        Interlocked.Decrement(ref intSkipControlSetter);
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    // swallow this
+                }
+            }
+        }
+
+        /// <summary>
+        /// Bind a control's property to a data property with an async getter and an async setter. Similar to a two-way databinding, but the processing is done
+        /// with async tasks, thus bypassing potential synchronous locking issues.
+        /// </summary>
+        /// <typeparam name="T1">Control type of <paramref name="objControl"/>.</typeparam>
+        /// <typeparam name="T2">Source for the data property.</typeparam>
+        /// <typeparam name="T3">Type of the data property that will be bound to the control</typeparam>
+        /// <param name="objControl">Control to bind.</param>
+        /// <param name="funcControlGetter">Getter function to use to get the appropriate property of <paramref name="objControl"/>.</param>
+        /// <param name="funcControlSetter">Setter function to use to set the appropriate property of <paramref name="objControl"/>.</param>
+        /// <param name="objDataSource">Instance owner of <paramref name="strDataMember"/>.</param>
+        /// <param name="strDataMember">Name of the property of <paramref name="objDataSource"/> that is being bound to <paramref name="objControl"/> through the <paramref name="funcControlSetter"/> setter.</param>
+        /// <param name="funcControlEventHandlerAdder">A function by which the changer that updates the backing data value is registered to the appropriate control event handler.</param>
+        /// <param name="funcAsyncDataGetter">Asynchronous getter function of <paramref name="strDataMember"/>.</param>
+        /// <param name="funcAsyncDataSetter">Asynchronous setter function of <paramref name="strDataMember"/>.</param>
+        /// <param name="dataSetterToken">Cancellation token to forward to the data setter.</param>
+        /// <param name="token">Cancellation token to listen to for this assignment.</param>
+        public static void RegisterAsyncDataBinding<T1, T2, T3>(
+            this T1 objControl, Func<T1, T3> funcControlGetter, Action<T1, T3> funcControlSetter, T2 objDataSource,
+            string strDataMember, Action<T1, EventHandler> funcControlEventHandlerAdder,
+            Func<T2, CancellationToken, Task<T3>> funcAsyncDataGetter, Func<T2, T3, Task> funcAsyncDataSetter,
+            CancellationToken dataSetterToken = default, CancellationToken token = default)
+            where T1 : Control where T2 : INotifyPropertyChangedAsync
+        {
+            if (objControl == null)
+                return;
+            if (!objControl.IsHandleCreated)
+            {
+                Utils.RunOnMainThread(() =>
+                {
+                    if (!objControl.IsHandleCreated)
+                    {
+                        IntPtr _ = objControl.Handle; // accessing Handle forces its creation
+                    }
+                }, token: token);
+            }
+
+            T3 objData = Utils.SafelyRunSynchronously(t => funcAsyncDataGetter.Invoke(objDataSource, t), token);
+            objControl.DoThreadSafe(x => funcControlSetter.Invoke(x, objData), token);
+
+            int intSkipControlSetter = 0;
+            int intSkipDataSetter = 0;
+            objDataSource.PropertyChangedAsync += OnPropertyChangedAsync;
+            try
+            {
+                Utils.RunOnMainThread(() => objControl.Disposed += RemoveEvent, token: token);
+            }
+            catch
+            {
+                RemoveEvent(null, default);
+                throw;
+            }
+            void RemoveEvent(object _, EventArgs e)
+            {
+                try
+                {
+                    objDataSource.PropertyChangedAsync -= OnPropertyChangedAsync;
+                }
+                catch (ObjectDisposedException)
+                {
+                    //swallow this
+                }
+            }
+
+            funcControlEventHandlerAdder.Invoke(objControl, FuncControlEventHandler);
+            return;
+
+            async Task OnPropertyChangedAsync(object _, PropertyChangedEventArgs e, CancellationToken innerToken = default)
+            {
+                innerToken.ThrowIfCancellationRequested();
+                if (e.PropertyName == strDataMember && intSkipControlSetter == 0)
+                {
+                    T3 objInnerData = await funcAsyncDataGetter.Invoke(objDataSource, innerToken).ConfigureAwait(false);
+                    Interlocked.Increment(ref intSkipDataSetter);
+                    try
+                    {
+                        await objControl
+                            .DoThreadSafeAsync(y => funcControlSetter.Invoke(y, objInnerData), token: innerToken)
+                            .ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        Interlocked.Decrement(ref intSkipDataSetter);
+                    }
+                }
+            }
+
+            async void FuncControlEventHandler(object _, EventArgs e)
+            {
+                if (intSkipDataSetter > 0)
+                    return;
+                try
+                {
+                    T3 objInnerData = await objControl.DoThreadSafeFuncAsync(funcControlGetter, dataSetterToken)
+                        .ConfigureAwait(false);
+                    T3 objOldInnerData = await funcAsyncDataGetter.Invoke(objDataSource, dataSetterToken).ConfigureAwait(false);
+                    if ((objInnerData == null && objOldInnerData == null) || objInnerData?.Equals(objOldInnerData) == true)
+                        return;
+                    Interlocked.Increment(ref intSkipControlSetter);
+                    try
+                    {
+                        await funcAsyncDataSetter.Invoke(objDataSource, objInnerData).ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        Interlocked.Decrement(ref intSkipControlSetter);
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    // swallow this
+                }
+            }
+        }
+
+        /// <summary>
+        /// Bind a control's property to a data property with an async getter and an async setter. Similar to a two-way databinding, but the processing is done
+        /// with async tasks, thus bypassing potential synchronous locking issues.
+        /// </summary>
+        /// <typeparam name="T1">Control type of <paramref name="objControl"/>.</typeparam>
+        /// <typeparam name="T2">Source for the data property.</typeparam>
+        /// <typeparam name="T3">Type of the data property that will be bound to the control</typeparam>
+        /// <param name="objControl">Control to bind.</param>
+        /// <param name="funcControlGetter">Getter function to use to get the appropriate property of <paramref name="objControl"/>.</param>
+        /// <param name="funcControlSetter">Setter function to use to set the appropriate property of <paramref name="objControl"/>.</param>
+        /// <param name="objDataSource">Instance owner of <paramref name="strDataMember"/>.</param>
+        /// <param name="strDataMember">Name of the property of <paramref name="objDataSource"/> that is being bound to <paramref name="objControl"/> through the <paramref name="funcControlSetter"/> setter.</param>
+        /// <param name="funcControlEventHandlerAdder">A function by which the changer that updates the backing data value is registered to the appropriate control event handler.</param>
+        /// <param name="funcAsyncDataGetter">Asynchronous getter function of <paramref name="strDataMember"/>.</param>
+        /// <param name="funcAsyncDataSetter">Asynchronous setter function of <paramref name="strDataMember"/>.</param>
+        /// <param name="dataSetterToken">Cancellation token to forward to the data setter.</param>
+        /// <param name="token">Cancellation token to listen to for this assignment.</param>
+        public static void RegisterAsyncDataBinding<T1, T2, T3>(
+            this T1 objControl, Func<T1, T3> funcControlGetter, Action<T1, T3> funcControlSetter, T2 objDataSource,
+            string strDataMember, Action<T1, EventHandler> funcControlEventHandlerAdder,
+            Func<T2, Task<T3>> funcAsyncDataGetter, Func<T2, T3, CancellationToken, Task> funcAsyncDataSetter,
+            CancellationToken dataSetterToken = default, CancellationToken token = default)
+            where T1 : Control where T2 : INotifyPropertyChangedAsync
+        {
+            if (objControl == null)
+                return;
+            if (!objControl.IsHandleCreated)
+            {
+                Utils.RunOnMainThread(() =>
+                {
+                    if (!objControl.IsHandleCreated)
+                    {
+                        IntPtr _ = objControl.Handle; // accessing Handle forces its creation
+                    }
+                }, token: token);
+            }
+
+            T3 objData = Utils.SafelyRunSynchronously(() => funcAsyncDataGetter.Invoke(objDataSource), token);
+            objControl.DoThreadSafe(x => funcControlSetter.Invoke(x, objData), token);
+
+            int intSkipControlSetter = 0;
+            int intSkipDataSetter = 0;
+            objDataSource.PropertyChangedAsync += OnPropertyChangedAsync;
+            try
+            {
+                Utils.RunOnMainThread(() => objControl.Disposed += RemoveEvent, token: token);
+            }
+            catch
+            {
+                RemoveEvent(null, default);
+                throw;
+            }
+            void RemoveEvent(object _, EventArgs e)
+            {
+                try
+                {
+                    objDataSource.PropertyChangedAsync -= OnPropertyChangedAsync;
+                }
+                catch (ObjectDisposedException)
+                {
+                    //swallow this
+                }
+            }
+
+            funcControlEventHandlerAdder.Invoke(objControl, FuncControlEventHandler);
+            return;
+
+            async Task OnPropertyChangedAsync(object _, PropertyChangedEventArgs e, CancellationToken innerToken = default)
+            {
+                innerToken.ThrowIfCancellationRequested();
+                if (e.PropertyName == strDataMember && intSkipControlSetter == 0)
+                {
+                    T3 objInnerData = await funcAsyncDataGetter.Invoke(objDataSource).ConfigureAwait(false);
+                    Interlocked.Increment(ref intSkipDataSetter);
+                    try
+                    {
+                        await objControl
+                            .DoThreadSafeAsync(y => funcControlSetter.Invoke(y, objInnerData), token: innerToken)
+                            .ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        Interlocked.Decrement(ref intSkipDataSetter);
+                    }
+                }
+            }
+
+            async void FuncControlEventHandler(object _, EventArgs e)
+            {
+                if (intSkipDataSetter > 0)
+                    return;
+                try
+                {
+                    T3 objInnerData = await objControl.DoThreadSafeFuncAsync(funcControlGetter, dataSetterToken)
+                        .ConfigureAwait(false);
+                    T3 objOldInnerData = await funcAsyncDataGetter.Invoke(objDataSource).ConfigureAwait(false);
+                    if ((objInnerData == null && objOldInnerData == null) || objInnerData?.Equals(objOldInnerData) == true)
+                        return;
+                    Interlocked.Increment(ref intSkipControlSetter);
+                    try
+                    {
+                        await funcAsyncDataSetter.Invoke(objDataSource, objInnerData, dataSetterToken).ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        Interlocked.Decrement(ref intSkipControlSetter);
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    // swallow this
+                }
+            }
+        }
+
+        /// <summary>
+        /// Bind a control's property to a data property with an async getter and an async setter. Similar to a two-way databinding, but the processing is done
+        /// with async tasks, thus bypassing potential synchronous locking issues.
+        /// </summary>
+        /// <typeparam name="T1">Control type of <paramref name="objControl"/>.</typeparam>
+        /// <typeparam name="T2">Source for the data property.</typeparam>
+        /// <typeparam name="T3">Type of the data property that will be bound to the control</typeparam>
+        /// <param name="objControl">Control to bind.</param>
+        /// <param name="funcControlGetter">Getter function to use to get the appropriate property of <paramref name="objControl"/>.</param>
+        /// <param name="funcControlSetter">Setter function to use to set the appropriate property of <paramref name="objControl"/>.</param>
+        /// <param name="objDataSource">Instance owner of <paramref name="strDataMember"/>.</param>
+        /// <param name="strDataMember">Name of the property of <paramref name="objDataSource"/> that is being bound to <paramref name="objControl"/> through the <paramref name="funcControlSetter"/> setter.</param>
+        /// <param name="funcControlEventHandlerAdder">A function by which the changer that updates the backing data value is registered to the appropriate control event handler.</param>
+        /// <param name="funcAsyncDataGetter">Asynchronous getter function of <paramref name="strDataMember"/>.</param>
+        /// <param name="funcAsyncDataSetter">Asynchronous setter function of <paramref name="strDataMember"/>.</param>
+        /// <param name="dataSetterToken">Cancellation token to forward to the data setter.</param>
+        /// <param name="token">Cancellation token to listen to for this assignment.</param>
+        public static void RegisterAsyncDataBinding<T1, T2, T3>(
+            this T1 objControl, Func<T1, T3> funcControlGetter, Action<T1, T3> funcControlSetter, T2 objDataSource,
+            string strDataMember, Action<T1, EventHandler> funcControlEventHandlerAdder,
+            Func<T2, CancellationToken, Task<T3>> funcAsyncDataGetter, Func<T2, T3, CancellationToken, Task> funcAsyncDataSetter,
+            CancellationToken dataSetterToken = default, CancellationToken token = default)
+            where T1 : Control where T2 : INotifyPropertyChangedAsync
+        {
+            if (objControl == null)
+                return;
+            if (!objControl.IsHandleCreated)
+            {
+                Utils.RunOnMainThread(() =>
+                {
+                    if (!objControl.IsHandleCreated)
+                    {
+                        IntPtr _ = objControl.Handle; // accessing Handle forces its creation
+                    }
+                }, token: token);
+            }
+
+            T3 objData = Utils.SafelyRunSynchronously(t => funcAsyncDataGetter.Invoke(objDataSource, t), token);
+            objControl.DoThreadSafe(x => funcControlSetter.Invoke(x, objData), token);
+
+            int intSkipControlSetter = 0;
+            int intSkipDataSetter = 0;
+            objDataSource.PropertyChangedAsync += OnPropertyChangedAsync;
+            try
+            {
+                Utils.RunOnMainThread(() => objControl.Disposed += RemoveEvent, token: token);
+            }
+            catch
+            {
+                RemoveEvent(null, default);
+                throw;
+            }
+            void RemoveEvent(object _, EventArgs e)
+            {
+                try
+                {
+                    objDataSource.PropertyChangedAsync -= OnPropertyChangedAsync;
+                }
+                catch (ObjectDisposedException)
+                {
+                    //swallow this
+                }
+            }
+
+            funcControlEventHandlerAdder.Invoke(objControl, FuncControlEventHandler);
+            return;
+
+            async Task OnPropertyChangedAsync(object _, PropertyChangedEventArgs e, CancellationToken innerToken = default)
+            {
+                innerToken.ThrowIfCancellationRequested();
+                if (e.PropertyName == strDataMember && intSkipControlSetter == 0)
+                {
+                    T3 objInnerData = await funcAsyncDataGetter.Invoke(objDataSource, innerToken).ConfigureAwait(false);
+                    Interlocked.Increment(ref intSkipDataSetter);
+                    try
+                    {
+                        await objControl
+                            .DoThreadSafeAsync(y => funcControlSetter.Invoke(y, objInnerData), token: innerToken)
+                            .ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        Interlocked.Decrement(ref intSkipDataSetter);
+                    }
+                }
+            }
+
+            async void FuncControlEventHandler(object _, EventArgs e)
+            {
+                if (intSkipDataSetter > 0)
+                    return;
+                try
+                {
+                    T3 objInnerData = await objControl.DoThreadSafeFuncAsync(funcControlGetter, dataSetterToken)
+                        .ConfigureAwait(false);
+                    T3 objOldInnerData = await funcAsyncDataGetter.Invoke(objDataSource, dataSetterToken).ConfigureAwait(false);
+                    if ((objInnerData == null && objOldInnerData == null) || objInnerData?.Equals(objOldInnerData) == true)
+                        return;
+                    Interlocked.Increment(ref intSkipControlSetter);
+                    try
+                    {
+                        await funcAsyncDataSetter.Invoke(objDataSource, objInnerData, dataSetterToken).ConfigureAwait(false);
                     }
                     finally
                     {
@@ -1364,7 +1854,7 @@ namespace Chummer
                 RemoveEvent(null, default);
                 throw;
             }
-            void RemoveEvent(object sender, EventArgs e)
+            void RemoveEvent(object _, EventArgs e)
             {
                 try
                 {
@@ -1381,7 +1871,7 @@ namespace Chummer
                 .ConfigureAwait(false);
             return;
 
-            async Task OnPropertyChangedAsync(object sender, PropertyChangedEventArgs e, CancellationToken innerToken = default)
+            async Task OnPropertyChangedAsync(object _, PropertyChangedEventArgs e, CancellationToken innerToken = default)
             {
                 innerToken.ThrowIfCancellationRequested();
                 if (e.PropertyName == strDataMember && intSkipControlSetter == 0)
@@ -1401,7 +1891,7 @@ namespace Chummer
                 }
             }
 
-            async void FuncControlEventHandler(object sender, EventArgs e)
+            async void FuncControlEventHandler(object _, EventArgs e)
             {
                 if (intSkipDataSetter > 0)
                     return;
@@ -1410,12 +1900,366 @@ namespace Chummer
                     T3 objInnerData = await objControl.DoThreadSafeFuncAsync(funcControlGetter, dataSetterToken)
                         .ConfigureAwait(false);
                     T3 objOldInnerData = await funcAsyncDataGetter.Invoke(objDataSource).ConfigureAwait(false);
-                    if (Equals(objInnerData, objOldInnerData))
+                    if ((objInnerData == null && objOldInnerData == null) || objInnerData?.Equals(objOldInnerData) == true)
                         return;
                     Interlocked.Increment(ref intSkipControlSetter);
                     try
                     {
                         await funcAsyncDataSetter.Invoke(objDataSource, objInnerData).ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        Interlocked.Decrement(ref intSkipControlSetter);
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    // swallow this
+                }
+            }
+        }
+
+        /// <summary>
+        /// Bind a control's property to a data property with an async getter and an async setter. Similar to a two-way databinding, but the processing is done
+        /// with async tasks, thus bypassing potential synchronous locking issues.
+        /// </summary>
+        /// <typeparam name="T1">Control type of <paramref name="objControl"/>.</typeparam>
+        /// <typeparam name="T2">Source for the data property.</typeparam>
+        /// <typeparam name="T3">Type of the data property that will be bound to the control</typeparam>
+        /// <param name="objControl">Control to bind.</param>
+        /// <param name="funcControlGetter">Getter function to use to get the appropriate property of <paramref name="objControl"/>.</param>
+        /// <param name="funcControlSetter">Setter function to use to set the appropriate property of <paramref name="objControl"/>.</param>
+        /// <param name="objDataSource">Instance owner of <paramref name="strDataMember"/>.</param>
+        /// <param name="strDataMember">Name of the property of <paramref name="objDataSource"/> that is being bound to <paramref name="objControl"/> through the <paramref name="funcControlSetter"/> setter.</param>
+        /// <param name="funcControlEventHandlerAdder">A function by which the changer that updates the backing data value is registered to the appropriate control event handler.</param>
+        /// <param name="funcAsyncDataGetter">Asynchronous getter function of <paramref name="strDataMember"/>.</param>
+        /// <param name="funcAsyncDataSetter">Asynchronous setter function of <paramref name="strDataMember"/>.</param>
+        /// <param name="dataSetterToken">Cancellation token to forward to the data setter.</param>
+        /// <param name="token">Cancellation token to listen to for this assignment.</param>
+        public static async Task RegisterAsyncDataBindingAsync<T1, T2, T3>(
+            this T1 objControl, Func<T1, T3> funcControlGetter, Action<T1, T3> funcControlSetter, T2 objDataSource,
+            string strDataMember, Action<T1, EventHandler> funcControlEventHandlerAdder,
+            Func<T2, CancellationToken, Task<T3>> funcAsyncDataGetter, Func<T2, T3, Task> funcAsyncDataSetter,
+            CancellationToken dataSetterToken = default, CancellationToken token = default)
+            where T1 : Control where T2 : INotifyPropertyChangedAsync
+        {
+            if (objControl == null)
+                return;
+            if (!objControl.IsHandleCreated)
+            {
+                await Utils.RunOnMainThreadAsync(() =>
+                {
+                    if (!objControl.IsHandleCreated)
+                    {
+                        IntPtr _ = objControl.Handle; // accessing Handle forces its creation
+                    }
+                }, token).ConfigureAwait(false);
+            }
+
+            T3 objData = await funcAsyncDataGetter.Invoke(objDataSource, token).ConfigureAwait(false);
+            await objControl.DoThreadSafeAsync(x => funcControlSetter.Invoke(x, objData), token)
+                .ConfigureAwait(false);
+
+            int intSkipControlSetter = 0;
+            int intSkipDataSetter = 0;
+            objDataSource.PropertyChangedAsync += OnPropertyChangedAsync;
+            try
+            {
+                await Utils.RunOnMainThreadAsync(() => objControl.Disposed += RemoveEvent, token: token).ConfigureAwait(false);
+            }
+            catch
+            {
+                RemoveEvent(null, default);
+                throw;
+            }
+            void RemoveEvent(object _, EventArgs e)
+            {
+                try
+                {
+                    objDataSource.PropertyChangedAsync -= OnPropertyChangedAsync;
+                }
+                catch (ObjectDisposedException)
+                {
+                    //swallow this
+                }
+            }
+
+            await objControl
+                .DoThreadSafeAsync(x => funcControlEventHandlerAdder.Invoke(x, FuncControlEventHandler), token)
+                .ConfigureAwait(false);
+            return;
+
+            async Task OnPropertyChangedAsync(object _, PropertyChangedEventArgs e, CancellationToken innerToken = default)
+            {
+                innerToken.ThrowIfCancellationRequested();
+                if (e.PropertyName == strDataMember && intSkipControlSetter == 0)
+                {
+                    T3 objInnerData = await funcAsyncDataGetter.Invoke(objDataSource, innerToken).ConfigureAwait(false);
+                    Interlocked.Increment(ref intSkipDataSetter);
+                    try
+                    {
+                        await objControl
+                            .DoThreadSafeAsync(y => funcControlSetter.Invoke(y, objInnerData), token: innerToken)
+                            .ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        Interlocked.Decrement(ref intSkipDataSetter);
+                    }
+                }
+            }
+
+            async void FuncControlEventHandler(object _, EventArgs e)
+            {
+                if (intSkipDataSetter > 0)
+                    return;
+                try
+                {
+                    T3 objInnerData = await objControl.DoThreadSafeFuncAsync(funcControlGetter, dataSetterToken)
+                        .ConfigureAwait(false);
+                    T3 objOldInnerData = await funcAsyncDataGetter.Invoke(objDataSource, dataSetterToken).ConfigureAwait(false);
+                    if ((objInnerData == null && objOldInnerData == null) || objInnerData?.Equals(objOldInnerData) == true)
+                        return;
+                    Interlocked.Increment(ref intSkipControlSetter);
+                    try
+                    {
+                        await funcAsyncDataSetter.Invoke(objDataSource, objInnerData).ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        Interlocked.Decrement(ref intSkipControlSetter);
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    // swallow this
+                }
+            }
+        }
+
+        /// <summary>
+        /// Bind a control's property to a data property with an async getter and an async setter. Similar to a two-way databinding, but the processing is done
+        /// with async tasks, thus bypassing potential synchronous locking issues.
+        /// </summary>
+        /// <typeparam name="T1">Control type of <paramref name="objControl"/>.</typeparam>
+        /// <typeparam name="T2">Source for the data property.</typeparam>
+        /// <typeparam name="T3">Type of the data property that will be bound to the control</typeparam>
+        /// <param name="objControl">Control to bind.</param>
+        /// <param name="funcControlGetter">Getter function to use to get the appropriate property of <paramref name="objControl"/>.</param>
+        /// <param name="funcControlSetter">Setter function to use to set the appropriate property of <paramref name="objControl"/>.</param>
+        /// <param name="objDataSource">Instance owner of <paramref name="strDataMember"/>.</param>
+        /// <param name="strDataMember">Name of the property of <paramref name="objDataSource"/> that is being bound to <paramref name="objControl"/> through the <paramref name="funcControlSetter"/> setter.</param>
+        /// <param name="funcControlEventHandlerAdder">A function by which the changer that updates the backing data value is registered to the appropriate control event handler.</param>
+        /// <param name="funcAsyncDataGetter">Asynchronous getter function of <paramref name="strDataMember"/>.</param>
+        /// <param name="funcAsyncDataSetter">Asynchronous setter function of <paramref name="strDataMember"/>.</param>
+        /// <param name="dataSetterToken">Cancellation token to forward to the data setter.</param>
+        /// <param name="token">Cancellation token to listen to for this assignment.</param>
+        public static async Task RegisterAsyncDataBindingAsync<T1, T2, T3>(
+            this T1 objControl, Func<T1, T3> funcControlGetter, Action<T1, T3> funcControlSetter, T2 objDataSource,
+            string strDataMember, Action<T1, EventHandler> funcControlEventHandlerAdder,
+            Func<T2, Task<T3>> funcAsyncDataGetter, Func<T2, T3, CancellationToken, Task> funcAsyncDataSetter,
+            CancellationToken dataSetterToken = default, CancellationToken token = default)
+            where T1 : Control where T2 : INotifyPropertyChangedAsync
+        {
+            if (objControl == null)
+                return;
+            if (!objControl.IsHandleCreated)
+            {
+                await Utils.RunOnMainThreadAsync(() =>
+                {
+                    if (!objControl.IsHandleCreated)
+                    {
+                        IntPtr _ = objControl.Handle; // accessing Handle forces its creation
+                    }
+                }, token).ConfigureAwait(false);
+            }
+
+            T3 objData = await funcAsyncDataGetter.Invoke(objDataSource).ConfigureAwait(false);
+            await objControl.DoThreadSafeAsync(x => funcControlSetter.Invoke(x, objData), token)
+                .ConfigureAwait(false);
+
+            int intSkipControlSetter = 0;
+            int intSkipDataSetter = 0;
+            objDataSource.PropertyChangedAsync += OnPropertyChangedAsync;
+            try
+            {
+                await Utils.RunOnMainThreadAsync(() => objControl.Disposed += RemoveEvent, token: token).ConfigureAwait(false);
+            }
+            catch
+            {
+                RemoveEvent(null, default);
+                throw;
+            }
+            void RemoveEvent(object _, EventArgs e)
+            {
+                try
+                {
+                    objDataSource.PropertyChangedAsync -= OnPropertyChangedAsync;
+                }
+                catch (ObjectDisposedException)
+                {
+                    //swallow this
+                }
+            }
+
+            await objControl
+                .DoThreadSafeAsync(x => funcControlEventHandlerAdder.Invoke(x, FuncControlEventHandler), token)
+                .ConfigureAwait(false);
+            return;
+
+            async Task OnPropertyChangedAsync(object _, PropertyChangedEventArgs e, CancellationToken innerToken = default)
+            {
+                innerToken.ThrowIfCancellationRequested();
+                if (e.PropertyName == strDataMember && intSkipControlSetter == 0)
+                {
+                    T3 objInnerData = await funcAsyncDataGetter.Invoke(objDataSource).ConfigureAwait(false);
+                    Interlocked.Increment(ref intSkipDataSetter);
+                    try
+                    {
+                        await objControl
+                            .DoThreadSafeAsync(y => funcControlSetter.Invoke(y, objInnerData), token: innerToken)
+                            .ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        Interlocked.Decrement(ref intSkipDataSetter);
+                    }
+                }
+            }
+
+            async void FuncControlEventHandler(object _, EventArgs e)
+            {
+                if (intSkipDataSetter > 0)
+                    return;
+                try
+                {
+                    T3 objInnerData = await objControl.DoThreadSafeFuncAsync(funcControlGetter, dataSetterToken)
+                        .ConfigureAwait(false);
+                    T3 objOldInnerData = await funcAsyncDataGetter.Invoke(objDataSource).ConfigureAwait(false);
+                    if ((objInnerData == null && objOldInnerData == null) || objInnerData?.Equals(objOldInnerData) == true)
+                        return;
+                    Interlocked.Increment(ref intSkipControlSetter);
+                    try
+                    {
+                        await funcAsyncDataSetter.Invoke(objDataSource, objInnerData, dataSetterToken).ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        Interlocked.Decrement(ref intSkipControlSetter);
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    // swallow this
+                }
+            }
+        }
+
+        /// <summary>
+        /// Bind a control's property to a data property with an async getter and an async setter. Similar to a two-way databinding, but the processing is done
+        /// with async tasks, thus bypassing potential synchronous locking issues.
+        /// </summary>
+        /// <typeparam name="T1">Control type of <paramref name="objControl"/>.</typeparam>
+        /// <typeparam name="T2">Source for the data property.</typeparam>
+        /// <typeparam name="T3">Type of the data property that will be bound to the control</typeparam>
+        /// <param name="objControl">Control to bind.</param>
+        /// <param name="funcControlGetter">Getter function to use to get the appropriate property of <paramref name="objControl"/>.</param>
+        /// <param name="funcControlSetter">Setter function to use to set the appropriate property of <paramref name="objControl"/>.</param>
+        /// <param name="objDataSource">Instance owner of <paramref name="strDataMember"/>.</param>
+        /// <param name="strDataMember">Name of the property of <paramref name="objDataSource"/> that is being bound to <paramref name="objControl"/> through the <paramref name="funcControlSetter"/> setter.</param>
+        /// <param name="funcControlEventHandlerAdder">A function by which the changer that updates the backing data value is registered to the appropriate control event handler.</param>
+        /// <param name="funcAsyncDataGetter">Asynchronous getter function of <paramref name="strDataMember"/>.</param>
+        /// <param name="funcAsyncDataSetter">Asynchronous setter function of <paramref name="strDataMember"/>.</param>
+        /// <param name="dataSetterToken">Cancellation token to forward to the data setter.</param>
+        /// <param name="token">Cancellation token to listen to for this assignment.</param>
+        public static async Task RegisterAsyncDataBindingAsync<T1, T2, T3>(
+            this T1 objControl, Func<T1, T3> funcControlGetter, Action<T1, T3> funcControlSetter, T2 objDataSource,
+            string strDataMember, Action<T1, EventHandler> funcControlEventHandlerAdder,
+            Func<T2, CancellationToken, Task<T3>> funcAsyncDataGetter, Func<T2, T3, CancellationToken, Task> funcAsyncDataSetter,
+            CancellationToken dataSetterToken = default, CancellationToken token = default)
+            where T1 : Control where T2 : INotifyPropertyChangedAsync
+        {
+            if (objControl == null)
+                return;
+            if (!objControl.IsHandleCreated)
+            {
+                await Utils.RunOnMainThreadAsync(() =>
+                {
+                    if (!objControl.IsHandleCreated)
+                    {
+                        IntPtr _ = objControl.Handle; // accessing Handle forces its creation
+                    }
+                }, token).ConfigureAwait(false);
+            }
+
+            T3 objData = await funcAsyncDataGetter.Invoke(objDataSource, token).ConfigureAwait(false);
+            await objControl.DoThreadSafeAsync(x => funcControlSetter.Invoke(x, objData), token)
+                .ConfigureAwait(false);
+
+            int intSkipControlSetter = 0;
+            int intSkipDataSetter = 0;
+            objDataSource.PropertyChangedAsync += OnPropertyChangedAsync;
+            try
+            {
+                await Utils.RunOnMainThreadAsync(() => objControl.Disposed += RemoveEvent, token: token).ConfigureAwait(false);
+            }
+            catch
+            {
+                RemoveEvent(null, default);
+                throw;
+            }
+            void RemoveEvent(object _, EventArgs e)
+            {
+                try
+                {
+                    objDataSource.PropertyChangedAsync -= OnPropertyChangedAsync;
+                }
+                catch (ObjectDisposedException)
+                {
+                    //swallow this
+                }
+            }
+
+            await objControl
+                .DoThreadSafeAsync(x => funcControlEventHandlerAdder.Invoke(x, FuncControlEventHandler), token)
+                .ConfigureAwait(false);
+            return;
+
+            async Task OnPropertyChangedAsync(object _, PropertyChangedEventArgs e, CancellationToken innerToken = default)
+            {
+                innerToken.ThrowIfCancellationRequested();
+                if (e.PropertyName == strDataMember && intSkipControlSetter == 0)
+                {
+                    T3 objInnerData = await funcAsyncDataGetter.Invoke(objDataSource, innerToken).ConfigureAwait(false);
+                    Interlocked.Increment(ref intSkipDataSetter);
+                    try
+                    {
+                        await objControl
+                            .DoThreadSafeAsync(y => funcControlSetter.Invoke(y, objInnerData), token: innerToken)
+                            .ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        Interlocked.Decrement(ref intSkipDataSetter);
+                    }
+                }
+            }
+
+            async void FuncControlEventHandler(object _, EventArgs e)
+            {
+                if (intSkipDataSetter > 0)
+                    return;
+                try
+                {
+                    T3 objInnerData = await objControl.DoThreadSafeFuncAsync(funcControlGetter, dataSetterToken)
+                        .ConfigureAwait(false);
+                    T3 objOldInnerData = await funcAsyncDataGetter.Invoke(objDataSource, dataSetterToken).ConfigureAwait(false);
+                    if ((objInnerData == null && objOldInnerData == null) || objInnerData?.Equals(objOldInnerData) == true)
+                        return;
+                    Interlocked.Increment(ref intSkipControlSetter);
+                    try
+                    {
+                        await funcAsyncDataSetter.Invoke(objDataSource, objInnerData, dataSetterToken).ConfigureAwait(false);
                     }
                     finally
                     {
@@ -1468,7 +2312,7 @@ namespace Chummer
             }
 
             T3 objData = Utils.SafelyRunSynchronously(() => funcAsyncDataGetter.Invoke(objDataSource), token);
-            objControl.DoThreadSafe((x, y) => funcControlSetter.Invoke(x, objData), token);
+            objControl.DoThreadSafe(x => funcControlSetter.Invoke(x, objData), token);
 
             int intSkipControlSetter = 0;
             int intSkipDataSetter = 0;
@@ -1482,7 +2326,7 @@ namespace Chummer
                 RemoveEvent(null, default);
                 throw;
             }
-            void RemoveEvent(object sender, EventArgs e)
+            void RemoveEvent(object _, EventArgs e)
             {
                 try
                 {
@@ -1504,7 +2348,7 @@ namespace Chummer
             funcControlEventHandlerAdder.Invoke(objControl, FuncControlEventHandler);
             return;
 
-            async Task OnPropertyChangedAsync(object sender, PropertyChangedEventArgs e,
+            async Task OnPropertyChangedAsync(object _, PropertyChangedEventArgs e,
                 CancellationToken innerToken = default)
             {
                 innerToken.ThrowIfCancellationRequested();
@@ -1525,7 +2369,7 @@ namespace Chummer
                 }
             }
 
-            async void TmrDelayOnTick(object sender, EventArgs e)
+            async void TmrDelayOnTick(object _, EventArgs e)
             {
                 if (intSkipDataSetter > 0)
                     return;
@@ -1535,7 +2379,7 @@ namespace Chummer
                     T3 objInnerData = await objControl.DoThreadSafeFuncAsync(funcControlGetter, dataSetterToken)
                         .ConfigureAwait(false);
                     T3 objOldInnerData = await funcAsyncDataGetter.Invoke(objDataSource).ConfigureAwait(false);
-                    if (Equals(objInnerData, objOldInnerData))
+                    if ((objInnerData == null && objOldInnerData == null) || objInnerData?.Equals(objOldInnerData) == true)
                         return;
                     Interlocked.Increment(ref intSkipControlSetter);
                     try
@@ -1553,7 +2397,430 @@ namespace Chummer
                 }
             }
 
-            void FuncControlEventHandler(object sender, EventArgs e)
+            void FuncControlEventHandler(object _, EventArgs e)
+            {
+                try
+                {
+                    if (tmrDelay.Enabled)
+                        tmrDelay.Stop();
+                    if (intSkipDataSetter > 0)
+                        return;
+                    tmrDelay.Start();
+                }
+                catch (ObjectDisposedException)
+                {
+                    // swallow this
+                }
+            }
+        }
+
+        /// <summary>
+        /// Bind a control's property to a data property with an async getter and a delayed async setter. Similar to a two-way databinding, but the processing is done
+        /// with async tasks, thus bypassing potential synchronous locking issues. The delay makes sure we don't hammer the setter if we process a lot of changes in a row (useful for text fields).
+        /// </summary>
+        /// <typeparam name="T1">Control type of <paramref name="objControl"/>.</typeparam>
+        /// <typeparam name="T2">Source for the data property.</typeparam>
+        /// <typeparam name="T3">Type of the data property that will be bound to the control</typeparam>
+        /// <param name="objControl">Control to bind.</param>
+        /// <param name="funcControlGetter">Getter function to use to get the appropriate property of <paramref name="objControl"/>.</param>
+        /// <param name="funcControlSetter">Setter function to use to set the appropriate property of <paramref name="objControl"/>.</param>
+        /// <param name="objDataSource">Instance owner of <paramref name="strDataMember"/>.</param>
+        /// <param name="strDataMember">Name of the property of <paramref name="objDataSource"/> that is being bound to <paramref name="objControl"/> through the <paramref name="funcControlSetter"/> setter.</param>
+        /// <param name="funcControlEventHandlerAdder">A function by which the changer that updates the backing data value is registered to the appropriate control event handler.</param>
+        /// <param name="funcAsyncDataGetter">Asynchronous getter function of <paramref name="strDataMember"/>.</param>
+        /// <param name="funcAsyncDataSetter">Asynchronous setter function of <paramref name="strDataMember"/>.</param>
+        /// <param name="intDelay">Delay (in milliseconds) to wait before trying to use the data setter.</param>
+        /// <param name="dataSetterToken">Cancellation token to forward to the data setter.</param>
+        /// <param name="token">Cancellation token to listen to for this assignment.</param>
+        public static void RegisterAsyncDataBindingWithDelay<T1, T2, T3>(
+            this T1 objControl, Func<T1, T3> funcControlGetter, Action<T1, T3> funcControlSetter, T2 objDataSource,
+            string strDataMember, Action<T1, EventHandler> funcControlEventHandlerAdder,
+            Func<T2, CancellationToken, Task<T3>> funcAsyncDataGetter, Func<T2, T3, Task> funcAsyncDataSetter, int intDelay = 1000,
+            CancellationToken dataSetterToken = default, CancellationToken token = default)
+            where T1 : Control where T2 : INotifyPropertyChangedAsync
+        {
+            if (objControl == null)
+                return;
+            if (!objControl.IsHandleCreated)
+            {
+                Utils.RunOnMainThread(() =>
+                {
+                    if (!objControl.IsHandleCreated)
+                    {
+                        IntPtr _ = objControl.Handle; // accessing Handle forces its creation
+                    }
+                }, token: token);
+            }
+
+            T3 objData = Utils.SafelyRunSynchronously(t => funcAsyncDataGetter.Invoke(objDataSource, t), token);
+            objControl.DoThreadSafe(x => funcControlSetter.Invoke(x, objData), token);
+
+            int intSkipControlSetter = 0;
+            int intSkipDataSetter = 0;
+            objDataSource.PropertyChangedAsync += OnPropertyChangedAsync;
+            try
+            {
+                Utils.RunOnMainThread(() => objControl.Disposed += RemoveEvent, token: token);
+            }
+            catch
+            {
+                RemoveEvent(null, default);
+                throw;
+            }
+            void RemoveEvent(object _, EventArgs e)
+            {
+                try
+                {
+                    objDataSource.PropertyChangedAsync -= OnPropertyChangedAsync;
+                }
+                catch (ObjectDisposedException)
+                {
+                    //swallow this
+                }
+            }
+
+            Timer tmrDelay = objControl.DoThreadSafeFunc(x =>
+            {
+                tmrDelay = new Timer { Interval = intDelay };
+                tmrDelay.Tick += TmrDelayOnTick;
+                x.Disposed += (o, args) => tmrDelay.Dispose();
+                return tmrDelay;
+            }, token: token);
+            funcControlEventHandlerAdder.Invoke(objControl, FuncControlEventHandler);
+            return;
+
+            async Task OnPropertyChangedAsync(object _, PropertyChangedEventArgs e,
+                CancellationToken innerToken = default)
+            {
+                innerToken.ThrowIfCancellationRequested();
+                if (e.PropertyName == strDataMember && intSkipControlSetter == 0)
+                {
+                    T3 objInnerData = await funcAsyncDataGetter.Invoke(objDataSource, innerToken).ConfigureAwait(false);
+                    Interlocked.Increment(ref intSkipDataSetter);
+                    try
+                    {
+                        await objControl
+                            .DoThreadSafeAsync(y => funcControlSetter.Invoke(y, objInnerData), token: innerToken)
+                            .ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        Interlocked.Decrement(ref intSkipDataSetter);
+                    }
+                }
+            }
+
+            async void TmrDelayOnTick(object _, EventArgs e)
+            {
+                if (intSkipDataSetter > 0)
+                    return;
+                tmrDelay.Stop();
+                try
+                {
+                    T3 objInnerData = await objControl.DoThreadSafeFuncAsync(funcControlGetter, dataSetterToken)
+                        .ConfigureAwait(false);
+                    T3 objOldInnerData = await funcAsyncDataGetter.Invoke(objDataSource, dataSetterToken).ConfigureAwait(false);
+                    if ((objInnerData == null && objOldInnerData == null) || objInnerData?.Equals(objOldInnerData) == true)
+                        return;
+                    Interlocked.Increment(ref intSkipControlSetter);
+                    try
+                    {
+                        await funcAsyncDataSetter.Invoke(objDataSource, objInnerData).ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        Interlocked.Decrement(ref intSkipControlSetter);
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    // swallow this
+                }
+            }
+
+            void FuncControlEventHandler(object _, EventArgs e)
+            {
+                try
+                {
+                    if (tmrDelay.Enabled)
+                        tmrDelay.Stop();
+                    if (intSkipDataSetter > 0)
+                        return;
+                    tmrDelay.Start();
+                }
+                catch (ObjectDisposedException)
+                {
+                    // swallow this
+                }
+            }
+        }
+
+        /// <summary>
+        /// Bind a control's property to a data property with an async getter and a delayed async setter. Similar to a two-way databinding, but the processing is done
+        /// with async tasks, thus bypassing potential synchronous locking issues. The delay makes sure we don't hammer the setter if we process a lot of changes in a row (useful for text fields).
+        /// </summary>
+        /// <typeparam name="T1">Control type of <paramref name="objControl"/>.</typeparam>
+        /// <typeparam name="T2">Source for the data property.</typeparam>
+        /// <typeparam name="T3">Type of the data property that will be bound to the control</typeparam>
+        /// <param name="objControl">Control to bind.</param>
+        /// <param name="funcControlGetter">Getter function to use to get the appropriate property of <paramref name="objControl"/>.</param>
+        /// <param name="funcControlSetter">Setter function to use to set the appropriate property of <paramref name="objControl"/>.</param>
+        /// <param name="objDataSource">Instance owner of <paramref name="strDataMember"/>.</param>
+        /// <param name="strDataMember">Name of the property of <paramref name="objDataSource"/> that is being bound to <paramref name="objControl"/> through the <paramref name="funcControlSetter"/> setter.</param>
+        /// <param name="funcControlEventHandlerAdder">A function by which the changer that updates the backing data value is registered to the appropriate control event handler.</param>
+        /// <param name="funcAsyncDataGetter">Asynchronous getter function of <paramref name="strDataMember"/>.</param>
+        /// <param name="funcAsyncDataSetter">Asynchronous setter function of <paramref name="strDataMember"/>.</param>
+        /// <param name="intDelay">Delay (in milliseconds) to wait before trying to use the data setter.</param>
+        /// <param name="dataSetterToken">Cancellation token to forward to the data setter.</param>
+        /// <param name="token">Cancellation token to listen to for this assignment.</param>
+        public static void RegisterAsyncDataBindingWithDelay<T1, T2, T3>(
+            this T1 objControl, Func<T1, T3> funcControlGetter, Action<T1, T3> funcControlSetter, T2 objDataSource,
+            string strDataMember, Action<T1, EventHandler> funcControlEventHandlerAdder,
+            Func<T2, Task<T3>> funcAsyncDataGetter, Func<T2, T3, CancellationToken, Task> funcAsyncDataSetter, int intDelay = 1000,
+            CancellationToken dataSetterToken = default, CancellationToken token = default)
+            where T1 : Control where T2 : INotifyPropertyChangedAsync
+        {
+            if (objControl == null)
+                return;
+            if (!objControl.IsHandleCreated)
+            {
+                Utils.RunOnMainThread(() =>
+                {
+                    if (!objControl.IsHandleCreated)
+                    {
+                        IntPtr _ = objControl.Handle; // accessing Handle forces its creation
+                    }
+                }, token: token);
+            }
+
+            T3 objData = Utils.SafelyRunSynchronously(() => funcAsyncDataGetter.Invoke(objDataSource), token);
+            objControl.DoThreadSafe(x => funcControlSetter.Invoke(x, objData), token);
+
+            int intSkipControlSetter = 0;
+            int intSkipDataSetter = 0;
+            objDataSource.PropertyChangedAsync += OnPropertyChangedAsync;
+            try
+            {
+                Utils.RunOnMainThread(() => objControl.Disposed += RemoveEvent, token: token);
+            }
+            catch
+            {
+                RemoveEvent(null, default);
+                throw;
+            }
+            void RemoveEvent(object _, EventArgs e)
+            {
+                try
+                {
+                    objDataSource.PropertyChangedAsync -= OnPropertyChangedAsync;
+                }
+                catch (ObjectDisposedException)
+                {
+                    //swallow this
+                }
+            }
+
+            Timer tmrDelay = objControl.DoThreadSafeFunc(x =>
+            {
+                tmrDelay = new Timer { Interval = intDelay };
+                tmrDelay.Tick += TmrDelayOnTick;
+                x.Disposed += (o, args) => tmrDelay.Dispose();
+                return tmrDelay;
+            }, token: token);
+            funcControlEventHandlerAdder.Invoke(objControl, FuncControlEventHandler);
+            return;
+
+            async Task OnPropertyChangedAsync(object _, PropertyChangedEventArgs e,
+                CancellationToken innerToken = default)
+            {
+                innerToken.ThrowIfCancellationRequested();
+                if (e.PropertyName == strDataMember && intSkipControlSetter == 0)
+                {
+                    T3 objInnerData = await funcAsyncDataGetter.Invoke(objDataSource).ConfigureAwait(false);
+                    Interlocked.Increment(ref intSkipDataSetter);
+                    try
+                    {
+                        await objControl
+                            .DoThreadSafeAsync(y => funcControlSetter.Invoke(y, objInnerData), token: innerToken)
+                            .ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        Interlocked.Decrement(ref intSkipDataSetter);
+                    }
+                }
+            }
+
+            async void TmrDelayOnTick(object _, EventArgs e)
+            {
+                if (intSkipDataSetter > 0)
+                    return;
+                tmrDelay.Stop();
+                try
+                {
+                    T3 objInnerData = await objControl.DoThreadSafeFuncAsync(funcControlGetter, dataSetterToken)
+                        .ConfigureAwait(false);
+                    T3 objOldInnerData = await funcAsyncDataGetter.Invoke(objDataSource).ConfigureAwait(false);
+                    if ((objInnerData == null && objOldInnerData == null) || objInnerData?.Equals(objOldInnerData) == true)
+                        return;
+                    Interlocked.Increment(ref intSkipControlSetter);
+                    try
+                    {
+                        await funcAsyncDataSetter.Invoke(objDataSource, objInnerData, dataSetterToken).ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        Interlocked.Decrement(ref intSkipControlSetter);
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    // swallow this
+                }
+            }
+
+            void FuncControlEventHandler(object _, EventArgs e)
+            {
+                try
+                {
+                    if (tmrDelay.Enabled)
+                        tmrDelay.Stop();
+                    if (intSkipDataSetter > 0)
+                        return;
+                    tmrDelay.Start();
+                }
+                catch (ObjectDisposedException)
+                {
+                    // swallow this
+                }
+            }
+        }
+
+        /// <summary>
+        /// Bind a control's property to a data property with an async getter and a delayed async setter. Similar to a two-way databinding, but the processing is done
+        /// with async tasks, thus bypassing potential synchronous locking issues. The delay makes sure we don't hammer the setter if we process a lot of changes in a row (useful for text fields).
+        /// </summary>
+        /// <typeparam name="T1">Control type of <paramref name="objControl"/>.</typeparam>
+        /// <typeparam name="T2">Source for the data property.</typeparam>
+        /// <typeparam name="T3">Type of the data property that will be bound to the control</typeparam>
+        /// <param name="objControl">Control to bind.</param>
+        /// <param name="funcControlGetter">Getter function to use to get the appropriate property of <paramref name="objControl"/>.</param>
+        /// <param name="funcControlSetter">Setter function to use to set the appropriate property of <paramref name="objControl"/>.</param>
+        /// <param name="objDataSource">Instance owner of <paramref name="strDataMember"/>.</param>
+        /// <param name="strDataMember">Name of the property of <paramref name="objDataSource"/> that is being bound to <paramref name="objControl"/> through the <paramref name="funcControlSetter"/> setter.</param>
+        /// <param name="funcControlEventHandlerAdder">A function by which the changer that updates the backing data value is registered to the appropriate control event handler.</param>
+        /// <param name="funcAsyncDataGetter">Asynchronous getter function of <paramref name="strDataMember"/>.</param>
+        /// <param name="funcAsyncDataSetter">Asynchronous setter function of <paramref name="strDataMember"/>.</param>
+        /// <param name="intDelay">Delay (in milliseconds) to wait before trying to use the data setter.</param>
+        /// <param name="dataSetterToken">Cancellation token to forward to the data setter.</param>
+        /// <param name="token">Cancellation token to listen to for this assignment.</param>
+        public static void RegisterAsyncDataBindingWithDelay<T1, T2, T3>(
+            this T1 objControl, Func<T1, T3> funcControlGetter, Action<T1, T3> funcControlSetter, T2 objDataSource,
+            string strDataMember, Action<T1, EventHandler> funcControlEventHandlerAdder,
+            Func<T2, CancellationToken, Task<T3>> funcAsyncDataGetter, Func<T2, T3, CancellationToken, Task> funcAsyncDataSetter, int intDelay = 1000,
+            CancellationToken dataSetterToken = default, CancellationToken token = default)
+            where T1 : Control where T2 : INotifyPropertyChangedAsync
+        {
+            if (objControl == null)
+                return;
+            if (!objControl.IsHandleCreated)
+            {
+                Utils.RunOnMainThread(() =>
+                {
+                    if (!objControl.IsHandleCreated)
+                    {
+                        IntPtr _ = objControl.Handle; // accessing Handle forces its creation
+                    }
+                }, token: token);
+            }
+
+            T3 objData = Utils.SafelyRunSynchronously(t => funcAsyncDataGetter.Invoke(objDataSource, t), token);
+            objControl.DoThreadSafe(x => funcControlSetter.Invoke(x, objData), token);
+
+            int intSkipControlSetter = 0;
+            int intSkipDataSetter = 0;
+            objDataSource.PropertyChangedAsync += OnPropertyChangedAsync;
+            try
+            {
+                Utils.RunOnMainThread(() => objControl.Disposed += RemoveEvent, token: token);
+            }
+            catch
+            {
+                RemoveEvent(null, default);
+                throw;
+            }
+            void RemoveEvent(object _, EventArgs e)
+            {
+                try
+                {
+                    objDataSource.PropertyChangedAsync -= OnPropertyChangedAsync;
+                }
+                catch (ObjectDisposedException)
+                {
+                    //swallow this
+                }
+            }
+
+            Timer tmrDelay = objControl.DoThreadSafeFunc(x =>
+            {
+                tmrDelay = new Timer { Interval = intDelay };
+                tmrDelay.Tick += TmrDelayOnTick;
+                x.Disposed += (o, args) => tmrDelay.Dispose();
+                return tmrDelay;
+            }, token: token);
+            funcControlEventHandlerAdder.Invoke(objControl, FuncControlEventHandler);
+            return;
+
+            async Task OnPropertyChangedAsync(object _, PropertyChangedEventArgs e,
+                CancellationToken innerToken = default)
+            {
+                innerToken.ThrowIfCancellationRequested();
+                if (e.PropertyName == strDataMember && intSkipControlSetter == 0)
+                {
+                    T3 objInnerData = await funcAsyncDataGetter.Invoke(objDataSource, innerToken).ConfigureAwait(false);
+                    Interlocked.Increment(ref intSkipDataSetter);
+                    try
+                    {
+                        await objControl
+                            .DoThreadSafeAsync(y => funcControlSetter.Invoke(y, objInnerData), token: innerToken)
+                            .ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        Interlocked.Decrement(ref intSkipDataSetter);
+                    }
+                }
+            }
+
+            async void TmrDelayOnTick(object _, EventArgs e)
+            {
+                if (intSkipDataSetter > 0)
+                    return;
+                tmrDelay.Stop();
+                try
+                {
+                    T3 objInnerData = await objControl.DoThreadSafeFuncAsync(funcControlGetter, dataSetterToken)
+                        .ConfigureAwait(false);
+                    T3 objOldInnerData = await funcAsyncDataGetter.Invoke(objDataSource, dataSetterToken).ConfigureAwait(false);
+                    if ((objInnerData == null && objOldInnerData == null) || objInnerData?.Equals(objOldInnerData) == true)
+                        return;
+                    Interlocked.Increment(ref intSkipControlSetter);
+                    try
+                    {
+                        await funcAsyncDataSetter.Invoke(objDataSource, objInnerData, dataSetterToken).ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        Interlocked.Decrement(ref intSkipControlSetter);
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    // swallow this
+                }
+            }
+
+            void FuncControlEventHandler(object _, EventArgs e)
             {
                 try
                 {
@@ -1609,7 +2876,7 @@ namespace Chummer
             }
 
             T3 objData = await funcAsyncDataGetter.Invoke(objDataSource).ConfigureAwait(false);
-            await objControl.DoThreadSafeAsync((x, y) => funcControlSetter.Invoke(x, objData), token)
+            await objControl.DoThreadSafeAsync(x => funcControlSetter.Invoke(x, objData), token)
                 .ConfigureAwait(false);
 
             int intSkipControlSetter = 0;
@@ -1624,7 +2891,7 @@ namespace Chummer
                 RemoveEvent(null, default);
                 throw;
             }
-            void RemoveEvent(object sender, EventArgs e)
+            void RemoveEvent(object _, EventArgs e)
             {
                 try
                 {
@@ -1648,7 +2915,7 @@ namespace Chummer
                 .ConfigureAwait(false);
             return;
 
-            async Task OnPropertyChangedAsync(object sender, PropertyChangedEventArgs e,
+            async Task OnPropertyChangedAsync(object _, PropertyChangedEventArgs e,
                 CancellationToken innerToken = default)
             {
                 innerToken.ThrowIfCancellationRequested();
@@ -1669,7 +2936,7 @@ namespace Chummer
                 }
             }
 
-            async void TmrDelayOnTick(object sender, EventArgs e)
+            async void TmrDelayOnTick(object _, EventArgs e)
             {
                 if (intSkipDataSetter > 0)
                     return;
@@ -1679,7 +2946,7 @@ namespace Chummer
                     T3 objInnerData = await objControl.DoThreadSafeFuncAsync(funcControlGetter, dataSetterToken)
                         .ConfigureAwait(false);
                     T3 objOldInnerData = await funcAsyncDataGetter.Invoke(objDataSource).ConfigureAwait(false);
-                    if (Equals(objInnerData, objOldInnerData))
+                    if ((objInnerData == null && objOldInnerData == null) || objInnerData?.Equals(objOldInnerData) == true)
                         return;
                     Interlocked.Increment(ref intSkipControlSetter);
                     try
@@ -1697,7 +2964,439 @@ namespace Chummer
                 }
             }
 
-            void FuncControlEventHandler(object sender, EventArgs e)
+            void FuncControlEventHandler(object _, EventArgs e)
+            {
+                try
+                {
+                    if (tmrDelay.Enabled)
+                        tmrDelay.Stop();
+                    if (intSkipDataSetter > 0)
+                        return;
+                    tmrDelay.Start();
+                }
+                catch (ObjectDisposedException)
+                {
+                    // swallow this
+                }
+            }
+        }
+
+        /// <summary>
+        /// Bind a control's property to a data property with an async getter and a delayed async setter. Similar to a two-way databinding, but the processing is done
+        /// with async tasks, thus bypassing potential synchronous locking issues. The delay makes sure we don't hammer the setter if we process a lot of changes in a row (useful for text fields).
+        /// </summary>
+        /// <typeparam name="T1">Control type of <paramref name="objControl"/>.</typeparam>
+        /// <typeparam name="T2">Source for the data property.</typeparam>
+        /// <typeparam name="T3">Type of the data property that will be bound to the control</typeparam>
+        /// <param name="objControl">Control to bind.</param>
+        /// <param name="funcControlGetter">Getter function to use to get the appropriate property of <paramref name="objControl"/>.</param>
+        /// <param name="funcControlSetter">Setter function to use to set the appropriate property of <paramref name="objControl"/>.</param>
+        /// <param name="objDataSource">Instance owner of <paramref name="strDataMember"/>.</param>
+        /// <param name="strDataMember">Name of the property of <paramref name="objDataSource"/> that is being bound to <paramref name="objControl"/> through the <paramref name="funcControlSetter"/> setter.</param>
+        /// <param name="funcControlEventHandlerAdder">A function by which the changer that updates the backing data value is registered to the appropriate control event handler.</param>
+        /// <param name="funcAsyncDataGetter">Asynchronous getter function of <paramref name="strDataMember"/>.</param>
+        /// <param name="funcAsyncDataSetter">Asynchronous setter function of <paramref name="strDataMember"/>.</param>
+        /// <param name="intDelay">Delay (in milliseconds) to wait before trying to use the data setter.</param>
+        /// <param name="dataSetterToken">Cancellation token to forward to the data setter.</param>
+        /// <param name="token">Cancellation token to listen to for this assignment.</param>
+        public static async Task RegisterAsyncDataBindingWithDelayAsync<T1, T2, T3>(
+            this T1 objControl, Func<T1, T3> funcControlGetter, Action<T1, T3> funcControlSetter, T2 objDataSource,
+            string strDataMember, Action<T1, EventHandler> funcControlEventHandlerAdder,
+            Func<T2, CancellationToken, Task<T3>> funcAsyncDataGetter, Func<T2, T3, Task> funcAsyncDataSetter, int intDelay = 1000,
+            CancellationToken dataSetterToken = default, CancellationToken token = default)
+            where T1 : Control where T2 : INotifyPropertyChangedAsync
+        {
+            if (objControl == null)
+                return;
+            if (!objControl.IsHandleCreated)
+            {
+                await Utils.RunOnMainThreadAsync(() =>
+                {
+                    if (!objControl.IsHandleCreated)
+                    {
+                        IntPtr _ = objControl.Handle; // accessing Handle forces its creation
+                    }
+                }, token: token).ConfigureAwait(false);
+            }
+
+            T3 objData = await funcAsyncDataGetter.Invoke(objDataSource, token).ConfigureAwait(false);
+            await objControl.DoThreadSafeAsync(x => funcControlSetter.Invoke(x, objData), token)
+                .ConfigureAwait(false);
+
+            int intSkipControlSetter = 0;
+            int intSkipDataSetter = 0;
+            objDataSource.PropertyChangedAsync += OnPropertyChangedAsync;
+            try
+            {
+                await Utils.RunOnMainThreadAsync(() => objControl.Disposed += RemoveEvent, token: token).ConfigureAwait(false);
+            }
+            catch
+            {
+                RemoveEvent(null, default);
+                throw;
+            }
+            void RemoveEvent(object _, EventArgs e)
+            {
+                try
+                {
+                    objDataSource.PropertyChangedAsync -= OnPropertyChangedAsync;
+                }
+                catch (ObjectDisposedException)
+                {
+                    //swallow this
+                }
+            }
+
+            Timer tmrDelay = await objControl.DoThreadSafeFuncAsync(x =>
+            {
+                tmrDelay = new Timer { Interval = intDelay };
+                tmrDelay.Tick += TmrDelayOnTick;
+                x.Disposed += (o, args) => tmrDelay.Dispose();
+                return tmrDelay;
+            }, token: token).ConfigureAwait(false);
+            await objControl
+                .DoThreadSafeAsync(x => funcControlEventHandlerAdder.Invoke(x, FuncControlEventHandler), token)
+                .ConfigureAwait(false);
+            return;
+
+            async Task OnPropertyChangedAsync(object _, PropertyChangedEventArgs e,
+                CancellationToken innerToken = default)
+            {
+                innerToken.ThrowIfCancellationRequested();
+                if (e.PropertyName == strDataMember && intSkipControlSetter == 0)
+                {
+                    T3 objInnerData = await funcAsyncDataGetter.Invoke(objDataSource, innerToken).ConfigureAwait(false);
+                    Interlocked.Increment(ref intSkipDataSetter);
+                    try
+                    {
+                        await objControl
+                            .DoThreadSafeAsync(y => funcControlSetter.Invoke(y, objInnerData), token: innerToken)
+                            .ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        Interlocked.Decrement(ref intSkipDataSetter);
+                    }
+                }
+            }
+
+            async void TmrDelayOnTick(object _, EventArgs e)
+            {
+                if (intSkipDataSetter > 0)
+                    return;
+                tmrDelay.Stop();
+                try
+                {
+                    T3 objInnerData = await objControl.DoThreadSafeFuncAsync(funcControlGetter, dataSetterToken)
+                        .ConfigureAwait(false);
+                    T3 objOldInnerData = await funcAsyncDataGetter.Invoke(objDataSource, dataSetterToken).ConfigureAwait(false);
+                    if ((objInnerData == null && objOldInnerData == null) || objInnerData?.Equals(objOldInnerData) == true)
+                        return;
+                    Interlocked.Increment(ref intSkipControlSetter);
+                    try
+                    {
+                        await funcAsyncDataSetter.Invoke(objDataSource, objInnerData).ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        Interlocked.Decrement(ref intSkipControlSetter);
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    // swallow this
+                }
+            }
+
+            void FuncControlEventHandler(object _, EventArgs e)
+            {
+                try
+                {
+                    if (tmrDelay.Enabled)
+                        tmrDelay.Stop();
+                    if (intSkipDataSetter > 0)
+                        return;
+                    tmrDelay.Start();
+                }
+                catch (ObjectDisposedException)
+                {
+                    // swallow this
+                }
+            }
+        }
+
+        /// <summary>
+        /// Bind a control's property to a data property with an async getter and a delayed async setter. Similar to a two-way databinding, but the processing is done
+        /// with async tasks, thus bypassing potential synchronous locking issues. The delay makes sure we don't hammer the setter if we process a lot of changes in a row (useful for text fields).
+        /// </summary>
+        /// <typeparam name="T1">Control type of <paramref name="objControl"/>.</typeparam>
+        /// <typeparam name="T2">Source for the data property.</typeparam>
+        /// <typeparam name="T3">Type of the data property that will be bound to the control</typeparam>
+        /// <param name="objControl">Control to bind.</param>
+        /// <param name="funcControlGetter">Getter function to use to get the appropriate property of <paramref name="objControl"/>.</param>
+        /// <param name="funcControlSetter">Setter function to use to set the appropriate property of <paramref name="objControl"/>.</param>
+        /// <param name="objDataSource">Instance owner of <paramref name="strDataMember"/>.</param>
+        /// <param name="strDataMember">Name of the property of <paramref name="objDataSource"/> that is being bound to <paramref name="objControl"/> through the <paramref name="funcControlSetter"/> setter.</param>
+        /// <param name="funcControlEventHandlerAdder">A function by which the changer that updates the backing data value is registered to the appropriate control event handler.</param>
+        /// <param name="funcAsyncDataGetter">Asynchronous getter function of <paramref name="strDataMember"/>.</param>
+        /// <param name="funcAsyncDataSetter">Asynchronous setter function of <paramref name="strDataMember"/>.</param>
+        /// <param name="intDelay">Delay (in milliseconds) to wait before trying to use the data setter.</param>
+        /// <param name="dataSetterToken">Cancellation token to forward to the data setter.</param>
+        /// <param name="token">Cancellation token to listen to for this assignment.</param>
+        public static async Task RegisterAsyncDataBindingWithDelayAsync<T1, T2, T3>(
+            this T1 objControl, Func<T1, T3> funcControlGetter, Action<T1, T3> funcControlSetter, T2 objDataSource,
+            string strDataMember, Action<T1, EventHandler> funcControlEventHandlerAdder,
+            Func<T2, Task<T3>> funcAsyncDataGetter, Func<T2, T3, CancellationToken, Task> funcAsyncDataSetter, int intDelay = 1000,
+            CancellationToken dataSetterToken = default, CancellationToken token = default)
+            where T1 : Control where T2 : INotifyPropertyChangedAsync
+        {
+            if (objControl == null)
+                return;
+            if (!objControl.IsHandleCreated)
+            {
+                await Utils.RunOnMainThreadAsync(() =>
+                {
+                    if (!objControl.IsHandleCreated)
+                    {
+                        IntPtr _ = objControl.Handle; // accessing Handle forces its creation
+                    }
+                }, token: token).ConfigureAwait(false);
+            }
+
+            T3 objData = await funcAsyncDataGetter.Invoke(objDataSource).ConfigureAwait(false);
+            await objControl.DoThreadSafeAsync(x => funcControlSetter.Invoke(x, objData), token)
+                .ConfigureAwait(false);
+
+            int intSkipControlSetter = 0;
+            int intSkipDataSetter = 0;
+            objDataSource.PropertyChangedAsync += OnPropertyChangedAsync;
+            try
+            {
+                await Utils.RunOnMainThreadAsync(() => objControl.Disposed += RemoveEvent, token: token).ConfigureAwait(false);
+            }
+            catch
+            {
+                RemoveEvent(null, default);
+                throw;
+            }
+            void RemoveEvent(object _, EventArgs e)
+            {
+                try
+                {
+                    objDataSource.PropertyChangedAsync -= OnPropertyChangedAsync;
+                }
+                catch (ObjectDisposedException)
+                {
+                    //swallow this
+                }
+            }
+
+            Timer tmrDelay = await objControl.DoThreadSafeFuncAsync(x =>
+            {
+                tmrDelay = new Timer { Interval = intDelay };
+                tmrDelay.Tick += TmrDelayOnTick;
+                x.Disposed += (o, args) => tmrDelay.Dispose();
+                return tmrDelay;
+            }, token: token).ConfigureAwait(false);
+            await objControl
+                .DoThreadSafeAsync(x => funcControlEventHandlerAdder.Invoke(x, FuncControlEventHandler), token)
+                .ConfigureAwait(false);
+            return;
+
+            async Task OnPropertyChangedAsync(object _, PropertyChangedEventArgs e,
+                CancellationToken innerToken = default)
+            {
+                innerToken.ThrowIfCancellationRequested();
+                if (e.PropertyName == strDataMember && intSkipControlSetter == 0)
+                {
+                    T3 objInnerData = await funcAsyncDataGetter.Invoke(objDataSource).ConfigureAwait(false);
+                    Interlocked.Increment(ref intSkipDataSetter);
+                    try
+                    {
+                        await objControl
+                            .DoThreadSafeAsync(y => funcControlSetter.Invoke(y, objInnerData), token: innerToken)
+                            .ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        Interlocked.Decrement(ref intSkipDataSetter);
+                    }
+                }
+            }
+
+            async void TmrDelayOnTick(object _, EventArgs e)
+            {
+                if (intSkipDataSetter > 0)
+                    return;
+                tmrDelay.Stop();
+                try
+                {
+                    T3 objInnerData = await objControl.DoThreadSafeFuncAsync(funcControlGetter, dataSetterToken)
+                        .ConfigureAwait(false);
+                    T3 objOldInnerData = await funcAsyncDataGetter.Invoke(objDataSource).ConfigureAwait(false);
+                    if ((objInnerData == null && objOldInnerData == null) || objInnerData?.Equals(objOldInnerData) == true)
+                        return;
+                    Interlocked.Increment(ref intSkipControlSetter);
+                    try
+                    {
+                        await funcAsyncDataSetter.Invoke(objDataSource, objInnerData, dataSetterToken).ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        Interlocked.Decrement(ref intSkipControlSetter);
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    // swallow this
+                }
+            }
+
+            void FuncControlEventHandler(object _, EventArgs e)
+            {
+                try
+                {
+                    if (tmrDelay.Enabled)
+                        tmrDelay.Stop();
+                    if (intSkipDataSetter > 0)
+                        return;
+                    tmrDelay.Start();
+                }
+                catch (ObjectDisposedException)
+                {
+                    // swallow this
+                }
+            }
+        }
+
+        /// <summary>
+        /// Bind a control's property to a data property with an async getter and a delayed async setter. Similar to a two-way databinding, but the processing is done
+        /// with async tasks, thus bypassing potential synchronous locking issues. The delay makes sure we don't hammer the setter if we process a lot of changes in a row (useful for text fields).
+        /// </summary>
+        /// <typeparam name="T1">Control type of <paramref name="objControl"/>.</typeparam>
+        /// <typeparam name="T2">Source for the data property.</typeparam>
+        /// <typeparam name="T3">Type of the data property that will be bound to the control</typeparam>
+        /// <param name="objControl">Control to bind.</param>
+        /// <param name="funcControlGetter">Getter function to use to get the appropriate property of <paramref name="objControl"/>.</param>
+        /// <param name="funcControlSetter">Setter function to use to set the appropriate property of <paramref name="objControl"/>.</param>
+        /// <param name="objDataSource">Instance owner of <paramref name="strDataMember"/>.</param>
+        /// <param name="strDataMember">Name of the property of <paramref name="objDataSource"/> that is being bound to <paramref name="objControl"/> through the <paramref name="funcControlSetter"/> setter.</param>
+        /// <param name="funcControlEventHandlerAdder">A function by which the changer that updates the backing data value is registered to the appropriate control event handler.</param>
+        /// <param name="funcAsyncDataGetter">Asynchronous getter function of <paramref name="strDataMember"/>.</param>
+        /// <param name="funcAsyncDataSetter">Asynchronous setter function of <paramref name="strDataMember"/>.</param>
+        /// <param name="intDelay">Delay (in milliseconds) to wait before trying to use the data setter.</param>
+        /// <param name="dataSetterToken">Cancellation token to forward to the data setter.</param>
+        /// <param name="token">Cancellation token to listen to for this assignment.</param>
+        public static async Task RegisterAsyncDataBindingWithDelayAsync<T1, T2, T3>(
+            this T1 objControl, Func<T1, T3> funcControlGetter, Action<T1, T3> funcControlSetter, T2 objDataSource,
+            string strDataMember, Action<T1, EventHandler> funcControlEventHandlerAdder,
+            Func<T2, CancellationToken, Task<T3>> funcAsyncDataGetter, Func<T2, T3, CancellationToken, Task> funcAsyncDataSetter, int intDelay = 1000,
+            CancellationToken dataSetterToken = default, CancellationToken token = default)
+            where T1 : Control where T2 : INotifyPropertyChangedAsync
+        {
+            if (objControl == null)
+                return;
+            if (!objControl.IsHandleCreated)
+            {
+                await Utils.RunOnMainThreadAsync(() =>
+                {
+                    if (!objControl.IsHandleCreated)
+                    {
+                        IntPtr _ = objControl.Handle; // accessing Handle forces its creation
+                    }
+                }, token: token).ConfigureAwait(false);
+            }
+
+            T3 objData = await funcAsyncDataGetter.Invoke(objDataSource, token).ConfigureAwait(false);
+            await objControl.DoThreadSafeAsync(x => funcControlSetter.Invoke(x, objData), token)
+                .ConfigureAwait(false);
+
+            int intSkipControlSetter = 0;
+            int intSkipDataSetter = 0;
+            objDataSource.PropertyChangedAsync += OnPropertyChangedAsync;
+            try
+            {
+                await Utils.RunOnMainThreadAsync(() => objControl.Disposed += RemoveEvent, token: token).ConfigureAwait(false);
+            }
+            catch
+            {
+                RemoveEvent(null, default);
+                throw;
+            }
+            void RemoveEvent(object _, EventArgs e)
+            {
+                try
+                {
+                    objDataSource.PropertyChangedAsync -= OnPropertyChangedAsync;
+                }
+                catch (ObjectDisposedException)
+                {
+                    //swallow this
+                }
+            }
+
+            Timer tmrDelay = await objControl.DoThreadSafeFuncAsync(x =>
+            {
+                tmrDelay = new Timer { Interval = intDelay };
+                tmrDelay.Tick += TmrDelayOnTick;
+                x.Disposed += (o, args) => tmrDelay.Dispose();
+                return tmrDelay;
+            }, token: token).ConfigureAwait(false);
+            await objControl
+                .DoThreadSafeAsync(x => funcControlEventHandlerAdder.Invoke(x, FuncControlEventHandler), token)
+                .ConfigureAwait(false);
+            return;
+
+            async Task OnPropertyChangedAsync(object _, PropertyChangedEventArgs e,
+                CancellationToken innerToken = default)
+            {
+                innerToken.ThrowIfCancellationRequested();
+                if (e.PropertyName == strDataMember && intSkipControlSetter == 0)
+                {
+                    T3 objInnerData = await funcAsyncDataGetter.Invoke(objDataSource, innerToken).ConfigureAwait(false);
+                    Interlocked.Increment(ref intSkipDataSetter);
+                    try
+                    {
+                        await objControl
+                            .DoThreadSafeAsync(y => funcControlSetter.Invoke(y, objInnerData), token: innerToken)
+                            .ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        Interlocked.Decrement(ref intSkipDataSetter);
+                    }
+                }
+            }
+
+            async void TmrDelayOnTick(object _, EventArgs e)
+            {
+                if (intSkipDataSetter > 0)
+                    return;
+                tmrDelay.Stop();
+                try
+                {
+                    T3 objInnerData = await objControl.DoThreadSafeFuncAsync(funcControlGetter, dataSetterToken)
+                        .ConfigureAwait(false);
+                    T3 objOldInnerData = await funcAsyncDataGetter.Invoke(objDataSource, dataSetterToken).ConfigureAwait(false);
+                    if ((objInnerData == null && objOldInnerData == null) || objInnerData?.Equals(objOldInnerData) == true)
+                        return;
+                    Interlocked.Increment(ref intSkipControlSetter);
+                    try
+                    {
+                        await funcAsyncDataSetter.Invoke(objDataSource, objInnerData, dataSetterToken).ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        Interlocked.Decrement(ref intSkipControlSetter);
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    // swallow this
+                }
+            }
+
+            void FuncControlEventHandler(object _, EventArgs e)
             {
                 try
                 {
@@ -1897,32 +3596,32 @@ namespace Chummer
 
         public static void PopulateWithListItem(this ListBox lsbThis, ListItem objItem, CancellationToken token = default)
         {
-            lsbThis?.DoThreadSafe(x => PopulateWithListItemCore(x, objItem, token), token);
+            lsbThis?.DoThreadSafe((x, t) => PopulateWithListItemCore(x, objItem, t), token);
         }
 
         public static void PopulateWithListItem(this ComboBox cboThis, ListItem objItem, CancellationToken token = default)
         {
-            cboThis?.DoThreadSafe(x => PopulateWithListItemCore(x, objItem, token), token);
+            cboThis?.DoThreadSafe((x, t) => PopulateWithListItemCore(x, objItem, t), token);
         }
 
         public static void PopulateWithListItem(this ElasticComboBox cboThis, ListItem objItem, CancellationToken token = default)
         {
-            cboThis?.DoThreadSafe(x => PopulateWithListItemCore(x, objItem, token), token);
+            cboThis?.DoThreadSafe((x, t) => PopulateWithListItemCore(x, objItem, t), token);
         }
 
         public static Task PopulateWithListItemAsync([NotNull] this ListBox lsbThis, ListItem objItem, CancellationToken token = default)
         {
-            return lsbThis.DoThreadSafeAsync(x => PopulateWithListItemCore(x, objItem, token), token);
+            return lsbThis.DoThreadSafeAsync((x, t) => PopulateWithListItemCore(x, objItem, t), token);
         }
 
         public static Task PopulateWithListItemAsync([NotNull] this ComboBox cboThis, ListItem objItem, CancellationToken token = default)
         {
-            return cboThis.DoThreadSafeAsync(x => PopulateWithListItemCore(x, objItem, token), token);
+            return cboThis.DoThreadSafeAsync((x, t) => PopulateWithListItemCore(x, objItem, t), token);
         }
 
         public static Task PopulateWithListItemAsync([NotNull] this ElasticComboBox cboThis, ListItem objItem, CancellationToken token = default)
         {
-            return cboThis.DoThreadSafeAsync(x => PopulateWithListItemCore(x, objItem, token), token);
+            return cboThis.DoThreadSafeAsync((x, t) => PopulateWithListItemCore(x, objItem, t), token);
         }
 
         private static void PopulateWithListItemCore(this ListBox lsbThis, ListItem objItem, CancellationToken token = default)
@@ -1968,7 +3667,7 @@ namespace Chummer
                     }
 
                     blnDoReturnList = false;
-                    lsbThis.DataSource = s_dicListItemListAssignments.AddOrUpdate(lsbThis, lstItemsToSet, (x, y) =>
+                    lsbThis.DataSource = s_dicListItemListAssignments.AddOrUpdate(lsbThis, lstItemsToSet, (_, y) =>
                     {
                         Utils.ListItemListPool.Return(ref y);
                         return lstItemsToSet;
@@ -2029,7 +3728,7 @@ namespace Chummer
                     }
 
                     blnDoReturnList = false;
-                    cboThis.DataSource = s_dicListItemListAssignments.AddOrUpdate(cboThis, lstItemsToSet, (x, y) =>
+                    cboThis.DataSource = s_dicListItemListAssignments.AddOrUpdate(cboThis, lstItemsToSet, (_, y) =>
                     {
                         Utils.ListItemListPool.Return(ref y);
                         return lstItemsToSet;
@@ -2090,7 +3789,7 @@ namespace Chummer
                     }
 
                     blnDoReturnList = false;
-                    cboThis.DataSource = s_dicListItemListAssignments.AddOrUpdate(cboThis, lstItemsToSet, (x, y) =>
+                    cboThis.DataSource = s_dicListItemListAssignments.AddOrUpdate(cboThis, lstItemsToSet, (_, y) =>
                     {
                         Utils.ListItemListPool.Return(ref y);
                         return lstItemsToSet;
@@ -2110,32 +3809,32 @@ namespace Chummer
 
         public static void PopulateWithListItems(this ListBox lsbThis, IEnumerable<ListItem> lstItems, CancellationToken token = default)
         {
-            lsbThis?.DoThreadSafe(x => PopulateWithListItemsCore(x, lstItems, token), token);
+            lsbThis?.DoThreadSafe((x, t) => PopulateWithListItemsCore(x, lstItems, t), token);
         }
 
         public static void PopulateWithListItems(this ComboBox cboThis, IEnumerable<ListItem> lstItems, CancellationToken token = default)
         {
-            cboThis?.DoThreadSafe(x => PopulateWithListItemsCore(x, lstItems, token), token);
+            cboThis?.DoThreadSafe((x, t) => PopulateWithListItemsCore(x, lstItems, t), token);
         }
 
         public static void PopulateWithListItems(this ElasticComboBox cboThis, IEnumerable<ListItem> lstItems, CancellationToken token = default)
         {
-            cboThis?.DoThreadSafe(x => PopulateWithListItemsCore(x, lstItems, token), token);
+            cboThis?.DoThreadSafe((x, t) => PopulateWithListItemsCore(x, lstItems, t), token);
         }
 
         public static Task PopulateWithListItemsAsync([NotNull] this ListBox lsbThis, IEnumerable<ListItem> lstItems, CancellationToken token = default)
         {
-            return lsbThis.DoThreadSafeAsync(x => PopulateWithListItemsCore(x, lstItems, token), token);
+            return lsbThis.DoThreadSafeAsync((x, t) => PopulateWithListItemsCore(x, lstItems, t), token);
         }
 
         public static Task PopulateWithListItemsAsync([NotNull] this ComboBox cboThis, IEnumerable<ListItem> lstItems, CancellationToken token = default)
         {
-            return cboThis.DoThreadSafeAsync(x => PopulateWithListItemsCore(x, lstItems, token), token);
+            return cboThis.DoThreadSafeAsync((x, t) => PopulateWithListItemsCore(x, lstItems, t), token);
         }
 
         public static Task PopulateWithListItemsAsync([NotNull] this ElasticComboBox cboThis, IEnumerable<ListItem> lstItems, CancellationToken token = default)
         {
-            return cboThis.DoThreadSafeAsync(x => PopulateWithListItemsCore(x, lstItems, token), token);
+            return cboThis.DoThreadSafeAsync((x, t) => PopulateWithListItemsCore(x, lstItems, t), token);
         }
 
         private static void PopulateWithListItemsCore(this ListBox lsbThis, IEnumerable<ListItem> lstItems, CancellationToken token = default)
@@ -2188,7 +3887,7 @@ namespace Chummer
                     }
 
                     blnDoReturnList = false;
-                    lsbThis.DataSource = s_dicListItemListAssignments.AddOrUpdate(lsbThis, lstItemsToSet, (x, y) =>
+                    lsbThis.DataSource = s_dicListItemListAssignments.AddOrUpdate(lsbThis, lstItemsToSet, (_, y) =>
                     {
                         Utils.ListItemListPool.Return(ref y);
                         return lstItemsToSet;
@@ -2256,7 +3955,7 @@ namespace Chummer
                     }
 
                     blnDoReturnList = false;
-                    cboThis.DataSource = s_dicListItemListAssignments.AddOrUpdate(cboThis, lstItemsToSet, (x, y) =>
+                    cboThis.DataSource = s_dicListItemListAssignments.AddOrUpdate(cboThis, lstItemsToSet, (_, y) =>
                     {
                         Utils.ListItemListPool.Return(ref y);
                         return lstItemsToSet;
@@ -2324,7 +4023,7 @@ namespace Chummer
                     }
 
                     blnDoReturnList = false;
-                    cboThis.DataSource = s_dicListItemListAssignments.AddOrUpdate(cboThis, lstItemsToSet, (x, y) =>
+                    cboThis.DataSource = s_dicListItemListAssignments.AddOrUpdate(cboThis, lstItemsToSet, (_, y) =>
                     {
                         Utils.ListItemListPool.Return(ref y);
                         return lstItemsToSet;
@@ -2412,7 +4111,7 @@ namespace Chummer
         {
             if (objNode == null)
                 return 0;
-            if (objNode.Nodes.Count == 0)
+            if (objNode.GetNodeCount(false) == 0)
                 return objNode.Bounds.Right;
             int intReturn = 0;
             foreach (TreeNode objChild in objNode.Nodes)
@@ -2429,6 +4128,102 @@ namespace Chummer
         #region TreeView Extensions
 
         /// <summary>
+        /// Adds a node to a collection, optionally inserting alphabetically when
+        /// <see cref="GlobalSettings.AlphabetizeTreeNodesOnInsert"/> is enabled.
+        /// </summary>
+        /// <param name="lstNodes">Parent node collection.</param>
+        /// <param name="objNode">Node to add.</param>
+        /// <param name="intIndex">Preferred index when alphabetical insert is off or skipped.</param>
+        /// <param name="blnSkipAlphabetize">
+        /// When <c>true</c>, always uses <paramref name="intIndex"/> / append (e.g. Move / drag-sort).
+        /// </param>
+        public static void AddOrInsert(this TreeNodeCollection lstNodes, TreeNode objNode, int intIndex = -1,
+                                       bool blnSkipAlphabetize = false)
+        {
+            if (lstNodes == null || objNode == null)
+                return;
+
+            if (!blnSkipAlphabetize && GlobalSettings.AlphabetizeTreeNodesOnInsert)
+            {
+                InsertAlphabetically(lstNodes, objNode);
+                return;
+            }
+
+            if (intIndex >= 0 && intIndex <= lstNodes.Count)
+                lstNodes.Insert(intIndex, objNode);
+            else
+                lstNodes.Add(objNode);
+        }
+
+        /// <summary>
+        /// Inserts a node alphabetically among compatible siblings, keeping Locations last and
+        /// structural headers (string / category-group tags) before sortable equipment.
+        /// </summary>
+        /// <param name="lstNodes">Parent node collection.</param>
+        /// <param name="objNode">Node to insert.</param>
+        public static void InsertAlphabetically(this TreeNodeCollection lstNodes, TreeNode objNode)
+        {
+            if (lstNodes == null || objNode == null)
+                return;
+
+            object objTag = objNode.Tag;
+            bool blnIsLocation = objTag is Location;
+            bool blnIsSortableEquipment = objTag is ICanSort && !blnIsLocation;
+
+            int intInsertAt = lstNodes.Count;
+            for (int i = 0; i < lstNodes.Count; ++i)
+            {
+                TreeNode objSibling = lstNodes[i];
+                object objSiblingTag = objSibling.Tag;
+
+                if (blnIsSortableEquipment)
+                {
+                    if (objSiblingTag is Location)
+                    {
+                        intInsertAt = i;
+                        break;
+                    }
+
+                    // Stay after structural headers (category groups, Weapon Mounts folder, etc.)
+                    if (!(objSiblingTag is ICanSort) || objSiblingTag is Location)
+                        continue;
+
+                    if (CompareTreeNodes.CompareText(objSibling, objNode) >= 0)
+                    {
+                        intInsertAt = i;
+                        break;
+                    }
+                }
+                else if (blnIsLocation)
+                {
+                    if (!(objSiblingTag is Location))
+                        continue;
+                    if (CompareTreeNodes.CompareText(objSibling, objNode) >= 0)
+                    {
+                        intInsertAt = i;
+                        break;
+                    }
+                }
+                else
+                {
+                    if (objSiblingTag is ICanSort)
+                    {
+                        intInsertAt = i;
+                        break;
+                    }
+
+                    if (CompareTreeNodes.CompareText(objSibling, objNode) >= 0)
+                    {
+                        intInsertAt = i;
+                        break;
+                    }
+                }
+            }
+
+            lstNodes.Insert(intInsertAt, objNode);
+        }
+
+        /// <summary>
         /// Sort the contents of a TreeView alphabetically within each group Node.
         /// </summary>
         /// <param name="treView">TreeView to sort.</param>
@@ -2440,13 +4235,13 @@ namespace Chummer
                 return;
             if (string.IsNullOrEmpty(strSelectedNodeTag))
                 strSelectedNodeTag = (treView.SelectedNode?.Tag as IHasInternalId)?.InternalId;
-            for (int i = 0; i < lstTreeViewNodes.Count; ++i)
+            for (int i = 0; i < treView.GetNodeCount(false); ++i)
             {
                 TreeNode objLoopNode = lstTreeViewNodes[i];
-                TreeNodeCollection objLoopNodeChildren = objLoopNode.Nodes;
-                int intChildrenCount = objLoopNodeChildren.Count;
+                int intChildrenCount = objLoopNode.GetNodeCount(false);
                 if (intChildrenCount > 0)
                 {
+                    TreeNodeCollection objLoopNodeChildren = objLoopNode.Nodes;
                     TreeNode[] aobjNodes = new TreeNode[intChildrenCount];
                     objLoopNodeChildren.CopyTo(aobjNodes, 0);
                     objLoopNodeChildren.Clear();
@@ -2474,13 +4269,13 @@ namespace Chummer
                 return;
             if (objSelectedNodeTag == null)
                 objSelectedNodeTag = treView.SelectedNode?.Tag;
-            for (int i = 0; i < lstTreeViewNodes.Count; ++i)
+            for (int i = 0; i < treView.GetNodeCount(false); ++i)
             {
                 TreeNode objLoopNode = lstTreeViewNodes[i];
-                TreeNodeCollection objLoopNodeChildren = objLoopNode.Nodes;
-                int intChildrenCount = objLoopNodeChildren.Count;
+                int intChildrenCount = objLoopNode.GetNodeCount(false);
                 if (intChildrenCount > 0)
                 {
+                    TreeNodeCollection objLoopNodeChildren = objLoopNode.Nodes;
                     TreeNode[] aobjNodes = new TreeNode[intChildrenCount];
                     objLoopNodeChildren.CopyTo(aobjNodes, 0);
                     objLoopNodeChildren.Clear();
@@ -2512,7 +4307,7 @@ namespace Chummer
             List<TreeNode> lstOriginalTopLevelOrder = null;
             if (blnRetainTopLevelOrder)
             {
-                lstOriginalTopLevelOrder = new List<TreeNode>(treView.Nodes.Count);
+                lstOriginalTopLevelOrder = new List<TreeNode>(treView.GetNodeCount(false));
                 foreach (TreeNode objNode in treView.Nodes)
                     lstOriginalTopLevelOrder.Add(objNode);
             }
@@ -2556,13 +4351,39 @@ namespace Chummer
         {
             public int Compare(object x, object y)
             {
-                // Sort any non-sortables first
-                object objLeft = (x as TreeNode)?.Tag;
+                TreeNode nodLeft = x as TreeNode;
+                TreeNode nodRight = y as TreeNode;
+                object objLeft = nodLeft?.Tag;
                 if (objLeft == null)
-                    return (y as TreeNode)?.Tag == null ? 0 : -1;
-                object objRight = (y as TreeNode)?.Tag;
+                    return nodRight?.Tag == null ? 0 : -1;
+                object objRight = nodRight?.Tag;
                 if (objRight == null)
                     return 1;
+
+                // Structural: vehicle mod category groups keep a fixed relative order
+                bool blnLeftCategory = VehicleMod.IsCategoryGroupTag(objLeft);
+                bool blnRightCategory = VehicleMod.IsCategoryGroupTag(objRight);
+                if (blnLeftCategory || blnRightCategory)
+                {
+                    if (blnLeftCategory && blnRightCategory)
+                    {
+                        string strLeftKey = ((string)objLeft).Substring(VehicleMod.CategoryGroupTagPrefix.Length);
+                        string strRightKey = ((string)objRight).Substring(VehicleMod.CategoryGroupTagPrefix.Length);
+                        int intCategoryCompare = VehicleMod.GetCategoryGroupSortOrder(strLeftKey)
+                            .CompareTo(VehicleMod.GetCategoryGroupSortOrder(strRightKey));
+                        if (intCategoryCompare != 0)
+                            return intCategoryCompare;
+                        return GlobalSettings.AlphabetizeTreeNodesOnInsert
+                            ? CompareTreeNodes.CompareText(nodLeft, nodRight)
+                            : 0;
+                    }
+
+                    // Category groups sit with other non-ICanSort headers, before equipment
+                    if (blnLeftCategory)
+                        return objRight is ICanSort ? -1 : CompareStructuralHeaders(objLeft, objRight, nodLeft, nodRight);
+                    return objLeft is ICanSort ? 1 : CompareStructuralHeaders(objLeft, objRight, nodLeft, nodRight);
+                }
+
                 // Sort by SortOrder, but always put Locations after all non-Locations
                 if (objLeft is ICanSort objLeftCanSort)
                 {
@@ -2570,15 +4391,45 @@ namespace Chummer
                         return 1;
                     if (objLeft is Location)
                     {
-                        return objRight is Location
-                            ? objLeftCanSort.SortOrder.CompareTo(objRightCanSort.SortOrder)
-                            : 1;
+                        if (!(objRight is Location))
+                            return 1;
+                        int intLocationCompare = objLeftCanSort.SortOrder.CompareTo(objRightCanSort.SortOrder);
+                        if (intLocationCompare != 0)
+                            return intLocationCompare;
+                        return GlobalSettings.AlphabetizeTreeNodesOnInsert
+                            ? CompareTreeNodes.CompareText(nodLeft, nodRight)
+                            : 0;
                     }
-                    return objRight is Location
-                        ? -1
-                        : objLeftCanSort.SortOrder.CompareTo(objRightCanSort.SortOrder);
+
+                    if (objRight is Location)
+                        return -1;
+
+                    int intSortCompare = objLeftCanSort.SortOrder.CompareTo(objRightCanSort.SortOrder);
+                    if (intSortCompare != 0)
+                        return intSortCompare;
+                    return GlobalSettings.AlphabetizeTreeNodesOnInsert
+                        ? CompareTreeNodes.CompareText(nodLeft, nodRight)
+                        : 0;
                 }
-                return objRight is ICanSort ? -1 : 0;
+
+                if (objRight is ICanSort)
+                    return -1;
+
+                return CompareStructuralHeaders(objLeft, objRight, nodLeft, nodRight);
+            }
+
+            private static int CompareStructuralHeaders(object objLeft, object objRight, TreeNode nodLeft,
+                                                        TreeNode nodRight)
+            {
+                // Weapon Mounts folder after category groups, before other odds and ends when nested setting is off
+                bool blnLeftMounts = objLeft is string strLeft && strLeft == "String_WeaponMounts";
+                bool blnRightMounts = objRight is string strRight && strRight == "String_WeaponMounts";
+                if (blnLeftMounts != blnRightMounts)
+                    return blnLeftMounts ? 1 : -1;
+
+                return GlobalSettings.AlphabetizeTreeNodesOnInsert
+                    ? CompareTreeNodes.CompareText(nodLeft, nodRight)
+                    : 0;
             }
         }
 
@@ -2677,7 +4528,7 @@ namespace Chummer
         {
             if (treTree == null)
                 return 0;
-            if (treTree.Nodes.Count == 0)
+            if (treTree.GetNodeCount(false) == 0)
                 return treTree.Bounds.Right;
             int intReturn = 0;
             foreach (TreeNode objChild in treTree.Nodes)

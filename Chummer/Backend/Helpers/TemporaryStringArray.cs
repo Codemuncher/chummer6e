@@ -28,9 +28,9 @@ namespace Chummer
 {
     /// <summary>
     /// Helping wrapper around an objArray taken from the shared objArray pool that will also respect the desired input size of the objArray when being read or enumerated.
-    /// Should only be used as a way to prevent excessive heap allocations for small arrays that are only meant to be used a handful of times (but cannot be stackalloc'ed because they are for reference types).
+    /// Should only be used as a way to prevent excessive heap allocations for small arrays that are only meant to be used a handful of times, but cannot be stackalloc'ed because they cannot accept pointers or cannot be used in an unsafe context, e.g., inside async.
     /// </summary>
-    public readonly struct TemporaryStringArray : IReadOnlyList<string>, IDisposable, IEquatable<TemporaryStringArray> // Note: objArray is *not* read-only, only its size is unchangeable, it's just that there is no good interface for typed arrays
+    public readonly struct TemporaryStringArray : IList<string>, IReadOnlyList<string>, IDisposable, IEquatable<TemporaryStringArray>
     {
         private readonly int _intSize;
         private readonly string[] _aobjInternal;
@@ -39,7 +39,7 @@ namespace Chummer
 
         public TemporaryStringArray(string[] items)
         {
-            _intSize = items.Length;
+            _intSize = items?.Length ?? 0;
             if (_intSize == 0)
                 _aobjInternal = Array.Empty<string>();
             else
@@ -51,7 +51,7 @@ namespace Chummer
 
         public TemporaryStringArray(IReadOnlyCollection<string> items)
         {
-            _intSize = items.Count;
+            _intSize = items?.Count ?? 0;
             if (_intSize == 0)
                 _aobjInternal = Array.Empty<string>();
             else
@@ -65,7 +65,7 @@ namespace Chummer
 
         public TemporaryStringArray(IReadOnlyList<string> items)
         {
-            _intSize = items.Count;
+            _intSize = items?.Count ?? 0;
             if (_intSize == 0)
                 _aobjInternal = Array.Empty<string>();
             else
@@ -78,6 +78,12 @@ namespace Chummer
 
         public TemporaryStringArray(IEnumerable<string> items)
         {
+            if (items == null)
+            {
+                _intSize = 0;
+                _aobjInternal = Array.Empty<string>();
+                return;
+            }
             using (IEnumerator<string> enumerator = items.GetEnumerator())
             {
                 if (enumerator.MoveNext())
@@ -331,7 +337,7 @@ namespace Chummer
                 }
                 else
                 {
-                    return new TemporaryStringArray(Array.Empty<string>());
+                    return new TemporaryStringArray((string[])null);
                 }
             }
         }
@@ -357,6 +363,8 @@ namespace Chummer
         // Make sure the method you are using will 100% for sure not exceed Count!
         public string[] RawArray => _aobjInternal;
 
+        public bool IsReadOnly => false;
+
         public void Dispose()
         {
             if (Count > 0)
@@ -379,7 +387,7 @@ namespace Chummer
                 return false;
             for (int i = 0; i < _intSize; ++i)
             {
-                if (!_aobjInternal[i].Equals(other._aobjInternal[i]))
+                if (!_aobjInternal[i].Equals(other._aobjInternal[i], StringComparison.Ordinal))
                     return false;
             }
             return true;
@@ -403,6 +411,47 @@ namespace Chummer
         public override int GetHashCode()
         {
             return _aobjInternal.GetEnsembleHashCode(_intSize);
+        }
+
+        public int IndexOf(string item)
+        {
+            return Array.IndexOf(_aobjInternal, item, 0, _intSize);
+        }
+
+        public void Insert(int index, string item)
+        {
+            throw new NotSupportedException();
+        }
+
+        public void RemoveAt(int index)
+        {
+            throw new NotSupportedException();
+        }
+
+        public void Add(string item)
+        {
+            throw new NotSupportedException();
+        }
+
+        public void Clear()
+        {
+            for (int i = 0; i < _intSize; ++i)
+                _aobjInternal[i] = default;
+        }
+
+        public bool Contains(string item)
+        {
+            return IndexOf(item) >= 0;
+        }
+
+        public void CopyTo(string[] array, int arrayIndex)
+        {
+            _aobjInternal.CopyTo(array, arrayIndex);
+        }
+
+        public bool Remove(string item)
+        {
+            throw new NotSupportedException();
         }
 
         [Serializable]

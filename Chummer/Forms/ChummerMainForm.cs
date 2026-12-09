@@ -28,6 +28,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Security;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -147,7 +148,7 @@ namespace Chummer
             }
         }
 
-        private async void CharactersToOpenCheckOnTick(object sender, EventArgs e)
+        private async void CharactersToOpenCheckOnTick(object _, EventArgs e)
         {
             if (Utils.IsUnitTest || _intFormClosing > 0)
                 return;
@@ -161,7 +162,7 @@ namespace Chummer
             }
         }
 
-        private async void PerformLayoutCheckOnTick(object sender, EventArgs e)
+        private async void PerformLayoutCheckOnTick(object _, EventArgs e)
         {
             if (Utils.IsUnitTest || _intFormClosing > 0)
                 return;
@@ -202,7 +203,7 @@ namespace Chummer
                         if (await Program.OpenCharacters.ContainsAsync(objCharacter, token).ConfigureAwait(false))
                         {
                             if (await Program.OpenCharacters.AllAsync(
-                                    async x => x == objCharacter || !(await x.GetLinkedCharactersAsync(token).ConfigureAwait(false)).Contains(objCharacter), token: token).ConfigureAwait(false)
+                                    async (x, t) => x == objCharacter || !(await x.GetLinkedCharactersAsync(t).ConfigureAwait(false)).Contains(objCharacter), token: token).ConfigureAwait(false)
                                 && !await AnyOpenFormContainsCharacter(objCharacter, objOldForm, token).ConfigureAwait(false))
                                 await Program.OpenCharacters.RemoveAsync(objCharacter, token).ConfigureAwait(false);
                         }
@@ -231,12 +232,15 @@ namespace Chummer
                         async void OnNewFormOnFormClosed(object o, FormClosedEventArgs args)
                         {
                             ThreadSafeObservableCollection<ExportCharacter> lstToProcess = OpenCharacterExportForms;
-                            if (lstToProcess != null)
+                            if (lstToProcess?.IsDisposed == false)
                             {
                                 try
                                 {
-                                    await lstToProcess.RemoveAsync(objNewForm, _objGenericToken)
-                                                      .ConfigureAwait(false);
+                                    if (await lstToProcess.GetCountAsync(_objGenericToken).ConfigureAwait(false) > 0)
+                                    {
+                                        await lstToProcess.RemoveAsync(
+                                            objNewForm, _objGenericToken).ConfigureAwait(false);
+                                    }
                                 }
                                 catch (OperationCanceledException)
                                 {
@@ -264,7 +268,7 @@ namespace Chummer
                                 if (await Program.OpenCharacters.ContainsAsync(objCharacter, token).ConfigureAwait(false))
                                 {
                                     if (await Program.OpenCharacters.AllAsync(
-                                            async x => x == objCharacter || !(await x.GetLinkedCharactersAsync(token).ConfigureAwait(false)).Contains(objCharacter), token: token).ConfigureAwait(false)
+                                            async (x, t) => x == objCharacter || !(await x.GetLinkedCharactersAsync(t).ConfigureAwait(false)).Contains(objCharacter), token: token).ConfigureAwait(false)
                                         && !await AnyOpenFormContainsCharacter(objCharacter, objOldForm, token).ConfigureAwait(false))
                                         await Program.OpenCharacters.RemoveAsync(objCharacter, token).ConfigureAwait(false);
                                 }
@@ -296,7 +300,7 @@ namespace Chummer
                                     if (await Program.OpenCharacters.ContainsAsync(objCharacter, token).ConfigureAwait(false))
                                     {
                                         if (await Program.OpenCharacters.AllAsync(
-                                                async x => x == objCharacter || !(await x.GetLinkedCharactersAsync(token).ConfigureAwait(false)).Contains(objCharacter), token: token).ConfigureAwait(false)
+                                                async (x, t) => x == objCharacter || !(await x.GetLinkedCharactersAsync(t).ConfigureAwait(false)).Contains(objCharacter), token: token).ConfigureAwait(false)
                                             && !await AnyOpenFormContainsCharacter(objCharacter, objOldForm, token).ConfigureAwait(false))
                                             await Program.OpenCharacters.RemoveAsync(objCharacter, token).ConfigureAwait(false);
                                     }
@@ -320,12 +324,15 @@ namespace Chummer
                         async void OnNewFormOnFormClosed(object o, FormClosedEventArgs args)
                         {
                             ThreadSafeObservableCollection<ExportCharacter> lstToProcess = OpenCharacterExportForms;
-                            if (lstToProcess != null)
+                            if (lstToProcess?.IsDisposed == false)
                             {
                                 try
                                 {
-                                    await lstToProcess.RemoveAsync(objNewForm, _objGenericToken)
-                                                      .ConfigureAwait(false);
+                                    if (await lstToProcess.GetCountAsync(_objGenericToken).ConfigureAwait(false) > 0)
+                                    {
+                                        await lstToProcess.RemoveAsync(
+                                            objNewForm, _objGenericToken).ConfigureAwait(false);
+                                    }
                                 }
                                 catch (OperationCanceledException)
                                 {
@@ -358,7 +365,7 @@ namespace Chummer
                         if (await Program.OpenCharacters.ContainsAsync(objCharacter, token).ConfigureAwait(false))
                         {
                             if (await Program.OpenCharacters.AllAsync(
-                                    async x => x == objCharacter || !(await x.GetLinkedCharactersAsync(token).ConfigureAwait(false)).Contains(objCharacter), token: token).ConfigureAwait(false)
+                                    async (x, t) => x == objCharacter || !(await x.GetLinkedCharactersAsync(t).ConfigureAwait(false)).Contains(objCharacter), token: token).ConfigureAwait(false)
                                 && !await AnyOpenFormContainsCharacter(objCharacter, objOldForm, token).ConfigureAwait(false))
                                 await Program.OpenCharacters.RemoveAsync(objCharacter, token).ConfigureAwait(false);
                         }
@@ -388,12 +395,15 @@ namespace Chummer
                         {
                             ThreadSafeObservableCollection<CharacterSheetViewer> lstToProcess
                                 = OpenCharacterSheetViewers;
-                            if (lstToProcess != null)
+                            if (lstToProcess?.IsDisposed == false)
                             {
                                 try
                                 {
-                                    await lstToProcess.RemoveAsync(objNewForm, _objGenericToken)
-                                                      .ConfigureAwait(false);
+                                    if (await lstToProcess.GetCountAsync(_objGenericToken).ConfigureAwait(false) > 0)
+                                    {
+                                        await lstToProcess.RemoveAsync(
+                                            objNewForm, _objGenericToken).ConfigureAwait(false);
+                                    }
                                 }
                                 catch (OperationCanceledException)
                                 {
@@ -421,7 +431,7 @@ namespace Chummer
                                 if (await Program.OpenCharacters.ContainsAsync(objCharacter, token).ConfigureAwait(false))
                                 {
                                     if (await Program.OpenCharacters.AllAsync(
-                                            async x => x == objCharacter || !(await x.GetLinkedCharactersAsync(token).ConfigureAwait(false)).Contains(objCharacter), token: token).ConfigureAwait(false)
+                                            async (x, t) => x == objCharacter || !(await x.GetLinkedCharactersAsync(t).ConfigureAwait(false)).Contains(objCharacter), token: token).ConfigureAwait(false)
                                         && !await AnyOpenFormContainsCharacter(objCharacter, objOldForm, token).ConfigureAwait(false))
                                         await Program.OpenCharacters.RemoveAsync(objCharacter, token).ConfigureAwait(false);
                                 }
@@ -451,7 +461,7 @@ namespace Chummer
                                 if (await Program.OpenCharacters.ContainsAsync(objCharacter, token).ConfigureAwait(false))
                                 {
                                     if (await Program.OpenCharacters.AllAsync(
-                                            async x => x == objCharacter || !(await x.GetLinkedCharactersAsync(token).ConfigureAwait(false)).Contains(objCharacter), token: token).ConfigureAwait(false)
+                                            async (x, t) => x == objCharacter || !(await x.GetLinkedCharactersAsync(t).ConfigureAwait(false)).Contains(objCharacter), token: token).ConfigureAwait(false)
                                         && !await AnyOpenFormContainsCharacter(objCharacter, objOldForm, token).ConfigureAwait(false))
                                         await Program.OpenCharacters.RemoveAsync(objCharacter, token).ConfigureAwait(false);
                                 }
@@ -470,12 +480,15 @@ namespace Chummer
                         {
                             ThreadSafeObservableCollection<CharacterSheetViewer> lstToProcess
                                 = OpenCharacterSheetViewers;
-                            if (lstToProcess != null)
+                            if (lstToProcess?.IsDisposed == false)
                             {
                                 try
                                 {
-                                    await lstToProcess.RemoveAsync(objNewForm, _objGenericToken)
-                                                      .ConfigureAwait(false);
+                                    if (await lstToProcess.GetCountAsync(_objGenericToken).ConfigureAwait(false) > 0)
+                                    {
+                                        await lstToProcess.RemoveAsync(
+                                            objNewForm, _objGenericToken).ConfigureAwait(false);
+                                    }
                                 }
                                 catch (OperationCanceledException)
                                 {
@@ -517,7 +530,7 @@ namespace Chummer
                                      .ConfigureAwait(false))
                     {
                         if (await Program.OpenCharacters
-                                         .AllAsync(async x => x == objCharacter || !(await x.GetLinkedCharactersAsync(token).ConfigureAwait(false)).Contains(objCharacter),
+                                         .AllAsync(async (x, t) => x == objCharacter || !(await x.GetLinkedCharactersAsync(t).ConfigureAwait(false)).Contains(objCharacter),
                                                    token: token).ConfigureAwait(false)
                             && !await AnyOpenFormContainsCharacter(objCharacter, objOldForm, token).ConfigureAwait(false))
                             await Program.OpenCharacters.RemoveAsync(objCharacter, token)
@@ -551,12 +564,15 @@ namespace Chummer
                         async void OnNewFormOnFormClosed(object o, FormClosedEventArgs args)
                         {
                             ThreadSafeObservableCollection<CharacterShared> lstToProcess = OpenCharacterEditorForms;
-                            if (lstToProcess != null)
+                            if (lstToProcess?.IsDisposed == false)
                             {
                                 try
                                 {
-                                    await lstToProcess.RemoveAsync(
-                                        objNewForm, _objGenericToken).ConfigureAwait(false);
+                                    if (await lstToProcess.GetCountAsync(_objGenericToken).ConfigureAwait(false) > 0)
+                                    {
+                                        await lstToProcess.RemoveAsync(
+                                            objNewForm, _objGenericToken).ConfigureAwait(false);
+                                    }
                                 }
                                 catch (OperationCanceledException)
                                 {
@@ -586,7 +602,7 @@ namespace Chummer
                                 continue;
                             if (await Program.OpenCharacters.ContainsAsync(objCharacter, token).ConfigureAwait(false))
                             {
-                                if (await Program.OpenCharacters.AllAsync(async x => x == objCharacter || !(await x.GetLinkedCharactersAsync(token).ConfigureAwait(false)).Contains(objCharacter), token: token).ConfigureAwait(false)
+                                if (await Program.OpenCharacters.AllAsync(async (x, t) => x == objCharacter || !(await x.GetLinkedCharactersAsync(t).ConfigureAwait(false)).Contains(objCharacter), token: token).ConfigureAwait(false)
                                     && !await AnyOpenFormContainsCharacter(objCharacter, objOldForm, token).ConfigureAwait(false))
                                     await Program.OpenCharacters.RemoveAsync(objCharacter, token).ConfigureAwait(false);
                             }
@@ -620,7 +636,7 @@ namespace Chummer
                                 if (await Program.OpenCharacters.ContainsAsync(objCharacter, token).ConfigureAwait(false))
                                 {
                                     if (await Program.OpenCharacters.AllAsync(
-                                            async x => x == objCharacter || !(await x.GetLinkedCharactersAsync(token).ConfigureAwait(false)).Contains(objCharacter), token: token).ConfigureAwait(false)
+                                            async (x, t) => x == objCharacter || !(await x.GetLinkedCharactersAsync(t).ConfigureAwait(false)).Contains(objCharacter), token: token).ConfigureAwait(false)
                                         && !await AnyOpenFormContainsCharacter(objCharacter, objOldForm, token).ConfigureAwait(false))
                                         await Program.OpenCharacters.RemoveAsync(objCharacter, token).ConfigureAwait(false);
                                 }
@@ -642,12 +658,15 @@ namespace Chummer
                         async void OnNewFormOnFormClosed(object o, FormClosedEventArgs args)
                         {
                             ThreadSafeObservableCollection<CharacterShared> lstToProcess = OpenCharacterEditorForms;
-                            if (lstToProcess != null)
+                            if (lstToProcess?.IsDisposed == false)
                             {
                                 try
                                 {
-                                    await lstToProcess.RemoveAsync(objNewForm, _objGenericToken)
-                                                      .ConfigureAwait(false);
+                                    if (await lstToProcess.GetCountAsync(_objGenericToken).ConfigureAwait(false) > 0)
+                                    {
+                                        await lstToProcess.RemoveAsync(
+                                            objNewForm, _objGenericToken).ConfigureAwait(false);
+                                    }
                                 }
                                 catch (OperationCanceledException)
                                 {
@@ -727,6 +746,7 @@ namespace Chummer
                             // If Automatic Updates are enabled, check for updates immediately.
                             StartAutoUpdateChecker(_objGenericToken);
 #endif
+                            StartCustomDataUpdateChecker(_objGenericToken);
 
                             GlobalSettings.MruChanged += PopulateMruToolstripMenu;
 
@@ -774,7 +794,7 @@ namespace Chummer
                                                              "*.chum5*",
                                                              SearchOption.AllDirectories))
                                             {
-                                                if (!strAutosave.EndsWith(".chum5") && !strAutosave.EndsWith(".chum5lz"))
+                                                if (!strAutosave.EndsWith(".chum5", Utils.PathStringComparison) && !strAutosave.EndsWith(".chum5lz", Utils.PathStringComparison))
                                                     continue;
                                                 FileInfo objAutosave;
                                                 try
@@ -825,14 +845,14 @@ namespace Chummer
                                                                  != strAutosaveName, _objGenericToken).ConfigureAwait(false))
                                                     {
                                                         if (await Program.ShowScrollableMessageBoxAsync(
-                                                                string.Format(GlobalSettings.CultureInfo,
+                                                                StringExtensions.FastFormat(
                                                                     await LanguageManager.GetStringAsync(
                                                                             "Message_PossibleCrashAutosaveFound",
                                                                             token: _objGenericToken)
                                                                         .ConfigureAwait(false),
                                                                     objMostRecentAutosave.Name,
                                                                     objMostRecentAutosave.LastWriteTimeUtc
-                                                                        .ToLocalTime()),
+                                                                        .ToLocalTime().ToString(GlobalSettings.CultureInfo)),
                                                                 await LanguageManager.GetStringAsync(
                                                                     "MessageTitle_AutosaveFound",
                                                                     token: _objGenericToken).ConfigureAwait(false),
@@ -852,8 +872,8 @@ namespace Chummer
                                             }
 
                                             // Delete all old autosaves
-                                            await ParallelExtensions.ForEachAsync(lstOldAutosaves, strOldAutosave =>
-                                                FileExtensions.SafeDeleteAsync(strOldAutosave, token: _objGenericToken), _objGenericToken).ConfigureAwait(false);
+                                            await ParallelExtensions.ForEachAsync(lstOldAutosaves, (strOldAutosave, t) =>
+                                                FileExtensions.SafeDeleteAsync(strOldAutosave, token: t), _objGenericToken).ConfigureAwait(false);
                                         }
 
                                         if (setFilesToLoad.Count > 0)
@@ -966,7 +986,7 @@ namespace Chummer
                                     = new List<ValueTuple<ToolStripItem, string>>(intNumItems);
                                 foreach (ToolStripItem tssItem in await menuStrip
                                                                         .DoThreadSafeFuncAsync(
-                                                                            (x, y) => x.Items, _objGenericToken)
+                                                                            x => x.Items, _objGenericToken)
                                                                         .ConfigureAwait(false))
                                     lstToTranslate.AddRange(
                                         await menuStrip.TranslateToolStripItemsRecursivelyPrepAsync(
@@ -979,7 +999,7 @@ namespace Chummer
                                 lstToTranslate.Clear();
                                 foreach (ToolStripItem tssItem in await mnuProcessFile
                                                                         .DoThreadSafeFuncAsync(
-                                                                            (x, y) => x.Items, _objGenericToken)
+                                                                            x => x.Items, _objGenericToken)
                                                                         .ConfigureAwait(false))
                                     lstToTranslate.AddRange(
                                         await mnuProcessFile.TranslateToolStripItemsRecursivelyPrepAsync(
@@ -1084,7 +1104,7 @@ namespace Chummer
         [CLSCompliant(false)]
         public PageViewTelemetry MyStartupPvt { get; set; }
 
-        private void OpenCharactersOnBeforeClearCollectionChanged(object sender, NotifyCollectionChangedEventArgs e)
+        private void OpenCharactersOnBeforeClearCollectionChanged(object _, NotifyCollectionChangedEventArgs e)
         {
             foreach (Character objCharacter in e.OldItems)
             {
@@ -1101,7 +1121,7 @@ namespace Chummer
             }
         }
 
-        private void OpenCharactersOnCollectionChanged(object sender, NotifyCollectionChangedEventArgs e)
+        private void OpenCharactersOnCollectionChanged(object _, NotifyCollectionChangedEventArgs e)
         {
             try
             {
@@ -1212,6 +1232,10 @@ namespace Chummer
 
         private MasterIndex _frmMasterIndex;
         private CharacterRoster _frmCharacterRoster;
+
+        private Task _tskCustomDataUpdateCheck;
+
+        private CancellationTokenSource _objCustomDataUpdateCheckerCancellationTokenSource;
 
 #if !DEBUG
         private Uri UpdateLocation { get; } = new Uri(GlobalSettings.PreferNightlyBuilds
@@ -1348,7 +1372,115 @@ namespace Chummer
                 objSource?.Dispose();
             }
         }
+#endif
 
+        /// <summary>
+        /// Updates the main window title and Global Settings menu text to reflect application and custom data updates.
+        /// </summary>
+        /// <param name="token">Cancellation token to listen to.</param>
+        public async Task RefreshMainFormTitleAsync(CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            string strSpace = await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false);
+            string strTitle = Application.ProductName.ConcatFast(strSpace, "-", strSpace,
+                await LanguageManager.GetStringAsync("String_Version", token: token).ConfigureAwait(false), strSpace,
+#if DEBUG
+                _strCurrentVersion, " DEBUG BUILD");
+#else
+                _strCurrentVersion);
+            if (Utils.GitUpdateAvailable > 0)
+            {
+                strTitle = strTitle.ConcatFast(strSpace, "-", strSpace,
+                    StringExtensions.FastFormat(await LanguageManager.GetStringAsync("String_Update_Available", token: token).ConfigureAwait(false), Utils.CachedGitVersion.ToString()));
+            }
+#endif
+            if (CustomDataDirectoryUpdater.HasAnyUpdatesAvailable())
+            {
+                strTitle += await LanguageManager
+                                 .GetStringAsync("String_CustomData_UpdatesAvailableTitleSuffix", token: token)
+                                 .ConfigureAwait(false);
+            }
+
+            await this.DoThreadSafeAsync(x => x.Text = strTitle, token).ConfigureAwait(false);
+
+            string strMenuText = await LanguageManager.GetStringAsync("Menu_Main_Options", token: token)
+                                                     .ConfigureAwait(false);
+            if (CustomDataDirectoryUpdater.HasAnyUpdatesAvailable())
+            {
+                strMenuText += await LanguageManager
+                                    .GetStringAsync("String_CustomData_UpdatesAvailableMenuSuffix", token: token)
+                                    .ConfigureAwait(false);
+            }
+
+            await this.DoThreadSafeAsync(() => mnuGlobalSettings.Text = strMenuText, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Starts a background task that periodically checks custom data directories for remote updates.
+        /// </summary>
+        /// <param name="token">Cancellation token to listen to.</param>
+        private void StartCustomDataUpdateChecker(CancellationToken token = default)
+        {
+            CancellationTokenSource objSource = null;
+            if (token != _objGenericToken)
+            {
+                objSource = CancellationTokenSource.CreateLinkedTokenSource(token, _objGenericToken);
+                token = objSource.Token;
+            }
+
+            try
+            {
+                CancellationTokenSource objNewSource = new CancellationTokenSource();
+                CancellationToken objNewToken = objNewSource.Token;
+                CancellationTokenSource objTemp
+                    = Interlocked.Exchange(ref _objCustomDataUpdateCheckerCancellationTokenSource, objNewSource);
+                if (objTemp?.IsCancellationRequested == false)
+                {
+                    try
+                    {
+                        objTemp.Cancel(false);
+                    }
+                    finally
+                    {
+                        objTemp.Dispose();
+                    }
+                }
+
+                Task tskNew = Task.Run(async () =>
+                {
+                    while (true)
+                    {
+                        objNewToken.ThrowIfCancellationRequested();
+                        await CustomDataDirectoryUpdater
+                              .CheckAllUpdateAvailabilitiesAsync(GlobalSettings.CustomDataDirectoryInfos, objNewToken)
+                              .ConfigureAwait(false);
+                        objNewToken.ThrowIfCancellationRequested();
+                        if (!IsDisposed && _intFormClosing == 0)
+                            await RefreshMainFormTitleAsync(objNewToken).ConfigureAwait(false);
+                        await Task.Delay(TimeSpan.FromHours(1), objNewToken).ConfigureAwait(false);
+                    }
+                    // ReSharper disable once FunctionNeverReturns
+                }, objNewToken);
+                if (Interlocked.CompareExchange(ref _tskCustomDataUpdateCheck, tskNew, null) != null)
+                {
+                    Interlocked.CompareExchange(ref _objCustomDataUpdateCheckerCancellationTokenSource, null, objNewSource);
+                    try
+                    {
+                        objNewSource.Cancel(false);
+                    }
+                    finally
+                    {
+                        objNewSource.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                objSource?.Dispose();
+            }
+        }
+
+#if !DEBUG
         private void StartAutoUpdateChecker(CancellationToken token = default)
         {
             CancellationTokenSource objSource = null;
@@ -1416,16 +1548,7 @@ namespace Chummer
                         objNewToken.ThrowIfCancellationRequested();
                         if (Utils.GitUpdateAvailable > 0)
                         {
-                            string strSpace = await LanguageManager.GetStringAsync("String_Space", token: objNewToken);
-                            string strNewText = Application.ProductName + strSpace + "-" + strSpace +
-                                                await LanguageManager.GetStringAsync(
-                                                    "String_Version", token: objNewToken)
-                                                + strSpace + _strCurrentVersion + strSpace + "-" + strSpace
-                                                + string.Format(GlobalSettings.CultureInfo,
-                                                                await LanguageManager.GetStringAsync(
-                                                                    "String_Update_Available", token: objNewToken),
-                                                                Utils.CachedGitVersion);
-                            await this.DoThreadSafeAsync(x => x.Text = strNewText, objNewToken);
+                            await RefreshMainFormTitleAsync(objNewToken).ConfigureAwait(false);
                             if (GlobalSettings.AutomaticUpdate && _frmUpdate == null)
                             {
                                 ChummerUpdater frmUpdater = await this.DoThreadSafeFuncAsync(() => new ChummerUpdater(), objNewToken);
@@ -1483,19 +1606,19 @@ namespace Chummer
         }
         */
 
-        private void ExitToolsStripMenuItem_Click(object sender, EventArgs e)
+        private void ExitToolsStripMenuItem_Click(object _, EventArgs e)
         {
             Close();
         }
 
         /*
-        private void dashboardToolStripMenuItem_Click(object sender, EventArgs e)
+        private void dashboardToolStripMenuItem_Click(object _, EventArgs e)
         {
             frmGMDashboard.Instance.Show();
         }
         */
 
-        private void closeWindowToolStripMenuItem_Click(object sender, EventArgs e)
+        private void closeWindowToolStripMenuItem_Click(object _, EventArgs e)
         {
             if (tabForms.SelectedTab.Tag is Form frmCurrentForm)
             {
@@ -1514,7 +1637,7 @@ namespace Chummer
             }
         }
 
-        private void CloseAllToolStripMenuItem_Click(object sender, EventArgs e)
+        private void CloseAllToolStripMenuItem_Click(object _, EventArgs e)
         {
             foreach (Form childForm in MdiChildren)
             {
@@ -1536,7 +1659,7 @@ namespace Chummer
             }
         }
 
-        private async void mnuGlobalSettings_Click(object sender, EventArgs e)
+        private async void mnuGlobalSettings_Click(object _, EventArgs e)
         {
             try
             {
@@ -1547,6 +1670,7 @@ namespace Chummer
                            = await ThreadSafeForm<EditGlobalSettings>.GetAsync(
                                () => new EditGlobalSettings(), _objGenericToken).ConfigureAwait(false))
                         await frmOptions.ShowDialogSafeAsync(this, _objGenericToken).ConfigureAwait(false);
+                    await RefreshMainFormTitleAsync(_objGenericToken).ConfigureAwait(false);
                 }
                 finally
                 {
@@ -1559,7 +1683,7 @@ namespace Chummer
             }
         }
 
-        private async void mnuCharacterSettings_Click(object sender, EventArgs e)
+        private async void mnuCharacterSettings_Click(object _, EventArgs e)
         {
             try
             {
@@ -1584,7 +1708,7 @@ namespace Chummer
             }
         }
 
-        private void mnuToolsUpdate_Click(object sender, EventArgs e)
+        private void mnuToolsUpdate_Click(object _, EventArgs e)
         {
             try
             {
@@ -1640,7 +1764,7 @@ namespace Chummer
             }
         }
 
-        private void mnuMasterIndex_Click(object sender, EventArgs e)
+        private void mnuMasterIndex_Click(object _, EventArgs e)
         {
             try
             {
@@ -1718,7 +1842,7 @@ namespace Chummer
             }
         }
 
-        private void mnuCharacterRoster_Click(object sender, EventArgs e)
+        private void mnuCharacterRoster_Click(object _, EventArgs e)
         {
             try
             {
@@ -1830,7 +1954,7 @@ namespace Chummer
             }
         }
 
-        private void aboutToolStripMenuItem_Click(object sender, EventArgs e)
+        private void aboutToolStripMenuItem_Click(object _, EventArgs e)
         {
             try
             {
@@ -1848,29 +1972,29 @@ namespace Chummer
             }
         }
 
-        private void mnuChummerWiki_Click(object sender, EventArgs e)
+        private void mnuChummerWiki_Click(object _, EventArgs e)
         {
             Process.Start(new ProcessStartInfo("https://github.com/chummer5a/chummer5a/wiki/") { UseShellExecute = true });
         }
 
-        private void mnuChummerDiscord_Click(object sender, EventArgs e)
+        private void mnuChummerDiscord_Click(object _, EventArgs e)
         {
             Process.Start(new ProcessStartInfo("https://discord.gg/mJB7st9") { UseShellExecute = true });
         }
 
-        private void mnuHelpDumpshock_Click(object sender, EventArgs e)
+        private void mnuHelpDumpshock_Click(object _, EventArgs e)
         {
             Process.Start(new ProcessStartInfo("https://github.com/chummer5a/chummer5a/issues/") { UseShellExecute = true });
         }
 
-        private void mnuReportBug_Click(object sender, EventArgs e)
+        private void mnuReportBug_Click(object _, EventArgs e)
         {
             Process.Start(new ProcessStartInfo("https://github.com/chummer5a/chummer5a/issues/new/choose") { UseShellExecute = true });
         }
 
         public PrintMultipleCharacters PrintMultipleCharactersForm => _frmOpenPrintMultipleCharacters;
 
-        private async void mnuFilePrintMultiple_Click(object sender, EventArgs e)
+        private async void mnuFilePrintMultiple_Click(object _, EventArgs e)
         {
             try
             {
@@ -1911,7 +2035,7 @@ namespace Chummer
             }
         }
 
-        private void mnuHelpRevisionHistory_Click(object sender, EventArgs e)
+        private void mnuHelpRevisionHistory_Click(object _, EventArgs e)
         {
             try
             {
@@ -1929,40 +2053,69 @@ namespace Chummer
             }
         }
 
-        private async void mnuNewCritter_Click(object sender, EventArgs e)
+        private async void mnuNewCritter_Click(object _, EventArgs e)
         {
             try
             {
                 CursorWait objCursorWait = await CursorWait.NewAsync(this, token: _objGenericToken).ConfigureAwait(false);
                 try
                 {
+                    if (Program.MyProcess.HandleCount >= Utils.HandleCountThresholdForWarningCharacterEditForm)
+                    {
+                        string strTooManyHandles
+                        = await LanguageManager.GetStringAsync("Message_TooManyHandlesWarning", token: _objGenericToken)
+                                               .ConfigureAwait(false);
+                        string strTooManyHandlesTitle
+                            = await LanguageManager.GetStringAsync("Message_TooManyHandlesWarning", token: _objGenericToken)
+                                                   .ConfigureAwait(false);
+                        string strCharacterName
+                            = await LanguageManager.GetStringAsync("String_ANewCharacter", token: _objGenericToken)
+                                                   .ConfigureAwait(false);
+                        if (await Program.ShowScrollableMessageBoxAsync(
+                                                            StringExtensions.FastFormat(strTooManyHandles, strCharacterName),
+                                                            strTooManyHandlesTitle,
+                                                            MessageBoxButtons.YesNo, MessageBoxIcon.Warning, token: _objGenericToken).ConfigureAwait(false) != DialogResult.Yes)
+                        {
+                            return;
+                        }
+                    }
+
                     Character objCharacter = new Character();
                     try
                     {
-                        using (ThreadSafeForm<SelectBuildMethod> frmPickSetting
+                        IAsyncDisposable objLocker = await objCharacter.LockObject.EnterWriteLockAsync(_objGenericToken).ConfigureAwait(false);
+                        try
+                        {
+                            _objGenericToken.ThrowIfCancellationRequested();
+                            using (ThreadSafeForm<SelectBuildMethod> frmPickSetting
                                = await ThreadSafeForm<SelectBuildMethod>.GetAsync(
                                    () => new SelectBuildMethod(objCharacter), _objGenericToken).ConfigureAwait(false))
-                        {
-                            if (await frmPickSetting.ShowDialogSafeAsync(this, _objGenericToken).ConfigureAwait(false) == DialogResult.Cancel)
-                                return;
+                            {
+                                if (await frmPickSetting.ShowDialogSafeAsync(this, _objGenericToken).ConfigureAwait(false) == DialogResult.Cancel)
+                                    return;
+                            }
+
+                            // Override the defaults for the setting.
+                            await objCharacter.SetIgnoreRulesAsync(true, _objGenericToken).ConfigureAwait(false);
+                            await objCharacter.SetIsCritterAsync(true, _objGenericToken).ConfigureAwait(false);
+                            await objCharacter.SetCreatedAsync(true, token: _objGenericToken).ConfigureAwait(false);
+
+                            // Show the Metatype selection window.
+                            using (ThreadSafeForm<SelectMetatypeKarma> frmSelectMetatype =
+                                   await ThreadSafeForm<SelectMetatypeKarma>.GetAsync(() =>
+                                       new SelectMetatypeKarma(objCharacter), _objGenericToken).ConfigureAwait(false))
+                            {
+                                if (await frmSelectMetatype.ShowDialogSafeAsync(this, _objGenericToken).ConfigureAwait(false) == DialogResult.Cancel)
+                                    return;
+                            }
+
+                            await Program.OpenCharacters.AddAsync(objCharacter, _objGenericToken).ConfigureAwait(false);
+                            await OpenCharacter(objCharacter, false, _objGenericToken).ConfigureAwait(false);
                         }
-
-                        // Override the defaults for the setting.
-                        await objCharacter.SetIgnoreRulesAsync(true, _objGenericToken).ConfigureAwait(false);
-                        await objCharacter.SetIsCritterAsync(true, _objGenericToken).ConfigureAwait(false);
-                        await objCharacter.SetCreatedAsync(true, token: _objGenericToken).ConfigureAwait(false);
-
-                        // Show the Metatype selection window.
-                        using (ThreadSafeForm<SelectMetatypeKarma> frmSelectMetatype =
-                               await ThreadSafeForm<SelectMetatypeKarma>.GetAsync(() =>
-                                   new SelectMetatypeKarma(objCharacter), _objGenericToken).ConfigureAwait(false))
+                        finally
                         {
-                            if (await frmSelectMetatype.ShowDialogSafeAsync(this, _objGenericToken).ConfigureAwait(false) == DialogResult.Cancel)
-                                return;
+                            await objLocker.DisposeAsync().ConfigureAwait(false);
                         }
-
-                        await Program.OpenCharacters.AddAsync(objCharacter, _objGenericToken).ConfigureAwait(false);
-                        await OpenCharacter(objCharacter, false, _objGenericToken).ConfigureAwait(false);
                     }
                     finally
                     {
@@ -2043,7 +2196,7 @@ namespace Chummer
             }
         }
 
-        private async void ChummerMainForm_MdiChildActivate(object sender, EventArgs e)
+        private async void ChummerMainForm_MdiChildActivate(object _, EventArgs e)
         {
             try
             {
@@ -2069,67 +2222,87 @@ namespace Chummer
                             Parent = tabForms
                         }, token: _objGenericToken).ConfigureAwait(false);
 
-                        switch (objMdiChild)
+                        CursorWait objCursorWait = await CursorWait.NewAsync(this, true, token: _objGenericToken).ConfigureAwait(false);
+                        try
                         {
-                            case CharacterShared frmCharacterShared:
+                            switch (objMdiChild)
                             {
-                                await objTabPage.DoThreadSafeAsync(x => x.Text = frmCharacterShared.CharacterObject.CharacterName, token: _objGenericToken).ConfigureAwait(false);
-                                if (GlobalSettings.AllowEasterEggs && _mascotChummy != null)
-                                {
-                                    _mascotChummy.CharacterObject = frmCharacterShared.CharacterObject;
-                                }
+                                case CharacterShared frmCharacterShared:
+                                    {
+                                        string strTabText = await frmCharacterShared.CharacterObject.GetCharacterNameAsync(_objGenericToken).ConfigureAwait(false);
+                                        await objTabPage.DoThreadSafeAsync(x => x.Text = strTabText, token: _objGenericToken).ConfigureAwait(false);
+                                        if (GlobalSettings.AllowEasterEggs && _mascotChummy != null)
+                                        {
+                                            _mascotChummy.CharacterObject = frmCharacterShared.CharacterObject;
+                                        }
 
-                                break;
-                            }
-                            case CharacterSheetViewer frmSheetViewer:
-                            {
-                                string strSpace = await LanguageManager.GetStringAsync("String_Space", token: _objGenericToken).ConfigureAwait(false);
-                                string strSheet = await LanguageManager.GetStringAsync("String_Sheet_Blank", token: _objGenericToken).ConfigureAwait(false);
-                                await objTabPage.DoThreadSafeAsync(
-                                    x => x.Text = string.Format(
-                                        GlobalSettings.CultureInfo,
-                                        strSheet,
-                                        StringExtensions.JoinFast("," + strSpace,
-                                                    frmSheetViewer.CharacterObjects.Select(y => y.CharacterName.Trim()))), token: _objGenericToken).ConfigureAwait(false);
-                                if (GlobalSettings.AllowEasterEggs && _mascotChummy != null)
-                                {
-                                    _mascotChummy.CharacterObject = null;
-                                }
+                                        break;
+                                    }
+                                case CharacterSheetViewer frmSheetViewer:
+                                    {
+                                        string strConjunction = await LanguageManager.GetStringAsync("String_Comma", token: _objGenericToken).ConfigureAwait(false)
+                                                + await LanguageManager.GetStringAsync("String_Space", token: _objGenericToken).ConfigureAwait(false);
+                                        string strSheet = await LanguageManager.GetStringAsync("String_Sheet_Blank", token: _objGenericToken).ConfigureAwait(false);
+                                        string strCharacters;
+                                        using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdCharacters))
+                                        {
+                                            bool blnAddConjunction = false;
+                                            foreach (Character objLoop in frmSheetViewer.CharacterObjects)
+                                            {
+                                                if (blnAddConjunction)
+                                                    sbdCharacters.Append(strConjunction);
+                                                else
+                                                    blnAddConjunction = true;
+                                                sbdCharacters.Append(await objLoop.GetCharacterNameAsync(_objGenericToken).ConfigureAwait(false));
+                                            }
+                                            strCharacters = sbdCharacters.ToTrimmedString();
+                                        }
+                                        string strText = StringExtensions.FastFormat(strSheet, strCharacters);
+                                        await objTabPage.DoThreadSafeAsync(x => x.Text = strText, token: _objGenericToken).ConfigureAwait(false);
+                                        if (GlobalSettings.AllowEasterEggs && _mascotChummy != null)
+                                        {
+                                            _mascotChummy.CharacterObject = null;
+                                        }
 
-                                break;
-                            }
-                            case ExportCharacter frmExportCharacter:
-                            {
-                                string strExport = await LanguageManager.GetStringAsync("String_Export_Blank", token: _objGenericToken).ConfigureAwait(false);
-                                await objTabPage.DoThreadSafeAsync(
-                                    x => x.Text = string.Format(
-                                        GlobalSettings.CultureInfo,
-                                        strExport,
-                                        frmExportCharacter.CharacterObject.CharacterName.Trim()), token: _objGenericToken).ConfigureAwait(false);
-                                if (GlobalSettings.AllowEasterEggs && _mascotChummy != null)
-                                {
-                                    _mascotChummy.CharacterObject = null;
-                                }
+                                        break;
+                                    }
+                                case ExportCharacter frmExportCharacter:
+                                    {
+                                        string strExport = await LanguageManager.GetStringAsync("String_Export_Blank", token: _objGenericToken).ConfigureAwait(false);
+                                        string strText = StringExtensions.FastFormat(
+                                            strExport,
+                                            (await frmExportCharacter.CharacterObject.GetCharacterNameAsync(_objGenericToken).ConfigureAwait(false)).Trim());
+                                        await objTabPage.DoThreadSafeAsync(
+                                            x => x.Text = strText, token: _objGenericToken).ConfigureAwait(false);
+                                        if (GlobalSettings.AllowEasterEggs && _mascotChummy != null)
+                                        {
+                                            _mascotChummy.CharacterObject = null;
+                                        }
 
-                                break;
-                            }
-                            default:
-                            {
-                                string strKey = await objMdiChild.DoThreadSafeFuncAsync(x => x.Tag?.ToString(), token: _objGenericToken).ConfigureAwait(false);
-                                if (!string.IsNullOrEmpty(strKey))
-                                {
-                                    string strTagText
-                                        = await LanguageManager.GetStringAsync(strKey, GlobalSettings.Language, false, _objGenericToken).ConfigureAwait(false);
-                                    if (!string.IsNullOrEmpty(strTagText))
-                                        await objTabPage.DoThreadSafeAsync(x => x.Text = strTagText, token: _objGenericToken).ConfigureAwait(false);
-                                }
-                                if (GlobalSettings.AllowEasterEggs && _mascotChummy != null)
-                                {
-                                    _mascotChummy.CharacterObject = null;
-                                }
+                                        break;
+                                    }
+                                default:
+                                    {
+                                        string strKey = await objMdiChild.DoThreadSafeFuncAsync(x => x.Tag?.ToString(), token: _objGenericToken).ConfigureAwait(false);
+                                        if (!string.IsNullOrEmpty(strKey))
+                                        {
+                                            string strTagText
+                                                = await LanguageManager.GetStringAsync(strKey, GlobalSettings.Language, false, _objGenericToken).ConfigureAwait(false);
+                                            if (!string.IsNullOrEmpty(strTagText))
+                                                await objTabPage.DoThreadSafeAsync(x => x.Text = strTagText, token: _objGenericToken).ConfigureAwait(false);
+                                        }
+                                        if (GlobalSettings.AllowEasterEggs && _mascotChummy != null)
+                                        {
+                                            _mascotChummy.CharacterObject = null;
+                                        }
 
-                                break;
+                                        break;
+                                    }
                             }
+                        }
+                        finally
+                        {
+                            await objCursorWait.DisposeAsync().ConfigureAwait(false);
                         }
 
                         await tabForms.DoThreadSafeAsync(x =>
@@ -2240,7 +2413,7 @@ namespace Chummer
                 if (Interlocked.Decrement(ref _intSkipReopenUntilAllClear) >= 0)
                 {
                     ThreadSafeObservableCollection<CharacterShared> lstToProcess = OpenCharacterEditorForms;
-                    if (lstToProcess != null && await lstToProcess.GetCountAsync(token).ConfigureAwait(false) != 0)
+                    if (lstToProcess != null && await lstToProcess.GetCountAsync(token).ConfigureAwait(false) > 0)
                     {
                         Interlocked.Increment(ref _intSkipReopenUntilAllClear);
                         return;
@@ -2279,7 +2452,7 @@ namespace Chummer
                     if (objCharacter == null)
                         return false;
                     ThreadSafeObservableCollection<CharacterShared> lstToProcess = OpenCharacterEditorForms;
-                    if (lstToProcess == null)
+                    if (lstToProcess == null || await lstToProcess.GetCountAsync(token).ConfigureAwait(false) <= 0)
                         return false;
                     CharacterShared objCharacterForm
                         = await lstToProcess.FirstOrDefaultAsync(
@@ -2334,7 +2507,7 @@ namespace Chummer
                     if (objCharacter == null)
                         return false;
                     ThreadSafeObservableCollection<CharacterSheetViewer> lstToProcess = OpenCharacterSheetViewers;
-                    if (lstToProcess == null)
+                    if (lstToProcess == null || await lstToProcess.GetCountAsync(token).ConfigureAwait(false) <= 0)
                         return false;
                     CharacterSheetViewer objCharacterForm
                         = await lstToProcess.FirstOrDefaultAsync(
@@ -2403,7 +2576,7 @@ namespace Chummer
                     if (objCharacter == null)
                         return false;
                     ThreadSafeObservableCollection<ExportCharacter> lstToProcess = OpenCharacterExportForms;
-                    if (lstToProcess == null)
+                    if (lstToProcess == null || await lstToProcess.GetCountAsync(token).ConfigureAwait(false) <= 0)
                         return false;
                     ExportCharacter objCharacterForm
                         = await lstToProcess.FirstOrDefaultAsync(
@@ -2447,7 +2620,8 @@ namespace Chummer
                     && sender is Character objCharacter
                     && await tabForms.DoThreadSafeFuncAsync(x => x.TabCount, token: token).ConfigureAwait(false) > 0)
                 {
-                    await UpdateCharacterTabTitle(objCharacter, objCharacter.CharacterName.Trim(), token).ConfigureAwait(false);
+                    string strCharacterName = await objCharacter.GetCharacterNameAsync(token).ConfigureAwait(false);
+                    await UpdateCharacterTabTitle(objCharacter, strCharacterName.Trim(), token).ConfigureAwait(false);
                 }
             }
             catch (OperationCanceledException)
@@ -2467,7 +2641,8 @@ namespace Chummer
 
             try
             {
-                string strSpace = await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false);
+                string strConjunction = await LanguageManager.GetStringAsync("String_Comma", token: token).ConfigureAwait(false)
+                    + await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false);
                 string strSheet = await LanguageManager.GetStringAsync("String_Sheet_Blank", token: token).ConfigureAwait(false);
                 string strExport = await LanguageManager.GetStringAsync("String_Export_Blank", token: token).ConfigureAwait(false);
                 await tabForms.DoThreadSafeAsync(x =>
@@ -2482,15 +2657,14 @@ namespace Chummer
                             case CharacterSheetViewer frmCharacterSheetViewer
                                 when frmCharacterSheetViewer.CharacterObjects.Contains(objCharacter):
                                 objTabPage.Text
-                                    = string.Format(
-                                        GlobalSettings.CultureInfo,
+                                    = StringExtensions.FastFormat(
                                         strSheet,
-                                        StringExtensions.JoinFast("," + strSpace,
+                                        StringExtensions.JoinFast(strConjunction,
                                                     frmCharacterSheetViewer.CharacterObjects.Select(
                                                         y => y.CharacterName.Trim())));
                                 break;
                             case ExportCharacter frmExport when frmExport.CharacterObject == objCharacter:
-                                objTabPage.Text = string.Format(GlobalSettings.CultureInfo, strExport, strCharacterName);
+                                objTabPage.Text = StringExtensions.FastFormat(strExport, strCharacterName);
                                 break;
                         }
                     }
@@ -2513,13 +2687,14 @@ namespace Chummer
 
             try
             {
-                Lazy<string> strSpace = new Lazy<string>(() => LanguageManager.GetString("String_Space", token: token));
+                Lazy<string> strConjunction = new Lazy<string>(() => LanguageManager.GetString("String_Comma", token: token) + LanguageManager.GetString("String_Space", token: token));
                 Lazy<string> strSheet = new Lazy<string>(() => LanguageManager.GetString("String_Sheet_Blank", token: token));
                 Lazy<string> strExport = new Lazy<string>(() => LanguageManager.GetString("String_Export_Blank", token: token));
-                tabForms.DoThreadSafe((x, z) =>
+                tabForms.DoThreadSafe((x, t) =>
                 {
                     foreach (TabPage objTabPage in x.TabPages)
                     {
+                        t.ThrowIfCancellationRequested();
                         switch (objTabPage.Tag)
                         {
                             case CharacterShared frmCharacter:
@@ -2527,22 +2702,21 @@ namespace Chummer
                                 break;
                             case CharacterSheetViewer frmCharacterSheetViewer:
                                 objTabPage.Text
-                                    = string.Format(
-                                        GlobalSettings.CultureInfo,
+                                    = StringExtensions.FastFormat(
                                         strSheet.Value,
-                                        StringExtensions.JoinFast("," + strSpace.Value,
+                                        StringExtensions.JoinFast(strConjunction.Value,
                                                     frmCharacterSheetViewer.CharacterObjects.Select(
                                                         y => y.CharacterName.Trim())));
                                 break;
                             case ExportCharacter frmExport:
-                                objTabPage.Text = string.Format(GlobalSettings.CultureInfo, strExport.Value, frmExport.CharacterObject.CharacterName);
+                                objTabPage.Text = StringExtensions.FastFormat(strExport.Value, frmExport.CharacterObject.CharacterName);
                                 break;
                             case Form frmOther:
                                 objTabPage.Text = frmOther.Text;
                                 break;
                         }
                     }
-                }, token: token);
+                }, token);
             }
             finally
             {
@@ -2562,7 +2736,7 @@ namespace Chummer
             try
             {
                 // Can't make these lazy without making them sync, so just allow them to be async because that still lets them resolve in the background
-                string strSpace = await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false);
+                string strConjunction = await LanguageManager.GetStringAsync("String_Comma", token: token).ConfigureAwait(false) + await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false);
                 string strSheet = await LanguageManager.GetStringAsync("String_Sheet_Blank", token: token).ConfigureAwait(false);
                 string strExport = await LanguageManager.GetStringAsync("String_Export_Blank", token: token).ConfigureAwait(false);
                 await tabForms.DoThreadSafeAsync(x =>
@@ -2576,15 +2750,14 @@ namespace Chummer
                                 break;
                             case CharacterSheetViewer frmCharacterSheetViewer:
                                 objTabPage.Text
-                                    = string.Format(
-                                        GlobalSettings.CultureInfo,
+                                    = StringExtensions.FastFormat(
                                         strSheet,
-                                        StringExtensions.JoinFast("," + strSpace,
+                                        StringExtensions.JoinFast(strConjunction,
                                                     frmCharacterSheetViewer.CharacterObjects.Select(
                                                         y => y.CharacterName.Trim())));
                                 break;
                             case ExportCharacter frmExport:
-                                objTabPage.Text = string.Format(GlobalSettings.CultureInfo, strExport, frmExport.CharacterObject.CharacterName);
+                                objTabPage.Text = StringExtensions.FastFormat(strExport, frmExport.CharacterObject.CharacterName);
                                 break;
                             case Form frmOther:
                                 objTabPage.Text = frmOther.Text;
@@ -2599,7 +2772,7 @@ namespace Chummer
             }
         }
 
-        private async void mnuToolsDiceRoller_Click(object sender, EventArgs e)
+        private async void mnuToolsDiceRoller_Click(object _, EventArgs e)
         {
             try
             {
@@ -2611,7 +2784,7 @@ namespace Chummer
             }
         }
 
-        private async void mnuXmlEditor_Click(object sender, EventArgs e)
+        private async void mnuXmlEditor_Click(object _, EventArgs e)
         {
             try
             {
@@ -2643,7 +2816,7 @@ namespace Chummer
                     = new List<ValueTuple<ToolStripItem, string>>(intNumItems);
                 foreach (ToolStripItem tssItem in await menuStrip
                                                         .DoThreadSafeFuncAsync(
-                                                            (x, y) => x.Items, _objGenericToken)
+                                                            x => x.Items, _objGenericToken)
                                                         .ConfigureAwait(false))
                     lstToTranslate.AddRange(
                         await menuStrip.TranslateToolStripItemsRecursivelyPrepAsync(
@@ -2665,7 +2838,7 @@ namespace Chummer
             try
             {
                 // ToolStrip Items.
-                foreach (ToolStrip objToolStrip in await this.DoThreadSafeFuncAsync((x, y) => x.Controls.OfType<ToolStrip>(), _objGenericToken).ConfigureAwait(false))
+                foreach (ToolStrip objToolStrip in await this.DoThreadSafeFuncAsync(x => x.Controls.OfType<ToolStrip>(), _objGenericToken).ConfigureAwait(false))
                 {
                     int intNumItems = await objToolStrip.DoThreadSafeFuncAsync(x =>
                     {
@@ -2679,7 +2852,7 @@ namespace Chummer
                         = new List<ValueTuple<ToolStripItem, string>>(intNumItems);
                     foreach (ToolStripItem tssItem in await objToolStrip
                                                             .DoThreadSafeFuncAsync(
-                                                                (x, y) => x.Items, _objGenericToken)
+                                                                x => x.Items, _objGenericToken)
                                                             .ConfigureAwait(false))
                         lstToTranslate.AddRange(
                             await objToolStrip.TranslateToolStripItemsRecursivelyPrepAsync(
@@ -2712,24 +2885,42 @@ namespace Chummer
                 {
                     // Open each file that has been dropped into the window.
                     string[] s = (string[]) e.Data.GetData(DataFormats.FileDrop, false);
-                    if (s.Length == 0)
-                        return;
-                    Character[] lstCharacters = new Character[s.Length];
-                    using (ThreadSafeForm<LoadingBar> frmLoadingBar
-                           = await Program.CreateAndShowProgressBarAsync(string.Empty,
-                                                                         Character.NumLoadingSections * s.Length, _objGenericToken).ConfigureAwait(false))
+                    int intLength = s.Length;
+                    switch (intLength)
                     {
-                        // Array instead of concurrent bag because we want to preserve order
-                        await ParallelExtensions.ForAsync(0, s.Length, async i =>
-                        {
-                            // ReSharper disable once AccessToDisposedClosure
-                            lstCharacters[i]
-                                = await Program.LoadCharacterAsync(s[i], frmLoadingBar: frmLoadingBar.MyForm, token: _objGenericToken)
-                                    .ConfigureAwait(false);
-                        }, _objGenericToken).ConfigureAwait(false);
-                    }
+                        case 0:
+                            return;
+                        case 1:
+                            Character objCharacter;
+                            using (ThreadSafeForm<LoadingBar> frmLoadingBar
+                                   = await Program.CreateAndShowProgressBarAsync(string.Empty,
+                                                                                 Character.NumLoadingSections, _objGenericToken).ConfigureAwait(false))
+                            {
+                                objCharacter = await Program.LoadCharacterAsync(s[0], frmLoadingBar: frmLoadingBar.MyForm, token: _objGenericToken)
+                                            .ConfigureAwait(false);
+                            }
 
-                    await OpenCharacterList(lstCharacters, token: _objGenericToken).ConfigureAwait(false);
+                            await OpenCharacter(objCharacter, token: _objGenericToken).ConfigureAwait(false);
+                            break;
+                        default:
+                            Character[] lstCharacters = new Character[intLength];
+                            using (ThreadSafeForm<LoadingBar> frmLoadingBar
+                                   = await Program.CreateAndShowProgressBarAsync(string.Empty,
+                                                                                 Character.NumLoadingSections * intLength, _objGenericToken).ConfigureAwait(false))
+                            {
+                                // Array instead of concurrent bag because we want to preserve order
+                                await ParallelExtensions.ForAsync(0, intLength, async (i, t) =>
+                                {
+                                    // ReSharper disable once AccessToDisposedClosure
+                                    lstCharacters[i]
+                                        = await Program.LoadCharacterAsync(s[i], frmLoadingBar: frmLoadingBar.MyForm, token: t)
+                                            .ConfigureAwait(false);
+                                }, _objGenericToken).ConfigureAwait(false);
+                            }
+
+                            await OpenCharacterList(lstCharacters, token: _objGenericToken).ConfigureAwait(false);
+                            break;
+                    }
                 }
                 finally
                 {
@@ -2748,7 +2939,7 @@ namespace Chummer
             e.Effect = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.All : DragDropEffects.None;
         }
 
-        private void mnuToolsTranslator_Click(object sender, EventArgs e)
+        private void mnuToolsTranslator_Click(object _, EventArgs e)
         {
             string strTranslator = Path.Combine(Utils.GetStartupPath, "Translator.exe");
             if (File.Exists(strTranslator))
@@ -2813,6 +3004,25 @@ namespace Chummer
                     }
                 }
 #endif
+                CancellationTokenSource objTemp2 = Interlocked.Exchange(ref _objCustomDataUpdateCheckerCancellationTokenSource, null);
+                if (objTemp2?.IsCancellationRequested == false)
+                {
+                    objTemp2.Cancel(false);
+                    objTemp2.Dispose();
+                }
+
+                Task tskOld2 = Interlocked.Exchange(ref _tskCustomDataUpdateCheck, null);
+                if (tskOld2 != null)
+                {
+                    try
+                    {
+                        await tskOld2;
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        //swallow this
+                    }
+                }
                 FormWindowState eWindowState = await this
                     .DoThreadSafeFuncAsync(x => x.WindowState, CancellationToken.None)
                     .ConfigureAwait(false);
@@ -2862,121 +3072,141 @@ namespace Chummer
 
         private void DisposeOpenForms()
         {
-            ThreadSafeObservableCollection<CharacterShared> lstToClose1
-                = Interlocked.Exchange(ref _lstOpenCharacterEditorForms, null);
-            if (lstToClose1 != null)
+            using (CursorWait.New(this))
             {
-                using (lstToClose1.LockObject.EnterWriteLock(CancellationToken.None))
+                ThreadSafeObservableCollection<CharacterShared> lstToClose1
+                    = Interlocked.Exchange(ref _lstOpenCharacterEditorForms, null);
+                if (lstToClose1 != null)
                 {
-                    for (int i = lstToClose1.Count - 1; i >= 0; --i)
+                    using (lstToClose1.LockObject.EnterWriteLock(CancellationToken.None))
                     {
-                        if (i >= lstToClose1.Count)
-                            continue;
-                        CharacterShared frmToClose = lstToClose1[i];
-                        if (frmToClose.IsNullOrDisposed())
-                            continue;
-                        Character objFormCharacter = frmToClose.CharacterObject;
-                        frmToClose.DoThreadSafe(x =>
+                        for (int i = lstToClose1.Count - 1; i >= 0; --i)
                         {
-                            try
+                            if (i >= lstToClose1.Count)
+                                continue;
+                            CharacterShared frmToClose = lstToClose1[i];
+                            if (frmToClose.IsNullOrDisposed())
+                                continue;
+                            Character objFormCharacter = frmToClose.CharacterObject;
+                            frmToClose.DoThreadSafe(x =>
                             {
-                                x.Close();
-                            }
-                            catch (ObjectDisposedException)
-                            {
-                                // swallow this
-                            }
-                            catch (ArgumentException)
-                            {
-                                // swallow this
-                            }
-                        }, CancellationToken.None);
-                        objFormCharacter.Dispose();
-                    }
-                }
-
-                lstToClose1.Dispose();
-            }
-
-            ThreadSafeObservableCollection<ExportCharacter> lstToClose2
-                = Interlocked.Exchange(ref _lstOpenCharacterExportForms, null);
-            if (lstToClose2 != null)
-            {
-                using (lstToClose2.LockObject.EnterWriteLock(CancellationToken.None))
-                {
-                    for (int i = lstToClose2.Count - 1; i >= 0; --i)
-                    {
-                        if (i >= lstToClose2.Count)
-                            continue;
-                        ExportCharacter frmToClose = lstToClose2[i];
-                        if (frmToClose.IsNullOrDisposed())
-                            continue;
-                        Character objFormCharacter = frmToClose.CharacterObject;
-                        frmToClose.DoThreadSafe(x =>
-                        {
-                            try
-                            {
-                                x.Close();
-                            }
-                            catch (ObjectDisposedException)
-                            {
-                                // swallow this
-                            }
-                            catch (ArgumentException)
-                            {
-                                // swallow this
-                            }
-                        }, CancellationToken.None);
-                        objFormCharacter.Dispose();
-                    }
-                }
-
-                lstToClose2.Dispose();
-            }
-
-            ThreadSafeObservableCollection<CharacterSheetViewer> lstToClose3
-                = Interlocked.Exchange(ref _lstOpenCharacterSheetViewers, null);
-            if (lstToClose3 != null)
-            {
-                using (lstToClose3.LockObject.EnterWriteLock(CancellationToken.None))
-                {
-                    for (int i = lstToClose3.Count - 1; i >= 0; --i)
-                    {
-                        if (i >= lstToClose3.Count)
-                            continue;
-                        CharacterSheetViewer frmToClose = lstToClose3[i];
-                        if (frmToClose.IsNullOrDisposed())
-                            continue;
-                        List<Character> lstFormCharacters = frmToClose.CharacterObjects.ToList();
-                        // ReSharper disable once MethodSupportsCancellation
-                        frmToClose.DoThreadSafe(x =>
-                        {
-                            try
-                            {
-                                x.Close();
-                            }
-                            catch (ObjectDisposedException)
-                            {
-                                // swallow this
-                            }
-                            catch (ArgumentException)
-                            {
-                                // swallow this
-                            }
-                        }, CancellationToken.None);
-                        foreach (Character objFormCharacter in lstFormCharacters)
+                                try
+                                {
+                                    x.Close();
+                                }
+                                catch (ObjectDisposedException)
+                                {
+                                    // swallow this
+                                }
+                                catch (ArgumentException)
+                                {
+                                    // swallow this
+                                }
+                            }, CancellationToken.None);
                             objFormCharacter.Dispose();
+                        }
                     }
+
+                    lstToClose1.Dispose();
                 }
 
-                lstToClose3.Dispose();
-            }
+                ThreadSafeObservableCollection<ExportCharacter> lstToClose2
+                    = Interlocked.Exchange(ref _lstOpenCharacterExportForms, null);
+                if (lstToClose2 != null)
+                {
+                    using (lstToClose2.LockObject.EnterWriteLock(CancellationToken.None))
+                    {
+                        for (int i = lstToClose2.Count - 1; i >= 0; --i)
+                        {
+                            if (i >= lstToClose2.Count)
+                                continue;
+                            ExportCharacter frmToClose = lstToClose2[i];
+                            if (frmToClose.IsNullOrDisposed())
+                                continue;
+                            Character objFormCharacter = frmToClose.CharacterObject;
+                            frmToClose.DoThreadSafe(x =>
+                            {
+                                try
+                                {
+                                    x.Close();
+                                }
+                                catch (ObjectDisposedException)
+                                {
+                                    // swallow this
+                                }
+                                catch (ArgumentException)
+                                {
+                                    // swallow this
+                                }
+                            }, CancellationToken.None);
+                            objFormCharacter.Dispose();
+                        }
+                    }
 
-            PrintMultipleCharacters frmToProcess = Interlocked.Exchange(ref _frmOpenPrintMultipleCharacters, null);
-            if (frmToProcess != null)
-            {
-                List<Character> lstFormCharacters = frmToProcess.CharacterObjects.ToList();
-                frmToProcess.DoThreadSafe(x =>
+                    lstToClose2.Dispose();
+                }
+
+                ThreadSafeObservableCollection<CharacterSheetViewer> lstToClose3
+                    = Interlocked.Exchange(ref _lstOpenCharacterSheetViewers, null);
+                if (lstToClose3 != null)
+                {
+                    using (lstToClose3.LockObject.EnterWriteLock(CancellationToken.None))
+                    {
+                        for (int i = lstToClose3.Count - 1; i >= 0; --i)
+                        {
+                            if (i >= lstToClose3.Count)
+                                continue;
+                            CharacterSheetViewer frmToClose = lstToClose3[i];
+                            if (frmToClose.IsNullOrDisposed())
+                                continue;
+                            List<Character> lstFormCharacters = frmToClose.CharacterObjects.ToList();
+                            // ReSharper disable once MethodSupportsCancellation
+                            frmToClose.DoThreadSafe(x =>
+                            {
+                                try
+                                {
+                                    x.Close();
+                                }
+                                catch (ObjectDisposedException)
+                                {
+                                    // swallow this
+                                }
+                                catch (ArgumentException)
+                                {
+                                    // swallow this
+                                }
+                            }, CancellationToken.None);
+                            foreach (Character objFormCharacter in lstFormCharacters)
+                                objFormCharacter.Dispose();
+                        }
+                    }
+
+                    lstToClose3.Dispose();
+                }
+
+                PrintMultipleCharacters frmToProcess = Interlocked.Exchange(ref _frmOpenPrintMultipleCharacters, null);
+                if (frmToProcess != null)
+                {
+                    List<Character> lstFormCharacters = frmToProcess.CharacterObjects.ToList();
+                    frmToProcess.DoThreadSafe(x =>
+                    {
+                        try
+                        {
+                            x.Close();
+                        }
+                        catch (ObjectDisposedException)
+                        {
+                            // swallow this
+                        }
+                        catch (ArgumentException)
+                        {
+                            // swallow this
+                        }
+                    }, CancellationToken.None);
+                    foreach (Character objFormCharacter in lstFormCharacters)
+                        objFormCharacter.Dispose();
+                }
+                Interlocked.Exchange(ref _frmMasterIndex, null)?.DoThreadSafe(x =>
                 {
                     try
                     {
@@ -2991,87 +3221,70 @@ namespace Chummer
                         // swallow this
                     }
                 }, CancellationToken.None);
-                foreach (Character objFormCharacter in lstFormCharacters)
-                    objFormCharacter.Dispose();
+                Interlocked.Exchange(ref _frmCharacterRoster, null)?.DoThreadSafe(x =>
+                {
+                    try
+                    {
+                        x.Close();
+                    }
+                    catch (ObjectDisposedException)
+                    {
+                        // swallow this
+                    }
+                    catch (ArgumentException)
+                    {
+                        // swallow this
+                    }
+                }, CancellationToken.None);
+                Interlocked.Exchange(ref _frmDiceRoller, null)?.DoThreadSafe(x =>
+                {
+                    try
+                    {
+                        x.Close();
+                    }
+                    catch (ObjectDisposedException)
+                    {
+                        // swallow this
+                    }
+                    catch (ArgumentException)
+                    {
+                        // swallow this
+                    }
+                }, CancellationToken.None);
+                Interlocked.Exchange(ref _frmUpdate, null)?.DoThreadSafe(x =>
+                {
+                    try
+                    {
+                        x.Close();
+                    }
+                    catch (ObjectDisposedException)
+                    {
+                        // swallow this
+                    }
+                    catch (ArgumentException)
+                    {
+                        // swallow this
+                    }
+                }, CancellationToken.None);
+                Interlocked.Exchange(ref _mascotChummy, null)?.DoThreadSafe(x =>
+                {
+                    try
+                    {
+                        x.Close();
+                    }
+                    catch (ObjectDisposedException)
+                    {
+                        // swallow this
+                    }
+                    catch (ArgumentException)
+                    {
+                        // swallow this
+                    }
+                }, CancellationToken.None);
             }
-            Interlocked.Exchange(ref _frmMasterIndex, null)?.DoThreadSafe(x =>
-            {
-                try
-                {
-                    x.Close();
-                }
-                catch (ObjectDisposedException)
-                {
-                    // swallow this
-                }
-                catch (ArgumentException)
-                {
-                    // swallow this
-                }
-            }, CancellationToken.None);
-            Interlocked.Exchange(ref _frmCharacterRoster, null)?.DoThreadSafe(x =>
-            {
-                try
-                {
-                    x.Close();
-                }
-                catch (ObjectDisposedException)
-                {
-                    // swallow this
-                }
-                catch (ArgumentException)
-                {
-                    // swallow this
-                }
-            }, CancellationToken.None);
-            Interlocked.Exchange(ref _frmDiceRoller, null)?.DoThreadSafe(x =>
-            {
-                try
-                {
-                    x.Close();
-                }
-                catch (ObjectDisposedException)
-                {
-                    // swallow this
-                }
-                catch (ArgumentException)
-                {
-                    // swallow this
-                }
-            }, CancellationToken.None);
-            Interlocked.Exchange(ref _frmUpdate, null)?.DoThreadSafe(x =>
-            {
-                try
-                {
-                    x.Close();
-                }
-                catch (ObjectDisposedException)
-                {
-                    // swallow this
-                }
-                catch (ArgumentException)
-                {
-                    // swallow this
-                }
-            }, CancellationToken.None);
-            Interlocked.Exchange(ref _mascotChummy, null)?.DoThreadSafe(x =>
-            {
-                try
-                {
-                    x.Close();
-                }
-                catch (ObjectDisposedException)
-                {
-                    // swallow this
-                }
-                catch (ArgumentException)
-                {
-                    // swallow this
-                }
-            }, CancellationToken.None);
         }
 
-        private async void mnuHeroLabImporter_Click(object sender, EventArgs e)
+        private async void mnuHeroLabImporter_Click(object _, EventArgs e)
         {
             try
             {
@@ -3089,7 +3302,7 @@ namespace Chummer
             }
         }
 
-        private void mnuDataExporter_Click(object sender, EventArgs e)
+        private void mnuDataExporter_Click(object _, EventArgs e)
         {
             try
             {
@@ -3124,7 +3337,7 @@ namespace Chummer
             }
         }
 
-        private async void tsSave_Click(object sender, EventArgs e)
+        private async void tsSave_Click(object _, EventArgs e)
         {
             try
             {
@@ -3141,7 +3354,7 @@ namespace Chummer
             }
         }
 
-        private async void tsSaveAs_Click(object sender, EventArgs e)
+        private async void tsSaveAs_Click(object _, EventArgs e)
         {
             try
             {
@@ -3158,7 +3371,7 @@ namespace Chummer
             }
         }
 
-        private void tsClose_Click(object sender, EventArgs e)
+        private void tsClose_Click(object _, EventArgs e)
         {
             if (tabForms.SelectedTab.Tag is CharacterShared objShared)
             {
@@ -3177,7 +3390,7 @@ namespace Chummer
             }
         }
 
-        private async void tsPrint_Click(object sender, EventArgs e)
+        private async void tsPrint_Click(object _, EventArgs e)
         {
             try
             {
@@ -3192,7 +3405,7 @@ namespace Chummer
             }
         }
 
-        private void ChummerMainForm_DpiChanged(object sender, DpiChangedEventArgs e)
+        private void ChummerMainForm_DpiChanged(object _, DpiChangedEventArgs e)
         {
             tabForms.ItemSize = new Size(
                 tabForms.ItemSize.Width * e.DeviceDpiNew / Math.Max(e.DeviceDpiOld, 1),
@@ -3200,7 +3413,7 @@ namespace Chummer
         }
 
 #if DEBUG
-        private void mnuForceCrash_Click(object sender, EventArgs e)
+        private void mnuForceCrash_Click(object _, EventArgs e)
         {
             throw new InvalidOperationException();
         }
@@ -3212,98 +3425,119 @@ namespace Chummer
         /// <summary>
         /// Create a new character and show the Create Form.
         /// </summary>
-        private async void ShowNewForm(object sender, EventArgs e)
+        private async void ShowNewForm(object _, EventArgs e)
         {
             try
             {
-                Character objCharacter = new Character();
+                CursorWait objCursorWait = await CursorWait.NewAsync(this, token: _objGenericToken).ConfigureAwait(false);
                 try
                 {
-                    CursorWait objCursorWait = await CursorWait.NewAsync(this, token: _objGenericToken).ConfigureAwait(false);
+                    if (Program.MyProcess.HandleCount >= Utils.HandleCountThresholdForWarningCharacterEditForm)
+                    {
+                        string strTooManyHandles
+                        = await LanguageManager.GetStringAsync("Message_TooManyHandlesWarning", token: _objGenericToken)
+                                               .ConfigureAwait(false);
+                        string strTooManyHandlesTitle
+                            = await LanguageManager.GetStringAsync("Message_TooManyHandlesWarning", token: _objGenericToken)
+                                                   .ConfigureAwait(false);
+                        string strCharacterName
+                            = await LanguageManager.GetStringAsync("String_ANewCharacter", token: _objGenericToken)
+                                                   .ConfigureAwait(false);
+                        if (await Program.ShowScrollableMessageBoxAsync(
+                                                            StringExtensions.FastFormat(strTooManyHandles, strCharacterName),
+                                                            strTooManyHandlesTitle,
+                                                            MessageBoxButtons.YesNo, MessageBoxIcon.Warning, token: _objGenericToken).ConfigureAwait(false) != DialogResult.Yes)
+                        {
+                            return;
+                        }
+                    }
+
+                    Character objCharacter = new Character();
                     try
                     {
-                        // Show the BP selection window.
-                        using (ThreadSafeForm<SelectBuildMethod> frmBP
+                        IAsyncDisposable objLocker = await objCharacter.LockObject.EnterWriteLockAsync(_objGenericToken).ConfigureAwait(false);
+                        try
+                        {
+                            _objGenericToken.ThrowIfCancellationRequested();
+                            // Show the BP selection window.
+                            using (ThreadSafeForm<SelectBuildMethod> frmBP
                                = await ThreadSafeForm<SelectBuildMethod>.GetAsync(
                                    () => new SelectBuildMethod(objCharacter), _objGenericToken).ConfigureAwait(false))
-                        {
-                            if (await frmBP.ShowDialogSafeAsync(this, _objGenericToken).ConfigureAwait(false) != DialogResult.OK)
-                                return;
-                        }
-
-                        // Show the Metatype selection window.
-                        if (objCharacter.EffectiveBuildMethodUsesPriorityTables)
-                        {
-                            using (ThreadSafeForm<SelectMetatypePriority> frmSelectMetatype
-                                   = await ThreadSafeForm<SelectMetatypePriority>.GetAsync(
-                                       () => new SelectMetatypePriority(objCharacter), _objGenericToken).ConfigureAwait(false))
                             {
-                                if (await frmSelectMetatype.ShowDialogSafeAsync(this, _objGenericToken).ConfigureAwait(false) != DialogResult.OK)
+                                if (await frmBP.ShowDialogSafeAsync(this, _objGenericToken).ConfigureAwait(false) != DialogResult.OK)
                                     return;
                             }
-                        }
-                        else
-                        {
-                            using (ThreadSafeForm<SelectMetatypeKarma> frmSelectMetatype
-                                   = await ThreadSafeForm<SelectMetatypeKarma>.GetAsync(
-                                       () => new SelectMetatypeKarma(objCharacter), _objGenericToken).ConfigureAwait(false))
-                            {
-                                if (await frmSelectMetatype.ShowDialogSafeAsync(this, _objGenericToken).ConfigureAwait(false) != DialogResult.OK)
-                                    return;
-                            }
-                        }
 
-                        await Program.OpenCharacters.AddAsync(objCharacter, _objGenericToken).ConfigureAwait(false);
-                    }
-                    finally
-                    {
-                        await objCursorWait.DisposeAsync().ConfigureAwait(false);
-                    }
-
-                    objCursorWait = await CursorWait.NewAsync(this, token: _objGenericToken).ConfigureAwait(false);
-                    try
-                    {
-                        await this.DoThreadSafeAsync(x =>
-                        {
-                            CharacterCreate frmNewCharacter = new CharacterCreate(objCharacter)
+                            // Show the Metatype selection window.
+                            if (await objCharacter.GetEffectiveBuildMethodUsesPriorityTablesAsync(_objGenericToken).ConfigureAwait(false))
                             {
-                                MdiParent = x
-                            };
-                            bool blnMaximizePreShow = x.MdiChildren.Length <= 1 && (x.MdiChildren.Length == 0 || ReferenceEquals(MdiChildren[0], frmNewCharacter));
-                            Stack<Form> stkToMaximize = null;
-                            if (blnMaximizePreShow)
-                                frmNewCharacter.WindowState = FormWindowState.Maximized;
-                            else
-                            {
-                                // There is an issue in WinForms MDI Containers where showing a new form when other forms are maximized can cause a crash,
-                                // so let's make sure we un-maximize all maximized forms before showing this newly added one
-                                stkToMaximize = new Stack<Form>(x.MdiChildren.Length);
-                                stkToMaximize.Push(frmNewCharacter);
-                                foreach (Form frmLoop in x.MdiChildren)
+                                using (ThreadSafeForm<SelectMetatypePriority> frmSelectMetatype
+                                       = await ThreadSafeForm<SelectMetatypePriority>.GetAsync(
+                                           () => new SelectMetatypePriority(objCharacter), _objGenericToken).ConfigureAwait(false))
                                 {
-                                    if (frmLoop.WindowState == FormWindowState.Maximized && !ReferenceEquals(frmLoop, frmNewCharacter))
-                                    {
-                                        frmLoop.WindowState = FormWindowState.Normal;
-                                        stkToMaximize.Push(frmLoop);
-                                    }
+                                    if (await frmSelectMetatype.ShowDialogSafeAsync(this, _objGenericToken).ConfigureAwait(false) != DialogResult.OK)
+                                        return;
                                 }
                             }
-                            frmNewCharacter.Show();
-                            if (stkToMaximize?.Count > 0)
+                            else
                             {
-                                while (stkToMaximize.Count > 0)
-                                    stkToMaximize.Pop().WindowState = FormWindowState.Maximized;
+                                using (ThreadSafeForm<SelectMetatypeKarma> frmSelectMetatype
+                                       = await ThreadSafeForm<SelectMetatypeKarma>.GetAsync(
+                                           () => new SelectMetatypeKarma(objCharacter), _objGenericToken).ConfigureAwait(false))
+                                {
+                                    if (await frmSelectMetatype.ShowDialogSafeAsync(this, _objGenericToken).ConfigureAwait(false) != DialogResult.OK)
+                                        return;
+                                }
                             }
-                        }, token: _objGenericToken).ConfigureAwait(false);
+
+                            await Program.OpenCharacters.AddAsync(objCharacter, _objGenericToken).ConfigureAwait(false);
+
+                            await this.DoThreadSafeAsync(x =>
+                            {
+                                CharacterCreate frmNewCharacter = new CharacterCreate(objCharacter)
+                                {
+                                    MdiParent = x
+                                };
+                                bool blnMaximizePreShow = x.MdiChildren.Length <= 1 && (x.MdiChildren.Length == 0 || ReferenceEquals(MdiChildren[0], frmNewCharacter));
+                                Stack<Form> stkToMaximize = null;
+                                if (blnMaximizePreShow)
+                                    frmNewCharacter.WindowState = FormWindowState.Maximized;
+                                else
+                                {
+                                    // There is an issue in WinForms MDI Containers where showing a new form when other forms are maximized can cause a crash,
+                                    // so let's make sure we un-maximize all maximized forms before showing this newly added one
+                                    stkToMaximize = new Stack<Form>(x.MdiChildren.Length);
+                                    stkToMaximize.Push(frmNewCharacter);
+                                    foreach (Form frmLoop in x.MdiChildren)
+                                    {
+                                        if (frmLoop.WindowState == FormWindowState.Maximized && !ReferenceEquals(frmLoop, frmNewCharacter))
+                                        {
+                                            frmLoop.WindowState = FormWindowState.Normal;
+                                            stkToMaximize.Push(frmLoop);
+                                        }
+                                    }
+                                }
+                                frmNewCharacter.Show();
+                                if (stkToMaximize?.Count > 0)
+                                {
+                                    while (stkToMaximize.Count > 0)
+                                        stkToMaximize.Pop().WindowState = FormWindowState.Maximized;
+                                }
+                            }, token: _objGenericToken).ConfigureAwait(false);
+                        }
+                        finally
+                        {
+                            await objLocker.DisposeAsync().ConfigureAwait(false);
+                        }
                     }
                     finally
                     {
-                        await objCursorWait.DisposeAsync().ConfigureAwait(false);
+                        await objCharacter.DisposeAsync().ConfigureAwait(false); // Fine here because Dispose()/DisposeAsync() code is skipped if the character is open in a form
                     }
                 }
                 finally
                 {
-                    await objCharacter.DisposeAsync().ConfigureAwait(false); // Fine here because Dispose()/DisposeAsync() code is skipped if the character is open in a form
+                    await objCursorWait.DisposeAsync().ConfigureAwait(false);
                 }
             }
             catch (OperationCanceledException)
@@ -3315,7 +3549,7 @@ namespace Chummer
         /// <summary>
         /// Show the Open File dialogue, then load the selected character.
         /// </summary>
-        private async void OpenFile(object sender, EventArgs e)
+        private async void OpenFile(object _, EventArgs e)
         {
             if (Utils.IsUnitTest)
                 return;
@@ -3332,7 +3566,7 @@ namespace Chummer
                     {
                         Character objLoopCharacter
                             = await Program.OpenCharacters.FirstOrDefaultAsync(
-                                x => x.FileName == strFile, token: _objGenericToken).ConfigureAwait(false);
+                                async (x, t) => string.Equals(await x.GetFileNameAsync(t).ConfigureAwait(false), strFile, Utils.PathStringComparison), token: _objGenericToken).ConfigureAwait(false);
                         if (objLoopCharacter != null)
                         {
                             if (!await SwitchToOpenCharacter(objLoopCharacter, _objGenericToken).ConfigureAwait(false))
@@ -3342,26 +3576,45 @@ namespace Chummer
                             lstFilesToOpen.Add(strFile);
                     }
 
-                    if (lstFilesToOpen.Count == 0)
-                        return;
-                    // Array instead of concurrent bag because we want to preserve order
-                    Character[] lstCharacters = new Character[lstFilesToOpen.Count];
-                    using (ThreadSafeForm<LoadingBar> frmLoadingBar = await Program.CreateAndShowProgressBarAsync(
-                               StringExtensions.JoinFast(
-                                   "," + await LanguageManager.GetStringAsync("String_Space", token: _objGenericToken).ConfigureAwait(false),
-                                   lstFilesToOpen.Select(Path.GetFileName)),
-                               lstFilesToOpen.Count * Character.NumLoadingSections, _objGenericToken).ConfigureAwait(false))
+                    int intCount = lstFilesToOpen.Count;
+                    switch (intCount)
                     {
-                        await ParallelExtensions.ForAsync(0, lstFilesToOpen.Count, async i =>
-                        {
-                            // ReSharper disable once AccessToDisposedClosure
-                            lstCharacters[i]
-                                = await Program.LoadCharacterAsync(lstFilesToOpen[i], frmLoadingBar: frmLoadingBar.MyForm, token: _objGenericToken)
-                                    .ConfigureAwait(false);
-                        }, _objGenericToken).ConfigureAwait(false);
-                    }
+                        case 0:
+                            return;
+                        case 1:
+                            Character objCharacter;
+                            using (ThreadSafeForm<LoadingBar> frmLoadingBar = await Program.CreateAndShowProgressBarAsync(
+                                       StringExtensions.JoinFast(
+                                           await LanguageManager.GetStringAsync("String_Comma", token: _objGenericToken).ConfigureAwait(false) + await LanguageManager.GetStringAsync("String_Space", token: _objGenericToken).ConfigureAwait(false),
+                                           lstFilesToOpen.Select(Path.GetFileName)),
+                                       intCount * Character.NumLoadingSections, _objGenericToken).ConfigureAwait(false))
+                            {
+                                objCharacter = await Program.LoadCharacterAsync(lstFilesToOpen[0], frmLoadingBar: frmLoadingBar.MyForm, token: _objGenericToken)
+                                            .ConfigureAwait(false);
+                            }
+                            await OpenCharacter(objCharacter, token: _objGenericToken).ConfigureAwait(false);
+                            break;
+                        default:
+                            // Array instead of concurrent bag because we want to preserve order
+                            Character[] lstCharacters = new Character[intCount];
+                            using (ThreadSafeForm<LoadingBar> frmLoadingBar = await Program.CreateAndShowProgressBarAsync(
+                                       StringExtensions.JoinFast(
+                                           await LanguageManager.GetStringAsync("String_Comma", token: _objGenericToken).ConfigureAwait(false) + await LanguageManager.GetStringAsync("String_Space", token: _objGenericToken).ConfigureAwait(false),
+                                           lstFilesToOpen.Select(Path.GetFileName)),
+                                       intCount * Character.NumLoadingSections, _objGenericToken).ConfigureAwait(false))
+                            {
+                                await ParallelExtensions.ForAsync(0, intCount, async (i, t) =>
+                                {
+                                    // ReSharper disable once AccessToDisposedClosure
+                                    lstCharacters[i]
+                                        = await Program.LoadCharacterAsync(lstFilesToOpen[i], frmLoadingBar: frmLoadingBar.MyForm, token: t)
+                                            .ConfigureAwait(false);
+                                }, _objGenericToken).ConfigureAwait(false);
+                            }
 
-                    await OpenCharacterList(lstCharacters, token: _objGenericToken).ConfigureAwait(false);
+                            await OpenCharacterList(lstCharacters, token: _objGenericToken).ConfigureAwait(false);
+                            break;
+                    }
                 }
                 finally
                 {
@@ -3380,11 +3633,141 @@ namespace Chummer
         /// <summary>
         /// Opens the correct window for a single character.
         /// </summary>
-        public Task OpenCharacter(Character objCharacter, bool blnIncludeInMru = true, CancellationToken token = default)
+        public async Task OpenCharacter(Character objCharacter, bool blnIncludeInMru = true, CancellationToken token = default)
         {
-            if (token.IsCancellationRequested)
-                return Task.FromCanceled(token);
-            return OpenCharacterList(objCharacter.Yield(), blnIncludeInMru, token);
+            if (objCharacter == null)
+                return;
+            CancellationTokenSource objSource = null;
+            if (token != _objGenericToken)
+            {
+                objSource = CancellationTokenSource.CreateLinkedTokenSource(token, _objGenericToken);
+                token = objSource.Token;
+            }
+
+            try
+            {
+                CursorWait objCursorWait = await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
+                try
+                {
+                    await _objFormOpeningSemaphore.WaitAsync(token).ConfigureAwait(false);
+                    try
+                    {
+                        bool blnMaximizeNewForm
+                            = await this.DoThreadSafeFuncAsync(x => x.MdiChildren.Length == 0
+                                                                    || x.MdiChildren.Exists(
+                                                                        y => y.WindowState
+                                                                             == FormWindowState.Maximized),
+                                                               token).ConfigureAwait(false);
+                        string strUI = await LanguageManager.GetStringAsync("String_UI", token: token)
+                                                            .ConfigureAwait(false);
+                        string strSpace = await LanguageManager.GetStringAsync("String_Space", token: token)
+                                                               .ConfigureAwait(false);
+                        string strLeftPar = await LanguageManager.GetStringAsync("String_LeftPar", token: token)
+                                                               .ConfigureAwait(false);
+                        string strRightPar = await LanguageManager.GetStringAsync("String_RightPar", token: token)
+                                                               .ConfigureAwait(false);
+
+                        using (ThreadSafeForm<LoadingBar> frmLoadingBar
+                               = await Program.CreateAndShowProgressBarAsync(strUI, 1, token)
+                                              .ConfigureAwait(false))
+                        {
+                            string strCharacterName = await objCharacter.GetCharacterNameAsync(token).ConfigureAwait(false);
+                            await frmLoadingBar.MyForm.PerformStepAsync(string.IsNullOrEmpty(strCharacterName)
+                                                                            ? strUI
+                                                                            : strUI + strSpace + strLeftPar
+                                                                            + strCharacterName
+                                                                            + strRightPar, token: token)
+                                                .ConfigureAwait(false);
+                            ThreadSafeObservableCollection<CharacterShared> lstToProcess = OpenCharacterEditorForms;
+                            if (lstToProcess != null && await lstToProcess.GetCountAsync(token).ConfigureAwait(false) > 0
+                                    && await lstToProcess.AnyAsync(
+                                        x => x.CharacterObject == objCharacter, token).ConfigureAwait(false))
+                                return;
+                            if (Program.MyProcess.HandleCount >= Utils.HandleCountThresholdForWarningCharacterEditForm)
+                            {
+                                string strTooManyHandles
+                                    = await LanguageManager.GetStringAsync("Message_TooManyHandlesWarning", token: token).ConfigureAwait(false);
+                                string strTooManyHandlesTitle
+                                    = await LanguageManager.GetStringAsync("Message_TooManyHandlesWarning", token: token).ConfigureAwait(false);
+                                if (await Program.ShowScrollableMessageBoxAsync(
+                                                                StringExtensions.FastFormat(strTooManyHandles, strCharacterName),
+                                                                strTooManyHandlesTitle,
+                                                                MessageBoxButtons.YesNo, MessageBoxIcon.Warning, token: token).ConfigureAwait(false) != DialogResult.Yes)
+                                {
+                                    if (await Program.OpenCharacters
+                                            .AllAsync(
+                                                async (x, t) => x == objCharacter || !(await x.GetLinkedCharactersAsync(t).ConfigureAwait(false)).Contains(objCharacter),
+                                                token).ConfigureAwait(false))
+                                        await Program.OpenCharacters.RemoveAsync(objCharacter, token)
+                                            .ConfigureAwait(false);
+                                    return;
+                                }
+                            }
+
+                            //Timekeeper.Start("load_event_time");
+                            // Show the character forms.
+                            await this.DoThreadSafeAsync(y =>
+                            {
+                                CharacterShared frmNewCharacter = objCharacter.Created
+                                    ? (CharacterShared)new CharacterCareer(objCharacter)
+                                    : new CharacterCreate(objCharacter);
+                                frmNewCharacter.MdiParent = y;
+                                bool blnMaximizePreShow = y.MdiChildren.Length <= 1 && (y.MdiChildren.Length == 0
+                                    || ReferenceEquals(MdiChildren[0], frmNewCharacter));
+                                Stack<Form> stkToMaximize = null;
+                                if (blnMaximizePreShow)
+                                {
+                                    if (blnMaximizeNewForm)
+                                        frmNewCharacter.WindowState = FormWindowState.Maximized;
+                                }
+                                else
+                                {
+                                    // There is an issue in WinForms MDI Containers where showing a new form when other forms are maximized can cause a crash,
+                                    // so let's make sure we un-maximize all maximized forms before showing this newly added one
+                                    stkToMaximize = new Stack<Form>(y.MdiChildren.Length);
+                                    if (blnMaximizeNewForm)
+                                        stkToMaximize.Push(frmNewCharacter);
+                                    foreach (Form frmLoop in y.MdiChildren)
+                                    {
+                                        if (frmLoop.WindowState == FormWindowState.Maximized
+                                            && !ReferenceEquals(frmLoop, frmNewCharacter))
+                                        {
+                                            frmLoop.WindowState = FormWindowState.Normal;
+                                            stkToMaximize.Push(frmLoop);
+                                        }
+                                    }
+                                }
+
+                                frmNewCharacter.Show();
+                                if (stkToMaximize?.Count > 0)
+                                {
+                                    while (stkToMaximize.Count > 0)
+                                        stkToMaximize.Pop().WindowState = FormWindowState.Maximized;
+                                }
+                            }, token).ConfigureAwait(false);
+                            if (blnIncludeInMru)
+                            {
+                                string strFileName = await objCharacter.GetFileNameAsync(token).ConfigureAwait(false);
+                                if (!string.IsNullOrEmpty(strFileName) && File.Exists(strFileName))
+                                    await GlobalSettings.MostRecentlyUsedCharacters.InsertAsync(
+                                        0, strFileName, token).ConfigureAwait(false);
+                            }
+                        }
+                    }
+                    finally
+                    {
+                        _objFormOpeningSemaphore.Release();
+                    }
+                }
+                finally
+                {
+                    await objCursorWait.DisposeAsync().ConfigureAwait(false);
+                }
+            }
+            finally
+            {
+                objSource?.Dispose();
+            }
         }
 
         /// <summary>
@@ -3409,8 +3792,12 @@ namespace Chummer
                 {
                     if (lstCharacters == null)
                         return;
+#pragma warning disable CA1859 // Use concrete types when possible for improved performance
                     if (!(lstCharacters is IReadOnlyCollection<Character> lstNewCharacters))
-                        lstNewCharacters = lstCharacters.ToList();
+                    {
+                        lstNewCharacters = lstCharacters.AsReadOnly();
+                    }
+#pragma warning restore CA1859 // Use concrete types when possible for improved performance
                     if (lstNewCharacters.Count == 0)
                         return;
                     await _objFormOpeningSemaphore.WaitAsync(token).ConfigureAwait(false);
@@ -3426,6 +3813,10 @@ namespace Chummer
                                                             .ConfigureAwait(false);
                         string strSpace = await LanguageManager.GetStringAsync("String_Space", token: token)
                                                                .ConfigureAwait(false);
+                        string strLeftPar = await LanguageManager.GetStringAsync("String_LeftPar", token: token)
+                                                               .ConfigureAwait(false);
+                        string strRightPar = await LanguageManager.GetStringAsync("String_RightPar", token: token)
+                                                               .ConfigureAwait(false);
                         string strTooManyHandles
                             = await LanguageManager.GetStringAsync("Message_TooManyHandlesWarning", token: token)
                                                    .ConfigureAwait(false);
@@ -3438,28 +3829,33 @@ namespace Chummer
                         {
                             foreach (Character objCharacter in lstNewCharacters)
                             {
-                                token.ThrowIfCancellationRequested();
-                                await frmLoadingBar.MyForm.PerformStepAsync(objCharacter == null
-                                                                                ? strUI
-                                                                                : strUI + strSpace + "("
-                                                                                + objCharacter.CharacterName
-                                                                                + ")", token: token)
-                                                   .ConfigureAwait(false);
                                 if (objCharacter == null)
+                                {
+                                    await frmLoadingBar.MyForm.PerformStepAsync(strUI, token: token)
+                                                   .ConfigureAwait(false);
                                     continue;
+                                }
+                                string strCharacterName = await objCharacter.GetCharacterNameAsync(token).ConfigureAwait(false);
+                                await frmLoadingBar.MyForm.PerformStepAsync(string.IsNullOrEmpty(strCharacterName)
+                                                                                ? strUI
+                                                                                : strUI + strSpace + strLeftPar
+                                                                                + strCharacterName
+                                                                                + strRightPar, token: token)
+                                                   .ConfigureAwait(false);
                                 ThreadSafeObservableCollection<CharacterShared> lstToProcess = OpenCharacterEditorForms;
-                                if (lstToProcess != null && await lstToProcess.AnyAsync(
+                                if (lstToProcess != null && await lstToProcess.GetCountAsync(token).ConfigureAwait(false) > 0
+                                    && await lstToProcess.AnyAsync(
                                         x => x.CharacterObject == objCharacter, token).ConfigureAwait(false))
                                     continue;
-                                if (Program.MyProcess.HandleCount >= (objCharacter.Created ? 7500 : 7000)
+                                if (Program.MyProcess.HandleCount >= Utils.HandleCountThresholdForWarningCharacterEditForm
                                     && await Program.ShowScrollableMessageBoxAsync(
-                                        string.Format(GlobalSettings.CultureInfo, strTooManyHandles, objCharacter.CharacterName),
+                                        StringExtensions.FastFormat(strTooManyHandles, strCharacterName),
                                         strTooManyHandlesTitle,
                                         MessageBoxButtons.YesNo, MessageBoxIcon.Warning, token: token).ConfigureAwait(false) != DialogResult.Yes)
                                 {
                                     if (await Program.OpenCharacters
                                             .AllAsync(
-                                                async x => x == objCharacter || !(await x.GetLinkedCharactersAsync(token).ConfigureAwait(false)).Contains(objCharacter),
+                                                async (x, t) => x == objCharacter || !(await x.GetLinkedCharactersAsync(t).ConfigureAwait(false)).Contains(objCharacter),
                                                 token).ConfigureAwait(false))
                                         await Program.OpenCharacters.RemoveAsync(objCharacter, token)
                                             .ConfigureAwait(false);
@@ -3471,7 +3867,7 @@ namespace Chummer
                                 await this.DoThreadSafeAsync(y =>
                                 {
                                     CharacterShared frmNewCharacter = objCharacter.Created
-                                        ? (CharacterShared) new CharacterCareer(objCharacter)
+                                        ? (CharacterShared)new CharacterCareer(objCharacter)
                                         : new CharacterCreate(objCharacter);
                                     frmNewCharacter.MdiParent = y;
                                     bool blnMaximizePreShow = y.MdiChildren.Length <= 1 && (y.MdiChildren.Length == 0
@@ -3507,11 +3903,14 @@ namespace Chummer
                                             stkToMaximize.Pop().WindowState = FormWindowState.Maximized;
                                     }
                                 }, token).ConfigureAwait(false);
-                                if (blnIncludeInMru && !string.IsNullOrEmpty(objCharacter.FileName)
-                                                    && File.Exists(objCharacter.FileName))
-                                    await GlobalSettings.MostRecentlyUsedCharacters.InsertAsync(
-                                        0, objCharacter.FileName, token).ConfigureAwait(false);
-                                //Timekeeper.Finish("load_event_time");
+
+                                if (blnIncludeInMru)
+                                {
+                                    string strFileName = await objCharacter.GetFileNameAsync(token).ConfigureAwait(false);
+                                    if (!string.IsNullOrEmpty(strFileName) && File.Exists(strFileName))
+                                        await GlobalSettings.MostRecentlyUsedCharacters.InsertAsync(
+                                            0, strFileName, token).ConfigureAwait(false);
+                                }
                             }
                         }
                     }
@@ -3531,7 +3930,7 @@ namespace Chummer
             }
         }
 
-        private async void OpenFileForPrinting(object sender, EventArgs e)
+        private async void OpenFileForPrinting(object _, EventArgs e)
         {
             if (Utils.IsUnitTest)
                 return;
@@ -3548,7 +3947,7 @@ namespace Chummer
                     {
                         Character objLoopCharacter
                             = await Program.OpenCharacters.FirstOrDefaultAsync(
-                                x => x.FileName == strFile, token: _objGenericToken).ConfigureAwait(false);
+                                async (x, t) => string.Equals(await x.GetFileNameAsync(t).ConfigureAwait(false), strFile, Utils.PathStringComparison), token: _objGenericToken).ConfigureAwait(false);
                         if (objLoopCharacter != null)
                         {
                             if (!await SwitchToOpenPrintCharacter(objLoopCharacter, _objGenericToken).ConfigureAwait(false))
@@ -3564,15 +3963,15 @@ namespace Chummer
                     Character[] lstCharacters = new Character[lstFilesToOpen.Count];
                     using (ThreadSafeForm<LoadingBar> frmLoadingBar = await Program.CreateAndShowProgressBarAsync(
                                StringExtensions.JoinFast(
-                                   "," + await LanguageManager.GetStringAsync("String_Space", token: _objGenericToken).ConfigureAwait(false),
+                                   await LanguageManager.GetStringAsync("String_Comma", token: _objGenericToken).ConfigureAwait(false) + await LanguageManager.GetStringAsync("String_Space", token: _objGenericToken).ConfigureAwait(false),
                                    lstFilesToOpen.Select(Path.GetFileName)),
                                lstFilesToOpen.Count * Character.NumLoadingSections, _objGenericToken).ConfigureAwait(false))
                     {
-                        await ParallelExtensions.ForAsync(0, lstFilesToOpen.Count, async i =>
+                        await ParallelExtensions.ForAsync(0, lstFilesToOpen.Count, async (i, t) =>
                         {
                             // ReSharper disable once AccessToDisposedClosure
                             lstCharacters[i]
-                                = await Program.LoadCharacterAsync(lstFilesToOpen[i], frmLoadingBar: frmLoadingBar.MyForm, token: _objGenericToken)
+                                = await Program.LoadCharacterAsync(lstFilesToOpen[i], frmLoadingBar: frmLoadingBar.MyForm, token: t)
                                     .ConfigureAwait(false);
                         }, _objGenericToken).ConfigureAwait(false);
                     }
@@ -3593,21 +3992,10 @@ namespace Chummer
         /// <summary>
         /// Open a character's print form up without necessarily opening them up fully for editing.
         /// </summary>
-        public Task OpenCharacterForPrinting(Character objCharacter, bool blnIncludeInMru = false, CancellationToken token = default)
+        public async Task OpenCharacterForPrinting(Character objCharacter, bool blnIncludeInMru = false, CancellationToken token = default)
         {
-            if (token.IsCancellationRequested)
-                return Task.FromCanceled(token);
-            return OpenCharacterListForPrinting(objCharacter.Yield(), blnIncludeInMru, token);
-        }
-
-        /// <summary>
-        /// Open print forms for a list of characters.
-        /// </summary>
-        /// <param name="lstCharacters">Characters for which windows should be opened.</param>
-        /// <param name="blnIncludeInMru">Added the opened characters to the Most Recently Used list.</param>
-        /// <param name="token">Cancellation token to listen to.</param>
-        public async Task OpenCharacterListForPrinting(IEnumerable<Character> lstCharacters, bool blnIncludeInMru = false, CancellationToken token = default)
-        {
+            if (objCharacter == null)
+                return;
             CancellationTokenSource objSource = null;
             if (token != _objGenericToken)
             {
@@ -3620,9 +4008,174 @@ namespace Chummer
                 CursorWait objCursorWait = await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
                 try
                 {
-                    if (lstCharacters == null)
-                        return;
-                    List<Character> lstNewCharacters = lstCharacters.ToList();
+                    await _objFormOpeningSemaphore.WaitAsync(token).ConfigureAwait(false);
+                    try
+                    {
+                        bool blnMaximizeNewForm
+                            = await this.DoThreadSafeFuncAsync(x => x.MdiChildren.Length == 0
+                                                                    || x.MdiChildren.Exists(
+                                                                        y => y.WindowState
+                                                                             == FormWindowState.Maximized),
+                                                               token).ConfigureAwait(false);
+                        CharacterSheetViewer frmNewFormToProcess = null;
+                        string strUI = await LanguageManager.GetStringAsync("String_UI", token: token)
+                                                            .ConfigureAwait(false);
+                        string strSpace = await LanguageManager.GetStringAsync("String_Space", token: token)
+                                                               .ConfigureAwait(false);
+                        string strLeftPar = await LanguageManager.GetStringAsync("String_LeftPar", token: token)
+                                                               .ConfigureAwait(false);
+                        string strRightPar = await LanguageManager.GetStringAsync("String_RightPar", token: token)
+                                                               .ConfigureAwait(false);
+                        string strTooManyHandles
+                            = await LanguageManager.GetStringAsync("Message_TooManyHandlesWarning", token: token)
+                                                   .ConfigureAwait(false);
+                        string strTooManyHandlesTitle
+                            = await LanguageManager.GetStringAsync("Message_TooManyHandlesWarning", token: token)
+                                                   .ConfigureAwait(false);
+                        using (ThreadSafeForm<LoadingBar> frmLoadingBar
+                               = await Program.CreateAndShowProgressBarAsync(strUI, 1, token)
+                                              .ConfigureAwait(false))
+                        {
+                            string strCharacterName = await objCharacter.GetCharacterNameAsync(token).ConfigureAwait(false);
+                            await frmLoadingBar.MyForm.PerformStepAsync(string.IsNullOrEmpty(strCharacterName)
+                                                                            ? strUI
+                                                                            : strUI + strSpace + strLeftPar
+                                                                            + strCharacterName
+                                                                            + strRightPar, token: token)
+                                               .ConfigureAwait(false);
+                            ThreadSafeObservableCollection<CharacterSheetViewer> lstToProcess
+                                = OpenCharacterSheetViewers;
+                            if (lstToProcess != null && await lstToProcess.GetCountAsync(token).ConfigureAwait(false) > 0
+                                && await lstToProcess.AnyAsync(
+                                    x => x.CharacterObjects.Contains(objCharacter), token).ConfigureAwait(false))
+                                return;
+
+                            if (Program.MyProcess.HandleCount >= Utils.HandleCountThresholdForWarning
+                                && await Program.ShowScrollableMessageBoxAsync(
+                                    StringExtensions.FastFormat(strTooManyHandles, strCharacterName),
+                                    strTooManyHandlesTitle,
+                                    MessageBoxButtons.YesNo, MessageBoxIcon.Warning, token: token).ConfigureAwait(false) != DialogResult.Yes)
+                            {
+                                if (await Program.OpenCharacters
+                                        .AllAsync(
+                                            async (x, t) => x == objCharacter || !(await x.GetLinkedCharactersAsync(t).ConfigureAwait(false)).Contains(objCharacter),
+                                            token).ConfigureAwait(false))
+                                    await Program.OpenCharacters.RemoveAsync(objCharacter, token)
+                                        .ConfigureAwait(false);
+                                return;
+                            }
+
+                            //Timekeeper.Start("load_event_time");
+                            // Show the character forms.
+                            frmNewFormToProcess = await this.DoThreadSafeFuncAsync(y =>
+                            {
+                                return new CharacterSheetViewer
+                                {
+                                    MdiParent = y
+                                };
+                            }, token: token).ConfigureAwait(false);
+                            //Timekeeper.Finish("load_event_time");
+                        }
+
+                        if (frmNewFormToProcess != null)
+                        {
+                            await frmNewFormToProcess.SetCharacters(token, objCharacter).ConfigureAwait(false);
+
+                            await this.DoThreadSafeAsync(x =>
+                            {
+                                bool blnMaximizePreShow = x.MdiChildren.Length <= 1 && (x.MdiChildren.Length == 0
+                                    || ReferenceEquals(x.MdiChildren[0], objCharacter));
+                                Stack<Form> stkToMaximize = null;
+                                if (blnMaximizePreShow)
+                                {
+                                    if (blnMaximizeNewForm && frmNewFormToProcess != null)
+                                    {
+                                        frmNewFormToProcess.WindowState = FormWindowState.Maximized;
+                                    }
+                                }
+                                else
+                                {
+                                    // There is an issue in WinForms MDI Containers where showing a new form when other forms are maximized can cause a crash,
+                                    // so let's make sure we un-maximize all maximized forms before showing this newly added one
+                                    stkToMaximize = new Stack<Form>(x.MdiChildren.Length);
+                                    if (blnMaximizeNewForm && frmNewFormToProcess != null)
+                                    {
+                                        stkToMaximize.Push(frmNewFormToProcess);
+                                    }
+
+                                    foreach (Form frmLoop in x.MdiChildren)
+                                    {
+                                        if (frmLoop.WindowState == FormWindowState.Maximized
+                                            && !ReferenceEquals(frmNewFormToProcess, frmLoop))
+                                        {
+                                            frmLoop.WindowState = FormWindowState.Normal;
+                                            stkToMaximize.Push(frmLoop);
+                                        }
+                                    }
+                                }
+
+                                frmNewFormToProcess.Show();
+                                if (stkToMaximize?.Count > 0)
+                                {
+                                    while (stkToMaximize.Count > 0)
+                                        stkToMaximize.Pop().WindowState = FormWindowState.Maximized;
+                                }
+                            }, token).ConfigureAwait(false);
+
+                            if (blnIncludeInMru)
+                            {
+                                string strFileName = await objCharacter.GetFileNameAsync(token).ConfigureAwait(false);
+                                if (!string.IsNullOrEmpty(strFileName) && File.Exists(strFileName))
+                                    await GlobalSettings.MostRecentlyUsedCharacters.InsertAsync(
+                                        0, strFileName, token).ConfigureAwait(false);
+                            }
+                            //Timekeeper.Finish("load_event_time");
+                        }
+                    }
+                    finally
+                    {
+                        _objFormOpeningSemaphore.Release();
+                    }
+                }
+                finally
+                {
+                    await objCursorWait.DisposeAsync().ConfigureAwait(false);
+                }
+            }
+            finally
+            {
+                objSource?.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Open print forms for a list of characters (each one gets its own form).
+        /// </summary>
+        /// <param name="lstCharacters">Characters for which windows should be opened.</param>
+        /// <param name="blnIncludeInMru">Added the opened characters to the Most Recently Used list.</param>
+        /// <param name="token">Cancellation token to listen to.</param>
+        public async Task OpenCharacterListForPrinting(IEnumerable<Character> lstCharacters, bool blnIncludeInMru = false, CancellationToken token = default)
+        {
+            if (lstCharacters == null)
+                return;
+            CancellationTokenSource objSource = null;
+            if (token != _objGenericToken)
+            {
+                objSource = CancellationTokenSource.CreateLinkedTokenSource(token, _objGenericToken);
+                token = objSource.Token;
+            }
+
+            try
+            {
+                CursorWait objCursorWait = await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
+                try
+                {
+#pragma warning disable CA1859 // Use concrete types when possible for improved performance
+                    if (!(lstCharacters is IReadOnlyCollection<Character> lstNewCharacters))
+                    {
+                        lstNewCharacters = lstCharacters.AsReadOnly();
+                    }
+#pragma warning restore CA1859 // Use concrete types when possible for improved performance
                     if (lstNewCharacters.Count == 0)
                         return;
                     await _objFormOpeningSemaphore.WaitAsync(token).ConfigureAwait(false);
@@ -3640,6 +4193,10 @@ namespace Chummer
                                                             .ConfigureAwait(false);
                         string strSpace = await LanguageManager.GetStringAsync("String_Space", token: token)
                                                                .ConfigureAwait(false);
+                        string strLeftPar = await LanguageManager.GetStringAsync("String_LeftPar", token: token)
+                                                               .ConfigureAwait(false);
+                        string strRightPar = await LanguageManager.GetStringAsync("String_RightPar", token: token)
+                                                               .ConfigureAwait(false);
                         string strTooManyHandles
                             = await LanguageManager.GetStringAsync("Message_TooManyHandlesWarning", token: token)
                                                    .ConfigureAwait(false);
@@ -3652,30 +4209,35 @@ namespace Chummer
                         {
                             foreach (Character objCharacter in lstNewCharacters)
                             {
-                                token.ThrowIfCancellationRequested();
-                                await frmLoadingBar.MyForm.PerformStepAsync(objCharacter == null
-                                                                                ? strUI
-                                                                                : strUI + strSpace + "("
-                                                                                + objCharacter.CharacterName
-                                                                                + ")", token: token)
-                                                   .ConfigureAwait(false);
                                 if (objCharacter == null)
+                                {
+                                    await frmLoadingBar.MyForm.PerformStepAsync(strUI, token: token)
+                                                   .ConfigureAwait(false);
                                     continue;
+                                }
+                                string strCharacterName = await objCharacter.GetCharacterNameAsync(token).ConfigureAwait(false);
+                                await frmLoadingBar.MyForm.PerformStepAsync(string.IsNullOrEmpty(strCharacterName)
+                                                                                ? strUI
+                                                                                : strUI + strSpace + strLeftPar
+                                                                                + strCharacterName
+                                                                                + strRightPar, token: token)
+                                                   .ConfigureAwait(false);
                                 ThreadSafeObservableCollection<CharacterSheetViewer> lstToProcess
                                     = OpenCharacterSheetViewers;
-                                if (lstToProcess != null && await lstToProcess.AnyAsync(
+                                if (lstToProcess != null && await lstToProcess.GetCountAsync(token).ConfigureAwait(false) > 0
+                                    && await lstToProcess.AnyAsync(
                                         x => x.CharacterObjects.Contains(objCharacter), token).ConfigureAwait(false))
                                     continue;
 
-                                if (Program.MyProcess.HandleCount >= 9500
+                                if (Program.MyProcess.HandleCount >= Utils.HandleCountThresholdForWarning
                                     && await Program.ShowScrollableMessageBoxAsync(
-                                        string.Format(GlobalSettings.CultureInfo, strTooManyHandles, objCharacter.CharacterName),
+                                        StringExtensions.FastFormat(strTooManyHandles, strCharacterName),
                                         strTooManyHandlesTitle,
                                         MessageBoxButtons.YesNo, MessageBoxIcon.Warning, token: token).ConfigureAwait(false) != DialogResult.Yes)
                                 {
                                     if (await Program.OpenCharacters
                                             .AllAsync(
-                                                async x => x == objCharacter || !(await x.GetLinkedCharactersAsync(token).ConfigureAwait(false)).Contains(objCharacter),
+                                                async (x, t) => x == objCharacter || !(await x.GetLinkedCharactersAsync(t).ConfigureAwait(false)).Contains(objCharacter),
                                                 token).ConfigureAwait(false))
                                         await Program.OpenCharacters.RemoveAsync(objCharacter, token)
                                             .ConfigureAwait(false);
@@ -3694,10 +4256,6 @@ namespace Chummer
                                         new ValueTuple<CharacterSheetViewer, Character>(frmViewer, objCharacter));
                                 }, token: token).ConfigureAwait(false);
 
-                                if (blnIncludeInMru && !string.IsNullOrEmpty(objCharacter.FileName)
-                                                    && File.Exists(objCharacter.FileName))
-                                    await GlobalSettings.MostRecentlyUsedCharacters.InsertAsync(
-                                        0, objCharacter.FileName, token).ConfigureAwait(false);
                                 //Timekeeper.Finish("load_event_time");
                             }
                         }
@@ -3705,6 +4263,13 @@ namespace Chummer
                         foreach ((CharacterSheetViewer frmViewer, Character objCharacter) in lstNewFormsToProcess)
                         {
                             await frmViewer.SetCharacters(token, objCharacter).ConfigureAwait(false);
+                            if (blnIncludeInMru)
+                            {
+                                string strFileName = await objCharacter.GetFileNameAsync(token).ConfigureAwait(false);
+                                if (!string.IsNullOrEmpty(strFileName) && File.Exists(strFileName))
+                                    await GlobalSettings.MostRecentlyUsedCharacters.InsertAsync(
+                                        0, strFileName, token).ConfigureAwait(false);
+                            }
                         }
 
                         await this.DoThreadSafeAsync(x =>
@@ -3753,7 +4318,7 @@ namespace Chummer
                                 while (stkToMaximize.Count > 0)
                                     stkToMaximize.Pop().WindowState = FormWindowState.Maximized;
                             }
-                        }, _objGenericToken).ConfigureAwait(false);
+                        }, token).ConfigureAwait(false);
                     }
                     finally
                     {
@@ -3771,7 +4336,7 @@ namespace Chummer
             }
         }
 
-        private async void OpenFileForExport(object sender, EventArgs e)
+        private async void OpenFileForExport(object _, EventArgs e)
         {
             if (Utils.IsUnitTest)
                 return;
@@ -3788,7 +4353,7 @@ namespace Chummer
                     {
                         Character objLoopCharacter
                             = await Program.OpenCharacters.FirstOrDefaultAsync(
-                                x => x.FileName == strFile, token: _objGenericToken).ConfigureAwait(false);
+                                async (x, t) => string.Equals(await x.GetFileNameAsync(t).ConfigureAwait(false), strFile, Utils.PathStringComparison), token: _objGenericToken).ConfigureAwait(false);
                         if (objLoopCharacter != null)
                         {
                             if (!await SwitchToOpenExportCharacter(objLoopCharacter, _objGenericToken).ConfigureAwait(false))
@@ -3804,15 +4369,15 @@ namespace Chummer
                     Character[] lstCharacters = new Character[lstFilesToOpen.Count];
                     using (ThreadSafeForm<LoadingBar> frmLoadingBar = await Program.CreateAndShowProgressBarAsync(
                                StringExtensions.JoinFast(
-                                   "," + await LanguageManager.GetStringAsync("String_Space", token: _objGenericToken).ConfigureAwait(false),
+                                   await LanguageManager.GetStringAsync("String_Comma", token: _objGenericToken).ConfigureAwait(false) + await LanguageManager.GetStringAsync("String_Space", token: _objGenericToken).ConfigureAwait(false),
                                    lstFilesToOpen.Select(Path.GetFileName)),
                                lstFilesToOpen.Count * Character.NumLoadingSections, _objGenericToken).ConfigureAwait(false))
                     {
-                        await ParallelExtensions.ForAsync(0, lstFilesToOpen.Count, async i =>
+                        await ParallelExtensions.ForAsync(0, lstFilesToOpen.Count, async (i, t) =>
                         {
                             // ReSharper disable once AccessToDisposedClosure
                             lstCharacters[i]
-                                = await Program.LoadCharacterAsync(lstFilesToOpen[i], frmLoadingBar: frmLoadingBar.MyForm, token: _objGenericToken)
+                                = await Program.LoadCharacterAsync(lstFilesToOpen[i], frmLoadingBar: frmLoadingBar.MyForm, token: t)
                                     .ConfigureAwait(false);
                         }, _objGenericToken).ConfigureAwait(false);
                     }
@@ -3833,21 +4398,12 @@ namespace Chummer
         /// <summary>
         /// Open a character's export form up without necessarily opening them up fully for editing.
         /// </summary>
-        public Task OpenCharacterForExport(Character objCharacter, bool blnIncludeInMru = false, CancellationToken token = default)
-        {
-            if (token.IsCancellationRequested)
-                return Task.FromCanceled(token);
-            return OpenCharacterListForExport(objCharacter.Yield(), blnIncludeInMru, token);
-        }
-
-        /// <summary>
-        /// Open export forms for a list of characters.
-        /// </summary>
-        /// <param name="lstCharacters">Characters for which windows should be opened.</param>
         /// <param name="blnIncludeInMru">Added the opened characters to the Most Recently Used list.</param>
         /// <param name="token">Cancellation token to listen to.</param>
-        public async Task OpenCharacterListForExport(IEnumerable<Character> lstCharacters, bool blnIncludeInMru = false, CancellationToken token = default)
+        public async Task OpenCharacterForExport(Character objCharacter, bool blnIncludeInMru = false, CancellationToken token = default)
         {
+            if (objCharacter == null)
+                return;
             CancellationTokenSource objSource = null;
             if (token != _objGenericToken)
             {
@@ -3860,9 +4416,157 @@ namespace Chummer
                 CursorWait objCursorWait = await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
                 try
                 {
-                    if (lstCharacters == null)
-                        return;
-                    List<Character> lstNewCharacters = lstCharacters.ToList();
+                    await _objFormOpeningSemaphore.WaitAsync(token).ConfigureAwait(false);
+                    try
+                    {
+                        bool blnMaximizeNewForm
+                            = await this.DoThreadSafeFuncAsync(x => x.MdiChildren.Length == 0
+                                                                    || x.MdiChildren.Exists(
+                                                                        y => y.WindowState
+                                                                             == FormWindowState.Maximized),
+                                                               token).ConfigureAwait(false);
+                        string strUI = await LanguageManager.GetStringAsync("String_UI", token: token)
+                                                            .ConfigureAwait(false);
+                        string strSpace = await LanguageManager.GetStringAsync("String_Space", token: token)
+                                                               .ConfigureAwait(false);
+                        string strLeftPar = await LanguageManager.GetStringAsync("String_LeftPar", token: token)
+                                                               .ConfigureAwait(false);
+                        string strRightPar = await LanguageManager.GetStringAsync("String_RightPar", token: token)
+                                                               .ConfigureAwait(false);
+                        using (ThreadSafeForm<LoadingBar> frmLoadingBar
+                               = await Program.CreateAndShowProgressBarAsync(strUI, 1, token)
+                                              .ConfigureAwait(false))
+                        {
+                            string strCharacterName = await objCharacter.GetCharacterNameAsync(token).ConfigureAwait(false);
+                            await frmLoadingBar.MyForm.PerformStepAsync(string.IsNullOrEmpty(strCharacterName)
+                                                                            ? strUI
+                                                                            : strUI + strSpace + strLeftPar
+                                                                            + strCharacterName
+                                                                            + strRightPar, token: token)
+                                                .ConfigureAwait(false);
+                            ThreadSafeObservableCollection<ExportCharacter> lstToProcess = OpenCharacterExportForms;
+                            if (lstToProcess != null && await lstToProcess.GetCountAsync(token).ConfigureAwait(false) > 0
+                                && await lstToProcess.AnyAsync(
+                                    x => x.CharacterObject == objCharacter, token).ConfigureAwait(false))
+                                return;
+                            if (Program.MyProcess.HandleCount >= Utils.HandleCountThresholdForWarning)
+                            {
+                                string strTooManyHandles
+                                    = await LanguageManager.GetStringAsync("Message_TooManyHandlesWarning", token: token)
+                                                           .ConfigureAwait(false);
+                                string strTooManyHandlesTitle
+                                    = await LanguageManager.GetStringAsync("Message_TooManyHandlesWarning", token: token)
+                                                           .ConfigureAwait(false);
+                                if (await Program.ShowScrollableMessageBoxAsync(
+                                                                StringExtensions.FastFormat(strTooManyHandles, strCharacterName),
+                                                                strTooManyHandlesTitle,
+                                                                MessageBoxButtons.YesNo, MessageBoxIcon.Warning, token: token).ConfigureAwait(false) != DialogResult.Yes)
+                                {
+                                    if (await Program.OpenCharacters
+                                            .AllAsync(
+                                                async (x, t) => x == objCharacter || !(await x.GetLinkedCharactersAsync(t).ConfigureAwait(false)).Contains(objCharacter),
+                                                token).ConfigureAwait(false))
+                                        await Program.OpenCharacters.RemoveAsync(objCharacter, token)
+                                            .ConfigureAwait(false);
+                                    return;
+                                }
+                            }
+
+                            //Timekeeper.Start("load_event_time");
+                            // Show the character forms.
+                            await this.DoThreadSafeAsync(y =>
+                            {
+                                ExportCharacter frmViewer = new ExportCharacter(objCharacter)
+                                {
+                                    MdiParent = y
+                                };
+                                bool blnMaximizePreShow = y.MdiChildren.Length <= 1 && (y.MdiChildren.Length == 0
+                                    || ReferenceEquals(MdiChildren[0], frmViewer));
+                                Stack<Form> stkToMaximize = null;
+                                if (blnMaximizePreShow)
+                                {
+                                    if (blnMaximizeNewForm)
+                                        frmViewer.WindowState = FormWindowState.Maximized;
+                                }
+                                else
+                                {
+                                    // There is an issue in WinForms MDI Containers where showing a new form when other forms are maximized can cause a crash,
+                                    // so let's make sure we un-maximize all maximized forms before showing this newly added one
+                                    stkToMaximize = new Stack<Form>(y.MdiChildren.Length);
+                                    if (blnMaximizeNewForm)
+                                        stkToMaximize.Push(frmViewer);
+                                    foreach (Form frmLoop in y.MdiChildren)
+                                    {
+                                        if (frmLoop.WindowState == FormWindowState.Maximized
+                                            && !ReferenceEquals(frmLoop, frmViewer))
+                                        {
+                                            frmLoop.WindowState = FormWindowState.Normal;
+                                            stkToMaximize.Push(frmLoop);
+                                        }
+                                    }
+                                }
+
+                                frmViewer.Show();
+                                if (stkToMaximize?.Count > 0)
+                                {
+                                    while (stkToMaximize.Count > 0)
+                                        stkToMaximize.Pop().WindowState = FormWindowState.Maximized;
+                                }
+                            }, token).ConfigureAwait(false);
+                            if (blnIncludeInMru)
+                            {
+                                string strFileName = await objCharacter.GetFileNameAsync(token).ConfigureAwait(false);
+                                if (!string.IsNullOrEmpty(strFileName) && File.Exists(strFileName))
+                                    await GlobalSettings.MostRecentlyUsedCharacters.InsertAsync(
+                                        0, strFileName, token).ConfigureAwait(false);
+                            }
+                            //Timekeeper.Finish("load_event_time");
+                        }
+                    }
+                    finally
+                    {
+                        _objFormOpeningSemaphore.Release();
+                    }
+                }
+                finally
+                {
+                    await objCursorWait.DisposeAsync().ConfigureAwait(false);
+                }
+            }
+            finally
+            {
+                objSource?.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Open export forms for a list of characters.
+        /// </summary>
+        /// <param name="lstCharacters">Characters for which windows should be opened.</param>
+        /// <param name="blnIncludeInMru">Added the opened characters to the Most Recently Used list.</param>
+        /// <param name="token">Cancellation token to listen to.</param>
+        public async Task OpenCharacterListForExport(IEnumerable<Character> lstCharacters, bool blnIncludeInMru = false, CancellationToken token = default)
+        {
+            if (lstCharacters == null)
+                return;
+            CancellationTokenSource objSource = null;
+            if (token != _objGenericToken)
+            {
+                objSource = CancellationTokenSource.CreateLinkedTokenSource(token, _objGenericToken);
+                token = objSource.Token;
+            }
+
+            try
+            {
+                CursorWait objCursorWait = await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
+                try
+                {
+#pragma warning disable CA1859 // Use concrete types when possible for improved performance
+                    if (!(lstCharacters is IReadOnlyCollection<Character> lstNewCharacters))
+                    {
+                        lstNewCharacters = lstCharacters.AsReadOnly();
+                    }
+#pragma warning restore CA1859 // Use concrete types when possible for improved performance
                     if (lstNewCharacters.Count == 0)
                         return;
                     await _objFormOpeningSemaphore.WaitAsync(token).ConfigureAwait(false);
@@ -3878,6 +4582,10 @@ namespace Chummer
                                                             .ConfigureAwait(false);
                         string strSpace = await LanguageManager.GetStringAsync("String_Space", token: token)
                                                                .ConfigureAwait(false);
+                        string strLeftPar = await LanguageManager.GetStringAsync("String_LeftPar", token: token)
+                                                               .ConfigureAwait(false);
+                        string strRightPar = await LanguageManager.GetStringAsync("String_RightPar", token: token)
+                                                               .ConfigureAwait(false);
                         string strTooManyHandles
                             = await LanguageManager.GetStringAsync("Message_TooManyHandlesWarning", token: token)
                                                    .ConfigureAwait(false);
@@ -3890,27 +4598,34 @@ namespace Chummer
                         {
                             foreach (Character objCharacter in lstNewCharacters)
                             {
-                                await frmLoadingBar.MyForm.PerformStepAsync(objCharacter == null
-                                                                                ? strUI
-                                                                                : strUI + strSpace + "("
-                                                                                + objCharacter.CharacterName
-                                                                                + ")", token: token)
-                                                   .ConfigureAwait(false);
                                 if (objCharacter == null)
+                                {
+                                    await frmLoadingBar.MyForm.PerformStepAsync(strUI, token: token)
+                                                   .ConfigureAwait(false);
                                     continue;
+                                }
+                                string strCharacterName = await objCharacter.GetCharacterNameAsync(token).ConfigureAwait(false);
+                                await frmLoadingBar.MyForm.PerformStepAsync(string.IsNullOrEmpty(strCharacterName)
+                                                                                ? strUI
+                                                                                : strUI + strSpace + strLeftPar
+                                                                                + strCharacterName
+                                                                                + strRightPar, token: token)
+                                                   .ConfigureAwait(false);
+                                
                                 ThreadSafeObservableCollection<ExportCharacter> lstToProcess = OpenCharacterExportForms;
-                                if (lstToProcess != null && await lstToProcess.AnyAsync(
+                                if (lstToProcess != null && await lstToProcess.GetCountAsync(token).ConfigureAwait(false) > 0
+                                    && await lstToProcess.AnyAsync(
                                         x => x.CharacterObject == objCharacter, token).ConfigureAwait(false))
                                     continue;
-                                if (Program.MyProcess.HandleCount >= 9500
+                                if (Program.MyProcess.HandleCount >= Utils.HandleCountThresholdForWarning
                                     && await Program.ShowScrollableMessageBoxAsync(
-                                        string.Format(GlobalSettings.CultureInfo, strTooManyHandles, objCharacter.CharacterName),
+                                        StringExtensions.FastFormat(strTooManyHandles, strCharacterName),
                                         strTooManyHandlesTitle,
                                         MessageBoxButtons.YesNo, MessageBoxIcon.Warning, token: token).ConfigureAwait(false) != DialogResult.Yes)
                                 {
                                     if (await Program.OpenCharacters
                                             .AllAsync(
-                                                async x => x == objCharacter || !(await x.GetLinkedCharactersAsync(token).ConfigureAwait(false)).Contains(objCharacter),
+                                                async (x, t) => x == objCharacter || !(await x.GetLinkedCharactersAsync(t).ConfigureAwait(false)).Contains(objCharacter),
                                                 token).ConfigureAwait(false))
                                         await Program.OpenCharacters.RemoveAsync(objCharacter, token)
                                             .ConfigureAwait(false);
@@ -3960,10 +4675,10 @@ namespace Chummer
                                 }, token).ConfigureAwait(false);
                                 if (blnIncludeInMru)
                                 {
-                                    string strFile = await objCharacter.GetFileNameAsync(token).ConfigureAwait(false);
-                                    if (!string.IsNullOrEmpty(strFile) && File.Exists(strFile))
+                                    string strFileName = await objCharacter.GetFileNameAsync(token).ConfigureAwait(false);
+                                    if (!string.IsNullOrEmpty(strFileName) && File.Exists(strFileName))
                                         await GlobalSettings.MostRecentlyUsedCharacters.InsertAsync(
-                                            0, strFile, token).ConfigureAwait(false);
+                                            0, strFileName, token).ConfigureAwait(false);
                                 }
                                 //Timekeeper.Finish("load_event_time");
                             }
@@ -4011,8 +4726,8 @@ namespace Chummer
                                                                          * setCharactersToOpen.Count, token)
                                           .ConfigureAwait(false))
                     {
-                        lstCharacters.AddRange(await ParallelExtensions.ForEachAsync(setCharactersToOpen, strFile =>
-                            Program.LoadCharacterAsync(strFile, frmLoadingBar: frmLoadingBar.MyForm, token: token), token).ConfigureAwait(false));
+                        lstCharacters.AddRange(await ParallelExtensions.ForEachAsync(setCharactersToOpen, (strFile, t) =>
+                            Program.LoadCharacterAsync(strFile, frmLoadingBar: frmLoadingBar.MyForm, token: t), token).ConfigureAwait(false));
                     }
 
                     await OpenCharacterList(lstCharacters, token: token).ConfigureAwait(false);
@@ -4055,197 +4770,205 @@ namespace Chummer
             try
             {
                 token.ThrowIfCancellationRequested();
-                IAsyncDisposable objLocker = await GlobalSettings.FavoriteCharacters.LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
+                CursorWait objCursorWait = await CursorWait.NewAsync(this, true, token: token).ConfigureAwait(false);
                 try
                 {
-                    token.ThrowIfCancellationRequested();
-                    IAsyncDisposable objLocker2 = await GlobalSettings.MostRecentlyUsedCharacters.LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
+                    IAsyncDisposable objLocker = await GlobalSettings.FavoriteCharacters.LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
                     try
                     {
                         token.ThrowIfCancellationRequested();
-                        int intFavoriteCharactersCount = await GlobalSettings.FavoriteCharacters.GetCountAsync(token).ConfigureAwait(false);
-                        int intMruCharactersCount = await GlobalSettings.MostRecentlyUsedCharacters.GetCountAsync(token).ConfigureAwait(false);
-                        await menuStrip.DoThreadSafeAsync(x => x.SuspendLayout(), token).ConfigureAwait(false);
+                        IAsyncDisposable objLocker2 = await GlobalSettings.MostRecentlyUsedCharacters.LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
                         try
                         {
-                            await menuStrip.DoThreadSafeAsync(() => mnuFileMRUSeparator.Visible = intFavoriteCharactersCount > 0 || intMruCharactersCount > 0, token).ConfigureAwait(false);
-
-                            if (strText != "mru")
+                            token.ThrowIfCancellationRequested();
+                            int intFavoriteCharactersCount = await GlobalSettings.FavoriteCharacters.GetCountAsync(token).ConfigureAwait(false);
+                            int intMruCharactersCount = await GlobalSettings.MostRecentlyUsedCharacters.GetCountAsync(token).ConfigureAwait(false);
+                            await menuStrip.DoThreadSafeAsync(x => x.SuspendLayout(), token).ConfigureAwait(false);
+                            try
                             {
+                                await menuStrip.DoThreadSafeAsync(() => mnuFileMRUSeparator.Visible = intFavoriteCharactersCount > 0 || intMruCharactersCount > 0, token).ConfigureAwait(false);
+
+                                if (strText != "mru")
+                                {
+                                    for (int i = 0; i < GlobalSettings.MaxMruSize; ++i)
+                                    {
+                                        DpiFriendlyToolStripMenuItem objItem;
+                                        switch (i)
+                                        {
+                                            case 0:
+                                                objItem = mnuStickyMRU0;
+                                                break;
+
+                                            case 1:
+                                                objItem = mnuStickyMRU1;
+                                                break;
+
+                                            case 2:
+                                                objItem = mnuStickyMRU2;
+                                                break;
+
+                                            case 3:
+                                                objItem = mnuStickyMRU3;
+                                                break;
+
+                                            case 4:
+                                                objItem = mnuStickyMRU4;
+                                                break;
+
+                                            case 5:
+                                                objItem = mnuStickyMRU5;
+                                                break;
+
+                                            case 6:
+                                                objItem = mnuStickyMRU6;
+                                                break;
+
+                                            case 7:
+                                                objItem = mnuStickyMRU7;
+                                                break;
+
+                                            case 8:
+                                                objItem = mnuStickyMRU8;
+                                                break;
+
+                                            case 9:
+                                                objItem = mnuStickyMRU9;
+                                                break;
+
+                                            default:
+                                                continue;
+                                        }
+
+                                        if (i < intFavoriteCharactersCount)
+                                        {
+                                            string strSelected = await GlobalSettings.FavoriteCharacters.GetValueAtAsync(i, token).ConfigureAwait(false);
+                                            await menuStrip.DoThreadSafeAsync(() =>
+                                            {
+                                                objItem.Text = strSelected;
+                                                objItem.Tag = strSelected;
+                                                objItem.Visible = true;
+                                            }, token).ConfigureAwait(false);
+                                        }
+                                        else
+                                        {
+                                            await menuStrip.DoThreadSafeAsync(() => objItem.Visible = false, token).ConfigureAwait(false);
+                                        }
+                                    }
+                                }
+
+                                await menuStrip.DoThreadSafeAsync(() =>
+                                {
+                                    mnuMRU0.Visible = false;
+                                    mnuMRU1.Visible = false;
+                                    mnuMRU2.Visible = false;
+                                    mnuMRU3.Visible = false;
+                                    mnuMRU4.Visible = false;
+                                    mnuMRU5.Visible = false;
+                                    mnuMRU6.Visible = false;
+                                    mnuMRU7.Visible = false;
+                                    mnuMRU8.Visible = false;
+                                    mnuMRU9.Visible = false;
+                                }, token).ConfigureAwait(false);
+
+                                string strSpace = await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false);
+                                int i2 = 0;
                                 for (int i = 0; i < GlobalSettings.MaxMruSize; ++i)
                                 {
+                                    if (i2 >= intMruCharactersCount || i >= intMruCharactersCount)
+                                        continue;
+                                    string strFile = await GlobalSettings.MostRecentlyUsedCharacters.GetValueAtAsync(i, token).ConfigureAwait(false);
+                                    if (await GlobalSettings.FavoriteCharacters.ContainsAsync(strFile, token).ConfigureAwait(false))
+                                        continue;
                                     DpiFriendlyToolStripMenuItem objItem;
-                                    switch (i)
+                                    switch (i2)
                                     {
                                         case 0:
-                                            objItem = mnuStickyMRU0;
+                                            objItem = mnuMRU0;
                                             break;
 
                                         case 1:
-                                            objItem = mnuStickyMRU1;
+                                            objItem = mnuMRU1;
                                             break;
 
                                         case 2:
-                                            objItem = mnuStickyMRU2;
+                                            objItem = mnuMRU2;
                                             break;
 
                                         case 3:
-                                            objItem = mnuStickyMRU3;
+                                            objItem = mnuMRU3;
                                             break;
 
                                         case 4:
-                                            objItem = mnuStickyMRU4;
+                                            objItem = mnuMRU4;
                                             break;
 
                                         case 5:
-                                            objItem = mnuStickyMRU5;
+                                            objItem = mnuMRU5;
                                             break;
 
                                         case 6:
-                                            objItem = mnuStickyMRU6;
+                                            objItem = mnuMRU6;
                                             break;
 
                                         case 7:
-                                            objItem = mnuStickyMRU7;
+                                            objItem = mnuMRU7;
                                             break;
 
                                         case 8:
-                                            objItem = mnuStickyMRU8;
+                                            objItem = mnuMRU8;
                                             break;
 
                                         case 9:
-                                            objItem = mnuStickyMRU9;
+                                            objItem = mnuMRU9;
                                             break;
 
                                         default:
                                             continue;
                                     }
 
-                                    if (i < intFavoriteCharactersCount)
+                                    string strMenuStripText;
+                                    // ReSharper disable once ConditionIsAlwaysTrueOrFalse
+                                    if (i2 <= 9
+                                        // ReSharper disable once ConditionIsAlwaysTrueOrFalse
+                                        && i2 >= 0)
                                     {
-                                        string strSelected = await GlobalSettings.FavoriteCharacters.GetValueAtAsync(i, token).ConfigureAwait(false);
-                                        await menuStrip.DoThreadSafeAsync(() =>
-                                        {
-                                            objItem.Text = strSelected;
-                                            objItem.Tag = strSelected;
-                                            objItem.Visible = true;
-                                        }, token).ConfigureAwait(false);
+                                        string strNumAsString = (i2 + 1).ToString(GlobalSettings.CultureInfo);
+                                        strMenuStripText = strNumAsString.Insert(strNumAsString.Length - 1, "&") + strSpace
+                                                + strFile;
                                     }
                                     else
                                     {
-                                        await menuStrip.DoThreadSafeAsync(() => objItem.Visible = false, token).ConfigureAwait(false);
+                                        string strNumAsString = (i2 + 1).ToString(GlobalSettings.CultureInfo);
+                                        strMenuStripText = strNumAsString + strSpace + strFile;
                                     }
+
+                                    await menuStrip.DoThreadSafeAsync(() =>
+                                    {
+                                        objItem.Text = strMenuStripText;
+                                        objItem.Tag = strFile;
+                                        objItem.Visible = true;
+                                    }, token).ConfigureAwait(false);
+                                    ++i2;
                                 }
                             }
-
-                            await menuStrip.DoThreadSafeAsync(() =>
+                            finally
                             {
-                                mnuMRU0.Visible = false;
-                                mnuMRU1.Visible = false;
-                                mnuMRU2.Visible = false;
-                                mnuMRU3.Visible = false;
-                                mnuMRU4.Visible = false;
-                                mnuMRU5.Visible = false;
-                                mnuMRU6.Visible = false;
-                                mnuMRU7.Visible = false;
-                                mnuMRU8.Visible = false;
-                                mnuMRU9.Visible = false;
-                            }, token).ConfigureAwait(false);
-
-                            string strSpace = await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false);
-                            int i2 = 0;
-                            for (int i = 0; i < GlobalSettings.MaxMruSize; ++i)
-                            {
-                                if (i2 >= intMruCharactersCount || i >= intMruCharactersCount)
-                                    continue;
-                                string strFile = await GlobalSettings.MostRecentlyUsedCharacters.GetValueAtAsync(i, token).ConfigureAwait(false);
-                                if (await GlobalSettings.FavoriteCharacters.ContainsAsync(strFile, token).ConfigureAwait(false))
-                                    continue;
-                                DpiFriendlyToolStripMenuItem objItem;
-                                switch (i2)
-                                {
-                                    case 0:
-                                        objItem = mnuMRU0;
-                                        break;
-
-                                    case 1:
-                                        objItem = mnuMRU1;
-                                        break;
-
-                                    case 2:
-                                        objItem = mnuMRU2;
-                                        break;
-
-                                    case 3:
-                                        objItem = mnuMRU3;
-                                        break;
-
-                                    case 4:
-                                        objItem = mnuMRU4;
-                                        break;
-
-                                    case 5:
-                                        objItem = mnuMRU5;
-                                        break;
-
-                                    case 6:
-                                        objItem = mnuMRU6;
-                                        break;
-
-                                    case 7:
-                                        objItem = mnuMRU7;
-                                        break;
-
-                                    case 8:
-                                        objItem = mnuMRU8;
-                                        break;
-
-                                    case 9:
-                                        objItem = mnuMRU9;
-                                        break;
-
-                                    default:
-                                        continue;
-                                }
-
-                                string strMenuStripText;
-                                // ReSharper disable once ConditionIsAlwaysTrueOrFalse
-                                if (i2 <= 9
-                                    // ReSharper disable once ConditionIsAlwaysTrueOrFalse
-                                    && i2 >= 0)
-                                {
-                                    string strNumAsString = (i2 + 1).ToString(GlobalSettings.CultureInfo);
-                                    strMenuStripText = strNumAsString.Insert(strNumAsString.Length - 1, "&") + strSpace
-                                            + strFile;
-                                }
-                                else
-                                {
-                                    string strNumAsString = (i2 + 1).ToString(GlobalSettings.CultureInfo);
-                                    strMenuStripText = strNumAsString + strSpace + strFile;
-                                }
-
-                                await menuStrip.DoThreadSafeAsync(() =>
-                                {
-                                    objItem.Text = strMenuStripText;
-                                    objItem.Tag = strFile;
-                                    objItem.Visible = true;
-                                }, token).ConfigureAwait(false);
-                                ++i2;
+                                await menuStrip.DoThreadSafeAsync(x => x.ResumeLayout(), _objGenericToken).ConfigureAwait(false);
                             }
                         }
                         finally
                         {
-                            await menuStrip.DoThreadSafeAsync(x => x.ResumeLayout(), _objGenericToken).ConfigureAwait(false);
+                            await objLocker2.DisposeAsync().ConfigureAwait(false);
                         }
                     }
                     finally
                     {
-                        await objLocker2.DisposeAsync().ConfigureAwait(false);
+                        await objLocker.DisposeAsync().ConfigureAwait(false);
                     }
                 }
                 finally
                 {
-                    await objLocker.DisposeAsync().ConfigureAwait(false);
+                    await objCursorWait.DisposeAsync().ConfigureAwait(false);
                 }
             }
             finally
@@ -4319,7 +5042,7 @@ namespace Chummer
             }
         }
 
-        private async void mnuClearUnpinnedItems_Click(object sender, EventArgs e)
+        private async void mnuClearUnpinnedItems_Click(object _, EventArgs e)
         {
             try
             {
@@ -4339,7 +5062,7 @@ namespace Chummer
             }
         }
 
-        private async void mnuRestart_Click(object sender, EventArgs e)
+        private async void mnuRestart_Click(object _, EventArgs e)
         {
             try
             {
@@ -4393,7 +5116,7 @@ namespace Chummer
                                                  "*.chum5*", SearchOption.AllDirectories))
                                     {
                                         _objGenericToken.ThrowIfCancellationRequested();
-                                        if (!strAutosave.EndsWith(".chum5") && !strAutosave.EndsWith(".chum5lz"))
+                                        if (!strAutosave.EndsWith(".chum5", Utils.PathStringComparison) && !strAutosave.EndsWith(".chum5lz", Utils.PathStringComparison))
                                             continue;
                                         FileInfo objAutosave;
                                         try
@@ -4438,13 +5161,12 @@ namespace Chummer
                                             && GlobalSettings.FavoriteCharacters.All(
                                                 x => Path.GetFileNameWithoutExtension(x) != strAutosaveName,
                                                 _objGenericToken)
-                                            && Program.ShowScrollableMessageBox(string.Format(
-                                                    GlobalSettings.CultureInfo,
+                                            && Program.ShowScrollableMessageBox(StringExtensions.FastFormat(
                                                     LanguageManager.GetString(
                                                         "Message_PossibleCrashAutosaveFound", token: _objGenericToken),
                                                     objMostRecentAutosave.Name,
                                                     objMostRecentAutosave.LastWriteTimeUtc
-                                                        .ToLocalTime()),
+                                                        .ToLocalTime().ToString(GlobalSettings.CultureInfo)),
                                                 LanguageManager.GetString(
                                                     "MessageTitle_AutosaveFound", token: _objGenericToken),
                                                 MessageBoxButtons.YesNo, MessageBoxIcon.Question)
@@ -4523,7 +5245,7 @@ namespace Chummer
                 {
                     if (++intIndex >= intLength)
                         return objReturn;
-                    if (strArg.EndsWith(Path.GetFileName(Application.ExecutablePath), StringComparison.OrdinalIgnoreCase))
+                    if (strArg.EndsWith(Path.GetFileName(Application.ExecutablePath), Utils.PathStringComparison))
                         continue;
                     switch (strArg.ToUpperInvariant())
                     {
@@ -4561,13 +5283,13 @@ namespace Chummer
 
                                 string strExtension = Path.GetExtension(strArg);
                                 // This check is needed because applications in .NET 8 are .dlls, and .exe files just serve to launch the .dlls (presumably for cross-platform support)
-                                if (!string.Equals(strExtension, ".dll", StringComparison.OrdinalIgnoreCase)
+                                if (!string.Equals(strExtension, ".dll", Utils.PathStringComparison)
                                     || !string.Equals(Path.GetFileNameWithoutExtension(strArg),
                                         Path.GetFileNameWithoutExtension(Application.ExecutablePath),
-                                        StringComparison.OrdinalIgnoreCase))
+                                        Utils.PathStringComparison))
                                 {
-                                    if (!string.Equals(strExtension, ".chum5", StringComparison.OrdinalIgnoreCase)
-                                        && !string.Equals(strExtension, ".chum5lz", StringComparison.OrdinalIgnoreCase))
+                                    if (!string.Equals(strExtension, ".chum5", Utils.PathStringComparison)
+                                        && !string.Equals(strExtension, ".chum5lz", Utils.PathStringComparison))
                                         Utils.BreakIfDebug();
                                     setFilesToLoad.Add(strArg);
                                 }
@@ -4678,66 +5400,74 @@ namespace Chummer
         public async Task<bool> AnyOpenFormContainsCharacter(Character objCharacter, Form frmIgnore = null, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
-            // Weird structure with assignment to locals and null checks needed in case we dispose the list in the middle of an iteration
-            ThreadSafeObservableCollection<CharacterShared> lstForms1 = _lstOpenCharacterEditorForms;
-            IAsyncDisposable objLocker1 = lstForms1 != null
-                ? await lstForms1.LockObject.EnterReadLockAsync(token).ConfigureAwait(false)
-                : null;
+            CursorWait objCursorWait = await CursorWait.NewAsync(this, true, token: token).ConfigureAwait(false);
             try
             {
-                token.ThrowIfCancellationRequested();
-                if (lstForms1 != null && await lstForms1.AnyAsync(x => !ReferenceEquals(frmIgnore, x) && x.CharacterObjects.Contains(objCharacter), token).ConfigureAwait(false))
-                {
-                    return true;
-                }
-
-                // Keep the old read locks active until we are completely done with our iterations so that we don't randomly get new characters opened while we are still checking later forms
-                ThreadSafeObservableCollection<CharacterSheetViewer> lstForms2 = _lstOpenCharacterSheetViewers;
-                IAsyncDisposable objLocker2 = lstForms2 != null
-                    ? await lstForms2.LockObject.EnterReadLockAsync(token).ConfigureAwait(false)
+                // Weird structure with assignment to locals and null checks needed in case we dispose the list in the middle of an iteration
+                ThreadSafeObservableCollection<CharacterShared> lstForms1 = _lstOpenCharacterEditorForms;
+                IAsyncDisposable objLocker1 = lstForms1 != null
+                    ? await lstForms1.LockObject.EnterReadLockAsync(token).ConfigureAwait(false)
                     : null;
                 try
                 {
                     token.ThrowIfCancellationRequested();
-                    if (lstForms2 != null && await lstForms2.AnyAsync(x => !ReferenceEquals(frmIgnore, x) && x.CharacterObjects.Contains(objCharacter), token).ConfigureAwait(false))
+                    if (lstForms1 != null && await lstForms1.AnyAsync(x => !ReferenceEquals(frmIgnore, x) && x.CharacterObjects.Contains(objCharacter), token).ConfigureAwait(false))
                     {
                         return true;
                     }
 
-                    ThreadSafeObservableCollection<ExportCharacter> lstForms3 = _lstOpenCharacterExportForms;
-                    IAsyncDisposable objLocker3 = lstForms3 != null
-                        ? await lstForms3.LockObject.EnterReadLockAsync(token).ConfigureAwait(false)
+                    // Keep the old read locks active until we are completely done with our iterations so that we don't randomly get new characters opened while we are still checking later forms
+                    ThreadSafeObservableCollection<CharacterSheetViewer> lstForms2 = _lstOpenCharacterSheetViewers;
+                    IAsyncDisposable objLocker2 = lstForms2 != null
+                        ? await lstForms2.LockObject.EnterReadLockAsync(token).ConfigureAwait(false)
                         : null;
                     try
                     {
                         token.ThrowIfCancellationRequested();
-                        if (lstForms3 != null && await lstForms3.AnyAsync(x => !ReferenceEquals(frmIgnore, x) && x.CharacterObjects.Contains(objCharacter), token).ConfigureAwait(false))
+                        if (lstForms2 != null && await lstForms2.AnyAsync(x => !ReferenceEquals(frmIgnore, x) && x.CharacterObjects.Contains(objCharacter), token).ConfigureAwait(false))
                         {
                             return true;
                         }
 
-                        PrintMultipleCharacters frmToProcess = _frmOpenPrintMultipleCharacters;
-                        if (frmToProcess != null && !ReferenceEquals(frmToProcess, frmIgnore) && frmToProcess.CharacterObjects.Contains(objCharacter))
+                        ThreadSafeObservableCollection<ExportCharacter> lstForms3 = _lstOpenCharacterExportForms;
+                        IAsyncDisposable objLocker3 = lstForms3 != null
+                            ? await lstForms3.LockObject.EnterReadLockAsync(token).ConfigureAwait(false)
+                            : null;
+                        try
                         {
-                            return true;
+                            token.ThrowIfCancellationRequested();
+                            if (lstForms3 != null && await lstForms3.AnyAsync(x => !ReferenceEquals(frmIgnore, x) && x.CharacterObjects.Contains(objCharacter), token).ConfigureAwait(false))
+                            {
+                                return true;
+                            }
+
+                            PrintMultipleCharacters frmToProcess = _frmOpenPrintMultipleCharacters;
+                            if (frmToProcess != null && !ReferenceEquals(frmToProcess, frmIgnore) && frmToProcess.CharacterObjects.Contains(objCharacter))
+                            {
+                                return true;
+                            }
+                        }
+                        finally
+                        {
+                            if (objLocker3 != null)
+                                await objLocker3.DisposeAsync().ConfigureAwait(false);
                         }
                     }
                     finally
                     {
-                        if (objLocker3 != null)
-                            await objLocker3.DisposeAsync().ConfigureAwait(false);
+                        if (objLocker2 != null)
+                            await objLocker2.DisposeAsync().ConfigureAwait(false);
                     }
                 }
                 finally
                 {
-                    if (objLocker2 != null)
-                        await objLocker2.DisposeAsync().ConfigureAwait(false);
+                    if (objLocker1 != null)
+                        await objLocker1.DisposeAsync().ConfigureAwait(false);
                 }
             }
             finally
             {
-                if (objLocker1 != null)
-                    await objLocker1.DisposeAsync().ConfigureAwait(false);
+                await objCursorWait.DisposeAsync().ConfigureAwait(false);
             }
             return false;
         }

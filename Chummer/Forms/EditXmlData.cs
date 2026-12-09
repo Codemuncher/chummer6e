@@ -60,7 +60,7 @@ namespace Chummer
             InitializeComponent();
         }
 
-        private async void EditXmlData_Load(object sender, EventArgs e)
+        private async void EditXmlData_Load(object _, EventArgs e)
         {
             try
             {
@@ -79,7 +79,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdLoadXml_Click(object sender, EventArgs e)
+        private async void cmdLoadXml_Click(object _, EventArgs e)
         {
             try
             {
@@ -94,7 +94,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdPreviewAmendment_Click(object sender, EventArgs e)
+        private async void cmdPreviewAmendment_Click(object _, EventArgs e)
         {
             CancellationTokenSource objNewSource = new CancellationTokenSource();
             CancellationToken token = objNewSource.Token;
@@ -128,7 +128,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdSaveAmendment_Click(object sender, EventArgs e)
+        private async void cmdSaveAmendment_Click(object _, EventArgs e)
         {
             CancellationTokenSource objNewSource = new CancellationTokenSource();
             CancellationToken token = objNewSource.Token;
@@ -162,7 +162,7 @@ namespace Chummer
             }
         }
 
-        private void txtAmendmentXml_TextChanged(object sender, EventArgs e)
+        private void txtAmendmentXml_TextChanged(object _, EventArgs e)
         {
             if (!_blnLoading)
             {
@@ -231,7 +231,7 @@ namespace Chummer
                                                 try
                                                 {
                                                     await Program.ShowScrollableMessageBoxAsync(this,
-                                                        string.Format(GlobalSettings.CultureInfo, await LanguageManager.GetStringAsync("XmlEditor_ErrorSaving", token: objNewSourceToken).ConfigureAwait(false), ex.Message),
+                                                        StringExtensions.FastFormat(await LanguageManager.GetStringAsync("XmlEditor_ErrorSaving", token: objNewSourceToken).ConfigureAwait(false), ex.Message),
                                                         await LanguageManager.GetStringAsync("XmlEditor_Error_SavingAmendment", token: objNewSourceToken).ConfigureAwait(false), MessageBoxButtons.OK, MessageBoxIcon.Error, token: objNewSourceToken).ConfigureAwait(false);
                                                 }
                                                 catch (OperationCanceledException)
@@ -312,7 +312,7 @@ namespace Chummer
                 await cboXmlFiles.DoThreadSafeAsync(x =>
                 {
                     x.Items.Clear();
-                    x.Items.AddRange(Utils.BasicDataFileNames.ToArray<object>());
+                    x.Items.AddRange(Utils.BasicDataFileNames.ToArrayBetter());
                     if (x.Items.Count > 0)
                         x.SelectedIndex = 0;
                 }, token).ConfigureAwait(false);
@@ -347,7 +347,7 @@ namespace Chummer
                     string strFilePath = Path.Combine(Utils.GetDataFolderPath, strSelectedFile);
                     if (!File.Exists(strFilePath))
                     {
-                        await Program.ShowScrollableMessageBoxAsync(this, string.Format(GlobalSettings.CultureInfo, await LanguageManager.GetStringAsync("XmlEditor_FileNotFound", token: token).ConfigureAwait(false), strFilePath), await LanguageManager.GetStringAsync("XmlEditor_FileNotFoundTitle", token: token).ConfigureAwait(false), MessageBoxButtons.OK, MessageBoxIcon.Error, token: token).ConfigureAwait(false);
+                        await Program.ShowScrollableMessageBoxAsync(this, StringExtensions.FastFormat(await LanguageManager.GetStringAsync("XmlEditor_FileNotFound", token: token).ConfigureAwait(false), strFilePath), await LanguageManager.GetStringAsync("XmlEditor_FileNotFoundTitle", token: token).ConfigureAwait(false), MessageBoxButtons.OK, MessageBoxIcon.Error, token: token).ConfigureAwait(false);
                         return;
                     }
 
@@ -357,7 +357,7 @@ namespace Chummer
                     string strText = await FormatXml(_strBaseXmlContent, token).ConfigureAwait(false);
                     string strTemplate = await GetAmendmentTemplate(token).ConfigureAwait(false);
                     string strDiffPreviewText = await LanguageManager.GetStringAsync("XmlEditor_LoadInstructions", token: token).ConfigureAwait(false);
-                    string strTitle = string.Format(GlobalSettings.CultureInfo, await LanguageManager.GetStringAsync("XmlEditor_Title", token: token).ConfigureAwait(false), strSelectedFile);
+                    string strTitle = StringExtensions.FastFormat(await LanguageManager.GetStringAsync("XmlEditor_Title", token: token).ConfigureAwait(false), strSelectedFile);
                     await this.DoThreadSafeAsync(x => x.SuspendLayout(), token).ConfigureAwait(false);
                     try
                     {
@@ -402,7 +402,8 @@ namespace Chummer
                     return;
                 }
 
-                if (string.IsNullOrWhiteSpace(txtAmendmentXml.Text))
+                string strAmendXml = await txtAmendmentXml.DoThreadSafeFuncAsync(x => x.Text, token).ConfigureAwait(false);
+                if (string.IsNullOrWhiteSpace(strAmendXml))
                 {
                     await Program.ShowScrollableMessageBoxAsync(this, await LanguageManager.GetStringAsync("XmlEditor_NoAmendment", token: token).ConfigureAwait(false), await LanguageManager.GetStringAsync("XmlEditor_NoAmendmentTitle", token: token).ConfigureAwait(false), MessageBoxButtons.OK, MessageBoxIcon.Warning, token: token).ConfigureAwait(false);
                     return;
@@ -414,16 +415,16 @@ namespace Chummer
                     // Parse the amendment XML
                     try
                     {
-                        _objAmendmentXmlDocument.LoadXml(txtAmendmentXml.Text);
+                        await _objAmendmentXmlDocument.LoadXmlStandardAsync(strAmendXml, token: token).ConfigureAwait(false);
                     }
                     catch (XmlException ex)
                     {
-                        await Program.ShowScrollableMessageBoxAsync(this, string.Format(GlobalSettings.CultureInfo, await LanguageManager.GetStringAsync("XmlEditor_InvalidXml", token: token).ConfigureAwait(false), ex.Message), await LanguageManager.GetStringAsync("XmlEditor_InvalidXmlTitle", token: token).ConfigureAwait(false), MessageBoxButtons.OK, MessageBoxIcon.Error, token: token).ConfigureAwait(false);
+                        await Program.ShowScrollableMessageBoxAsync(this, StringExtensions.FastFormat(await LanguageManager.GetStringAsync("XmlEditor_InvalidXml", token: token).ConfigureAwait(false), ex.Message), await LanguageManager.GetStringAsync("XmlEditor_InvalidXmlTitle", token: token).ConfigureAwait(false), MessageBoxButtons.OK, MessageBoxIcon.Error, token: token).ConfigureAwait(false);
                         return;
                     }
 
                     // Create a copy of the base XML to apply amendments to
-                    _objResultXmlDocument.LoadXml(_strBaseXmlContent);
+                    await _objResultXmlDocument.LoadXmlStandardAsync(_strBaseXmlContent, token: token).ConfigureAwait(false);
                     // Apply the amendments using the same logic as XmlManager
                     Exception exFromAmend = await ApplyAmendmentOperationsAsync(_objResultXmlDocument, _objAmendmentXmlDocument, token).ConfigureAwait(false);
                     if (exFromAmend == default)
@@ -551,7 +552,7 @@ namespace Chummer
             {
                 ex = ex.Demystify();
                 Log.Error(ex, await LanguageManager.GetStringAsync("XmlEditor_Error_UpdatingDiff", token: token).ConfigureAwait(false));
-                string strText = string.Format(GlobalSettings.CultureInfo, await LanguageManager.GetStringAsync("XmlEditor_ErrorGeneratingDiff", token: token).ConfigureAwait(false), ex.Message);
+                string strText = StringExtensions.FastFormat(await LanguageManager.GetStringAsync("XmlEditor_ErrorGeneratingDiff", token: token).ConfigureAwait(false), ex.Message);
                 await txtDiffPreview.DoThreadSafeAsync(x =>
                 {
                     x.Text = strText;
@@ -565,8 +566,8 @@ namespace Chummer
             try
             {
                 // Parse both XML documents
-                _objDiffBaseXmlDocument.LoadXml(strBaseXml);
-                _objDiffResultXmlDocument.LoadXml(strResultXml);
+                await _objDiffBaseXmlDocument.LoadXmlStandardAsync(strBaseXml, token: token).ConfigureAwait(false);
+                await _objDiffResultXmlDocument.LoadXmlStandardAsync(strResultXml, token: token).ConfigureAwait(false);
 
                 using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdOutput))
                 {
@@ -589,7 +590,7 @@ namespace Chummer
             {
                 ex = ex.Demystify();
                 Log.Error(ex, "Error generating clean diff");
-                return string.Format(GlobalSettings.CultureInfo, await LanguageManager.GetStringAsync("XmlEditor_ErrorGeneratingCleanDiff", token: token).ConfigureAwait(false), ex.Message);
+                return StringExtensions.FastFormat(await LanguageManager.GetStringAsync("XmlEditor_ErrorGeneratingCleanDiff", token: token).ConfigureAwait(false), ex.Message);
             }
         }
 
@@ -605,7 +606,7 @@ namespace Chummer
             {
                 ex = ex.Demystify();
                 Log.Error(ex, "Error comparing XML documents");
-                sbdOutput.AppendFormat(GlobalSettings.CultureInfo, await LanguageManager.GetStringAsync("XmlEditor_ErrorComparingDocuments", token: token).ConfigureAwait(false), ex.Message).AppendLine();
+                sbdOutput.AppendFastFormat(await LanguageManager.GetStringAsync("XmlEditor_ErrorComparingDocuments", token: token).ConfigureAwait(false), ex.Message).AppendLine();
             }
             return false;
         }
@@ -625,7 +626,7 @@ namespace Chummer
                 if (objBaseNode == null)
                 {
                     blnReturn = true;
-                    sbdOutput.AppendFormat(GlobalSettings.CultureInfo, await LanguageManager.GetStringAsync("XmlEditor_Added", token: token).ConfigureAwait(false), strNodePath).AppendLine();
+                    sbdOutput.AppendFastFormat(await LanguageManager.GetStringAsync("XmlEditor_Added", token: token).ConfigureAwait(false), strNodePath).AppendLine();
                     sbdOutput.AppendLine("  ", await FormatXmlNode(objResultNode, token).ConfigureAwait(false));
                     return true;
                 }
@@ -634,7 +635,7 @@ namespace Chummer
                 if (objResultNode == null)
                 {
                     blnReturn = true;
-                    sbdOutput.AppendFormat(GlobalSettings.CultureInfo, await LanguageManager.GetStringAsync("XmlEditor_Removed", token: token).ConfigureAwait(false), strNodePath).AppendLine();
+                    sbdOutput.AppendFastFormat(await LanguageManager.GetStringAsync("XmlEditor_Removed", token: token).ConfigureAwait(false), strNodePath).AppendLine();
                     sbdOutput.AppendLine("  ", await FormatXmlNode(objBaseNode, token).ConfigureAwait(false));
                     return true;
                 }
@@ -645,9 +646,9 @@ namespace Chummer
                     if (!string.Equals(objBaseNode.Value, objResultNode.Value, StringComparison.Ordinal))
                     {
                         blnReturn = true;
-                        sbdOutput.AppendFormat(GlobalSettings.CultureInfo, await LanguageManager.GetStringAsync("XmlEditor_Modified", token: token).ConfigureAwait(false), strNodePath).AppendLine();
-                        sbdOutput.AppendFormat(GlobalSettings.CultureInfo, await LanguageManager.GetStringAsync("XmlEditor_OldValue", token: token).ConfigureAwait(false), FormatXmlNode(objBaseNode, token)).AppendLine();
-                        sbdOutput.AppendFormat(GlobalSettings.CultureInfo, await LanguageManager.GetStringAsync("XmlEditor_NewValue", token: token).ConfigureAwait(false), FormatXmlNode(objResultNode, token)).AppendLine();
+                        sbdOutput.AppendFastFormat(await LanguageManager.GetStringAsync("XmlEditor_Modified", token: token).ConfigureAwait(false), strNodePath).AppendLine();
+                        sbdOutput.AppendFastFormat(await LanguageManager.GetStringAsync("XmlEditor_OldValue", token: token).ConfigureAwait(false), await FormatXmlNode(objBaseNode, token).ConfigureAwait(false)).AppendLine();
+                        sbdOutput.AppendFastFormat(await LanguageManager.GetStringAsync("XmlEditor_NewValue", token: token).ConfigureAwait(false), await FormatXmlNode(objResultNode, token).ConfigureAwait(false)).AppendLine();
                         return true;
                     }
                     return false;
@@ -688,21 +689,21 @@ namespace Chummer
                             if (!resultAttribs.TryGetValue(kvp.Key, out string value) || !resultAttribs.Remove(kvp.Key))
                             {
                                 blnReturn = true;
-                                sbdOutput.AppendFormat(GlobalSettings.CultureInfo, await LanguageManager.GetStringAsync("XmlEditor_RemovedAttribute", token: token).ConfigureAwait(false), strNodePath, kvp.Key, kvp.Value).AppendLine();
+                                sbdOutput.AppendFastFormat(await LanguageManager.GetStringAsync("XmlEditor_RemovedAttribute", token: token).ConfigureAwait(false), strNodePath, kvp.Key, kvp.Value).AppendLine();
                             }
                             else if (!string.Equals(value, kvp.Value, StringComparison.Ordinal))
                             {
                                 blnReturn = true;
-                                sbdOutput.AppendFormat(GlobalSettings.CultureInfo, await LanguageManager.GetStringAsync("XmlEditor_ModifiedAttribute", token: token).ConfigureAwait(false), strNodePath, kvp.Key).AppendLine();
-                                sbdOutput.AppendFormat(GlobalSettings.CultureInfo, await LanguageManager.GetStringAsync("XmlEditor_OldValue", token: token).ConfigureAwait(false), "\"" + kvp.Value + "\"").AppendLine();
-                                sbdOutput.AppendFormat(GlobalSettings.CultureInfo, await LanguageManager.GetStringAsync("XmlEditor_NewValue", token: token).ConfigureAwait(false), "\"" + value + "\"").AppendLine();
+                                sbdOutput.AppendFastFormat(await LanguageManager.GetStringAsync("XmlEditor_ModifiedAttribute", token: token).ConfigureAwait(false), strNodePath, kvp.Key).AppendLine();
+                                sbdOutput.AppendFastFormat(await LanguageManager.GetStringAsync("XmlEditor_OldValue", token: token).ConfigureAwait(false), "\"" + kvp.Value + "\"").AppendLine();
+                                sbdOutput.AppendFastFormat(await LanguageManager.GetStringAsync("XmlEditor_NewValue", token: token).ConfigureAwait(false), "\"" + value + "\"").AppendLine();
                             }
                         }
 
                         blnReturn = blnReturn || resultAttribs.Count > 0;
                         foreach (KeyValuePair<string, string> kvp in resultAttribs)
                         {
-                            sbdOutput.AppendFormat(GlobalSettings.CultureInfo, await LanguageManager.GetStringAsync("XmlEditor_AddedAttribute", token: token).ConfigureAwait(false), strNodePath, kvp.Key, kvp.Value).AppendLine();
+                            sbdOutput.AppendFastFormat(await LanguageManager.GetStringAsync("XmlEditor_AddedAttribute", token: token).ConfigureAwait(false), strNodePath, kvp.Key, kvp.Value).AppendLine();
                         }
                     }
 
@@ -729,9 +730,9 @@ namespace Chummer
                             if (!string.Equals(strBaseText, strResultText, StringComparison.Ordinal))
                             {
                                 blnReturn = true;
-                                sbdOutput.AppendFormat(GlobalSettings.CultureInfo, await LanguageManager.GetStringAsync("XmlEditor_Modified", token: token).ConfigureAwait(false), strNodePath).AppendLine();
-                                sbdOutput.AppendFormat(GlobalSettings.CultureInfo, await LanguageManager.GetStringAsync("XmlEditor_OldValue", token: token).ConfigureAwait(false), "\"" + strBaseText + "\"").AppendLine();
-                                sbdOutput.AppendFormat(GlobalSettings.CultureInfo, await LanguageManager.GetStringAsync("XmlEditor_NewValue", token: token).ConfigureAwait(false), "\"" + strResultText + "\"").AppendLine();
+                                sbdOutput.AppendFastFormat(await LanguageManager.GetStringAsync("XmlEditor_Modified", token: token).ConfigureAwait(false), strNodePath).AppendLine();
+                                sbdOutput.AppendFastFormat(await LanguageManager.GetStringAsync("XmlEditor_OldValue", token: token).ConfigureAwait(false), "\"" + strBaseText + "\"").AppendLine();
+                                sbdOutput.AppendFastFormat(await LanguageManager.GetStringAsync("XmlEditor_NewValue", token: token).ConfigureAwait(false), "\"" + strResultText + "\"").AppendLine();
                             }
                         }
                     }
@@ -748,7 +749,7 @@ namespace Chummer
                         {
                             blnReturn = true;
                             string strChildPath = GetNodePath(kvp.Value, strNodePath);
-                            sbdOutput.AppendFormat(GlobalSettings.CultureInfo, await LanguageManager.GetStringAsync("XmlEditor_Added", token: token).ConfigureAwait(false), strChildPath).AppendLine();
+                            sbdOutput.AppendFastFormat(await LanguageManager.GetStringAsync("XmlEditor_Added", token: token).ConfigureAwait(false), strChildPath).AppendLine();
                             sbdOutput.AppendLine("  ", await FormatXmlNode(kvp.Value, token).ConfigureAwait(false));
                         }
                         else
@@ -761,7 +762,7 @@ namespace Chummer
                     foreach (XmlNode xmlLoopNode in baseGroups.Values)
                     {
                         string strChildPath = GetNodePath(xmlLoopNode, strNodePath);
-                        sbdOutput.AppendFormat(GlobalSettings.CultureInfo, await LanguageManager.GetStringAsync("XmlEditor_Removed", token: token).ConfigureAwait(false), strChildPath).AppendLine();
+                        sbdOutput.AppendFastFormat(await LanguageManager.GetStringAsync("XmlEditor_Removed", token: token).ConfigureAwait(false), strChildPath).AppendLine();
                         sbdOutput.AppendLine("  ", await FormatXmlNode(xmlLoopNode, token).ConfigureAwait(false));
                     }
                 }
@@ -770,7 +771,7 @@ namespace Chummer
             {
                 ex = ex.Demystify();
                 Log.Error(ex, "Error comparing XML nodes");
-                sbdOutput.AppendFormat(GlobalSettings.CultureInfo, await LanguageManager.GetStringAsync("XmlEditor_ErrorComparingNodes", token: token).ConfigureAwait(false ), strCurrentPath, ex.Message).AppendLine();
+                sbdOutput.AppendFastFormat(await LanguageManager.GetStringAsync("XmlEditor_ErrorComparingNodes", token: token).ConfigureAwait(false ), strCurrentPath, ex.Message).AppendLine();
             }
             return blnReturn;
         }
@@ -883,7 +884,7 @@ namespace Chummer
             token.ThrowIfCancellationRequested();
             try
             {
-                _objFormatXmlDocument.LoadXml(strXml);
+                await _objFormatXmlDocument.LoadXmlStandardAsync(strXml, token: token).ConfigureAwait(false);
                 using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdReturn))
                 {
                     token.ThrowIfCancellationRequested();
@@ -936,7 +937,7 @@ namespace Chummer
                         token.ThrowIfCancellationRequested();
                         try
                         {
-                            if (await TaskExtensions.RunWithoutEC(() => XmlManager.AmendNodeChildren(xmlTargetDoc, objNode, "/chummer", token: token), token).ConfigureAwait(false))
+                            if (await TaskExtensions.RunWithoutEC(t => XmlManager.AmendNodeChildren(xmlTargetDoc, objNode, "/chummer", token: t), token).ConfigureAwait(false))
                             {
                                 Log.Info("Successfully applied amendment operation to node: " + objNode.Name);
                             }

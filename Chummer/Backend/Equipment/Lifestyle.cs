@@ -26,6 +26,7 @@ using System.Drawing;
 using System.Globalization;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -341,7 +342,7 @@ namespace Chummer.Backend.Equipment
                         if (lstGridNodes == null || lstGridNodes.Count <= 0)
                             return;
 
-                        foreach (LifestyleQuality objFreeGrid in await LifestyleQualities.ToListAsync(x => x.GetIsFreeGridAsync(token),
+                        foreach (LifestyleQuality objFreeGrid in await LifestyleQualities.ToListAsync((x, t) => x.GetIsFreeGridAsync(t),
                                      token: token).ConfigureAwait(false))
                         {
                             await objFreeGrid.RemoveAsync(false, token).ConfigureAwait(false);
@@ -379,12 +380,12 @@ namespace Chummer.Backend.Equipment
                 }
 
                 List<LifestyleQuality> lstToRemove = new List<LifestyleQuality>(await _lstLifestyleQualities.GetCountAsync(token).ConfigureAwait(false));
-                await _lstLifestyleQualities.ForEachAsync(async objQuality =>
+                await _lstLifestyleQualities.ForEachAsync(async (objQuality, t) =>
                 {
-                    if (await objQuality.GetOriginSourceAsync(token).ConfigureAwait(false) == QualitySource.Selected)
+                    if (await objQuality.GetOriginSourceAsync(t).ConfigureAwait(false) == QualitySource.Selected)
                     {
-                        XPathNavigator xmlQuality = await objQuality.GetNodeXPathAsync(token).ConfigureAwait(false);
-                        if (!await xmlQuality.RequirementsMetAsync(_objCharacter, this, token: token)
+                        XPathNavigator xmlQuality = await objQuality.GetNodeXPathAsync(t).ConfigureAwait(false);
+                        if (!await xmlQuality.RequirementsMetAsync(_objCharacter, this, token: t)
                                 .ConfigureAwait(false))
                         {
                             lstToRemove.Add(objQuality);
@@ -518,9 +519,9 @@ namespace Chummer.Backend.Equipment
         /// </summary>
         /// <param name="objNode">XmlNode to load.</param>
         /// <param name="blnCopy">Whether we are loading a copy of an existing lifestyle.</param>
-        public void Load(XmlNode objNode, bool blnCopy = false)
+        public void Load(XmlNode objNode, bool blnCopy = false, CancellationToken token = default)
         {
-            Utils.SafelyRunSynchronously(() => LoadCoreAsync(true, objNode, blnCopy));
+            Utils.SafelyRunSynchronously(t => LoadCoreAsync(true, objNode, blnCopy, t), token);
         }
 
         /// <summary>
@@ -630,7 +631,7 @@ namespace Chummer.Backend.Equipment
                                         ?? strName));
                             }
 
-                            string strDescription = string.Format(GlobalSettings.CultureInfo, blnSync
+                            string strDescription = StringExtensions.FastFormat(blnSync
                                 // ReSharper disable once MethodHasAsyncOverload
                                 ? LanguageManager.GetString("String_CannotFindLifestyle", token: token)
                                 : await LanguageManager.GetStringAsync("String_CannotFindLifestyle", token: token).ConfigureAwait(false), _strName);
@@ -741,8 +742,8 @@ namespace Chummer.Backend.Equipment
                                 LifestyleQuality objQuality = new LifestyleQuality(_objCharacter);
                                 try
                                 {
-                                    // ReSharper disable once MethodHasAsyncOverloadWithCancellation
-                                    objQuality.Load(xmlQuality, this);
+                                    // ReSharper disable once MethodHasAsyncOverload
+                                    objQuality.Load(xmlQuality, this, token);
                                     // ReSharper disable once MethodHasAsyncOverloadWithCancellation
                                     LifestyleQualities.Add(objQuality);
                                 }
@@ -787,8 +788,8 @@ namespace Chummer.Backend.Equipment
                                 LifestyleQuality objQuality = new LifestyleQuality(_objCharacter);
                                 try
                                 {
-                                    // ReSharper disable once MethodHasAsyncOverloadWithCancellation
-                                    objQuality.Load(xmlQuality, this);
+                                    // ReSharper disable once MethodHasAsyncOverload
+                                    objQuality.Load(xmlQuality, this, token);
                                     objQuality.IsFreeGrid = true;
                                     // ReSharper disable once MethodHasAsyncOverloadWithCancellation
                                     LifestyleQualities.Add(objQuality);
@@ -994,9 +995,9 @@ namespace Chummer.Backend.Equipment
                 xmlLifestyleNode.TryGetInt32FieldQuickly("security", ref intMinSec);
 
                 // Calculate the cost of Positive Qualities.
-                await LifestyleQualities.ForEachAsync(async objQuality =>
+                await LifestyleQualities.ForEachAsync(async (objQuality, t) =>
                 {
-                    if (await objQuality.GetOriginSourceAsync(token).ConfigureAwait(false) != QualitySource.BuiltIn)
+                    if (await objQuality.GetOriginSourceAsync(t).ConfigureAwait(false) != QualitySource.BuiltIn)
                     {
                         intMinArea -= objQuality.Area;
                         intMinComfort -= objQuality.Comforts;
@@ -1092,6 +1093,21 @@ namespace Chummer.Backend.Equipment
                     await objWriter.WriteElementStringAsync("baselifestyle_english", strBaseLifestyle, token)
                         .ConfigureAwait(false);
                     await objWriter
+                        .WriteElementStringAsync(
+                            "totalcomforts",
+                            (await GetTotalComfortsAsync(token).ConfigureAwait(false)).ToString(objCulture),
+                            token).ConfigureAwait(false);
+                    await objWriter
+                        .WriteElementStringAsync(
+                            "totalneighborhood",
+                            (await GetTotalAreaAsync(token).ConfigureAwait(false)).ToString(objCulture),
+                            token).ConfigureAwait(false);
+                    await objWriter
+                        .WriteElementStringAsync(
+                            "totalsecurity",
+                            (await GetTotalSecurityAsync(token).ConfigureAwait(false)).ToString(objCulture),
+                            token).ConfigureAwait(false);
+                    await objWriter
                         .WriteElementStringAsync("trustfund", TrustFund.ToString(GlobalSettings.InvariantCultureInfo),
                             token).ConfigureAwait(false);
                     await objWriter
@@ -1110,7 +1126,7 @@ namespace Chummer.Backend.Equipment
                     try
                     {
                         // Retrieve the Qualities for the Advanced Lifestyle if applicable.
-                        await LifestyleQualities.ForEachAsync(objQuality => objQuality.Print(objWriter, objCulture, strLanguageToPrint, token), token).ConfigureAwait(false);
+                        await LifestyleQualities.ForEachAsync((objQuality, t) => objQuality.Print(objWriter, objCulture, strLanguageToPrint, t), token).ConfigureAwait(false);
                     }
                     finally
                     {
@@ -1295,7 +1311,8 @@ namespace Chummer.Backend.Equipment
                 string strReturn = DisplayNameShort(strLanguage);
 
                 if (!string.IsNullOrEmpty(CustomName))
-                    strReturn += LanguageManager.GetString("String_Space") + "(\"" + CustomName + "\")";
+                    strReturn += LanguageManager.GetString("String_Space", strLanguage) + LanguageManager.GetString("String_LeftPar", strLanguage)
+                        + "\"" + CustomName + "\"" + LanguageManager.GetString("String_RightPar", strLanguage);
 
                 return strReturn;
             }
@@ -1313,8 +1330,10 @@ namespace Chummer.Backend.Equipment
                 string strReturn = await DisplayNameShortAsync(strLanguage, token).ConfigureAwait(false);
 
                 if (!string.IsNullOrEmpty(CustomName))
-                    strReturn += await LanguageManager.GetStringAsync("String_Space", token: token)
-                                                      .ConfigureAwait(false) + "(\"" + CustomName + "\")";
+                    strReturn += await LanguageManager.GetStringAsync("String_Space", strLanguage, token: token).ConfigureAwait(false)
+                        + await LanguageManager.GetStringAsync("String_LeftPar", strLanguage, token: token).ConfigureAwait(false)
+                        + "\"" + CustomName + "\""
+                        + await LanguageManager.GetStringAsync("String_RightPar", strLanguage, token: token).ConfigureAwait(false);
 
                 return strReturn;
             }
@@ -1931,14 +1950,14 @@ namespace Chummer.Backend.Equipment
                     token.ThrowIfCancellationRequested();
                     // This needs a handler for translations, will fix later.
                     LifestyleQuality objNotAHomeQuality = await LifestyleQualities.FirstOrDefaultAsync(
-                                                              async x =>
-                                                                  await x.GetNameAsync(token).ConfigureAwait(false) ==
+                                                              async (x, t) =>
+                                                                  await x.GetNameAsync(t).ConfigureAwait(false) ==
                                                                   "Not a Home" &&
-                                                                  await x.GetOriginSourceAsync(token)
+                                                                  await x.GetOriginSourceAsync(t)
                                                                       .ConfigureAwait(false) == QualitySource.BuiltIn,
                                                               token: token).ConfigureAwait(false)
                                                           ?? await LifestyleQualities.FirstOrDefaultAsync(
-                                                              async x => await x.GetNameAsync(token)
+                                                              async (x, t) => await x.GetNameAsync(t)
                                                                   .ConfigureAwait(false) == "Not a Home",
                                                               token: token).ConfigureAwait(false);
                     if (value == "Bolt Hole")
@@ -2044,9 +2063,9 @@ namespace Chummer.Backend.Equipment
                 using (LockObject.EnterReadLock())
                     return LP - Comforts - Area - Security +
                            // HT 140: Bonus LP cannot exceed 2x base LP
-                           Math.Min(Roommates + BonusLP - LifestyleQualities.Sum(x => x.LPCost < 0, x => x.LPCost),
+                           Math.Min(Roommates + BonusLP - LifestyleQualities.Sum(x => Math.Min(x.LPCost, 0)),
                                2*LP) -
-                           LifestyleQualities.Sum(x => x.LPCost > 0, x => x.LPCost);
+                           LifestyleQualities.Sum(x => Math.Max(x.LPCost, 0));
             }
         }
 
@@ -2063,9 +2082,9 @@ namespace Chummer.Backend.Equipment
                        + Math.Min(await GetRoommatesAsync(token).ConfigureAwait(false) +
                                   await GetBonusLPAsync(token).ConfigureAwait(false) -
                                   await LifestyleQualities
-                                      .SumAsync(x => x.LPCost < 0, x => x.GetLPCostAsync(token), token)
+                                      .SumAsync(async (x, t) => Math.Min(await x.GetLPCostAsync(t).ConfigureAwait(false), 0), token)
                                       .ConfigureAwait(false), 2*LP) -
-                       await LifestyleQualities.SumAsync(x => x.LPCost > 0, x => x.GetLPCostAsync(token), token).ConfigureAwait(false);
+                       await LifestyleQualities.SumAsync(async (x, t) => Math.Max(await x.GetLPCostAsync(t).ConfigureAwait(false), 0), token).ConfigureAwait(false);
             }
             finally
             {
@@ -2232,7 +2251,25 @@ namespace Chummer.Backend.Equipment
         }
 
         /// <summary>
-        /// Advance Lifestyle Neighborhood Entertainment.
+        /// Base level of Comforts.
+        /// </summary>
+        public async Task<int> GetBaseComfortsAsync(CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            IAsyncDisposable objLocker = await LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                return _intBaseComforts;
+            }
+            finally
+            {
+                await objLocker.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
+        /// <summary>
+        /// Base level of Area.
         /// </summary>
         public int BaseArea
         {
@@ -2252,7 +2289,25 @@ namespace Chummer.Backend.Equipment
         }
 
         /// <summary>
-        /// Advance Lifestyle Security Entertainment.
+        /// Base level of Area.
+        /// </summary>
+        public async Task<int> GetBaseAreaAsync(CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            IAsyncDisposable objLocker = await LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                return _intBaseArea;
+            }
+            finally
+            {
+                await objLocker.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
+        /// <summary>
+        /// Base level of Security.
         /// </summary>
         public int BaseSecurity
         {
@@ -2268,6 +2323,24 @@ namespace Chummer.Backend.Equipment
                     if (Interlocked.Exchange(ref _intBaseSecurity, value) != value)
                         OnPropertyChanged();
                 }
+            }
+        }
+
+        /// <summary>
+        /// Base level of Security.
+        /// </summary>
+        public async Task<int> GetBaseSecurityAsync(CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            IAsyncDisposable objLocker = await LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                return _intBaseSecurity;
+            }
+            finally
+            {
+                await objLocker.DisposeAsync().ConfigureAwait(false);
             }
         }
 
@@ -3636,9 +3709,10 @@ namespace Chummer.Backend.Equipment
             try
             {
                 token.ThrowIfCancellationRequested();
-                return BaseArea + await GetAreaAsync(token).ConfigureAwait(false)
-                                + await LifestyleQualities.SumAsync(
-                                    async x => await x.GetOriginSourceAsync(token).ConfigureAwait(false) != QualitySource.BuiltIn,
+                return await GetBaseAreaAsync(token).ConfigureAwait(false)
+                    + await GetAreaAsync(token).ConfigureAwait(false)
+                    + await LifestyleQualities.SumAsync(
+                                    async (x, t) => await x.GetOriginSourceAsync(t).ConfigureAwait(false) != QualitySource.BuiltIn,
                                     lq => lq.Area, token: token).ConfigureAwait(false);
             }
             finally
@@ -3672,9 +3746,10 @@ namespace Chummer.Backend.Equipment
             try
             {
                 token.ThrowIfCancellationRequested();
-                return BaseComforts + await GetComfortsAsync(token).ConfigureAwait(false)
-                                    + await LifestyleQualities.SumAsync(
-                                            async x => await x.GetOriginSourceAsync(token).ConfigureAwait(false) != QualitySource.BuiltIn,
+                return await GetBaseComfortsAsync(token).ConfigureAwait(false)
+                    + await GetComfortsAsync(token).ConfigureAwait(false)
+                    + await LifestyleQualities.SumAsync(
+                                            async (x, t) => await x.GetOriginSourceAsync(t).ConfigureAwait(false) != QualitySource.BuiltIn,
                                             lq => lq.Comforts, token: token)
                                         .ConfigureAwait(false);
             }
@@ -3709,11 +3784,88 @@ namespace Chummer.Backend.Equipment
             try
             {
                 token.ThrowIfCancellationRequested();
-                return BaseSecurity + await GetSecurityAsync(token).ConfigureAwait(false)
-                                    + await LifestyleQualities.SumAsync(
-                                            async x => await x.GetOriginSourceAsync(token).ConfigureAwait(false) != QualitySource.BuiltIn,
+                return await GetBaseSecurityAsync(token).ConfigureAwait(false)
+                    + await GetSecurityAsync(token).ConfigureAwait(false)
+                    + await LifestyleQualities.SumAsync(
+                                            async (x, t) => await x.GetOriginSourceAsync(t).ConfigureAwait(false) != QualitySource.BuiltIn,
                                             lq => lq.Security, token: token)
                                         .ConfigureAwait(false);
+            }
+            finally
+            {
+                await objLocker.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
+        /// <summary>
+        /// Tooltip showing how <see cref="TotalComforts"/> is built from the base rating, spent points, and qualities.
+        /// </summary>
+        /// <param name="token">Cancellation token to listen to.</param>
+        /// <returns>A dice-pool style breakdown of the Comforts total.</returns>
+        public Task<string> GetTotalComfortsTooltipAsync(CancellationToken token = default)
+        {
+            return GetRatingTooltipAsync((objLifestyle, t) => objLifestyle.GetBaseComfortsAsync(t), (objLifestyle, t) => objLifestyle.GetComfortsAsync(t),
+                (objQuality, t) => objQuality.GetComfortsAsync(t), token);
+        }
+
+        /// <summary>
+        /// Tooltip showing how <see cref="TotalArea"/> (Neighborhood) is built from the base rating, spent points, and qualities.
+        /// </summary>
+        /// <param name="token">Cancellation token to listen to.</param>
+        /// <returns>A dice-pool style breakdown of the Neighborhood total.</returns>
+        public Task<string> GetTotalNeighborhoodTooltipAsync(CancellationToken token = default)
+        {
+            return GetRatingTooltipAsync((objLifestyle, t) => objLifestyle.GetBaseAreaAsync(t), (objLifestyle, t) => objLifestyle.GetAreaAsync(t),
+                (objQuality, t) => objQuality.GetAreaAsync(t), token);
+        }
+
+        /// <summary>
+        /// Tooltip showing how <see cref="TotalSecurity"/> is built from the base rating, spent points, and qualities.
+        /// </summary>
+        /// <param name="token">Cancellation token to listen to.</param>
+        /// <returns>A dice-pool style breakdown of the Security total.</returns>
+        public Task<string> GetTotalSecurityTooltipAsync(CancellationToken token = default)
+        {
+            return GetRatingTooltipAsync((objLifestyle, t) => objLifestyle.GetBaseSecurityAsync(t), (objLifestyle, t) => objLifestyle.GetSecurityAsync(t),
+                (objQuality, t) => objQuality.GetSecurityAsync(t), token);
+        }
+
+        private async Task<string> GetRatingTooltipAsync(Func<Lifestyle, CancellationToken, Task<int>> funcBase, Func<Lifestyle, CancellationToken, Task<int>> funcExtra,
+            Func<LifestyleQuality, CancellationToken, Task<int>> funcQuality, CancellationToken token)
+        {
+            string strSpace = await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false);
+            string strLeftPar = await LanguageManager.GetStringAsync("String_LeftPar", token: token).ConfigureAwait(false);
+            string strRightPar = await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false);
+            string strBase = await LanguageManager.GetStringAsync("Label_Base", token: token).ConfigureAwait(false);
+            string strPoints = await LanguageManager.GetStringAsync("Label_LP", token: token).ConfigureAwait(false);
+            strPoints = strPoints.TrimEnd(':', ' ');
+            string strSeparator = strSpace + "+" + strSpace;
+            IAsyncDisposable objLocker = await LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdReturn))
+                {
+                    sbdReturn.Append(strBase, strSpace, strLeftPar, (await funcBase(this, token).ConfigureAwait(false)).ToString(GlobalSettings.CultureInfo), strRightPar);
+                    int intExtra = await funcExtra(this, token).ConfigureAwait(false);
+                    if (intExtra != 0)
+                    {
+                        sbdReturn.Append(strSeparator, strPoints, strSpace, strLeftPar, intExtra.ToString(GlobalSettings.CultureInfo), strRightPar);
+                    }
+
+                    await LifestyleQualities.ForEachAsync(async objQuality =>
+                    {
+                        if (await objQuality.GetOriginSourceAsync(token).ConfigureAwait(false) == QualitySource.BuiltIn)
+                            return;
+                        int intValue = await funcQuality(objQuality, token).ConfigureAwait(false);
+                        if (intValue == 0)
+                            return;
+                        string strName = await objQuality.GetCurrentDisplayNameAsync(token).ConfigureAwait(false);
+                        sbdReturn.Append(strSeparator, strName, strSpace, strLeftPar, intValue.ToString(GlobalSettings.CultureInfo), strRightPar);
+                    }, token).ConfigureAwait(false);
+
+                    return sbdReturn.ToTrimmedString();
+                }
             }
             finally
             {
@@ -3743,7 +3895,7 @@ namespace Chummer.Backend.Equipment
                 token.ThrowIfCancellationRequested();
                 return Math.Max(
                     await GetTotalAreaMaximumAsync(token).ConfigureAwait(false) - (BaseArea + await LifestyleQualities
-                        .SumAsync(async x => await x.GetOriginSourceAsync(token).ConfigureAwait(false) != QualitySource.BuiltIn,
+                        .SumAsync(async (x, t) => await x.GetOriginSourceAsync(t).ConfigureAwait(false) != QualitySource.BuiltIn,
                             lq => lq.Area, token: token)
                         .ConfigureAwait(false)), 0);
             }
@@ -3776,7 +3928,7 @@ namespace Chummer.Backend.Equipment
                 return Math.Max(
                     await GetTotalComfortsMaximumAsync(token).ConfigureAwait(false) - (BaseComforts
                         + await LifestyleQualities
-                            .SumAsync(async x => await x.GetOriginSourceAsync(token).ConfigureAwait(false) != QualitySource.BuiltIn,
+                            .SumAsync(async (x, t) => await x.GetOriginSourceAsync(t).ConfigureAwait(false) != QualitySource.BuiltIn,
                                 lq => lq.Comforts, token: token)
                             .ConfigureAwait(false)), 0);
             }
@@ -3809,7 +3961,7 @@ namespace Chummer.Backend.Equipment
                 return Math.Max(
                     await GetTotalSecurityMaximumAsync(token).ConfigureAwait(false) - (BaseSecurity
                         + await LifestyleQualities
-                            .SumAsync(async x => await x.GetOriginSourceAsync(token).ConfigureAwait(false) != QualitySource.BuiltIn,
+                            .SumAsync(async (x, t) => await x.GetOriginSourceAsync(t).ConfigureAwait(false) != QualitySource.BuiltIn,
                                 lq => lq.Security, token: token)
                             .ConfigureAwait(false)), 0);
             }
@@ -3825,10 +3977,10 @@ namespace Chummer.Backend.Equipment
             {
                 using (LockObject.EnterReadLock())
                 {
-                    return string.Format(GlobalSettings.CultureInfo,
+                    return StringExtensions.FastFormat(GlobalSettings.CultureInfo,
                                          LanguageManager.GetString("Label_SelectAdvancedLifestyle_Base"),
-                                         BaseArea.ToString(GlobalSettings.CultureInfo),
-                                         TotalAreaMaximum.ToString(GlobalSettings.CultureInfo));
+                                         BaseArea,
+                                         TotalAreaMaximum);
                 }
             }
         }
@@ -3839,11 +3991,11 @@ namespace Chummer.Backend.Equipment
             try
             {
                 token.ThrowIfCancellationRequested();
-                return string.Format(
+                return StringExtensions.FastFormat(
                     GlobalSettings.CultureInfo,
                     await LanguageManager.GetStringAsync("Label_SelectAdvancedLifestyle_Base", token: token)
-                                         .ConfigureAwait(false), BaseArea.ToString(GlobalSettings.CultureInfo),
-                    (await GetTotalAreaMaximumAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.CultureInfo));
+                                         .ConfigureAwait(false), BaseArea,
+                    await GetTotalAreaMaximumAsync(token).ConfigureAwait(false));
             }
             finally
             {
@@ -3857,10 +4009,10 @@ namespace Chummer.Backend.Equipment
             {
                 using (LockObject.EnterReadLock())
                 {
-                    return string.Format(GlobalSettings.CultureInfo,
+                    return StringExtensions.FastFormat(GlobalSettings.CultureInfo,
                                          LanguageManager.GetString("Label_SelectAdvancedLifestyle_Base"),
-                                         BaseComforts.ToString(GlobalSettings.CultureInfo),
-                                         TotalComfortsMaximum.ToString(GlobalSettings.CultureInfo));
+                                         BaseComforts,
+                                         TotalComfortsMaximum);
                 }
             }
         }
@@ -3871,12 +4023,11 @@ namespace Chummer.Backend.Equipment
             try
             {
                 token.ThrowIfCancellationRequested();
-                return string.Format(
+                return StringExtensions.FastFormat(
                     GlobalSettings.CultureInfo,
                     await LanguageManager.GetStringAsync("Label_SelectAdvancedLifestyle_Base", token: token)
-                                         .ConfigureAwait(false), BaseComforts.ToString(GlobalSettings.CultureInfo),
-                    (await GetTotalComfortsMaximumAsync(token).ConfigureAwait(false)).ToString(
-                        GlobalSettings.CultureInfo));
+                                         .ConfigureAwait(false), BaseComforts,
+                    await GetTotalComfortsMaximumAsync(token).ConfigureAwait(false));
             }
             finally
             {
@@ -3890,10 +4041,10 @@ namespace Chummer.Backend.Equipment
             {
                 using (LockObject.EnterReadLock())
                 {
-                    return string.Format(GlobalSettings.CultureInfo,
+                    return StringExtensions.FastFormat(GlobalSettings.CultureInfo,
                                          LanguageManager.GetString("Label_SelectAdvancedLifestyle_Base"),
-                                         BaseSecurity.ToString(GlobalSettings.CultureInfo),
-                                         TotalSecurityMaximum.ToString(GlobalSettings.CultureInfo));
+                                         BaseSecurity,
+                                         TotalSecurityMaximum);
                 }
             }
         }
@@ -3904,12 +4055,11 @@ namespace Chummer.Backend.Equipment
             try
             {
                 token.ThrowIfCancellationRequested();
-                return string.Format(
+                return StringExtensions.FastFormat(
                     GlobalSettings.CultureInfo,
                     await LanguageManager.GetStringAsync("Label_SelectAdvancedLifestyle_Base", token: token)
-                                         .ConfigureAwait(false), BaseSecurity.ToString(GlobalSettings.CultureInfo),
-                    (await GetTotalSecurityMaximumAsync(token).ConfigureAwait(false)).ToString(
-                        GlobalSettings.CultureInfo));
+                                         .ConfigureAwait(false), BaseSecurity,
+                    await GetTotalSecurityMaximumAsync(token).ConfigureAwait(false));
             }
             finally
             {
@@ -4008,11 +4158,11 @@ namespace Chummer.Backend.Equipment
 
                 // Base cost multiplier
                 decimal decMultiplier = 1.0m;
-                await LifestyleQualities.ForEachAsync(async x =>
+                await LifestyleQualities.ForEachAsync(async (x, t) =>
                 {
-                    if (await x.GetOriginSourceAsync(token).ConfigureAwait(false) != QualitySource.BuiltIn)
+                    if (await x.GetOriginSourceAsync(t).ConfigureAwait(false) != QualitySource.BuiltIn)
                     {
-                        decimal decInnerMultiplier = await x.GetBaseMultiplierAsync(token).ConfigureAwait(false);
+                        decimal decInnerMultiplier = await x.GetBaseMultiplierAsync(t).ConfigureAwait(false);
                         if (decInnerMultiplier != 0)
                             decMultiplier *= 1.0m + decInnerMultiplier / 100.0m;
                     }
@@ -4032,14 +4182,14 @@ namespace Chummer.Backend.Equipment
                 // Add costs from Entertainment Assets.
                 decMultiplier = 1.0m;
                 decimal decFlatCosts = await LifestyleQualities.SumAsync(
-                    async x => await x.GetOriginSourceAsync(token).ConfigureAwait(false) != QualitySource.BuiltIn && x.Type == QualityType.Entertainment &&
+                    async (x, t) => await x.GetOriginSourceAsync(t).ConfigureAwait(false) != QualitySource.BuiltIn && x.Type == QualityType.Entertainment &&
                                x.Category.Contains("Asset"),
-                    async lq =>
+                    async (lq, t) =>
                     {
-                        decimal decInnerMultiplier = await lq.GetMultiplierAsync(token).ConfigureAwait(false);
+                        decimal decInnerMultiplier = await lq.GetMultiplierAsync(t).ConfigureAwait(false);
                         if (decInnerMultiplier != 0)
                             decMultiplier *= 1.0m + decInnerMultiplier / 100.0m;
-                        return await lq.GetCostAsync(token).ConfigureAwait(false);
+                        return await lq.GetCostAsync(t).ConfigureAwait(false);
                     }, token).ConfigureAwait(false);
                 // Flat costs added after multipliers, as per HT 139
                 if (decMultiplier != 1.0m)
@@ -4049,14 +4199,14 @@ namespace Chummer.Backend.Equipment
                 // Add costs from qualities that are not Entertainment Assets (or Contracts)
                 decMultiplier = 1.0m;
                 decFlatCosts = await LifestyleQualities.SumAsync(
-                    async x => await x.GetOriginSourceAsync(token).ConfigureAwait(false) != QualitySource.BuiltIn && x.Type != QualityType.Entertainment &&
+                    async (x, t) => await x.GetOriginSourceAsync(t).ConfigureAwait(false) != QualitySource.BuiltIn && x.Type != QualityType.Entertainment &&
                                x.Type != QualityType.Contracts,
-                    async lq =>
+                    async (lq, t) =>
                     {
-                        decimal decInnerMultiplier = await lq.GetMultiplierAsync(token).ConfigureAwait(false);
+                        decimal decInnerMultiplier = await lq.GetMultiplierAsync(t).ConfigureAwait(false);
                         if (decInnerMultiplier != 0)
                             decMultiplier *= 1.0m + decInnerMultiplier / 100.0m;
-                        return await lq.GetCostAsync(token).ConfigureAwait(false);
+                        return await lq.GetCostAsync(t).ConfigureAwait(false);
                     }, token).ConfigureAwait(false);
                 // Flat costs added after multipliers, as per HT 139
                 if (decMultiplier != 1.0m)
@@ -4356,7 +4506,7 @@ namespace Chummer.Backend.Equipment
                             // We want to make sure that the largest discounts affect the costliest lifestyle first and the largest markups affect the smallest first
                             List<Lifestyle> lstLifestyles = dicGenericOnceOffImprovementsByUnique.Count > 0
                                 ? await _objCharacter.Lifestyles.ToListAsync(token)
-                                : await _objCharacter.Lifestyles.ToListAsync(async x => await x.GetBaseLifestyleAsync(token).ConfigureAwait(false) == strBaseLifestyle, token);
+                                : await _objCharacter.Lifestyles.ToListAsync(async (x, t) => await x.GetBaseLifestyleAsync(t).ConfigureAwait(false) == strBaseLifestyle, token);
                             Dictionary<Lifestyle, decimal> dicLifestyleCosts = new Dictionary<Lifestyle, decimal>(lstLifestyles.Count);
                             foreach (Lifestyle objLoop in lstLifestyles)
                             {
@@ -4411,7 +4561,7 @@ namespace Chummer.Backend.Equipment
                 // Dependents and metatype adjustments are handled separately
                 List<Quality> lstDependentsQualities =
                     await _objCharacter.Qualities.ToListAsync(
-                        async x => (await x.GetNameAsync(token).ConfigureAwait(false)).Contains("Dependent"), token).ConfigureAwait(false);
+                        async (x, t) => (await x.GetNameAsync(t).ConfigureAwait(false)).Contains("Dependent"), token).ConfigureAwait(false);
                 decimal decDependents = 0;
                 decimal decMetatype = 0;
                 decimal decOther = 1.0m;
@@ -4442,18 +4592,18 @@ namespace Chummer.Backend.Equipment
                 decimal decMultiplier = 1.0m;
                 decimal decBaseMultiplier = 1.0m;
                 decimal decOutingsAndServicesCost = await LifestyleQualities.SumAsync(
-                    async x => await x.GetOriginSourceAsync(token).ConfigureAwait(false) != QualitySource.BuiltIn, async x =>
+                    async (x, t) => await x.GetOriginSourceAsync(t).ConfigureAwait(false) != QualitySource.BuiltIn, async (x, t) =>
                     {
                         switch (x.Type)
                         {
                             case QualityType.Contracts:
-                                decContractCost += await x.GetCostAsync(token).ConfigureAwait(false);
+                                decContractCost += await x.GetCostAsync(t).ConfigureAwait(false);
                                 break;
                             case QualityType.Entertainment when !x.Category.Contains("Asset"):
                             {
-                                decMultiplier *= 1.0m + (await x.GetMultiplierAsync(token).ConfigureAwait(false)) / 100.0m;
-                                decBaseMultiplier *= 1.0m + (await x.GetBaseMultiplierAsync(token).ConfigureAwait(false)) / 100.0m;
-                                return await x.GetCostAsync(token).ConfigureAwait(false);
+                                decMultiplier *= 1.0m + (await x.GetMultiplierAsync(t).ConfigureAwait(false)) / 100.0m;
+                                decBaseMultiplier *= 1.0m + (await x.GetBaseMultiplierAsync(t).ConfigureAwait(false)) / 100.0m;
+                                return await x.GetCostAsync(t).ConfigureAwait(false);
                             }
                         }
                         return 0;
@@ -4584,7 +4734,8 @@ namespace Chummer.Backend.Equipment
                     token.ThrowIfCancellationRequested();
                     ExpenseLogEntry objExpense = new ExpenseLogEntry(_objCharacter);
                     objExpense.Create(decAmount * -1,
-                        await LanguageManager.GetStringAsync("String_ExpenseLifestyle", token: token).ConfigureAwait(false) + " " +
+                        await LanguageManager.GetStringAsync("String_ExpenseLifestyle", token: token).ConfigureAwait(false) +
+                        await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false) +
                         await GetCurrentDisplayNameShortAsync(token).ConfigureAwait(false),
                         ExpenseType.Nuyen, DateTime.Now);
                     await (await _objCharacter.GetExpenseEntriesAsync(token).ConfigureAwait(false))
@@ -4879,10 +5030,10 @@ namespace Chummer.Backend.Equipment
                         }
                     }
 
-                    if (_setMultiplePropertiesChangedAsync.Count > 0)
+                    if (!_setMultiplePropertiesChangedAsync.IsEmpty)
                     {
                         MultiplePropertiesChangedEventArgs objArgs =
-                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties.ToArray());
+                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties);
                         List<Func<Task>> lstFuncs = new List<Func<Task>>(_setMultiplePropertiesChangedAsync.Count);
                         foreach (MultiplePropertiesChangedAsyncEventHandler objEvent in _setMultiplePropertiesChangedAsync)
                         {
@@ -4902,7 +5053,7 @@ namespace Chummer.Backend.Equipment
                     else if (MultiplePropertiesChanged != null)
                     {
                         MultiplePropertiesChangedEventArgs objArgs =
-                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties.ToArray());
+                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties);
                         Utils.RunOnMainThread(() =>
                         {
                             // ReSharper disable once AccessToModifiedClosure
@@ -4910,7 +5061,7 @@ namespace Chummer.Backend.Equipment
                         });
                     }
 
-                    if (_setPropertyChangedAsync.Count > 0)
+                    if (!_setPropertyChangedAsync.IsEmpty)
                     {
                         List<PropertyChangedEventArgs> lstArgsList = setNamesOfChangedProperties.Select(x => new PropertyChangedEventArgs(x)).ToList();
                         List<Func<Task>> lstFuncs = new List<Func<Task>>(lstArgsList.Count * _setPropertyChangedAsync.Count);
@@ -4993,11 +5144,11 @@ namespace Chummer.Backend.Equipment
                             .ConfigureAwait(false);
                     }
 
-                    if (_setMultiplePropertiesChangedAsync.Count > 0)
+                    if (!_setMultiplePropertiesChangedAsync.IsEmpty)
                     {
                         MultiplePropertiesChangedEventArgs objArgs =
-                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties.ToArray());
-                        await ParallelExtensions.ForEachAsync(_setMultiplePropertiesChangedAsync, objEvent => objEvent.Invoke(this, objArgs, token), token).ConfigureAwait(false);
+                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties);
+                        await ParallelExtensions.ForEachAsync(_setMultiplePropertiesChangedAsync, (objEvent, t) => objEvent.Invoke(this, objArgs, t), token).ConfigureAwait(false);
                         if (MultiplePropertiesChanged != null)
                         {
                             await Utils.RunOnMainThreadAsync(() =>
@@ -5010,7 +5161,7 @@ namespace Chummer.Backend.Equipment
                     else if (MultiplePropertiesChanged != null)
                     {
                         MultiplePropertiesChangedEventArgs objArgs =
-                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties.ToArray());
+                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties);
                         await Utils.RunOnMainThreadAsync(() =>
                         {
                             // ReSharper disable once AccessToModifiedClosure
@@ -5018,7 +5169,7 @@ namespace Chummer.Backend.Equipment
                         }, token: token).ConfigureAwait(false);
                     }
 
-                    if (_setPropertyChangedAsync.Count > 0)
+                    if (!_setPropertyChangedAsync.IsEmpty)
                     {
                         List<PropertyChangedEventArgs> lstArgsList = setNamesOfChangedProperties
                             .Select(x => new PropertyChangedEventArgs(x)).ToList();
@@ -5031,17 +5182,18 @@ namespace Chummer.Backend.Equipment
                                 lstAsyncEventsList.Add(new ValueTuple<PropertyChangedAsyncEventHandler, PropertyChangedEventArgs>(objEvent, objArg));
                             }
                         }
-                        await ParallelExtensions.ForEachAsync(lstAsyncEventsList, tupEvent => tupEvent.Item1.Invoke(this, tupEvent.Item2, token), token).ConfigureAwait(false);
+                        await ParallelExtensions.ForEachAsync(lstAsyncEventsList, (tupEvent, t) => tupEvent.Item1.Invoke(this, tupEvent.Item2, t), token).ConfigureAwait(false);
 
                         if (PropertyChanged != null)
                         {
-                            await Utils.RunOnMainThreadAsync(() =>
+                            await Utils.RunOnMainThreadAsync(t =>
                             {
                                 if (PropertyChanged != null)
                                 {
                                     // ReSharper disable once AccessToModifiedClosure
                                     foreach (PropertyChangedEventArgs objArgs in lstArgsList)
                                     {
+                                        t.ThrowIfCancellationRequested();
                                         PropertyChanged.Invoke(this, objArgs);
                                     }
                                 }
@@ -5050,13 +5202,14 @@ namespace Chummer.Backend.Equipment
                     }
                     else if (PropertyChanged != null)
                     {
-                        await Utils.RunOnMainThreadAsync(() =>
+                        await Utils.RunOnMainThreadAsync(t =>
                         {
                             if (PropertyChanged != null)
                             {
                                 // ReSharper disable once AccessToModifiedClosure
                                 foreach (string strPropertyToChange in setNamesOfChangedProperties)
                                 {
+                                    t.ThrowIfCancellationRequested();
                                     PropertyChanged.Invoke(this, new PropertyChangedEventArgs(strPropertyToChange));
                                 }
                             }

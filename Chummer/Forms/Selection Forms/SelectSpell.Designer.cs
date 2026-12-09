@@ -39,6 +39,8 @@ namespace Chummer
             this.lblRange = new System.Windows.Forms.Label();
             this.lblDamageLabel = new System.Windows.Forms.Label();
             this.lblDamage = new System.Windows.Forms.Label();
+            this.lblElementsLabel = new System.Windows.Forms.Label();
+            this.lblElements = new System.Windows.Forms.Label();
             this.lblDurationLabel = new System.Windows.Forms.Label();
             this.lblDuration = new System.Windows.Forms.Label();
             this.lblDVLabel = new System.Windows.Forms.Label();
@@ -58,14 +60,14 @@ namespace Chummer
             this.cboCategory = new Chummer.ElasticComboBox();
             this.tlpMain = new System.Windows.Forms.TableLayoutPanel();
             this.tableLayoutPanel2 = new System.Windows.Forms.TableLayoutPanel();
-            this.tlpButtons = new System.Windows.Forms.TableLayoutPanel();
             this.tlpRight = new System.Windows.Forms.TableLayoutPanel();
             this.tlpTopRight = new System.Windows.Forms.TableLayoutPanel();
+            this.tlpButtons = new System.Windows.Forms.TableLayoutPanel();
             this.tlpMain.SuspendLayout();
             this.tableLayoutPanel2.SuspendLayout();
-            this.tlpButtons.SuspendLayout();
             this.tlpRight.SuspendLayout();
             this.tlpTopRight.SuspendLayout();
+            this.tlpButtons.SuspendLayout();
             this.SuspendLayout();
             // 
             // lstSpells
@@ -75,7 +77,7 @@ namespace Chummer
             this.lstSpells.FormattingEnabled = true;
             this.lstSpells.Location = new System.Drawing.Point(3, 30);
             this.lstSpells.Name = "lstSpells";
-            this.lstSpells.Size = new System.Drawing.Size(297, 390);
+            this.lstSpells.Size = new System.Drawing.Size(297, 361);
             this.lstSpells.TabIndex = 17;
             this.lstSpells.SelectedIndexChanged += new System.EventHandler(this.lstSpells_SelectedIndexChanged);
             this.lstSpells.DoubleClick += new System.EventHandler(this.cmdOK_Click);
@@ -171,6 +173,29 @@ namespace Chummer
             this.lblDamage.Size = new System.Drawing.Size(53, 13);
             this.lblDamage.TabIndex = 9;
             this.lblDamage.Text = "[Damage]";
+            // 
+            // lblElementsLabel
+            // 
+            this.lblElementsLabel.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblElementsLabel.AutoSize = true;
+            this.lblElementsLabel.Location = new System.Drawing.Point(15, 106);
+            this.lblElementsLabel.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblElementsLabel.Name = "lblElementsLabel";
+            this.lblElementsLabel.Size = new System.Drawing.Size(51, 13);
+            this.lblElementsLabel.TabIndex = 43;
+            this.lblElementsLabel.Tag = "Label_Elements";
+            this.lblElementsLabel.Text = "Elements:";
+            // 
+            // lblElements
+            // 
+            this.lblElements.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.lblElements.AutoSize = true;
+            this.lblElements.Location = new System.Drawing.Point(72, 106);
+            this.lblElements.Margin = new System.Windows.Forms.Padding(3, 6, 3, 6);
+            this.lblElements.Name = "lblElements";
+            this.lblElements.Size = new System.Drawing.Size(57, 13);
+            this.lblElements.TabIndex = 44;
+            this.lblElements.Text = "[Elements]";
             // 
             // lblDurationLabel
             // 
@@ -324,6 +349,7 @@ namespace Chummer
             this.chkLimited.TabIndex = 14;
             this.chkLimited.Tag = "Checkbox_SelectSpell_LimitedSpell";
             this.chkLimited.Text = "Limited Spell";
+            this.chkLimited.ToolTipText = "";
             this.chkLimited.UseVisualStyleBackColor = true;
             this.chkLimited.CheckedChanged += new System.EventHandler(this.chkLimited_CheckedChanged);
             // 
@@ -340,6 +366,7 @@ namespace Chummer
             this.chkExtended.TabIndex = 21;
             this.chkExtended.Tag = "Checkbox_SelectSpell_ExtendedSpell";
             this.chkExtended.Text = "Extended Spell";
+            this.chkExtended.ToolTipText = "";
             this.chkExtended.UseVisualStyleBackColor = true;
             this.chkExtended.Visible = false;
             this.chkExtended.CheckedChanged += new System.EventHandler(this.chkExtended_CheckedChanged);
@@ -356,6 +383,7 @@ namespace Chummer
             this.chkAlchemical.TabIndex = 15;
             this.chkAlchemical.Tag = "Checkbox_SelectSpell_Alchemical";
             this.chkAlchemical.Text = "Alchemical Preparation";
+            this.chkAlchemical.ToolTipText = "";
             this.chkAlchemical.UseVisualStyleBackColor = true;
             // 
             // chkFreeBonus
@@ -371,6 +399,7 @@ namespace Chummer
             this.chkFreeBonus.TabIndex = 22;
             this.chkFreeBonus.Tag = "Checkbox_Free";
             this.chkFreeBonus.Text = "Free!";
+            this.chkFreeBonus.ToolTipText = "";
             this.chkFreeBonus.UseVisualStyleBackColor = true;
             // 
             // lblCategory
@@ -404,21 +433,24 @@ namespace Chummer
             this.tlpMain.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
             this.tlpMain.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
             this.tlpMain.Controls.Add(this.tableLayoutPanel2, 0, 0);
-            this.tlpMain.Controls.Add(this.tlpButtons, 1, 2);
             this.tlpMain.Controls.Add(this.tlpRight, 1, 1);
             this.tlpMain.Controls.Add(this.tlpTopRight, 1, 0);
+            this.tlpMain.Controls.Add(this.tlpButtons, 1, 3);
             this.tlpMain.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tlpMain.Location = new System.Drawing.Point(9, 9);
             this.tlpMain.Name = "tlpMain";
-            this.tlpMain.RowCount = 3;
+            this.tlpMain.RowCount = 4;
             this.tlpMain.RowStyles.Add(new System.Windows.Forms.RowStyle());
             this.tlpMain.RowStyles.Add(new System.Windows.Forms.RowStyle());
             this.tlpMain.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tlpMain.RowStyles.Add(new System.Windows.Forms.RowStyle());
             this.tlpMain.Size = new System.Drawing.Size(606, 423);
             this.tlpMain.TabIndex = 39;
             // 
             // tableLayoutPanel2
             // 
+            this.tableLayoutPanel2.AutoSize = true;
+            this.tableLayoutPanel2.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             this.tableLayoutPanel2.ColumnCount = 2;
             this.tableLayoutPanel2.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
             this.tableLayoutPanel2.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
@@ -433,28 +465,8 @@ namespace Chummer
             this.tlpMain.SetRowSpan(this.tableLayoutPanel2, 3);
             this.tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle());
             this.tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tableLayoutPanel2.Size = new System.Drawing.Size(303, 423);
+            this.tableLayoutPanel2.Size = new System.Drawing.Size(303, 394);
             this.tableLayoutPanel2.TabIndex = 39;
-            // 
-            // tlpButtons
-            // 
-            this.tlpButtons.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
-            this.tlpButtons.AutoSize = true;
-            this.tlpButtons.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.tlpButtons.ColumnCount = 3;
-            this.tlpButtons.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 33.33333F));
-            this.tlpButtons.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 33.33333F));
-            this.tlpButtons.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 33.33333F));
-            this.tlpButtons.Controls.Add(this.cmdCancel, 0, 0);
-            this.tlpButtons.Controls.Add(this.cmdOKAdd, 1, 0);
-            this.tlpButtons.Controls.Add(this.cmdOK, 2, 0);
-            this.tlpButtons.Location = new System.Drawing.Point(348, 394);
-            this.tlpButtons.Margin = new System.Windows.Forms.Padding(0);
-            this.tlpButtons.Name = "tlpButtons";
-            this.tlpButtons.RowCount = 1;
-            this.tlpButtons.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tlpButtons.Size = new System.Drawing.Size(258, 29);
-            this.tlpButtons.TabIndex = 40;
             // 
             // tlpRight
             // 
@@ -463,29 +475,32 @@ namespace Chummer
             this.tlpRight.ColumnCount = 2;
             this.tlpRight.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
             this.tlpRight.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tlpRight.Controls.Add(this.lblSource, 1, 10);
-            this.tlpRight.Controls.Add(this.lblSourceLabel, 0, 10);
-            this.tlpRight.Controls.Add(this.chkFreeBonus, 0, 9);
+            this.tlpRight.Controls.Add(this.lblSource, 1, 11);
+            this.tlpRight.Controls.Add(this.lblSourceLabel, 0, 11);
+            this.tlpRight.Controls.Add(this.chkFreeBonus, 0, 10);
             this.tlpRight.Controls.Add(this.lblTypeLabel, 0, 1);
             this.tlpRight.Controls.Add(this.lblType, 1, 1);
             this.tlpRight.Controls.Add(this.lblDescriptors, 1, 0);
             this.tlpRight.Controls.Add(this.lblDescriptorsLabel, 0, 0);
-            this.tlpRight.Controls.Add(this.chkExtended, 0, 7);
-            this.tlpRight.Controls.Add(this.chkLimited, 0, 6);
+            this.tlpRight.Controls.Add(this.chkExtended, 0, 8);
+            this.tlpRight.Controls.Add(this.chkLimited, 0, 7);
             this.tlpRight.Controls.Add(this.lblRange, 1, 2);
-            this.tlpRight.Controls.Add(this.lblDV, 1, 5);
-            this.tlpRight.Controls.Add(this.lblDuration, 1, 4);
-            this.tlpRight.Controls.Add(this.lblDVLabel, 0, 5);
-            this.tlpRight.Controls.Add(this.lblDurationLabel, 0, 4);
+            this.tlpRight.Controls.Add(this.lblDV, 1, 6);
+            this.tlpRight.Controls.Add(this.lblDuration, 1, 5);
+            this.tlpRight.Controls.Add(this.lblDVLabel, 0, 6);
+            this.tlpRight.Controls.Add(this.lblDurationLabel, 0, 5);
             this.tlpRight.Controls.Add(this.lblDamage, 1, 3);
             this.tlpRight.Controls.Add(this.lblDamageLabel, 0, 3);
+            this.tlpRight.Controls.Add(this.lblElementsLabel, 0, 4);
+            this.tlpRight.Controls.Add(this.lblElements, 1, 4);
             this.tlpRight.Controls.Add(this.lblRangeLabel, 0, 2);
-            this.tlpRight.Controls.Add(this.chkAlchemical, 0, 8);
+            this.tlpRight.Controls.Add(this.chkAlchemical, 0, 9);
             this.tlpRight.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tlpRight.Location = new System.Drawing.Point(303, 26);
             this.tlpRight.Margin = new System.Windows.Forms.Padding(0);
             this.tlpRight.Name = "tlpRight";
-            this.tlpRight.RowCount = 11;
+            this.tlpRight.RowCount = 12;
+            this.tlpRight.RowStyles.Add(new System.Windows.Forms.RowStyle());
             this.tlpRight.RowStyles.Add(new System.Windows.Forms.RowStyle());
             this.tlpRight.RowStyles.Add(new System.Windows.Forms.RowStyle());
             this.tlpRight.RowStyles.Add(new System.Windows.Forms.RowStyle());
@@ -519,6 +534,26 @@ namespace Chummer
             this.tlpTopRight.Size = new System.Drawing.Size(303, 26);
             this.tlpTopRight.TabIndex = 42;
             // 
+            // tlpButtons
+            // 
+            this.tlpButtons.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
+            this.tlpButtons.AutoSize = true;
+            this.tlpButtons.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+            this.tlpButtons.ColumnCount = 3;
+            this.tlpButtons.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 33.33333F));
+            this.tlpButtons.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 33.33333F));
+            this.tlpButtons.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 33.33333F));
+            this.tlpButtons.Controls.Add(this.cmdCancel, 0, 0);
+            this.tlpButtons.Controls.Add(this.cmdOKAdd, 1, 0);
+            this.tlpButtons.Controls.Add(this.cmdOK, 2, 0);
+            this.tlpButtons.Location = new System.Drawing.Point(348, 394);
+            this.tlpButtons.Margin = new System.Windows.Forms.Padding(0);
+            this.tlpButtons.Name = "tlpButtons";
+            this.tlpButtons.RowCount = 1;
+            this.tlpButtons.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tlpButtons.Size = new System.Drawing.Size(258, 29);
+            this.tlpButtons.TabIndex = 40;
+            // 
             // SelectSpell
             // 
             this.AcceptButton = this.cmdOK;
@@ -542,12 +577,12 @@ namespace Chummer
             this.tlpMain.PerformLayout();
             this.tableLayoutPanel2.ResumeLayout(false);
             this.tableLayoutPanel2.PerformLayout();
-            this.tlpButtons.ResumeLayout(false);
-            this.tlpButtons.PerformLayout();
             this.tlpRight.ResumeLayout(false);
             this.tlpRight.PerformLayout();
             this.tlpTopRight.ResumeLayout(false);
             this.tlpTopRight.PerformLayout();
+            this.tlpButtons.ResumeLayout(false);
+            this.tlpButtons.PerformLayout();
             this.ResumeLayout(false);
             this.PerformLayout();
 
@@ -564,6 +599,8 @@ namespace Chummer
         private System.Windows.Forms.Label lblRange;
         private System.Windows.Forms.Label lblDamageLabel;
         private System.Windows.Forms.Label lblDamage;
+        private System.Windows.Forms.Label lblElementsLabel;
+        private System.Windows.Forms.Label lblElements;
         private System.Windows.Forms.Label lblDurationLabel;
         private System.Windows.Forms.Label lblDuration;
         private System.Windows.Forms.Label lblDVLabel;

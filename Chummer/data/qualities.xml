@@ -187,8 +187,13 @@
     </quality>   
     <quality>
       <id>db579224-99c7-48e0-84ab-77a987a84f4a</id>
+<<<<<<< HEAD
       <name>Double Jointed</name>
       <karma>12</karma>
+=======
+      <name>Double-Jointed</name>
+      <karma>6</karma>
+>>>>>>> upstream/master
       <category>Positive</category>
       <limit>False</limit>
       <bonus>
@@ -375,10 +380,22 @@
       <name>Juryrigger</name>
       <karma>12</karma>
       <category>Positive</category>
+<<<<<<< HEAD
       <limit>False</limit>
       <bonus />
       <source>SR6</source>
       <page>72</page>
+=======
+      <bonus>
+        <skillcategory>
+          <name>Technical Active</name>
+          <bonus>2</bonus>
+          <condition>LimitCondition_Juryrigging</condition>
+        </skillcategory>
+      </bonus>
+      <source>SR5</source>
+      <page>75</page>
+>>>>>>> upstream/master
     </quality>
    <!-- <quality>
       <id>78f7456d-78b8-461e-a2b2-bd0d63c48712</id>
@@ -597,7 +614,7 @@
         <toxininjectionresist>2</toxininjectionresist>
       </bonus>
       <source>SR5</source>
-      <page>77</page>
+      <page>66</page>
     </quality>
     <quality>
       <id>5c022754-f7cf-479f-80b2-de8454fd76e4</id>
@@ -632,6 +649,11 @@
       <limit>False</limit>
       <bonus>
         <selecttext xml="traditions.xml" xpath="/chummer/spirits/spirit[not(contains(name, 'Watcher') or contains(name, 'Homunculus'))]" allowedit="True" />
+        <specificskill>
+          <name>Binding</name>
+          <bonus>1</bonus>
+          <condition>LimitCondition_SpiritChosen</condition>
+        </specificskill>
       </bonus>
       <required>
         <oneof>
@@ -832,7 +854,18 @@
       <name>Spacer</name>
       <karma>3</karma>
       <category>Positive</category>
-      <bonus />
+      <bonus>
+        <skillcategory>
+          <name>Physical Active</name>
+          <bonus>1</bonus>
+          <condition>LimitCondition_GravityNonEarth</condition>
+        </skillcategory>
+        <skillcategory>
+          <name>Combat Active</name>
+          <bonus>1</bonus>
+          <condition>LimitCondition_GravityNonEarth</condition>
+        </skillcategory>
+      </bonus>
       <source>RG</source>
       <page>169</page>
     </quality>
@@ -1377,8 +1410,14 @@
       <limit>False</limit>
       <bonus>
       </bonus>
+<<<<<<< HEAD
       <source>SR6</source>
       <page>75</page>
+=======
+      <nameonpage>Combat Paralyisis</nameonpage>
+      <source>SR5</source>
+      <page>80</page>
+>>>>>>> upstream/master
     </quality>
     <quality>
       <id>2b9a495d-b735-416b-a000-f648c3b4191a</id>
@@ -1852,6 +1891,7 @@
           <val>200</val>
         </skillcategorypointcostmultiplier>
         <skillgroupcategorydisable>Social Active</skillgroupcategorydisable>
+        <blockskillcategorydefaulting>Social Active</blockskillcategorydefaulting>
       </bonus>
       <source>SR5</source>
       <page>85</page>
@@ -1908,7 +1948,18 @@
       <name>Earther</name>
       <karma>-3</karma>
       <category>Negative</category>
-      <bonus />
+      <bonus>
+        <skillcategory>
+          <name>Physical Active</name>
+          <bonus>-2</bonus>
+          <condition>LimitCondition_GravityNonEarth</condition>
+        </skillcategory>
+        <skillcategory>
+          <name>Combat Active</name>
+          <bonus>-2</bonus>
+          <condition>LimitCondition_GravityNonEarth</condition>
+        </skillcategory>
+      </bonus>
       <source>RG</source>
       <page>169</page>
     </quality>
@@ -2685,7 +2736,7 @@
         <astralreputation>-1</astralreputation>
       </bonus>
       <source>SG</source>
-      <page>199</page>
+      <page>207</page>
     </quality>
     <!-- End Region -->
     <!--Region Bullets and Bandages Positive Qualities -->
@@ -2930,12 +2981,12 @@
           <name>Academic</name>
           <val>-1</val>
           <min>3</min>
-          <condition>career</condition>
+          <condition>/character/created</condition>
         </skillcategorykarmacost>
         <skillcategorykarmacostmultiplier>
           <name>Academic</name>
           <val>50</val>
-          <condition>create</condition>
+          <condition>/character/created = false</condition>
         </skillcategorykarmacostmultiplier>
         <skillcategorypointcostmultiplier>
           <name>Academic</name>
@@ -2944,7 +2995,7 @@
         <skillcategoryspecializationkarmacostmultiplier>
           <name>Academic</name>
           <val>50</val>
-          <condition>create</condition>
+          <condition>/character/created = false</condition>
         </skillcategoryspecializationkarmacostmultiplier>
       </bonus>
       <source>RF</source>
@@ -3035,6 +3086,15 @@
           <quality>Fame: Global</quality>
         </oneof>
       </forbidden>
+      <required>
+        <oneof>
+          <gear minrating="3">Fake SIN</gear>
+          <quality>SINner (Criminal)</quality>
+          <quality>SINner (National)</quality>
+          <quality>SINner (Corporate Limited)</quality>
+          <quality>SINner (Corporate)</quality>
+        </oneof>
+      </required>
       <source>RF</source>
       <page>146</page>
     </quality>
@@ -3063,6 +3123,15 @@
           <quality>Fame: Global</quality>
         </oneof>
       </forbidden>
+      <required>
+        <oneof>
+          <gear minrating="3">Fake SIN</gear>
+          <quality>SINner (Criminal)</quality>
+          <quality>SINner (National)</quality>
+          <quality>SINner (Corporate Limited)</quality>
+          <quality>SINner (Corporate)</quality>
+        </oneof>
+      </required>
       <source>RF</source>
       <page>146</page>
     </quality>
@@ -3091,6 +3160,15 @@
           <quality>Fame: Global</quality>
         </oneof>
       </forbidden>
+      <required>
+        <oneof>
+          <gear minrating="3">Fake SIN</gear>
+          <quality>SINner (Criminal)</quality>
+          <quality>SINner (National)</quality>
+          <quality>SINner (Corporate Limited)</quality>
+          <quality>SINner (Corporate)</quality>
+        </oneof>
+      </required>
       <source>RF</source>
       <page>147</page>
     </quality>
@@ -3118,6 +3196,15 @@
           <quality>Fame: Local</quality>
         </oneof>
       </forbidden>
+      <required>
+        <oneof>
+          <gear minrating="3">Fake SIN</gear>
+          <quality>SINner (Criminal)</quality>
+          <quality>SINner (National)</quality>
+          <quality>SINner (Corporate Limited)</quality>
+          <quality>SINner (Corporate)</quality>
+        </oneof>
+      </required>
       <source>RF</source>
       <page>147</page>
     </quality>
@@ -3169,31 +3256,31 @@
           <name />
           <val>-1</val>
           <max>5</max>
-          <condition>career</condition>
+          <condition>/character/created</condition>
         </activeskillkarmacost>
         <activeskillkarmacost>
           <name />
           <val>2</val>
           <min>6</min>
-          <condition>career</condition>
+          <condition>/character/created</condition>
         </activeskillkarmacost>
         <knowledgeskillkarmacostmin>
           <name />
           <val>1</val>
           <max>5</max>
-          <condition>career</condition>
+          <condition>/character/created</condition>
         </knowledgeskillkarmacostmin>
         <knowledgeskillkarmacost>
           <name />
           <val>-1</val>
           <max>5</max>
-          <condition>career</condition>
+          <condition>/character/created</condition>
         </knowledgeskillkarmacost>
         <knowledgeskillkarmacost>
           <name />
           <val>2</val>
           <min>6</min>
-          <condition>career</condition>
+          <condition>/character/created</condition>
         </knowledgeskillkarmacost>
       </bonus>
       <source>RF</source>
@@ -3226,7 +3313,7 @@
           <name>Language</name>
           <val>-1</val>
           <min>3</min>
-          <condition>career</condition>
+          <condition>/character/created</condition>
         </skillcategorykarmacost>
         <skillcategorypointcostmultiplier>
           <name>Language</name>
@@ -3382,6 +3469,11 @@
       <category>Positive</category>
       <bonus>
         <selecttext />
+        <limitmodifier>
+          <limit>Social</limit>
+          <value>1</value>
+          <condition>LimitCondition_OrganizationMembers</condition>
+        </limitmodifier>
       </bonus>
       <source>RF</source>
       <page>86</page>
@@ -3393,6 +3485,11 @@
       <category>Positive</category>
       <bonus>
         <selecttext />
+        <limitmodifier>
+          <limit>Social</limit>
+          <value>2</value>
+          <condition>LimitCondition_OrganizationMembers</condition>
+        </limitmodifier>
       </bonus>
       <source>RF</source>
       <page>86</page>
@@ -3404,6 +3501,11 @@
       <category>Positive</category>
       <bonus>
         <selecttext />
+        <limitmodifier>
+          <limit>Social</limit>
+          <value>3</value>
+          <condition>LimitCondition_OrganizationMembers</condition>
+        </limitmodifier>
       </bonus>
       <source>RF</source>
       <page>86</page>
@@ -3415,6 +3517,11 @@
       <category>Positive</category>
       <bonus>
         <selecttext />
+        <limitmodifier>
+          <limit>Social</limit>
+          <value>1</value>
+          <condition>LimitCondition_PublicUnderAuthority</condition>
+        </limitmodifier>
       </bonus>
       <source>RF</source>
       <page>86</page>
@@ -3426,6 +3533,11 @@
       <category>Positive</category>
       <bonus>
         <selecttext />
+        <limitmodifier>
+          <limit>Social</limit>
+          <value>2</value>
+          <condition>LimitCondition_PublicUnderAuthority</condition>
+        </limitmodifier>
       </bonus>
       <source>RF</source>
       <page>86</page>
@@ -3437,6 +3549,11 @@
       <category>Positive</category>
       <bonus>
         <selecttext />
+        <limitmodifier>
+          <limit>Social</limit>
+          <value>3</value>
+          <condition>LimitCondition_PublicUnderAuthority</condition>
+        </limitmodifier>
       </bonus>
       <source>RF</source>
       <page>86</page>
@@ -3468,7 +3585,7 @@
           <name>Street</name>
           <val>-1</val>
           <min>3</min>
-          <condition>career</condition>
+          <condition>/character/created</condition>
         </skillcategorykarmacost>
         <skillcategorypointcostmultiplier>
           <name>Street</name>
@@ -3590,7 +3707,7 @@
           <name>Professional</name>
           <val>-1</val>
           <min>3</min>
-          <condition>career</condition>
+          <condition>/character/created</condition>
         </skillcategorykarmacost>
         <skillcategorypointcostmultiplier>
           <name>Professional</name>
@@ -4026,13 +4143,21 @@
       <bonus>
         <selecttext />
       </bonus>
-
       <forbidden>
         <oneof>
           <quality>Day Job (20 hrs)</quality>
           <quality>Day Job (40 hrs)</quality>
         </oneof>
       </forbidden>
+      <required>
+        <oneof>
+          <gear minrating="4">Fake SIN</gear>
+          <quality>SINner (Criminal)</quality>
+          <quality>SINner (National)</quality>
+          <quality>SINner (Corporate Limited)</quality>
+          <quality>SINner (Corporate)</quality>
+        </oneof>
+      </required>
       <source>RF</source>
       <page>154</page>
     </quality>
@@ -4044,13 +4169,21 @@
       <bonus>
         <selecttext />
       </bonus>
-
       <forbidden>
         <oneof>
           <quality>Day Job (10 hrs)</quality>
           <quality>Day Job (40 hrs)</quality>
         </oneof>
       </forbidden>
+      <required>
+        <oneof>
+          <gear minrating="4">Fake SIN</gear>
+          <quality>SINner (Criminal)</quality>
+          <quality>SINner (National)</quality>
+          <quality>SINner (Corporate Limited)</quality>
+          <quality>SINner (Corporate)</quality>
+        </oneof>
+      </required>
       <source>RF</source>
       <page>154</page>
     </quality>
@@ -4062,13 +4195,21 @@
       <bonus>
         <selecttext />
       </bonus>
-
       <forbidden>
         <oneof>
           <quality>Day Job (10 hrs)</quality>
           <quality>Day Job (20 hrs)</quality>
         </oneof>
       </forbidden>
+      <required>
+        <oneof>
+          <gear minrating="4">Fake SIN</gear>
+          <quality>SINner (Criminal)</quality>
+          <quality>SINner (National)</quality>
+          <quality>SINner (Corporate Limited)</quality>
+          <quality>SINner (Corporate)</quality>
+        </oneof>
+      </required>
       <source>RF</source>
       <page>154</page>
     </quality>
@@ -4929,6 +5070,18 @@
           <quality>Changeling (Class III SURGE)</quality>
         </oneof>
       </required>
+      <naturalweapons>
+        <naturalweapon>
+          <name>Quills</name>
+          <reach>0</reach>
+          <damage>({STR}+1)P</damage>
+          <ap>+1</ap>
+          <useskill>Exotic Melee Weapon</useskill>
+          <accuracy>Physical</accuracy>
+          <source>RF</source>
+          <page>111</page>
+        </naturalweapon>
+      </naturalweapons>
       <source>RF</source>
       <page>111</page>
     </quality>
@@ -5137,7 +5290,7 @@
         </oneof>
       </required>
       <source>RF</source>
-      <page>111</page>
+      <page>112</page>
     </quality>
     <quality>
       <id>bbabf58c-e3b7-49c0-be8f-29f7d8011814</id>
@@ -5305,7 +5458,18 @@
       <karma>4</karma>
       <category>Positive</category>
       <metagenic>True</metagenic>
-      <bonus />
+      <bonus>
+        <specificskill>
+          <name>Survival</name>
+          <bonus>1</bonus>
+          <condition>LimitCondition_ClimateArctic</condition>
+        </specificskill>
+        <specificskill>
+          <name>Survival</name>
+          <bonus>-1</bonus>
+          <condition>LimitCondition_ClimateDesert</condition>
+        </specificskill>
+      </bonus>
       <forbidden>
         <oneof>
           <quality>Climate Adaptation (Desert)</quality>
@@ -5327,7 +5491,18 @@
       <karma>4</karma>
       <category>Positive</category>
       <metagenic>True</metagenic>
-      <bonus />
+      <bonus>
+        <specificskill>
+          <name>Survival</name>
+          <bonus>1</bonus>
+          <condition>LimitCondition_ClimateDesert</condition>
+        </specificskill>
+        <specificskill>
+          <name>Survival</name>
+          <bonus>-1</bonus>
+          <condition>LimitCondition_ClimateArctic</condition>
+        </specificskill>
+      </bonus>
       <forbidden>
         <oneof>
           <quality>Climate Adaptation (Arctic)</quality>
@@ -5349,10 +5524,22 @@
       <karma>5</karma>
       <category>Positive</category>
       <metagenic>True</metagenic>
+      <addweapon>Corrosive Spit</addweapon>
       <bonus />
       <forbidden>
         <oneof>
-          <quality>Natural Venom</quality>
+          <quality>Natural Venom (Exhaled, Deadly)</quality>
+          <quality>Natural Venom (Exhaled, Mild)</quality>
+          <quality>Natural Venom (Exhaled, Moderate)</quality>
+          <quality>Natural Venom (Exhaled, Serious)</quality>
+          <quality>Natural Venom (Injected, Deadly)</quality>
+          <quality>Natural Venom (Injected, Mild)</quality>
+          <quality>Natural Venom (Injected, Moderate)</quality>
+          <quality>Natural Venom (Injected, Serious)</quality>
+          <quality>Natural Venom (Spat, Deadly)</quality>
+          <quality>Natural Venom (Spat, Mild)</quality>
+          <quality>Natural Venom (Spat, Moderate)</quality>
+          <quality>Natural Venom (Spat, Serious)</quality>
         </oneof>
       </forbidden>
       <required>
@@ -5417,7 +5604,7 @@
         </oneof>
       </required>
       <source>RF</source>
-      <page>112</page>
+      <page>113</page>
     </quality>
     <quality>
       <id>baee0763-4b49-4568-a80b-e1d4682272cd</id>
@@ -7434,7 +7621,7 @@
           <useskill>Unarmed Combat</useskill>
           <accuracy>Physical</accuracy>
           <source>RF</source>
-          <page>137</page>
+          <page>136</page>
         </naturalweapon>
         <naturalweapon>
           <name>Infected Bite</name>
@@ -7444,7 +7631,7 @@
           <useskill>Unarmed Combat</useskill>
           <accuracy>Physical</accuracy>
           <source>RF</source>
-          <page>137</page>
+          <page>136</page>
         </naturalweapon>
       </naturalweapons>
       <bonus useselected="False">
@@ -7872,7 +8059,7 @@
           <useskill>Unarmed Combat</useskill>
           <accuracy>Physical</accuracy>
           <source>RF</source>
-          <page>137</page>
+          <page>138</page>
         </naturalweapon>
         <naturalweapon>
           <name>Infected Bite</name>
@@ -7882,7 +8069,7 @@
           <useskill>Unarmed Combat</useskill>
           <accuracy>Physical</accuracy>
           <source>RF</source>
-          <page>137</page>
+          <page>138</page>
         </naturalweapon>
       </naturalweapons>
       <bonus useselected="False">
@@ -8006,12 +8193,12 @@
         <naturalweapon>
           <name>Infected Claws</name>
           <reach>0</reach>
-          <damage>({STR}+2)P</damage>
+          <damage>({STR}+1)P</damage>
           <ap>-1</ap>
           <useskill>Unarmed Combat</useskill>
           <accuracy>Physical</accuracy>
           <source>RF</source>
-          <page>137</page>
+          <page>138</page>
         </naturalweapon>
         <naturalweapon>
           <name>Infected Bite</name>
@@ -8021,7 +8208,7 @@
           <useskill>Unarmed Combat</useskill>
           <accuracy>Physical</accuracy>
           <source>RF</source>
-          <page>137</page>
+          <page>138</page>
         </naturalweapon>
       </naturalweapons>
       <bonus useselected="False">
@@ -8150,12 +8337,12 @@
         <naturalweapon>
           <name>Infected Claws</name>
           <reach>0</reach>
-          <damage>({STR}+2)P</damage>
+          <damage>({STR}+1)P</damage>
           <ap>-1</ap>
           <useskill>Unarmed Combat</useskill>
           <accuracy>Physical</accuracy>
           <source>RF</source>
-          <page>137</page>
+          <page>138</page>
         </naturalweapon>
         <naturalweapon>
           <name>Infected Bite</name>
@@ -8165,7 +8352,7 @@
           <useskill>Unarmed Combat</useskill>
           <accuracy>Physical</accuracy>
           <source>RF</source>
-          <page>137</page>
+          <page>138</page>
         </naturalweapon>
       </naturalweapons>
       <bonus useselected="False">
@@ -8294,12 +8481,12 @@
         <naturalweapon>
           <name>Infected Claws</name>
           <reach>0</reach>
-          <damage>({STR}+2)P</damage>
+          <damage>({STR}+1)P</damage>
           <ap>-1</ap>
           <useskill>Unarmed Combat</useskill>
           <accuracy>Physical</accuracy>
           <source>RF</source>
-          <page>137</page>
+          <page>138</page>
         </naturalweapon>
         <naturalweapon>
           <name>Infected Bite</name>
@@ -8309,7 +8496,7 @@
           <useskill>Unarmed Combat</useskill>
           <accuracy>Physical</accuracy>
           <source>RF</source>
-          <page>137</page>
+          <page>138</page>
         </naturalweapon>
       </naturalweapons>
       <bonus useselected="False">
@@ -8438,12 +8625,12 @@
         <naturalweapon>
           <name>Infected Claws</name>
           <reach>0</reach>
-          <damage>({STR}+2)P</damage>
+          <damage>({STR}+1)P</damage>
           <ap>-1</ap>
           <useskill>Unarmed Combat</useskill>
           <accuracy>Physical</accuracy>
           <source>RF</source>
-          <page>137</page>
+          <page>138</page>
         </naturalweapon>
         <naturalweapon>
           <name>Infected Bite</name>
@@ -8453,7 +8640,7 @@
           <useskill>Unarmed Combat</useskill>
           <accuracy>Physical</accuracy>
           <source>RF</source>
-          <page>137</page>
+          <page>138</page>
         </naturalweapon>
       </naturalweapons>
       <bonus useselected="False">
@@ -8582,12 +8769,12 @@
         <naturalweapon>
           <name>Infected Claws</name>
           <reach>0</reach>
-          <damage>({STR}+2)P</damage>
+          <damage>({STR}+1)P</damage>
           <ap>-1</ap>
           <useskill>Unarmed Combat</useskill>
           <accuracy>Physical</accuracy>
           <source>RF</source>
-          <page>137</page>
+          <page>138</page>
         </naturalweapon>
         <naturalweapon>
           <name>Infected Bite</name>
@@ -8597,7 +8784,7 @@
           <useskill>Unarmed Combat</useskill>
           <accuracy>Physical</accuracy>
           <source>RF</source>
-          <page>137</page>
+          <page>138</page>
         </naturalweapon>
       </naturalweapons>
       <bonus useselected="False">
@@ -8726,12 +8913,12 @@
         <naturalweapon>
           <name>Infected Claws</name>
           <reach>0</reach>
-          <damage>({STR}+2)P</damage>
+          <damage>({STR}+1)P</damage>
           <ap>-1</ap>
           <useskill>Unarmed Combat</useskill>
           <accuracy>Physical</accuracy>
           <source>RF</source>
-          <page>137</page>
+          <page>138</page>
         </naturalweapon>
         <naturalweapon>
           <name>Infected Bite</name>
@@ -8741,7 +8928,7 @@
           <useskill>Unarmed Combat</useskill>
           <accuracy>Physical</accuracy>
           <source>RF</source>
-          <page>137</page>
+          <page>138</page>
         </naturalweapon>
       </naturalweapons>
       <bonus useselected="False">
@@ -8871,11 +9058,11 @@
           <name>Infected Bite</name>
           <reach>-1</reach>
           <damage>({STR}+2)P</damage>
-          <ap>-1</ap>
+          <ap>-</ap>
           <useskill>Unarmed Combat</useskill>
           <accuracy>Physical</accuracy>
           <source>RF</source>
-          <page>137</page>
+          <page>138</page>
         </naturalweapon>
       </naturalweapons>
       <bonus useselected="False">
@@ -9003,7 +9190,7 @@
           <useskill>Unarmed Combat</useskill>
           <accuracy>Physical</accuracy>
           <source>RF</source>
-          <page>137</page>
+          <page>138</page>
         </naturalweapon>
         <naturalweapon>
           <name>Infected Bite</name>
@@ -9013,7 +9200,7 @@
           <useskill>Unarmed Combat</useskill>
           <accuracy>Physical</accuracy>
           <source>RF</source>
-          <page>137</page>
+          <page>138</page>
         </naturalweapon>
       </naturalweapons>
       <bonus useselected="False">
@@ -9170,7 +9357,7 @@
           <useskill>Unarmed Combat</useskill>
           <accuracy>Physical</accuracy>
           <source>RF</source>
-          <page>137</page>
+          <page>139</page>
         </naturalweapon>
         <naturalweapon>
           <name>Infected Bite</name>
@@ -9180,7 +9367,7 @@
           <useskill>Unarmed Combat</useskill>
           <accuracy>Physical</accuracy>
           <source>RF</source>
-          <page>137</page>
+          <page>139</page>
         </naturalweapon>
       </naturalweapons>
       <bonus useselected="False">
@@ -9325,7 +9512,7 @@
           <useskill>Unarmed Combat</useskill>
           <accuracy>Physical</accuracy>
           <source>RF</source>
-          <page>137</page>
+          <page>139</page>
         </naturalweapon>
         <naturalweapon>
           <name>Infected Bite</name>
@@ -9335,7 +9522,7 @@
           <useskill>Unarmed Combat</useskill>
           <accuracy>Physical</accuracy>
           <source>RF</source>
-          <page>137</page>
+          <page>139</page>
         </naturalweapon>
       </naturalweapons>
       <bonus useselected="False">
@@ -9484,7 +9671,7 @@
           <useskill>Unarmed Combat</useskill>
           <accuracy>Physical</accuracy>
           <source>RF</source>
-          <page>137</page>
+          <page>139</page>
         </naturalweapon>
         <naturalweapon>
           <name>Infected Bite</name>
@@ -9494,7 +9681,7 @@
           <useskill>Unarmed Combat</useskill>
           <accuracy>Physical</accuracy>
           <source>RF</source>
-          <page>137</page>
+          <page>139</page>
         </naturalweapon>
       </naturalweapons>
       <bonus useselected="False">
@@ -9656,7 +9843,7 @@
           <useskill>Unarmed Combat</useskill>
           <accuracy>Physical</accuracy>
           <source>RF</source>
-          <page>137</page>
+          <page>139</page>
         </naturalweapon>
         <naturalweapon>
           <name>Infected Bite</name>
@@ -9666,7 +9853,7 @@
           <useskill>Unarmed Combat</useskill>
           <accuracy>Physical</accuracy>
           <source>RF</source>
-          <page>137</page>
+          <page>139</page>
         </naturalweapon>
       </naturalweapons>
       <bonus useselected="False">
@@ -9833,7 +10020,7 @@
           <useskill>Unarmed Combat</useskill>
           <accuracy>Physical</accuracy>
           <source>RF</source>
-          <page>137</page>
+          <page>140</page>
         </naturalweapon>
       </naturalweapons>
       <bonus useselected="False">
@@ -9957,6 +10144,11 @@
           <category>Swim</category>
           <val>1</val>
         </walkmultiplier>
+        <specificskill>
+          <name>Swimming</name>
+          <bonus>-4</bonus>
+          <condition>LimitCondition_NoFlotation</condition>
+        </specificskill>
       </bonus>
       <forbidden>
         <oneof>
@@ -9989,7 +10181,7 @@
           <useskill>Unarmed Combat</useskill>
           <accuracy>Physical</accuracy>
           <source>RF</source>
-          <page>137</page>
+          <page>140</page>
         </naturalweapon>
       </naturalweapons>
       <bonus useselected="False">
@@ -10107,6 +10299,11 @@
           <category>Swim</category>
           <val>1</val>
         </walkmultiplier>
+        <specificskill>
+          <name>Swimming</name>
+          <bonus>-4</bonus>
+          <condition>LimitCondition_NoFlotation</condition>
+        </specificskill>
       </bonus>
       <forbidden>
         <oneof>
@@ -10139,7 +10336,7 @@
           <useskill>Unarmed Combat</useskill>
           <accuracy>Physical</accuracy>
           <source>RF</source>
-          <page>137</page>
+          <page>140</page>
         </naturalweapon>
       </naturalweapons>
       <bonus useselected="False">
@@ -10257,6 +10454,11 @@
           <category>Swim</category>
           <val>1</val>
         </walkmultiplier>
+        <specificskill>
+          <name>Swimming</name>
+          <bonus>-4</bonus>
+          <condition>LimitCondition_NoFlotation</condition>
+        </specificskill>
       </bonus>
       <forbidden>
         <oneof>
@@ -10287,7 +10489,7 @@
           <useskill>Unarmed Combat</useskill>
           <accuracy>Physical</accuracy>
           <source>RF</source>
-          <page>137</page>
+          <page>140</page>
         </naturalweapon>
       </naturalweapons>
       <bonus useselected="False">
@@ -10438,7 +10640,7 @@
           <useskill>Unarmed Combat</useskill>
           <accuracy>Physical</accuracy>
           <source>RF</source>
-          <page>137</page>
+          <page>140</page>
         </naturalweapon>
       </naturalweapons>
       <bonus useselected="False">
@@ -10597,7 +10799,7 @@
           <useskill>Unarmed Combat</useskill>
           <accuracy>Physical</accuracy>
           <source>RF</source>
-          <page>137</page>
+          <page>140</page>
         </naturalweapon>
         <naturalweapon>
           <name>Infected Bite</name>
@@ -10607,7 +10809,7 @@
           <useskill>Unarmed Combat</useskill>
           <accuracy>Physical</accuracy>
           <source>RF</source>
-          <page>137</page>
+          <page>140</page>
         </naturalweapon>
       </naturalweapons>
       <bonus useselected="False">
@@ -11156,7 +11358,7 @@
     <quality>
       <id>6d9f205e-52a0-4bb2-a4c2-e49232dd8346</id>
       <name>Infected Optional Power: Paralyzing Howl</name>
-      <karma>9</karma>
+      <karma>12</karma>
       <category>Positive</category>
       <doublecareer>False</doublecareer>
       <bonus>
@@ -11280,7 +11482,13 @@
       <name>I C U</name>
       <karma>6</karma>
       <category>Positive</category>
-      <bonus />
+      <bonus>
+        <specificskill>
+          <name>Computer</name>
+          <bonus>2</bonus>
+          <condition>LimitCondition_SpotSilentIconsInSight</condition>
+        </specificskill>
+      </bonus>
       <source>DT</source>
       <page>44</page>
     </quality>
@@ -11298,7 +11506,18 @@
       <name>Online Fame</name>
       <karma>4</karma>
       <category>Positive</category>
-      <bonus />
+      <bonus>
+        <skillcategory>
+          <name>Social Active</name>
+          <bonus>2</bonus>
+          <condition>LimitCondition_MatrixAcquaintances</condition>
+        </skillcategory>
+        <limitmodifier>
+          <limit>Social</limit>
+          <value>2</value>
+          <condition>LimitCondition_MatrixAcquaintances</condition>
+        </limitmodifier>
+      </bonus>
       <source>DT</source>
       <page>45</page>
     </quality>
@@ -11776,7 +11995,7 @@
         </oneof>
       </required>
       <source>DT</source>
-      <page>148</page>
+      <page>147</page>
     </quality>
     <quality>
       <id>d6ced15f-2ba7-4a02-bfb7-ddcc0a3e263e</id>
@@ -12371,7 +12590,13 @@
       <name>Antipathy</name>
       <karma>-8</karma>
       <category>Negative</category>
-      <bonus />
+      <bonus>
+        <skillcategory>
+          <name>Social Active</name>
+          <bonus>-2</bonus>
+          <condition>LimitCondition_TestSocialOpposed</condition>
+        </skillcategory>
+      </bonus>
       <source>CF</source>
       <page>57</page>
     </quality>
@@ -12399,6 +12624,12 @@
       <karma>-10</karma>
       <category>Negative</category>
       <bonus />
+      <required>
+        <allof>
+          <quality>Antipathy</quality>
+          <ess grade="Used,Standard,Alphaware,Betaware,Deltaware,Gammaware,Omegaware,Greyware">5</ess>
+        </allof>
+      </required>
       <source>CF</source>
       <page>57</page>
     </quality>
@@ -12636,6 +12867,14 @@
           <bonus>-2</bonus>
         </specificskill>
       </bonus>
+      <forbidden>
+        <oneof>
+          <quality>Code of Honor</quality>
+          <quality>Code of Honor: Avenging Angel</quality>
+          <quality>Code of Honor: Black Hat</quality>
+          <quality>Code of Honor: Like a Boss</quality>
+        </oneof>
+      </forbidden>
       <source>CF</source>
       <page>59</page>
     </quality>
@@ -12736,6 +12975,13 @@
       <name>Faceless</name>
       <karma>-6</karma>
       <category>Negative</category>
+      <bonus>
+        <skillcategory>
+          <name>Social Active</name>
+          <bonus>-2</bonus>
+          <condition>LimitCondition_FaceNotDisguised</condition>
+        </skillcategory>
+      </bonus>
       <source>HT</source>
       <page>191</page>
     </quality>
@@ -12748,7 +12994,13 @@
       <name>Chaser</name>
       <karma>4</karma>
       <category>Positive</category>
-      <bonus />
+      <bonus>
+        <skillcategory>
+          <name>Vehicle Active</name>
+          <bonus>2</bonus>
+          <condition>LimitCondition_TestChase</condition>
+        </skillcategory>
+      </bonus>
       <source>R5</source>
       <page>33</page>
     </quality>
@@ -12789,7 +13041,13 @@
       <name>Speed Demon</name>
       <karma>3</karma>
       <category>Positive</category>
-      <bonus />
+      <bonus>
+        <skillcategory>
+          <name>Vehicle Active</name>
+          <bonus>1</bonus>
+          <condition>LimitCondition_HighSpeed</condition>
+        </skillcategory>
+      </bonus>
       <source>R5</source>
       <page>33</page>
     </quality>
@@ -12798,7 +13056,13 @@
       <name>Stunt Driver</name>
       <karma>4</karma>
       <category>Positive</category>
-      <bonus />
+      <bonus>
+        <skillcategory>
+          <name>Vehicle Active</name>
+          <bonus>2</bonus>
+          <condition>LimitCondition_TestVehicleStunt</condition>
+        </skillcategory>
+      </bonus>
       <source>R5</source>
       <page>33</page>
     </quality>
@@ -12821,7 +13085,13 @@
       <name>Accident Prone</name>
       <karma>-4</karma>
       <category>Negative</category>
-      <bonus />
+      <bonus>
+        <skillcategory>
+          <name>Vehicle Active</name>
+          <bonus>-2</bonus>
+          <condition>LimitCondition_DirectingVehicle</condition>
+        </skillcategory>
+      </bonus>
       <source>R5</source>
       <page>33</page>
     </quality>
@@ -12839,7 +13109,13 @@
       <name>Too Much Data</name>
       <karma>-3</karma>
       <category>Negative</category>
-      <bonus />
+      <bonus>
+        <skillcategory>
+          <name>Vehicle Active</name>
+          <bonus>-2</bonus>
+          <condition>LimitCondition_DirectingFourVehicles</condition>
+        </skillcategory>
+      </bonus>
       <source>R5</source>
       <page>34</page>
     </quality>
@@ -13356,6 +13632,11 @@
       <limit>False</limit>
       <bonus>
         <selecttext />
+        <skillcategory>
+          <name>Social Active</name>
+          <bonus>-2</bonus>
+          <condition>LimitCondition_FavorTarget</condition>
+        </skillcategory>
       </bonus>
       <source>CA</source>
       <page>152</page>
@@ -13368,6 +13649,11 @@
       <limit>False</limit>
       <bonus>
         <selecttext />
+        <skillcategory>
+          <name>Social Active</name>
+          <bonus>-4</bonus>
+          <condition>LimitCondition_FavorTarget</condition>
+        </skillcategory>
       </bonus>
       <source>CA</source>
       <page>152</page>
@@ -13380,6 +13666,11 @@
       <limit>False</limit>
       <bonus>
         <selecttext />
+        <skillcategory>
+          <name>Social Active</name>
+          <bonus>-6</bonus>
+          <condition>LimitCondition_FavorTarget</condition>
+        </skillcategory>
       </bonus>
       <source>CA</source>
       <page>152</page>
@@ -13392,6 +13683,11 @@
       <limit>False</limit>
       <bonus>
         <selecttext />
+        <skillcategory>
+          <name>Social Active</name>
+          <bonus>-2</bonus>
+          <condition>LimitCondition_FavorTarget</condition>
+        </skillcategory>
       </bonus>
       <source>CA</source>
       <page>152</page>
@@ -13404,6 +13700,11 @@
       <limit>False</limit>
       <bonus>
         <selecttext />
+        <skillcategory>
+          <name>Social Active</name>
+          <bonus>-4</bonus>
+          <condition>LimitCondition_FavorTarget</condition>
+        </skillcategory>
       </bonus>
       <source>CA</source>
       <page>152</page>
@@ -13416,6 +13717,11 @@
       <limit>False</limit>
       <bonus>
         <selecttext />
+        <skillcategory>
+          <name>Social Active</name>
+          <bonus>-6</bonus>
+          <condition>LimitCondition_FavorTarget</condition>
+        </skillcategory>
       </bonus>
       <source>CA</source>
       <page>152</page>
@@ -13507,7 +13813,7 @@
         </oneof>
       </required>
       <source>DTR</source>
-      <page>151</page>
+      <page>33</page>
     </quality>
     <quality>
       <id>61008635-56be-4a0f-885e-c69cdad6381c</id>
@@ -13544,7 +13850,7 @@
         </oneof>
       </required>
       <source>DTR</source>
-      <page>151</page>
+      <page>33</page>
     </quality>
     <quality>
       <id>128a7a7d-7bd2-400c-a388-fd444672cc07</id>
@@ -13583,7 +13889,7 @@
         </oneof>
       </required>
       <source>DTR</source>
-      <page>151</page>
+      <page>33</page>
     </quality>
     <quality>
       <id>791a36c5-3fff-447e-bf47-ae5c186d5e00</id>
@@ -13635,7 +13941,7 @@
         </oneof>
       </required>
       <source>DTR</source>
-      <page>151</page>
+      <page>33</page>
     </quality>
     <quality>
       <id>64cd8760-41ac-4280-a1bb-ccbe470cb36a</id>
@@ -13652,7 +13958,7 @@
           <power select="Normal Weapons">Immunity</power>
           <power>Realistic Form</power>
           <power select="Insecticides, Mild">Allergy</power>
-          <power select="Blind">Reduced Sense</power>
+          <power select="Blind">Reduced Senses</power>
         </critterpowers>
         <damageresistance>2</damageresistance>
         <enableattribute>
@@ -13674,7 +13980,7 @@
         </oneof>
       </required>
       <source>DTR</source>
-      <page>151</page>
+      <page>33</page>
     </quality>
     <quality>
       <id>3c7f9965-3cf9-4d18-92cd-00b07d18bd96</id>
@@ -13711,7 +14017,7 @@
         </oneof>
       </required>
       <source>DTR</source>
-      <page>151</page>
+      <page>33</page>
     </quality>
     <quality>
       <id>b18aa02f-5259-43ce-9f42-108d4cee192c</id>
@@ -13748,7 +14054,7 @@
         </oneof>
       </required>
       <source>DTR</source>
-      <page>151</page>
+      <page>33</page>
     </quality>
     <quality>
       <id>f6f960ff-f4eb-48ac-ab6e-95e73f523777</id>
@@ -13786,7 +14092,7 @@
         </oneof>
       </required>
       <source>DTR</source>
-      <page>151</page>
+      <page>33</page>
     </quality>
     <quality>
       <id>a752d652-d59b-4bc5-89b4-3a4d2cf763cb</id>
@@ -13823,7 +14129,7 @@
         </oneof>
       </required>
       <source>DTR</source>
-      <page>151</page>
+      <page>33</page>
     </quality>
     <quality>
       <id>a2680005-2e89-4054-8941-91ac53cde39d</id>
@@ -13861,7 +14167,7 @@
         </oneof>
       </required>
       <source>DTR</source>
-      <page>151</page>
+      <page>33</page>
     </quality>
     <quality>
       <id>8726c88b-0c03-41c9-b67c-c0bd8b8f7547</id>
@@ -13900,7 +14206,7 @@
         </oneof>
       </required>
       <source>DTR</source>
-      <page>151</page>
+      <page>33</page>
     </quality>
     <quality>
       <id>7c99a5ee-a98a-429c-a27a-dd007ba9f680</id>
@@ -13938,7 +14244,7 @@
         </oneof>
       </required>
       <source>DTR</source>
-      <page>151</page>
+      <page>33</page>
     </quality>
     <quality>
       <id>e55ea45c-c1c2-47cb-91f3-528683d58c49</id>
@@ -13976,7 +14282,7 @@
         </oneof>
       </required>
       <source>DTR</source>
-      <page>151</page>
+      <page>33</page>
     </quality>
     <quality>
       <id>218a86f5-e292-418d-a3f6-fdb1b9ce5891</id>
@@ -14016,7 +14322,7 @@
         </oneof>
       </required>
       <source>DTR</source>
-      <page>151</page>
+      <page>33</page>
     </quality>
     <quality>
       <id>578fedfb-a533-413c-ae88-4171cbbcf595</id>
@@ -14054,7 +14360,7 @@
         </oneof>
       </required>
       <source>DTR</source>
-      <page>151</page>
+      <page>33</page>
     </quality>
     <quality>
       <id>75b52efb-39a2-471d-8c5a-94341eafb5df</id>
@@ -14091,7 +14397,7 @@
         </oneof>
       </required>
       <source>DTR</source>
-      <page>151</page>
+      <page>33</page>
     </quality>
     <quality>
       <id>5be18c92-264a-48ea-8438-79adfffa88f5</id>
@@ -14130,7 +14436,7 @@
         </oneof>
       </required>
       <source>DTR</source>
-      <page>151</page>
+      <page>33</page>
     </quality>
     <quality>
       <id>0833bbaf-db69-4956-9ad6-1fa6c7674536</id>
@@ -14167,7 +14473,7 @@
         </oneof>
       </required>
       <source>DTR</source>
-      <page>151</page>
+      <page>33</page>
     </quality>
     <quality>
       <id>b22312fc-ccfb-4ad2-ae79-9d988c2e5ad0</id>
@@ -14205,7 +14511,7 @@
         </oneof>
       </required>
       <source>DTR</source>
-      <page>151</page>
+      <page>33</page>
     </quality>
     <quality>
       <id>bce09acf-46b8-4b27-af72-f2ed0909fd9c</id>
@@ -14243,7 +14549,7 @@
         </oneof>
       </required>
       <source>DTR</source>
-      <page>151</page>
+      <page>33</page>
     </quality>
     <quality>
       <id>2570b568-dea1-40b7-a9eb-dfab2e69fde7</id>
@@ -14282,7 +14588,7 @@
         </oneof>
       </required>
       <source>DTR</source>
-      <page>151</page>
+      <page>33</page>
     </quality>
     <quality>
       <id>e1d20998-d6b8-4019-8b55-c3a66a6a239b</id>
@@ -14334,7 +14640,7 @@
         </oneof>
       </required>
       <source>DTR</source>
-      <page>151</page>
+      <page>33</page>
     </quality>
     <quality>
       <id>20543040-e552-4894-ba3b-f05eabcf58ab</id>
@@ -14387,7 +14693,7 @@
         </oneof>
       </required>
       <source>DTR</source>
-      <page>151</page>
+      <page>33</page>
     </quality>
     <quality>
       <id>f34b7ccf-5624-492a-938e-fd39a8887a54</id>
@@ -14404,7 +14710,7 @@
           <power select="Normal Weapons">Immunity</power>
           <power>Realistic Form</power>
           <power select="Insecticides, Mild">Allergy</power>
-          <power select="Blind">Reduced Sense</power>
+          <power select="Blind">Reduced Senses</power>
         </critterpowers>
         <enableattribute>
           <name>MAG</name>
@@ -14425,7 +14731,7 @@
         </oneof>
       </required>
       <source>DTR</source>
-      <page>151</page>
+      <page>33</page>
     </quality>
     <quality>
       <id>fe67d03c-1394-41e0-a82a-532f5fe85d2e</id>
@@ -14463,7 +14769,7 @@
         </oneof>
       </required>
       <source>DTR</source>
-      <page>151</page>
+      <page>33</page>
     </quality>
     <!-- End Region -->
     <!-- Region Forbidden Arcana -->
@@ -14588,11 +14894,6 @@
           </skill>
           <skill>
             <name>Magical Theory (Street)</name>
-            <val>4</val>
-            <type>Knowledge</type>
-          </skill>
-          <skill>
-            <name>Magical Theory</name>
             <val>4</val>
             <type>Knowledge</type>
           </skill>
@@ -15195,6 +15496,10 @@
       <doublecareer>False</doublecareer>
       <bonus>
         <skilldisable>Spellcasting</skilldisable>
+        <!-- One extra summonable spirit type per two full Summoning ranks (FA p.36) -->
+        <addspirit skill="Summoning" ratingdivisor="2">
+          <addtoselected>False</addtoselected>
+        </addspirit>
       </bonus>
       <required>
         <allof>
@@ -16382,7 +16687,10 @@
               <type>Knowledge</type>
             </skill>
             <spell>Shapechange</spell>
-            <tradition>Wicca</tradition>
+            <grouponeof>
+              <tradition>Wicca, Gardnerian</tradition>
+              <tradition>Wicca, Goddess</tradition>
+            </grouponeof>
           </group>
           <group>
             <skill>
@@ -16396,7 +16704,10 @@
               <type>Knowledge</type>
             </skill>
             <spell>[Critter] Form</spell>
-            <tradition>Wicca</tradition>
+            <grouponeof>
+              <tradition>Wicca, Gardnerian</tradition>
+              <tradition>Wicca, Goddess</tradition>
+            </grouponeof>
           </group>
           <group>
             <skill>
@@ -16409,7 +16720,10 @@
               <type>Knowledge</type>
             </skill>
             <spell>[Critter] Form</spell>
-            <tradition>Wicca</tradition>
+            <grouponeof>
+              <tradition>Wicca, Gardnerian</tradition>
+              <tradition>Wicca, Goddess</tradition>
+            </grouponeof>
           </group>
           <group>
             <skill>
@@ -16422,7 +16736,10 @@
               <type>Knowledge</type>
             </skill>
             <spell>Shapechange</spell>
-            <tradition>Wicca</tradition>
+            <grouponeof>
+              <tradition>Wicca, Gardnerian</tradition>
+              <tradition>Wicca, Goddess</tradition>
+            </grouponeof>
           </group>
         </oneof>
       </required>
@@ -17395,7 +17712,7 @@
           <useskill>Throwing Weapons</useskill>
           <accuracy>Physical</accuracy>
           <source>FA</source>
-          <page>133</page>
+          <page>134</page>
         </naturalweapon>
       </naturalweapons>
       <required>
@@ -17426,7 +17743,6 @@
         <oneof>
           <quality>Crystal Eye (One Eye)</quality>
           <quality>Crystal Eye (Two Eyes)</quality>
-          <quality>Crystal Eye (Three Eyes)</quality>
         </oneof>
       </required>
       <source>FA</source>
@@ -18031,6 +18347,11 @@
       <category>Positive</category>
       <bonus>
         <selecttext />
+        <skillcategory>
+          <name>Social Active</name>
+          <bonus>1</bonus>
+          <condition>LimitCondition_CorporationMembers</condition>
+        </skillcategory>
       </bonus>
       <source>SL</source>
       <page>126</page>
@@ -18043,6 +18364,11 @@
       <limit>False</limit>
       <bonus>
         <selecttext />
+        <specificskill>
+          <name>Perception</name>
+          <bonus>2</bonus>
+          <condition>LimitCondition_AttunedLocation</condition>
+        </specificskill>
       </bonus>
       <source>SL</source>
       <page>126</page>
@@ -18055,6 +18381,11 @@
       <limit>False</limit>
       <bonus>
         <selecttext />
+        <specificskill>
+          <name>Perception</name>
+          <bonus>2</bonus>
+          <condition>LimitCondition_AttunedLocation</condition>
+        </specificskill>
       </bonus>
       <source>SL</source>
       <page>126</page>
@@ -18067,6 +18398,11 @@
       <limit>False</limit>
       <bonus>
         <selecttext />
+        <specificskill>
+          <name>Perception</name>
+          <bonus>2</bonus>
+          <condition>LimitCondition_AttunedLocation</condition>
+        </specificskill>
       </bonus>
       <source>SL</source>
       <page>126</page>
@@ -18335,7 +18671,7 @@
     <quality>
       <id>f4a052dc-17ca-4bec-a9bf-30e6da80285e</id>
       <name>Malware Infection</name>
-      <karma>-5</karma>
+      <karma>-6</karma>
       <category>Negative</category>
       <bonus>
         <specificskill>
@@ -18623,6 +18959,11 @@
       <limit>False</limit>
       <bonus>
         <selectsprite />
+        <specificskill>
+          <name>Compiling</name>
+          <bonus>1</bonus>
+          <condition>LimitCondition_SpriteChosen</condition>
+        </specificskill>
       </bonus>
       <required>
         <oneof>
@@ -18989,6 +19330,7 @@
           <bonus>2</bonus>
           <condition>Companion Sprite</condition>
         </specificskill>
+        <fadingvalue specific="Overdrive">-2</fadingvalue>
       </bonus>
       <forbidden>
         <oneof>
@@ -19129,7 +19471,41 @@
       <karma>20</karma>
       <category>Positive</category>
       <doublecareer>False</doublecareer>
-      <bonus />
+      <bonus>
+        <fadingvalue specific="Diffusion of [Matrix Attribute]">-2</fadingvalue>
+        <fadingvalue specific="Infusion of [Matrix Attribute]">-2</fadingvalue>
+        <fadingvalue specific="Puppeteer">-2</fadingvalue>
+        <fadingvalue specific="Resonance Channel">-2</fadingvalue>
+        <fadingvalue specific="Resonance Spike">-2</fadingvalue>
+        <fadingvalue specific="Resonance Veil">-2</fadingvalue>
+        <fadingvalue specific="FAQ">-2</fadingvalue>
+        <fadingvalue specific="Redundancy">-2</fadingvalue>
+        <fadingvalue specific="LOTO">-2</fadingvalue>
+        <fadingvalue specific="Causal Nexus">-2</fadingvalue>
+        <fadingvalue specific="Dissonance Spike">-2</fadingvalue>
+        <fadingvalue specific="Bootleg Program">-2</fadingvalue>
+        <fadingvalue specific="Search History">-2</fadingvalue>
+        <specificskill>
+          <name>Compiling</name>
+          <bonus>2</bonus>
+          <condition>LimitCondition_SpriteData</condition>
+        </specificskill>
+        <specificskill>
+          <name>Compiling</name>
+          <bonus>2</bonus>
+          <condition>LimitCondition_SpriteGeneralist</condition>
+        </specificskill>
+        <specificskill>
+          <name>Decompiling</name>
+          <bonus>2</bonus>
+          <condition>LimitCondition_SpriteData</condition>
+        </specificskill>
+        <specificskill>
+          <name>Decompiling</name>
+          <bonus>2</bonus>
+          <condition>LimitCondition_SpriteGeneralist</condition>
+        </specificskill>
+      </bonus>
       <forbidden>
         <oneof>
           <quality>Resonant Stream: Cyberadept</quality>
@@ -19154,7 +19530,36 @@
       <karma>20</karma>
       <category>Positive</category>
       <doublecareer>False</doublecareer>
-      <bonus />
+      <bonus>
+        <fadingvalue specific="Cleaner">-2</fadingvalue>
+        <fadingvalue specific="Static Veil">-2</fadingvalue>
+        <fadingvalue specific="Pulse Storm">-2</fadingvalue>
+        <fadingvalue specific="Tattletale">-2</fadingvalue>
+        <fadingvalue specific="Derezz">-2</fadingvalue>
+        <fadingvalue specific="Coriolis">-2</fadingvalue>
+        <fadingvalue specific="Hyperthreading">-2</fadingvalue>
+        <fadingvalue specific="Resonance Bind">-2</fadingvalue>
+        <specificskill>
+          <name>Compiling</name>
+          <bonus>2</bonus>
+          <condition>LimitCondition_SpriteCrack</condition>
+        </specificskill>
+        <specificskill>
+          <name>Compiling</name>
+          <bonus>2</bonus>
+          <condition>LimitCondition_SpriteGeneralist</condition>
+        </specificskill>
+        <specificskill>
+          <name>Decompiling</name>
+          <bonus>2</bonus>
+          <condition>LimitCondition_SpriteCrack</condition>
+        </specificskill>
+        <specificskill>
+          <name>Decompiling</name>
+          <bonus>2</bonus>
+          <condition>LimitCondition_SpriteGeneralist</condition>
+        </specificskill>
+      </bonus>
       <forbidden>
         <oneof>
           <quality>Resonant Stream: Cyberadept</quality>
@@ -19179,7 +19584,32 @@
       <karma>20</karma>
       <category>Positive</category>
       <doublecareer>False</doublecareer>
-      <bonus />
+      <bonus>
+        <fadingvalue specific="IC Tray">-2</fadingvalue>
+        <fadingvalue specific="Forced Heuristics">-2</fadingvalue>
+        <fadingvalue specific="Misread Marks">-2</fadingvalue>
+        <fadingvalue specific="Resonance Cache">-2</fadingvalue>
+        <specificskill>
+          <name>Compiling</name>
+          <bonus>2</bonus>
+          <condition>LimitCondition_SpriteFault</condition>
+        </specificskill>
+        <specificskill>
+          <name>Compiling</name>
+          <bonus>2</bonus>
+          <condition>LimitCondition_SpriteGeneralist</condition>
+        </specificskill>
+        <specificskill>
+          <name>Decompiling</name>
+          <bonus>2</bonus>
+          <condition>LimitCondition_SpriteFault</condition>
+        </specificskill>
+        <specificskill>
+          <name>Decompiling</name>
+          <bonus>2</bonus>
+          <condition>LimitCondition_SpriteGeneralist</condition>
+        </specificskill>
+      </bonus>
       <forbidden>
         <oneof>
           <quality>Resonant Stream: Cyberadept</quality>

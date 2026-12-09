@@ -211,6 +211,11 @@ namespace Chummer
             this.nudRating.Name = "nudRating";
             this.nudRating.Size = new System.Drawing.Size(59, 20);
             this.nudRating.TabIndex = 11;
+            this.nudRating.Value = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
             this.nudRating.ValueChanged += new System.EventHandler(this.nudRating_ValueChanged);
             // 
             // lblRatingLabel
@@ -479,6 +484,11 @@ namespace Chummer
             this.nudMarkup.Name = "nudMarkup";
             this.nudMarkup.Size = new System.Drawing.Size(56, 20);
             this.nudMarkup.TabIndex = 20;
+            this.nudMarkup.Value = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
             this.nudMarkup.ValueChanged += new System.EventHandler(this.nudMarkup_ValueChanged);
             // 
             // lblMarkupLabel
@@ -589,10 +599,10 @@ namespace Chummer
             this.gpbCostFilter.AutoSize = true;
             this.gpbCostFilter.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             this.gpbCostFilter.Controls.Add(this.tlpCostFilter);
-            this.gpbCostFilter.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.gpbCostFilter.Dock = System.Windows.Forms.DockStyle.Left;
             this.gpbCostFilter.Location = new System.Drawing.Point(309, 414);
             this.gpbCostFilter.Name = "gpbCostFilter";
-            this.gpbCostFilter.Size = new System.Drawing.Size(454, 97);
+            this.gpbCostFilter.Size = new System.Drawing.Size(146, 97);
             this.gpbCostFilter.TabIndex = 72;
             this.gpbCostFilter.TabStop = false;
             this.gpbCostFilter.Tag = "Label_FilterByCost";
@@ -618,7 +628,7 @@ namespace Chummer
             this.tlpCostFilter.RowStyles.Add(new System.Windows.Forms.RowStyle());
             this.tlpCostFilter.RowStyles.Add(new System.Windows.Forms.RowStyle());
             this.tlpCostFilter.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tlpCostFilter.Size = new System.Drawing.Size(448, 78);
+            this.tlpCostFilter.Size = new System.Drawing.Size(140, 78);
             this.tlpCostFilter.TabIndex = 0;
             // 
             // lblMinimumCost
@@ -678,6 +688,11 @@ namespace Chummer
             this.nudMinimumCost.Name = "nudMinimumCost";
             this.nudMinimumCost.Size = new System.Drawing.Size(74, 20);
             this.nudMinimumCost.TabIndex = 3;
+            this.nudMinimumCost.Value = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
             this.nudMinimumCost.ValueChanged += new System.EventHandler(this.CostFilter);
             // 
             // nudMaximumCost
@@ -704,6 +719,11 @@ namespace Chummer
             this.nudMaximumCost.Name = "nudMaximumCost";
             this.nudMaximumCost.Size = new System.Drawing.Size(74, 20);
             this.nudMaximumCost.TabIndex = 4;
+            this.nudMaximumCost.Value = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
             this.nudMaximumCost.ValueChanged += new System.EventHandler(this.CostFilter);
             // 
             // nudExactCost
@@ -730,6 +750,11 @@ namespace Chummer
             this.nudExactCost.Name = "nudExactCost";
             this.nudExactCost.Size = new System.Drawing.Size(74, 20);
             this.nudExactCost.TabIndex = 5;
+            this.nudExactCost.Value = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
             this.nudExactCost.ValueChanged += new System.EventHandler(this.CostFilter);
             // 
             // tlpMain
@@ -762,6 +787,8 @@ namespace Chummer
             // 
             // tlpLeft
             // 
+            this.tlpLeft.AutoSize = true;
+            this.tlpLeft.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             this.tlpLeft.ColumnCount = 2;
             this.tlpLeft.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
             this.tlpLeft.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
@@ -776,6 +803,12 @@ namespace Chummer
             this.tlpMain.SetRowSpan(this.tlpLeft, 6);
             this.tlpLeft.RowStyles.Add(new System.Windows.Forms.RowStyle());
             this.tlpLeft.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tlpLeft.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 20F));
+            this.tlpLeft.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 20F));
+            this.tlpLeft.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 20F));
+            this.tlpLeft.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 20F));
+            this.tlpLeft.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 20F));
+            this.tlpLeft.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 20F));
             this.tlpLeft.Size = new System.Drawing.Size(306, 514);
             this.tlpLeft.TabIndex = 69;
             // 

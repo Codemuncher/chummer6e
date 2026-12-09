@@ -67,7 +67,9 @@ namespace Chummer
                 _strCachedParentOwnCost = new Microsoft.VisualStudio.Threading.AsyncLazy<string>(
                     async () => (await _objArmor.GetOwnCostAsync().ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo),
                     Utils.JoinableTaskFactory);
-                _strCachedParentOwnWeight = new Lazy<string>(() => _objArmor.OwnWeight.ToString(GlobalSettings.InvariantCultureInfo));
+                _strCachedParentOwnWeight = new Microsoft.VisualStudio.Threading.AsyncLazy<string>(
+                    async () => (await _objArmor.GetOwnWeightAsync().ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo),
+                    Utils.JoinableTaskFactory);
                 _strCachedParentCapacity = new Microsoft.VisualStudio.Threading.AsyncLazy<string>(
                     () => _objArmor.TotalArmorCapacityAsync(GlobalSettings.InvariantCultureInfo), Utils.JoinableTaskFactory);
                 _objParentNode = _objArmor.GetNodeXPath();
@@ -81,7 +83,7 @@ namespace Chummer
             }
         }
 
-        private async void SelectArmorMod_Load(object sender, EventArgs e)
+        private async void SelectArmorMod_Load(object _, EventArgs e)
         {
             bool blnBlackMarketDiscount = await _objCharacter.GetBlackMarketDiscountAsync().ConfigureAwait(false);
             await chkBlackMarketDiscount.DoThreadSafeAsync(x => x.Visible = blnBlackMarketDiscount).ConfigureAwait(false);
@@ -105,7 +107,7 @@ namespace Chummer
                 int intMaxAvail = await (await _objCharacter.GetSettingsAsync().ConfigureAwait(false)).GetMaximumAvailabilityAsync().ConfigureAwait(false);
                 await chkHideOverAvailLimit.DoThreadSafeAsync(x =>
                 {
-                    x.Text = string.Format(GlobalSettings.CultureInfo, x.Text, intMaxAvail);
+                    x.Text = StringExtensions.FastFormat(GlobalSettings.CultureInfo, x.Text, intMaxAvail);
                     x.Visible = true;
                     x.Checked = GlobalSettings.HideItemsOverAvailLimit;
                 }).ConfigureAwait(false);
@@ -114,35 +116,35 @@ namespace Chummer
             await RefreshList().ConfigureAwait(false);
         }
 
-        private async void lstMod_SelectedIndexChanged(object sender, EventArgs e)
+        private async void lstMod_SelectedIndexChanged(object _, EventArgs e)
         {
             await UpdateSelectedArmor().ConfigureAwait(false);
         }
 
-        private void cmdOK_Click(object sender, EventArgs e)
+        private void cmdOK_Click(object _, EventArgs e)
         {
             AddAgain = false;
             AcceptForm();
         }
 
-        private void cmdCancel_Click(object sender, EventArgs e)
+        private void cmdCancel_Click(object _, EventArgs e)
         {
             DialogResult = DialogResult.Cancel;
             Close();
         }
 
-        private async void nudRating_ValueChanged(object sender, EventArgs e)
+        private async void nudRating_ValueChanged(object _, EventArgs e)
         {
             await UpdateSelectedArmor().ConfigureAwait(false);
         }
 
-        private void cmdOKAdd_Click(object sender, EventArgs e)
+        private void cmdOKAdd_Click(object _, EventArgs e)
         {
             AddAgain = true;
             AcceptForm();
         }
 
-        private async void chkFreeItem_CheckedChanged(object sender, EventArgs e)
+        private async void chkFreeItem_CheckedChanged(object _, EventArgs e)
         {
             if (await chkShowOnlyAffordItems.DoThreadSafeFuncAsync(x => x.Checked).ConfigureAwait(false))
             {
@@ -151,7 +153,7 @@ namespace Chummer
             await UpdateSelectedArmor().ConfigureAwait(false);
         }
 
-        private async void nudMarkup_ValueChanged(object sender, EventArgs e)
+        private async void nudMarkup_ValueChanged(object _, EventArgs e)
         {
             if (await chkShowOnlyAffordItems.DoThreadSafeFuncAsync(x => x.Checked).ConfigureAwait(false) && !await chkFreeItem.DoThreadSafeFuncAsync(x => x.Checked).ConfigureAwait(false))
             {
@@ -208,7 +210,7 @@ namespace Chummer
 
         #region Methods
 
-        private async void chkBlackMarketDiscount_CheckedChanged(object sender, EventArgs e)
+        private async void chkBlackMarketDiscount_CheckedChanged(object _, EventArgs e)
         {
             await UpdateSelectedArmor().ConfigureAwait(false);
         }
@@ -241,7 +243,7 @@ namespace Chummer
 
                 string strRatingLabel = objXmlMod.SelectSingleNodeAndCacheExpression("ratinglabel", token)?.Value;
                 strRatingLabel = !string.IsNullOrEmpty(strRatingLabel)
-                    ? string.Format(GlobalSettings.CultureInfo,
+                    ? StringExtensions.FastFormat(
                                     await LanguageManager.GetStringAsync("Label_RatingFormat", token: token).ConfigureAwait(false),
                                     await LanguageManager.GetStringAsync(strRatingLabel, token: token).ConfigureAwait(false))
                     : await LanguageManager.GetStringAsync("Label_Rating", token: token).ConfigureAwait(false);
@@ -353,7 +355,7 @@ namespace Chummer
                 else
                 {
                     string strCostElement = objXmlMod.SelectSingleNodeAndCacheExpression("cost", token)?.Value ?? string.Empty;
-                    strCostElement = strCostElement.ProcessFixedValuesString(intRating);
+                    strCostElement = strCostElement.ProcessFixedValuesString(intRating, token);
                     if (strCostElement.StartsWith("Variable(", StringComparison.Ordinal))
                     {
                         string strFirstHalf = strCostElement.TrimStartOnce("Variable(", true).TrimEndOnce(')');
@@ -411,7 +413,7 @@ namespace Chummer
                     await lblCapacity.DoThreadSafeAsync(x => x.Text = "[" + 0.ToString(GlobalSettings.CultureInfo) + "]", token: token).ConfigureAwait(false);
                 else
                 {
-                    strCapacity = strCapacity.ProcessFixedValuesString(intRating);
+                    strCapacity = strCapacity.ProcessFixedValuesString(intRating, token);
 
                     bool blnSquareBrackets = strCapacity.StartsWith('[');
                     if (blnSquareBrackets)
@@ -445,12 +447,12 @@ namespace Chummer
             }
         }
 
-        private async void RefreshCurrentList(object sender, EventArgs e)
+        private async void RefreshCurrentList(object _, EventArgs e)
         {
             await RefreshList().ConfigureAwait(false);
         }
 
-        private async void CostFilter(object sender, EventArgs e)
+        private async void CostFilter(object _, EventArgs e)
         {
             if (_blnLoading)
                 return;
@@ -458,7 +460,7 @@ namespace Chummer
             await RefreshList().ConfigureAwait(false);
         }
 
-        private void NumericUpDown_KeyDown(object sender, KeyEventArgs e)
+        private void NumericUpDown_KeyDown(object _, KeyEventArgs e)
         {
             if (e.KeyCode == Keys.Enter)
             {
@@ -496,8 +498,9 @@ namespace Chummer
                         }
                     }
 
-                    if (!string.IsNullOrEmpty(txtSearch.Text))
-                        sbdFilter.Append(" and ", CommonFunctions.GenerateSearchXPath(txtSearch.Text));
+                    string strSearch = await txtSearch.DoThreadSafeFuncAsync(x => x.Text, token).ConfigureAwait(false);
+                    if (!string.IsNullOrEmpty(strSearch))
+                        sbdFilter.Append(" and ", CommonFunctions.GenerateSearchXPath(strSearch));
 
                     // Apply cost filtering
                     decimal decMinimumCost = await nudMinimumCost.DoThreadSafeFuncAsync(x => x.Value, token: token).ConfigureAwait(false);
@@ -572,7 +575,7 @@ namespace Chummer
                 {
                     // Add after sort so that it's always at the end
                     lstMods.Add(new ListItem(string.Empty,
-                                             string.Format(GlobalSettings.CultureInfo,
+                                             StringExtensions.FastFormat(GlobalSettings.CultureInfo,
                                                            await LanguageManager.GetStringAsync("String_RestrictedItemsHidden", token: token).ConfigureAwait(false),
                                                            intOverLimit)));
                 }
@@ -609,21 +612,21 @@ namespace Chummer
             }
         }
 
-        private async void OpenSourceFromLabel(object sender, EventArgs e)
+        private async void OpenSourceFromLabel(object sender, EventArgs _)
         {
             await CommonFunctions.OpenPdfFromControl(sender).ConfigureAwait(false);
         }
 
         private readonly Microsoft.VisualStudio.Threading.AsyncLazy<string> _strCachedParentRating;
         private readonly Microsoft.VisualStudio.Threading.AsyncLazy<string> _strCachedParentOwnCost;
-        private readonly Lazy<string> _strCachedParentOwnWeight;
+        private readonly Microsoft.VisualStudio.Threading.AsyncLazy<string> _strCachedParentOwnWeight;
         private readonly Microsoft.VisualStudio.Threading.AsyncLazy<string> _strCachedParentCapacity;
 
         private async Task<ValueTuple<decimal, bool>> ProcessInvariantXPathExpression(string strExpression, int intRating, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
             bool blnSuccess = true;
-            strExpression = strExpression.ProcessFixedValuesString(intRating);
+            strExpression = strExpression.ProcessFixedValuesString(intRating, token);
             if (strExpression.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decValue))
             {
                 blnSuccess = false;
@@ -635,66 +638,67 @@ namespace Chummer
                         if (_objArmor != null)
                         {
                             await sbdValue.CheapReplaceAsync(strExpression, "{Armor Rating}",
-                                () => _strCachedParentRating.GetValueAsync(token), token: token).ConfigureAwait(false);
+                                t => _strCachedParentRating.GetValueAsync(t), token: token).ConfigureAwait(false);
                             await sbdValue.CheapReplaceAsync(strExpression, "Armor Rating",
-                                () => _strCachedParentRating.GetValueAsync(token), token: token).ConfigureAwait(false);
+                                t => _strCachedParentRating.GetValueAsync(t), token: token).ConfigureAwait(false);
                             await sbdValue.CheapReplaceAsync(strExpression, "{Parent Rating}",
-                                () => _strCachedParentRating.GetValueAsync(token), token: token).ConfigureAwait(false);
+                                t => _strCachedParentRating.GetValueAsync(t), token: token).ConfigureAwait(false);
                             await sbdValue.CheapReplaceAsync(strExpression, "Parent Rating",
-                                () => _strCachedParentRating.GetValueAsync(token), token: token).ConfigureAwait(false);
+                                t => _strCachedParentRating.GetValueAsync(t), token: token).ConfigureAwait(false);
                             await sbdValue.CheapReplaceAsync(strExpression, "{Armor Cost}",
-                                () => _strCachedParentOwnCost.GetValueAsync(token), token: token).ConfigureAwait(false);
+                                t => _strCachedParentOwnCost.GetValueAsync(t), token: token).ConfigureAwait(false);
                             await sbdValue.CheapReplaceAsync(strExpression, "Armor Cost",
-                                () => _strCachedParentOwnCost.GetValueAsync(token), token: token).ConfigureAwait(false);
+                                t => _strCachedParentOwnCost.GetValueAsync(t), token: token).ConfigureAwait(false);
                             await sbdValue.CheapReplaceAsync(strExpression, "{Parent Cost}",
-                                () => _strCachedParentOwnCost.GetValueAsync(token), token: token).ConfigureAwait(false);
+                                t => _strCachedParentOwnCost.GetValueAsync(t), token: token).ConfigureAwait(false);
                             await sbdValue.CheapReplaceAsync(strExpression, "Parent Cost",
-                                () => _strCachedParentOwnCost.GetValueAsync(token), token: token).ConfigureAwait(false);
+                                t => _strCachedParentOwnCost.GetValueAsync(t), token: token).ConfigureAwait(false);
                             await sbdValue.CheapReplaceAsync(strExpression, "{Armor Weight}",
-                                () => _strCachedParentOwnWeight.Value, token: token).ConfigureAwait(false);
+                                t => _strCachedParentOwnWeight.GetValueAsync(t), token: token).ConfigureAwait(false);
                             await sbdValue.CheapReplaceAsync(strExpression, "Armor Weight",
-                                () => _strCachedParentOwnWeight.Value, token: token).ConfigureAwait(false);
+                                t => _strCachedParentOwnWeight.GetValueAsync(t), token: token).ConfigureAwait(false);
                             await sbdValue.CheapReplaceAsync(strExpression, "{Parent Weight}",
-                                () => _strCachedParentOwnWeight.Value, token: token).ConfigureAwait(false);
+                                t => _strCachedParentOwnWeight.GetValueAsync(t), token: token).ConfigureAwait(false);
                             await sbdValue.CheapReplaceAsync(strExpression, "Parent Weight",
-                                () => _strCachedParentOwnWeight.Value, token: token).ConfigureAwait(false);
+                                t => _strCachedParentOwnWeight.GetValueAsync(t), token: token).ConfigureAwait(false);
                             await sbdValue.CheapReplaceAsync(strExpression, "{Armor Capacity}",
-                                () => _strCachedParentCapacity.GetValueAsync(token), token: token).ConfigureAwait(false);
+                                t => _strCachedParentCapacity.GetValueAsync(t), token: token).ConfigureAwait(false);
                             await sbdValue.CheapReplaceAsync(strExpression, "Armor Capacity",
-                                () => _strCachedParentCapacity.GetValueAsync(token), token: token).ConfigureAwait(false);
+                                t => _strCachedParentCapacity.GetValueAsync(t), token: token).ConfigureAwait(false);
                             await sbdValue.CheapReplaceAsync(strExpression, "{Parent Capacity}",
-                                () => _strCachedParentCapacity.GetValueAsync(token), token: token).ConfigureAwait(false);
+                                t => _strCachedParentCapacity.GetValueAsync(t), token: token).ConfigureAwait(false);
                             await sbdValue.CheapReplaceAsync(strExpression, "Parent Capacity",
-                                () => _strCachedParentCapacity.GetValueAsync(token), token: token).ConfigureAwait(false);
+                                t => _strCachedParentCapacity.GetValueAsync(t), token: token).ConfigureAwait(false);
                             await sbdValue.CheapReplaceAsync(strExpression, "{Capacity}",
-                                () => _strCachedParentCapacity.GetValueAsync(token), token: token).ConfigureAwait(false);
+                                t => _strCachedParentCapacity.GetValueAsync(t), token: token).ConfigureAwait(false);
                             await sbdValue.CheapReplaceAsync(strExpression, "Capacity",
-                                () => _strCachedParentCapacity.GetValueAsync(token), token: token).ConfigureAwait(false);
+                                t => _strCachedParentCapacity.GetValueAsync(t), token: token).ConfigureAwait(false);
                         }
                         else
                         {
-                            sbdValue.Replace("{Armor Rating}", int.MaxValue.ToString(GlobalSettings.InvariantCultureInfo));
-                            sbdValue.Replace("Armor Rating", int.MaxValue.ToString(GlobalSettings.InvariantCultureInfo));
-                            sbdValue.Replace("{Parent Rating}", int.MaxValue.ToString(GlobalSettings.InvariantCultureInfo));
-                            sbdValue.Replace("Parent Rating", int.MaxValue.ToString(GlobalSettings.InvariantCultureInfo));
-                            sbdValue.Replace("{Armor Cost}", int.MaxValue.ToString(GlobalSettings.InvariantCultureInfo));
-                            sbdValue.Replace("Armor Cost", int.MaxValue.ToString(GlobalSettings.InvariantCultureInfo));
-                            sbdValue.Replace("{Parent Cost}", int.MaxValue.ToString(GlobalSettings.InvariantCultureInfo));
-                            sbdValue.Replace("Parent Cost", int.MaxValue.ToString(GlobalSettings.InvariantCultureInfo));
-                            sbdValue.Replace("{Armor Weight}", int.MaxValue.ToString(GlobalSettings.InvariantCultureInfo));
-                            sbdValue.Replace("Armor Weight", int.MaxValue.ToString(GlobalSettings.InvariantCultureInfo));
-                            sbdValue.Replace("{Parent Weight}", int.MaxValue.ToString(GlobalSettings.InvariantCultureInfo));
-                            sbdValue.Replace("Parent Weight", int.MaxValue.ToString(GlobalSettings.InvariantCultureInfo));
-                            sbdValue.Replace("{Armor Capacity}", int.MaxValue.ToString(GlobalSettings.InvariantCultureInfo));
-                            sbdValue.Replace("Armor Capacity", int.MaxValue.ToString(GlobalSettings.InvariantCultureInfo));
-                            sbdValue.Replace("{Parent Capacity}", int.MaxValue.ToString(GlobalSettings.InvariantCultureInfo));
-                            sbdValue.Replace("Parent Capacity", int.MaxValue.ToString(GlobalSettings.InvariantCultureInfo));
-                            sbdValue.Replace("{Capacity}", int.MaxValue.ToString(GlobalSettings.InvariantCultureInfo));
-                            sbdValue.Replace("Capacity", int.MaxValue.ToString(GlobalSettings.InvariantCultureInfo));
+                            string strMaxValue = int.MaxValue.ToString(GlobalSettings.InvariantCultureInfo);
+                            sbdValue.Replace("{Armor Rating}", strMaxValue);
+                            sbdValue.Replace("Armor Rating", strMaxValue);
+                            sbdValue.Replace("{Parent Rating}", strMaxValue);
+                            sbdValue.Replace("Parent Rating", strMaxValue);
+                            sbdValue.Replace("{Armor Cost}", strMaxValue);
+                            sbdValue.Replace("Armor Cost", strMaxValue);
+                            sbdValue.Replace("{Parent Cost}", strMaxValue);
+                            sbdValue.Replace("Parent Cost", strMaxValue);
+                            sbdValue.Replace("{Armor Weight}", strMaxValue);
+                            sbdValue.Replace("Armor Weight", strMaxValue);
+                            sbdValue.Replace("{Parent Weight}", strMaxValue);
+                            sbdValue.Replace("Parent Weight", strMaxValue);
+                            sbdValue.Replace("{Armor Capacity}", strMaxValue);
+                            sbdValue.Replace("Armor Capacity", strMaxValue);
+                            sbdValue.Replace("{Parent Capacity}", strMaxValue);
+                            sbdValue.Replace("Parent Capacity", strMaxValue);
+                            sbdValue.Replace("{Capacity}", strMaxValue);
+                            sbdValue.Replace("Capacity", strMaxValue);
                         }
 
-                        await sbdValue.CheapReplaceAsync(strExpression, "{Rating}", () => intRating.ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
-                        await sbdValue.CheapReplaceAsync(strExpression, "Rating", () => intRating.ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
+                        string strRating = intRating.ToString(GlobalSettings.InvariantCultureInfo);
+                        sbdValue.Replace("{Rating}", strRating).Replace("Rating", strRating);
                         await _objCharacter
                             .ProcessAttributesInXPathAsync(sbdValue, strExpression, token: token).ConfigureAwait(false);
                         strExpression = sbdValue.ToString();

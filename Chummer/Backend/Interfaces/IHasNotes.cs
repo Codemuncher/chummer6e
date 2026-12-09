@@ -51,7 +51,7 @@ namespace Chummer
                 : Program.MainForm;
             string strNotes = await objNotes.GetNotesAsync(token).ConfigureAwait(false);
             Color objColor = await objNotes.GetNotesColorAsync(token).ConfigureAwait(false);
-            using (ThreadSafeForm<EditNotes> frmItemNotes = await ThreadSafeForm<EditNotes>.GetAsync(() => new EditNotes(strNotes, objColor, token), token).ConfigureAwait(false))
+            using (ThreadSafeForm<EditNotes> frmItemNotes = await ThreadSafeForm<EditNotes>.GetAsync(t => new EditNotes(strNotes, objColor, t), token).ConfigureAwait(false))
             {
                 if (await frmItemNotes.ShowDialogSafeAsync(frmToUse, token).ConfigureAwait(false) != DialogResult.OK)
                     return false;
@@ -62,19 +62,11 @@ namespace Chummer
 
             strNotes = (await objNotes.GetNotesAsync(token).ConfigureAwait(false)).WordWrap();
             objColor = await objNotes.GetPreferredColorAsync(token).ConfigureAwait(false);
-            if (objTreeView != null)
+            await treNode.DoThreadSafeAsync(x =>
             {
-                await objTreeView.DoThreadSafeAsync(() =>
-                {
-                    treNode.ForeColor = objColor;
-                    treNode.ToolTipText = strNotes;
-                }, token: token).ConfigureAwait(false);
-            }
-            else
-            {
-                treNode.ForeColor = objColor;
-                treNode.ToolTipText = strNotes;
-            }
+                x.ForeColor = objColor;
+                x.ToolTipText = strNotes;
+            }, token).ConfigureAwait(false);
 
             return true;
         }

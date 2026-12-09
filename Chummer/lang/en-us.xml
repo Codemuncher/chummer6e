@@ -515,6 +515,18 @@
       <text>:</text>
     </string>
     <string>
+      <key>String_Comma</key>
+      <text>,</text>
+    </string>
+    <string>
+      <key>String_LeftPar</key>
+      <text>(</text>
+    </string>
+    <string>
+      <key>String_RightPar</key>
+      <text>)</text>
+    </string>
+    <string>
       <key>String_NuyenSymbol</key>
       <text>¥</text>
     </string>
@@ -1387,6 +1399,10 @@
       <text>Because Chummer is built on a very old foundation, it has problems with handling too many characters open at once. The program has detected that it is nearing that threshold and could potentially silently crash if it opens {0}.\n\nDo you wish to continue?</text>
     </string>
     <string>
+      <key>String_ANewCharacter</key>
+      <text>a new character</text>
+    </string>
+    <string>
       <key>MessageTitle_TooManyHandlesWarning</key>
       <text>Potential Silent Crash Possible</text>
     </string>
@@ -1680,6 +1696,14 @@
       <key>Label_MasterIndex_SourceClickReminder</key>
       <text>&lt;- Click to Open Linked PDF</text>
     </string>
+    <string>
+      <key>Label_MasterIndex_NoLinkedPdfFound</key>
+      <text>&lt;- No Linked PDF Found, Click to Link a PDF</text>
+    </string>
+    <string>
+      <key>Checkbox_FetchNotesFromPdf</key>
+      <text>Attempt to Fetch Notes from Linked PDFs</text>
+    </string>
     <!-- End Region -->
     <!-- Region About -->
     <string>
@@ -1715,6 +1739,10 @@
     <string>
       <key>Label_Roster_Settings_File</key>
       <text>Settings File:</text>
+    </string>
+    <string>
+      <key>Label_Roster_Build_Method</key>
+      <text>Build Method:</text>
     </string>
     <string>
       <key>Tab_Roster_Description</key>
@@ -1935,6 +1963,10 @@
       <text>A&amp;dd Gear</text>
     </string>
     <string>
+      <key>Menu_AddDrug</key>
+      <text>Add &amp;Drug</text>
+    </string>
+    <string>
       <key>Menu_AddWeapon</key>
       <text>Add &amp;Weapon</text>
     </string>
@@ -2009,6 +2041,10 @@
     <string>
       <key>Menu_AddFromFile</key>
       <text>&amp;Add from File</text>
+    </string>
+    <string>
+      <key>Menu_CreateCritterPet</key>
+      <text>Create &amp;New Critter as Pet</text>
     </string>
     <string>
       <key>Tab_Common</key>
@@ -2241,6 +2277,10 @@
     <string>
       <key>Message_DeleteEnemy</key>
       <text>Are you sure you want to delete this Enemy?</text>
+    </string>
+    <string>
+      <key>Message_DeletePet</key>
+      <text>Are you sure you want to delete this Pet?</text>
     </string>
     <string>
       <key>Message_DeleteSpirit</key>
@@ -2805,6 +2845,14 @@
     <string>
       <key>MessageTitle_CyberwareGear</key>
       <text>Cannot Add Gear</text>
+    </string>
+    <string>
+      <key>Message_CyberwareDrug</key>
+      <text>Drugs cannot be added to this piece of Cyberware.</text>
+    </string>
+    <string>
+      <key>MessageTitle_CyberwareDrug</key>
+      <text>Cannot Add Drug</text>
     </string>
     <string>
       <key>Message_SelectArmor</key>
@@ -3908,6 +3956,10 @@
       <text>Purchased Cyberware Gear</text>
     </string>
     <string>
+      <key>String_ExpensePurchaseCyberwareDrug</key>
+      <text>Purchased Cyberware Drug</text>
+    </string>
+    <string>
       <key>String_ExpenseSoldCyberwareGear</key>
       <text>Sold Cyberware Gear</text>
     </string>
@@ -4570,6 +4622,10 @@
       <text>Group Contacts</text>
     </string>
     <string>
+      <key>String_GroupContactAbbrev</key>
+      <text>G</text>
+    </string>
+    <string>
       <key>Label_Enemies</key>
       <text>Enemies</text>
     </string>
@@ -4623,7 +4679,23 @@
     </string>
     <string>
       <key>Button_AddContact</key>
-      <text>&amp;Add Contact</text>
+      <text>Add &amp;Contact</text>
+    </string>
+    <string>
+      <key>Button_DeleteRelationship</key>
+      <text>&amp;Delete Relationship</text>
+    </string>
+    <string>
+      <key>Node_SelectedContacts</key>
+      <text>Contacts</text>
+    </string>
+    <string>
+      <key>Node_SelectedEnemies</key>
+      <text>Enemies</text>
+    </string>
+    <string>
+      <key>Node_SelectedPets</key>
+      <text>Pets</text>
     </string>
     <string>
       <key>Button_AddEnemy</key>
@@ -4631,7 +4703,7 @@
     </string>
     <string>
       <key>Button_AddPet</key>
-      <text>&amp;Add Pet</text>
+      <text>Add &amp;Pet</text>
     </string>
     <string>
       <key>Node_SelectedPositiveQualities</key>
@@ -4969,6 +5041,14 @@
     <string>
       <key>Node_SelectedEnchantments</key>
       <text>Enchantments</text>
+    </string>
+    <string>
+      <key>Node_SelectedSpirits</key>
+      <text>Spirits</text>
+    </string>
+    <string>
+      <key>Node_SelectedSprites</key>
+      <text>Sprites</text>
     </string>
     <string>
       <key>Tip_SpellsSelectedSpells</key>
@@ -5375,6 +5455,10 @@
       <key>Label_LifestyleBorough</key>
       <text>Borough:</text>
     </string>
+    <string>
+      <key>Label_LifestyleCNS</key>
+      <text>C/N/S</text>
+    </string>
     <!-- End Region-->
     <!-- Region Street Gear/Armor Tab -->
     <string>
@@ -5562,12 +5646,84 @@
       <text>Addiction Threshold:</text>
     </string>
     <string>
+      <key>Label_AddictionType</key>
+      <text>Addiction Type:</text>
+    </string>
+    <string>
+      <key>String_AddictionType_Physiological</key>
+      <text>Physiological</text>
+    </string>
+    <string>
+      <key>String_AddictionType_Psychological</key>
+      <text>Psychological</text>
+    </string>
+    <string>
+      <key>String_AddictionType_Both</key>
+      <text>Both</text>
+    </string>
+    <string>
+      <key>Label_Vectors</key>
+      <text>Vectors:</text>
+    </string>
+    <string>
+      <key>String_Vector_Contact</key>
+      <text>Contact</text>
+    </string>
+    <string>
+      <key>String_Vector_Ingestion</key>
+      <text>Ingestion</text>
+    </string>
+    <string>
+      <key>String_Vector_Inhalation</key>
+      <text>Inhalation</text>
+    </string>
+    <string>
+      <key>String_Vector_Injection</key>
+      <text>Injection</text>
+    </string>
+    <string>
+      <key>Label_Elements</key>
+      <text>Elements:</text>
+    </string>
+    <string>
+      <key>String_Element_Acid</key>
+      <text>Acid</text>
+    </string>
+    <string>
+      <key>String_Element_Cold</key>
+      <text>Cold</text>
+    </string>
+    <string>
+      <key>String_Element_Electricity</key>
+      <text>Electricity</text>
+    </string>
+    <string>
+      <key>String_Element_Fire</key>
+      <text>Fire</text>
+    </string>
+    <string>
+      <key>String_Element_Pollutant</key>
+      <text>Pollutant</text>
+    </string>
+    <string>
+      <key>String_Element_Radiation</key>
+      <text>Radiation</text>
+    </string>
+    <string>
+      <key>String_Element_Water</key>
+      <text>Water</text>
+    </string>
+    <string>
       <key>Label_DrugEffects</key>
       <text>Effects:</text>
     </string>
     <string>
       <key>Label_DrugComponents</key>
       <text>Components:</text>
+    </string>
+    <string>
+      <key>Button_AddDrug</key>
+      <text>Add Drug</text>
     </string>
     <string>
       <key>Button_CreateCustomDrug</key>
@@ -5732,6 +5888,10 @@
     <string>
       <key>String_WeaponMounts</key>
       <text>Weapon Mounts</text>
+    </string>
+    <string>
+      <key>String_VehicleModCategory_General</key>
+      <text>General</text>
     </string>
     <string>
       <key>Label_FiringMode</key>
@@ -6725,6 +6885,22 @@
       <text>Open the linked Contact save file.</text>
     </string>
     <string>
+      <key>Label_LinkedFile</key>
+      <text>Linked File:</text>
+    </string>
+    <string>
+      <key>Button_LinkFile</key>
+      <text>Link to File</text>
+    </string>
+    <string>
+      <key>Button_OpenLinkedFile</key>
+      <text>Open Linked File</text>
+    </string>
+    <string>
+      <key>Button_RemoveLinkedFile</key>
+      <text>Remove Linked File</text>
+    </string>
+    <string>
       <key>Tip_Contact_LinkContact</key>
       <text>Link this Contact to a Chummer save file.</text>
     </string>
@@ -6891,6 +7067,10 @@
       <text>Force:</text>
     </string>
     <string>
+      <key>Label_Sprite_Level</key>
+      <text>Level:</text>
+    </string>
+    <string>
       <key>Label_Spirit_ServicesOwed</key>
       <text>Services Owed:</text>
     </string>
@@ -6909,10 +7089,6 @@
     <string>
       <key>Checkbox_Sprite_Pet</key>
       <text>Sprite Pet</text>
-    </string>
-    <string>
-      <key>Label_Sprite_Rating</key>
-      <text>Rating:</text>
     </string>
     <string>
       <key>Label_Sprite_Registered</key>
@@ -8176,7 +8352,7 @@
     </string>
     <string>
       <key>Message_Options_CloseForms</key>
-      <text>Settings are only enumerated on startup, so changes will only be applied the next time the program is started. Should Chummer be restarted?</text>
+      <text>Some of the settings that were changed are only enumerated on startup, so their changes will only be applied the next time the program is started. Should Chummer be restarted?</text>
     </string>
     <string>
       <key>Message_Options_SaveForms</key>
@@ -8257,6 +8433,22 @@
     <string>
       <key>Checkbox_Options_SearchInCategoryOnly</key>
       <text>Searching in selection forms is restricted to the current Category</text>
+    </string>
+    <string>
+      <key>Checkbox_Options_GroupVehicleModsByCategory</key>
+      <text>Group vehicle mods by category in the Vehicles tree</text>
+    </string>
+    <string>
+      <key>Checkbox_Options_AlphabetizeTreeNodesOnInsert</key>
+      <text>Insert new items alphabetically in character trees</text>
+    </string>
+    <string>
+      <key>Checkbox_Options_UseImprovementGroupNameInTooltips</key>
+      <text>Use improvement group name in tooltips instead of individual names</text>
+    </string>
+    <string>
+      <key>Checkbox_Options_NestWeaponMountsUnderWeaponsCategory</key>
+      <text>Place weapon mounts under the Weapons vehicle mod category</text>
     </string>
     <string>
       <key>Checkbox_Options_AllowTechnomancerSchooling</key>
@@ -8948,6 +9140,14 @@
     <string>
       <key>Title_SelectItem</key>
       <text>Select an Item</text>
+    </string>
+    <string>
+      <key>String_Improvement_SelectSpiritType</key>
+      <text>Please select an additional spirit type from {0}.</text>
+    </string>
+    <string>
+      <key>String_Improvement_SelectSpiritTypeGeneric</key>
+      <text>Please select an additional spirit type.</text>
     </string>
     <string>
       <key>String_SelectItemFocus</key>
@@ -10328,6 +10528,78 @@
       <text>Remove Directory</text>
     </string>
     <string>
+      <key>Button_UpdateCustomDataDirectory</key>
+      <text>Update from Repository</text>
+    </string>
+    <string>
+      <key>Message_CustomDataDirectory_UpdateAvailable</key>
+      <text>A newer version ({1}) of {0} is available. You currently have version {2}.\n\nDownload and install the update?</text>
+    </string>
+    <string>
+      <key>MessageTitle_CustomDataDirectory_UpdateAvailable</key>
+      <text>Custom Data Update Available</text>
+    </string>
+    <string>
+      <key>Message_CustomDataDirectory_AlreadyUpToDate</key>
+      <text>{0} is already up to date (version {1}).</text>
+    </string>
+    <string>
+      <key>MessageTitle_CustomDataDirectory_AlreadyUpToDate</key>
+      <text>Custom Data Up to Date</text>
+    </string>
+    <string>
+      <key>Message_CustomDataDirectory_UpdateSuccess</key>
+      <text>{0} was updated to version {1}.\n\nRestart Chummer for changes to take effect.</text>
+    </string>
+    <string>
+      <key>MessageTitle_CustomDataDirectory_UpdateSuccess</key>
+      <text>Custom Data Updated</text>
+    </string>
+    <string>
+      <key>Message_CustomDataDirectory_UpdateFailed</key>
+      <text>Failed to update {0}:\n{1}</text>
+    </string>
+    <string>
+      <key>MessageTitle_CustomDataDirectory_UpdateFailed</key>
+      <text>Custom Data Update Failed</text>
+    </string>
+    <string>
+      <key>Message_CustomDataDirectory_UpdateGuidMismatch</key>
+      <text>The downloaded package does not match this custom data directory (GUID mismatch). Update aborted.</text>
+    </string>
+    <string>
+      <key>Message_CustomDataDirectory_UpdateManifestMissing</key>
+      <text>The downloaded package does not contain a manifest.xml file. Update aborted.</text>
+    </string>
+    <string>
+      <key>String_CustomData_UpdateAvailableInList</key>
+      <text>{0} (update available: {1})</text>
+    </string>
+    <string>
+      <key>String_CustomData_RemoteVersionAvailable</key>
+      <text>{0} ({1} available)</text>
+    </string>
+    <string>
+      <key>String_CustomData_UpdatesAvailableTitleSuffix</key>
+      <text> - Custom Data Update(s) Available</text>
+    </string>
+    <string>
+      <key>Message_CustomDataDirectory_PromptUpdateLocation</key>
+      <text>Enter the GitHub releases URL for this custom data pack (for example, https://github.com/user/repo/releases):</text>
+    </string>
+    <string>
+      <key>MessageTitle_CustomDataDirectory_InvalidUpdateLocation</key>
+      <text>Invalid Update Location</text>
+    </string>
+    <string>
+      <key>Message_CustomDataDirectory_InvalidUpdateLocation</key>
+      <text>Only GitHub releases URLs are supported (for example, https://github.com/user/repo/releases).</text>
+    </string>
+    <string>
+      <key>String_CustomData_UpdatesAvailableMenuSuffix</key>
+      <text> *</text>
+    </string>
+    <string>
       <key>Button_IncreaseCustomDirectoryLoadOrder</key>
       <text>Increase Load Order</text>
     </string>
@@ -10821,6 +11093,26 @@
       <text>Only for Contortion</text>
     </string>
     <string>
+      <key>LimitCondition_ClimateChosen</key>
+      <text>Only in the chosen climate</text>
+    </string>
+    <string>
+      <key>LimitCondition_ClimateOpposite</key>
+      <text>Only in the opposite climate</text>
+    </string>
+    <string>
+      <key>LimitCondition_DimLightMatchingPattern</key>
+      <text>Only in decreased light and environments matching the pattern</text>
+    </string>
+    <string>
+      <key>LimitCondition_TestEnhancedSense</key>
+      <text>Only for tests using the enhanced sense (if it has no specific effect)</text>
+    </string>
+    <string>
+      <key>LimitCondition_TestScent</key>
+      <text>Only for scent-based Perception and Tracking Tests</text>
+    </string>
+    <string>
       <key>LimitCondition_SkillsActiveDisguiseImpersonation</key>
       <text>Only for Disguise and Impersonation</text>
     </string>
@@ -10879,6 +11171,110 @@
     <string>
       <key>LimitCondition_SkillsActivePerformanceSinging</key>
       <text>Only for Performance (Singing)</text>
+    </string>
+    <string>
+      <key>LimitCondition_AttunedLocation</key>
+      <text>Only for tests related to the attuned location</text>
+    </string>
+    <string>
+      <key>LimitCondition_ClimateArctic</key>
+      <text>Only in arctic or cold climates</text>
+    </string>
+    <string>
+      <key>LimitCondition_ClimateDesert</key>
+      <text>Only in desert or hot climates</text>
+    </string>
+    <string>
+      <key>LimitCondition_CorporationMembers</key>
+      <text>Only when dealing with anyone from your corporation</text>
+    </string>
+    <string>
+      <key>LimitCondition_DirectingFourVehicles</key>
+      <text>Only while directing four or more moving vehicles or drones</text>
+    </string>
+    <string>
+      <key>LimitCondition_DirectingVehicle</key>
+      <text>Only when directing a vehicle</text>
+    </string>
+    <string>
+      <key>LimitCondition_FaceNotDisguised</key>
+      <text>Only when your face is not disguised or concealed</text>
+    </string>
+    <string>
+      <key>LimitCondition_FavorTarget</key>
+      <text>Only when dealing with the target of your favor</text>
+    </string>
+    <string>
+      <key>LimitCondition_GravityNonEarth</key>
+      <text>Only for physical actions in non-Earth-normal gravity</text>
+    </string>
+    <string>
+      <key>LimitCondition_HighSpeed</key>
+      <text>Only while moving at Speed 3+ (4+ for aircraft)</text>
+    </string>
+    <string>
+      <key>LimitCondition_Juryrigging</key>
+      <text>Only when juryrigging gear</text>
+    </string>
+    <string>
+      <key>LimitCondition_MatrixAcquaintances</key>
+      <text>Only via the Matrix with someone who knows you</text>
+    </string>
+    <string>
+      <key>LimitCondition_NoFlotation</key>
+      <text>Only in water without a flotation device</text>
+    </string>
+    <string>
+      <key>LimitCondition_OrganizationMembers</key>
+      <text>Only with those within your organization</text>
+    </string>
+    <string>
+      <key>LimitCondition_PublicUnderAuthority</key>
+      <text>Only with members of the public under your authority</text>
+    </string>
+    <string>
+      <key>LimitCondition_SpiritChosen</key>
+      <text>Only with the chosen spirit type</text>
+    </string>
+    <string>
+      <key>LimitCondition_SpotSilentIconsInSight</key>
+      <text>Only for Matrix Perception to spot silent-running icons you have visual sight on</text>
+    </string>
+    <string>
+      <key>LimitCondition_SpriteChosen</key>
+      <text>Only with the chosen sprite type</text>
+    </string>
+    <string>
+      <key>LimitCondition_SpriteCrack</key>
+      <text>Only with Crack Sprites</text>
+    </string>
+    <string>
+      <key>LimitCondition_SpriteData</key>
+      <text>Only with Data Sprites</text>
+    </string>
+    <string>
+      <key>LimitCondition_SpriteFault</key>
+      <text>Only with Fault Sprites</text>
+    </string>
+    <string>
+      <key>LimitCondition_SpriteGeneralist</key>
+      <text>Only with Generalist Sprites</text>
+    </string>
+    <string>
+      <key>LimitCondition_TestChase</key>
+      <text>Only for Chase Actions</text>
+    </string>
+    <string>
+      <key>LimitCondition_TestSocialOpposed</key>
+      <text>Only for Opposed Social Tests</text>
+    </string>
+    <string>
+      <key>LimitCondition_TestVehicleStunt</key>
+      <text>Only for Vehicle Stunt Tests</text>
+    </string>
+    <string>
+      <key>LimitCondition_TestDiagnosis</key>
+      <text>Only for Diagnosis Tests</text>
     </string>
     <string>
       <key>LimitCondition_SkillsActivePerformanceSynthtrument</key>
@@ -10941,6 +11337,58 @@
       <text>Only for situations involving trust.</text>
     </string>
     <string>
+      <key>LimitCondition_HarvestReagents</key>
+      <text>Only when harvesting reagents</text>
+    </string>
+    <string>
+      <key>LimitCondition_JumpedInPerLevel</key>
+      <text>Only when jumped into a vehicle or drone (control rig equivalent, per level)</text>
+    </string>
+    <string>
+      <key>LimitCondition_OutdoorsDaytime</key>
+      <text>Only when outside during the day</text>
+    </string>
+    <string>
+      <key>LimitCondition_OutsideUrban</key>
+      <text>Only outside urban areas</text>
+    </string>
+    <string>
+      <key>LimitCondition_Pollutants</key>
+      <text>Only when dealing with pollutants</text>
+    </string>
+    <string>
+      <key>LimitCondition_SpiritsNotMan</key>
+      <text>Only with spirits other than Spirits of Man</text>
+    </string>
+    <string>
+      <key>LimitCondition_SpiritsOfAir</key>
+      <text>Only with Spirits of Air</text>
+    </string>
+    <string>
+      <key>LimitCondition_SpiritsOfBeasts</key>
+      <text>Only with Spirits of Beasts</text>
+    </string>
+    <string>
+      <key>LimitCondition_SpiritsOfMan</key>
+      <text>Only with Spirits of Man</text>
+    </string>
+    <string>
+      <key>LimitCondition_SpiritsOfWater</key>
+      <text>Only with Spirits of Water</text>
+    </string>
+    <string>
+      <key>LimitCondition_SpiritsPlant</key>
+      <text>Only with Plant Spirits</text>
+    </string>
+    <string>
+      <key>LimitCondition_TestMath</key>
+      <text>Only for math-intensive actions</text>
+    </string>
+    <string>
+      <key>LimitCondition_TestSocialOpposedInitiated</key>
+      <text>Only for Opposed Social Skill Tests you initiate</text>
+    </string>
+    <string>
       <key>LimitCondition_TestSpeech</key>
       <text>Only for test involving speaking</text>
     </string>
@@ -10999,6 +11447,142 @@
     <string>
       <key>LimitCondition_SkillsActiveLeadership</key>
       <text>Only for Leadership</text>
+    </string>
+    <string>
+      <key>LimitCondition_AvoidUltrasound</key>
+      <text>Only to avoid detection via ultrasound</text>
+    </string>
+    <string>
+      <key>LimitCondition_CalmAtEmergency</key>
+      <text>Only to calm or pacify people at an emergency site</text>
+    </string>
+    <string>
+      <key>LimitCondition_DetectLies</key>
+      <text>Only to determine if someone is lying</text>
+    </string>
+    <string>
+      <key>LimitCondition_EscapeRestraints</key>
+      <text>Only for escaping hand restraints and small openings</text>
+    </string>
+    <string>
+      <key>LimitCondition_ExamineCloseActive</key>
+      <text>Only when examining material within 30 cm, Must be active</text>
+    </string>
+    <string>
+      <key>LimitCondition_FindFood</key>
+      <text>Only for finding food supplies</text>
+    </string>
+    <string>
+      <key>LimitCondition_FineManipulationActive</key>
+      <text>Only for fine manipulation, Must be active</text>
+    </string>
+    <string>
+      <key>LimitCondition_Hiding</key>
+      <text>Only while hiding</text>
+    </string>
+    <string>
+      <key>LimitCondition_IdentifyByImage</key>
+      <text>Only for Matrix Search to identify an individual by image</text>
+    </string>
+    <string>
+      <key>LimitCondition_IdentifySound</key>
+      <text>Only to identify a sound</text>
+    </string>
+    <string>
+      <key>LimitCondition_JumpedIn</key>
+      <text>Only when jumped into a vehicle or drone</text>
+    </string>
+    <string>
+      <key>LimitCondition_Knockdown</key>
+      <text>Only when comparing against DV for knockdown</text>
+    </string>
+    <string>
+      <key>LimitCondition_NakedStationary</key>
+      <text>Must be completely naked and stationary</text>
+    </string>
+    <string>
+      <key>LimitCondition_PerExposedBioTattoo</key>
+      <text>Per exposed bio-tattoo</text>
+    </string>
+    <string>
+      <key>LimitCondition_Rappelling</key>
+      <text>Only for rappelling</text>
+    </string>
+    <string>
+      <key>LimitCondition_ReadEmotions</key>
+      <text>Only to determine a target's emotional state</text>
+    </string>
+    <string>
+      <key>LimitCondition_SeductionVsMetahumans</key>
+      <text>Only for seduction vs metahumans</text>
+    </string>
+    <string>
+      <key>LimitCondition_SkillsActivePerceptionScent</key>
+      <text>Only for Perception (Scent)</text>
+    </string>
+    <string>
+      <key>LimitCondition_SkillsActivePerceptionTaste</key>
+      <text>Only for Perception (Taste)</text>
+    </string>
+    <string>
+      <key>LimitCondition_SkillsActivePerceptionTouch</key>
+      <text>Only for Perception (Touch)</text>
+    </string>
+    <string>
+      <key>LimitCondition_SkillsKnowledgeRelated</key>
+      <text>Only for related Knowledge Skill Tests</text>
+    </string>
+    <string>
+      <key>LimitCondition_SpeciesChosen</key>
+      <text>Only with the selected species</text>
+    </string>
+    <string>
+      <key>LimitCondition_TerrainChosen</key>
+      <text>Only in the chosen terrain</text>
+    </string>
+    <string>
+      <key>LimitCondition_TerrainCold</key>
+      <text>Only in cold terrain</text>
+    </string>
+    <string>
+      <key>LimitCondition_TerrainDesert</key>
+      <text>Only in desert terrain</text>
+    </string>
+    <string>
+      <key>LimitCondition_TerrainHot</key>
+      <text>Only in hot terrain</text>
+    </string>
+    <string>
+      <key>LimitCondition_TestBuySellProduct</key>
+      <text>Only for Availability and Negotiation Tests to buy or sell the covered product type</text>
+    </string>
+    <string>
+      <key>LimitCondition_TestMeleeCombat</key>
+      <text>Only for melee combat tests</text>
+    </string>
+    <string>
+      <key>LimitCondition_TrackedTargets</key>
+      <text>Only regarding tracked targets</text>
+    </string>
+    <string>
+      <key>LimitCondition_UsingScent</key>
+      <text>Only when using olfactory sensors or the Scent critter power</text>
+    </string>
+    <string>
+      <key>LimitCondition_VsAnimals</key>
+      <text>Only vs animals</text>
+    </string>
+    <string>
+      <key>LimitCondition_VsGeneticSampleSource</key>
+      <text>Only vs the individual whose genetic sample was used</text>
+    </string>
+    <string>
+      <key>LimitCondition_VsMetahumans</key>
+      <text>Only vs metahumans</text>
+    </string>
+    <string>
+      <key>LimitCondition_WearerTroll</key>
+      <text>Only while the wearer is a troll</text>
     </string>
     <!-- End Region -->
     <string>

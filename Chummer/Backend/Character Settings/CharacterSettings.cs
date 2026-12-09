@@ -306,6 +306,8 @@ namespace Chummer
 
         public void OnMultiplePropertiesChanged(IReadOnlyCollection<string> lstPropertyNames)
         {
+            if (IsDisposed) // Hacky fix for if we got queued to have this processed, but got deleted by an earlier entry
+                return;
             using (LockObject.EnterUpgradeableReadLock())
             {
                 if (_blnDoingCopy)
@@ -345,10 +347,10 @@ namespace Chummer
                             RecalculateEnabledCustomDataDirectories();
                     }
 
-                    if (_setMultiplePropertiesChangedAsync.Count > 0)
+                    if (!_setMultiplePropertiesChangedAsync.IsEmpty)
                     {
                         MultiplePropertiesChangedEventArgs objArgs =
-                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties.ToArray());
+                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties);
                         List<Func<Task>> lstFuncs = new List<Func<Task>>(_setMultiplePropertiesChangedAsync.Count);
                         foreach (MultiplePropertiesChangedAsyncEventHandler objEvent in _setMultiplePropertiesChangedAsync)
                         {
@@ -368,7 +370,7 @@ namespace Chummer
                     else if (MultiplePropertiesChanged != null)
                     {
                         MultiplePropertiesChangedEventArgs objArgs =
-                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties.ToArray());
+                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties);
                         Utils.RunOnMainThread(() =>
                         {
                             // ReSharper disable once AccessToModifiedClosure
@@ -376,7 +378,7 @@ namespace Chummer
                         });
                     }
 
-                    if (_setPropertyChangedAsync.Count > 0)
+                    if (!_setPropertyChangedAsync.IsEmpty)
                     {
                         List<PropertyChangedEventArgs> lstArgsList = setNamesOfChangedProperties.Select(x => new PropertyChangedEventArgs(x)).ToList();
                         List<Func<Task>> lstFuncs = new List<Func<Task>>(lstArgsList.Count * _setPropertyChangedAsync.Count);
@@ -429,6 +431,8 @@ namespace Chummer
             CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
+            if (IsDisposed) // Hacky fix for if we got queued to have this processed, but got deleted by an earlier entry
+                return;
             IAsyncDisposable objLocker = await LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
             try
             {
@@ -476,11 +480,11 @@ namespace Chummer
                         await objLocker2.DisposeAsync().ConfigureAwait(false);
                     }
 
-                    if (_setMultiplePropertiesChangedAsync.Count > 0)
+                    if (!_setMultiplePropertiesChangedAsync.IsEmpty)
                     {
                         MultiplePropertiesChangedEventArgs objArgs =
-                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties.ToArray());
-                        await ParallelExtensions.ForEachAsync(_setMultiplePropertiesChangedAsync, objEvent => objEvent.Invoke(this, objArgs, token), token).ConfigureAwait(false);
+                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties);
+                        await ParallelExtensions.ForEachAsync(_setMultiplePropertiesChangedAsync, (objEvent, t) => objEvent.Invoke(this, objArgs, t), token).ConfigureAwait(false);
                         if (MultiplePropertiesChanged != null)
                         {
                             await Utils.RunOnMainThreadAsync(() =>
@@ -493,7 +497,7 @@ namespace Chummer
                     else if (MultiplePropertiesChanged != null)
                     {
                         MultiplePropertiesChangedEventArgs objArgs =
-                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties.ToArray());
+                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties);
                         await Utils.RunOnMainThreadAsync(() =>
                         {
                             // ReSharper disable once AccessToModifiedClosure
@@ -501,7 +505,7 @@ namespace Chummer
                         }, token: token).ConfigureAwait(false);
                     }
 
-                    if (_setPropertyChangedAsync.Count > 0)
+                    if (!_setPropertyChangedAsync.IsEmpty)
                     {
                         List<PropertyChangedEventArgs> lstArgsList = setNamesOfChangedProperties
                             .Select(x => new PropertyChangedEventArgs(x)).ToList();
@@ -514,17 +518,18 @@ namespace Chummer
                                 lstAsyncEventsList.Add(new ValueTuple<PropertyChangedAsyncEventHandler, PropertyChangedEventArgs>(objEvent, objArg));
                             }
                         }
-                        await ParallelExtensions.ForEachAsync(lstAsyncEventsList, tupEvent => tupEvent.Item1.Invoke(this, tupEvent.Item2, token), token).ConfigureAwait(false);
+                        await ParallelExtensions.ForEachAsync(lstAsyncEventsList, (tupEvent, t) => tupEvent.Item1.Invoke(this, tupEvent.Item2, t), token).ConfigureAwait(false);
 
                         if (PropertyChanged != null)
                         {
-                            await Utils.RunOnMainThreadAsync(() =>
+                            await Utils.RunOnMainThreadAsync(t =>
                             {
                                 if (PropertyChanged != null)
                                 {
                                     // ReSharper disable once AccessToModifiedClosure
                                     foreach (PropertyChangedEventArgs objArgs in lstArgsList)
                                     {
+                                        t.ThrowIfCancellationRequested();
                                         PropertyChanged.Invoke(this, objArgs);
                                     }
                                 }
@@ -533,13 +538,14 @@ namespace Chummer
                     }
                     else if (PropertyChanged != null)
                     {
-                        await Utils.RunOnMainThreadAsync(() =>
+                        await Utils.RunOnMainThreadAsync(t =>
                         {
                             if (PropertyChanged != null)
                             {
                                 // ReSharper disable once AccessToModifiedClosure
                                 foreach (string strPropertyToChange in setNamesOfChangedProperties)
                                 {
+                                    t.ThrowIfCancellationRequested();
                                     PropertyChanged.Invoke(this, new PropertyChangedEventArgs(strPropertyToChange));
                                 }
                             }
@@ -685,13 +691,13 @@ namespace Chummer
 
                         if (string.IsNullOrEmpty(strOverrideFileName))
                         {
-                            if (!_strFileName.Equals(objOther._strFileName))
+                            if (!_strFileName.Equals(objOther._strFileName, StringComparison.Ordinal))
                             {
                                 lstPropertiesToUpdate.Add(nameof(FileName));
                                 _strFileName = objOther._strFileName;
                             }
                         }
-                        else if (!_strFileName.Equals(strOverrideFileName))
+                        else if (!_strFileName.Equals(strOverrideFileName, StringComparison.Ordinal))
                         {
                             lstPropertiesToUpdate.Add(nameof(FileName));
                             _strFileName = strOverrideFileName;
@@ -739,7 +745,7 @@ namespace Chummer
                                         KeyValuePair<string, bool> kvpMine = _dicCustomDataDirectoryKeys[i];
                                         KeyValuePair<string, bool> kvpOther = objOther._dicCustomDataDirectoryKeys[i];
                                         if (!string.Equals(kvpMine.Key, kvpOther.Key,
-                                                StringComparison.OrdinalIgnoreCase)
+                                                Utils.PathStringComparison)
                                             || kvpMine.Value != kvpOther.Value)
                                         {
                                             blnDoRebuildDirectoryKeys = true;
@@ -826,13 +832,13 @@ namespace Chummer
 
                         if (string.IsNullOrEmpty(strOverrideFileName))
                         {
-                            if (!_strFileName.Equals(objOther._strFileName))
+                            if (!_strFileName.Equals(objOther._strFileName, StringComparison.Ordinal))
                             {
                                 lstPropertiesToUpdate.Add(nameof(FileName));
                                 _strFileName = objOther._strFileName;
                             }
                         }
-                        else if (!_strFileName.Equals(strOverrideFileName))
+                        else if (!_strFileName.Equals(strOverrideFileName, StringComparison.Ordinal))
                         {
                             lstPropertiesToUpdate.Add(nameof(FileName));
                             _strFileName = strOverrideFileName;
@@ -874,7 +880,7 @@ namespace Chummer
                                         KeyValuePair<string, bool> kvpOther = await objOther._dicCustomDataDirectoryKeys
                                             .GetValueAtAsync(i, token).ConfigureAwait(false);
                                         if (!string.Equals(kvpMine.Key, kvpOther.Key,
-                                                StringComparison.OrdinalIgnoreCase)
+                                                Utils.PathStringComparison)
                                             || kvpMine.Value != kvpOther.Value)
                                         {
                                             blnDoRebuildDirectoryKeys = true;
@@ -894,8 +900,8 @@ namespace Chummer
                                         await _dicCustomDataDirectoryKeys.ClearAsync(token).ConfigureAwait(false);
                                         await objOther._dicCustomDataDirectoryKeys
                                             .ForEachAsync(
-                                                kvpOther => _dicCustomDataDirectoryKeys.AddAsync(kvpOther.Key,
-                                                    kvpOther.Value, token), token).ConfigureAwait(false);
+                                                (kvpOther, t) => _dicCustomDataDirectoryKeys.AddAsync(kvpOther.Key,
+                                                    kvpOther.Value, t), token).ConfigureAwait(false);
                                     }
                                     finally
                                     {
@@ -996,7 +1002,7 @@ namespace Chummer
 
                 token.ThrowIfCancellationRequested();
 
-                if (!_strFileName.Equals(objOther.FileName))
+                if (!_strFileName.Equals(objOther.FileName, StringComparison.Ordinal))
                 {
                     yield return nameof(FileName);
                 }
@@ -1086,7 +1092,7 @@ namespace Chummer
 
                     token.ThrowIfCancellationRequested();
 
-                    if (!_strFileName.Equals(objOther._strFileName))
+                    if (!_strFileName.Equals(objOther._strFileName, StringComparison.Ordinal))
                     {
                         lstReturn.Add(nameof(FileName));
                     }
@@ -1171,7 +1177,7 @@ namespace Chummer
                     {
                         KeyValuePair<string, bool> kvpMine = _dicCustomDataDirectoryKeys.GetValueAt(i, token);
                         KeyValuePair<string, bool> kvpOther = objOther._dicCustomDataDirectoryKeys.GetValueAt(i, token);
-                        if (!string.Equals(kvpMine.Key, kvpOther.Key, StringComparison.OrdinalIgnoreCase)
+                        if (!string.Equals(kvpMine.Key, kvpOther.Key, Utils.PathStringComparison)
                             || kvpMine.Value != kvpOther.Value)
                         {
                             return false;
@@ -1242,7 +1248,7 @@ namespace Chummer
                                 KeyValuePair<string, bool> kvpOther = await objOther._dicCustomDataDirectoryKeys
                                     .GetValueAtAsync(i, token)
                                     .ConfigureAwait(false);
-                                if (!string.Equals(kvpMine.Key, kvpOther.Key, StringComparison.OrdinalIgnoreCase)
+                                if (!string.Equals(kvpMine.Key, kvpOther.Key, Utils.PathStringComparison)
                                     || kvpMine.Value != kvpOther.Value)
                                 {
                                     return false;
@@ -1283,7 +1289,7 @@ namespace Chummer
         public int GetEquatableHashCode(CancellationToken token = default)
         {
             using (LockObject.EnterReadLock(token))
-                return GetEquatableHashCodeCommon();
+                return GetEquatableHashCodeCommon(token);
         }
 
         /// <summary>
@@ -1305,377 +1311,368 @@ namespace Chummer
             }
         }
 
-        private int GetEquatableHashCodeCommon()
+        private int GetEquatableHashCodeCommon(CancellationToken token = default)
         {
-            unchecked
-            {
-                int hashCode = _guiSourceId.GetHashCode();
-                hashCode = (hashCode * 397) ^ (_strFileName?.GetHashCode() ?? 0);
-                hashCode = (hashCode * 397) ^ (_strName?.GetHashCode() ?? 0);
-                hashCode = (hashCode * 397) ^ _blnAllowBiowareSuites.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnAllowCyberwareESSDiscounts.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnAllowEditPartOfBaseWeapon.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnAllowHigherStackedFoci.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnAllowInitiationInCreateMode.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnDontUseCyberlimbCalculation.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnAllowSkillRegrouping.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnSpecializationsBreakSkillGroups.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnAlternateMetatypeAttributeKarma.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnArmorDegradation.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnStrictSkillGroupsInCreateMode.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnAllowPointBuySpecializationsOnKarmaSkills.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnCyberlegMovement.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnDontDoubleQualityPurchaseCost.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnDontDoubleQualityRefundCost.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnEnforceCapacity.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnESSLossReducesMaximumOnly.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnExceedNegativeQualities.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnExceedNegativeQualitiesNoBonus.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnExceedPositiveQualities.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnExceedPositiveQualitiesCostDoubled.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnExtendAnyDetectionSpell.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnDroneArmorMultiplierEnabled.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnFreeSpiritPowerPointsMAG.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnNoArmorEncumbrance.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnUncappedArmorAccessoryBonuses.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnIgnoreArt.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnIgnoreComplexFormLimit.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnUnarmedImprovementsApplyToWeapons.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnLicenseRestrictedItems.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnMaximumArmorModifications.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnMetatypeCostsKarma.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnMoreLethalGameplay.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnMultiplyForbiddenCost.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnMultiplyRestrictedCost.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnNoSingleArmorEncumbrance.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnRestrictRecoil.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnSpecialKarmaCostBasedOnShownValue.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnSpiritForceBasedOnTotalMAG.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnUnrestrictedNuyen.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnUseCalculatedPublicAwareness.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnUsePointsOnBrokenGroups.GetHashCode();
-                hashCode = (hashCode * 397) ^ (_strContactPointsExpression?.GetHashCode() ?? 0);
-                hashCode = (hashCode * 397) ^ (_strKnowledgePointsExpression?.GetHashCode() ?? 0);
-                hashCode = (hashCode * 397) ^ (_strChargenKarmaToNuyenExpression?.GetHashCode() ?? 0);
-                hashCode = (hashCode * 397) ^ (_strBoundSpiritExpression?.GetHashCode() ?? 0);
-                hashCode = (hashCode * 397) ^ (_strRegisteredSpriteExpression?.GetHashCode() ?? 0);
-                hashCode = (hashCode * 397) ^ (_strEssenceModifierPostExpression?.GetHashCode() ?? 0);
-                hashCode = (hashCode * 397) ^ (_strLiftLimitExpression?.GetHashCode() ?? 0);
-                hashCode = (hashCode * 397) ^ (_strCarryLimitExpression?.GetHashCode() ?? 0);
-                hashCode = (hashCode * 397) ^ (_strEncumbranceIntervalExpression?.GetHashCode() ?? 0);
-                hashCode = (hashCode * 397) ^ _blnDoEncumbrancePenaltyPhysicalLimit.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnDoEncumbrancePenaltyMovementSpeed.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnDoEncumbrancePenaltyAgility.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnDoEncumbrancePenaltyReaction.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnDoEncumbrancePenaltyWoundModifier.GetHashCode();
-                hashCode = (hashCode * 397) ^ _intEncumbrancePenaltyPhysicalLimit.GetHashCode();
-                hashCode = (hashCode * 397) ^ _intEncumbrancePenaltyMovementSpeed.GetHashCode();
-                hashCode = (hashCode * 397) ^ _intEncumbrancePenaltyAgility.GetHashCode();
-                hashCode = (hashCode * 397) ^ _intEncumbrancePenaltyReaction.GetHashCode();
-                hashCode = (hashCode * 397) ^ _intEncumbrancePenaltyWoundModifier.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnDoNotRoundEssenceInternally.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnEnableEnemyTracking.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnEnemyKarmaQualityLimit.GetHashCode();
-                hashCode = (hashCode * 397) ^ (_strEssenceFormat?.GetHashCode() ?? 0);
-                hashCode = (hashCode * 397) ^ _intForbiddenCostMultiplier;
-                hashCode = (hashCode * 397) ^ _intDroneArmorMultiplier;
-                hashCode = (hashCode * 397) ^ _intLimbCount;
-                hashCode = (hashCode * 397) ^ _intMetatypeCostMultiplier;
-                hashCode = (hashCode * 397) ^ _decNuyenPerBPWftM.GetHashCode();
-                hashCode = (hashCode * 397) ^ _decNuyenPerBPWftP.GetHashCode();
-                hashCode = (hashCode * 397) ^ _intRestrictedCostMultiplier;
-                hashCode = (hashCode * 397) ^ _blnAutomaticBackstory.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnFreeMartialArtSpecialization.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnPrioritySpellsAsAdeptPowers.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnMysAdeptAllowPpCareer.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnMysAdeptSecondMAGAttribute.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnReverseAttributePriorityOrder.GetHashCode();
-                hashCode = (hashCode * 397) ^ (_strNuyenFormat?.GetHashCode() ?? 0);
-                hashCode = (hashCode * 397) ^ (_strWeightFormat?.GetHashCode() ?? 0);
-                hashCode = (hashCode * 397) ^ _blnCompensateSkillGroupKarmaDifference.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnIncreasedImprovedAbilityMultiplier.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnAllowFreeGrids.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnAllowTechnomancerSchooling.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnCyberlimbAttributeBonusCapOverride.GetHashCode();
-                hashCode = (hashCode * 397) ^ (_strBookXPath?.GetHashCode() ?? 0);
-                hashCode = (hashCode * 397) ^ (_strExcludeLimbSlot?.GetHashCode() ?? 0);
-                hashCode = (hashCode * 397) ^ _intCyberlimbAttributeBonusCap;
-                hashCode = (hashCode * 397) ^ _blnUnclampAttributeMinimum.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnDroneMods.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnDroneModsMaximumPilot.GetHashCode();
-                hashCode = (hashCode * 397) ^ _intMaxNumberMaxAttributesCreate;
-                hashCode = (hashCode * 397) ^ _intMaxSkillRatingCreate;
-                hashCode = (hashCode * 397) ^ _intMaxKnowledgeSkillRatingCreate;
-                hashCode = (hashCode * 397) ^ _intMaxSkillRating;
-                hashCode = (hashCode * 397) ^ _intMaxKnowledgeSkillRating;
-                hashCode = (hashCode * 397) ^ _intMinInitiativeDice;
-                hashCode = (hashCode * 397) ^ _intMaxInitiativeDice;
-                hashCode = (hashCode * 397) ^ _intMinAstralInitiativeDice;
-                hashCode = (hashCode * 397) ^ _intMaxAstralInitiativeDice;
-                hashCode = (hashCode * 397) ^ _intMinColdSimInitiativeDice;
-                hashCode = (hashCode * 397) ^ _intMaxColdSimInitiativeDice;
-                hashCode = (hashCode * 397) ^ _intMinHotSimInitiativeDice;
-                hashCode = (hashCode * 397) ^ _intMaxHotSimInitiativeDice;
-                hashCode = (hashCode * 397) ^ _intKarmaAttribute;
-                hashCode = (hashCode * 397) ^ _intKarmaCarryover;
-                hashCode = (hashCode * 397) ^ _intKarmaContact;
-                hashCode = (hashCode * 397) ^ _intKarmaEnemy;
-                hashCode = (hashCode * 397) ^ _intKarmaEnhancement;
-                hashCode = (hashCode * 397) ^ _intKarmaImproveActiveSkill;
-                hashCode = (hashCode * 397) ^ _intKarmaImproveKnowledgeSkill;
-                hashCode = (hashCode * 397) ^ _intKarmaImproveSkillGroup;
-                hashCode = (hashCode * 397) ^ _intKarmaInitiation;
-                hashCode = (hashCode * 397) ^ _intKarmaInitiationFlat;
-                hashCode = (hashCode * 397) ^ _intKarmaJoinGroup;
-                hashCode = (hashCode * 397) ^ _intKarmaLeaveGroup;
-                hashCode = (hashCode * 397) ^ _intKarmaTechnique;
-                hashCode = (hashCode * 397) ^ _intKarmaMetamagic;
-                hashCode = (hashCode * 397) ^ _intKarmaNewActiveSkill;
-                hashCode = (hashCode * 397) ^ _intKarmaNewComplexForm;
-                hashCode = (hashCode * 397) ^ _intKarmaNewKnowledgeSkill;
-                hashCode = (hashCode * 397) ^ _intKarmaNewSkillGroup;
-                hashCode = (hashCode * 397) ^ _intKarmaQuality;
-                hashCode = (hashCode * 397) ^ _intKarmaSpecialization;
-                hashCode = (hashCode * 397) ^ _intKarmaKnoSpecialization;
-                hashCode = (hashCode * 397) ^ _intKarmaSpell;
-                hashCode = (hashCode * 397) ^ _intKarmaSpirit;
-                hashCode = (hashCode * 397) ^ _intKarmaNewAIProgram;
-                hashCode = (hashCode * 397) ^ _intKarmaNewAIAdvancedProgram;
-                hashCode = (hashCode * 397) ^ _intKarmaMysticAdeptPowerPoint;
-                hashCode = (hashCode * 397) ^ _intKarmaSpiritFettering;
-                hashCode = (hashCode * 397) ^ _intKarmaAlchemicalFocus;
-                hashCode = (hashCode * 397) ^ _intKarmaDisenchantingFocus;
-                hashCode = (hashCode * 397) ^ _intKarmaCenteringFocus;
-                hashCode = (hashCode * 397) ^ _intKarmaFlexibleSignatureFocus;
-                hashCode = (hashCode * 397) ^ _intKarmaMaskingFocus;
-                hashCode = (hashCode * 397) ^ _intKarmaSpellShapingFocus;
-                hashCode = (hashCode * 397) ^ _intKarmaPowerFocus;
-                hashCode = (hashCode * 397) ^ _intKarmaQiFocus;
-                hashCode = (hashCode * 397) ^ _intKarmaCounterspellingFocus;
-                hashCode = (hashCode * 397) ^ _intKarmaRitualSpellcastingFocus;
-                hashCode = (hashCode * 397) ^ _intKarmaSpellcastingFocus;
-                hashCode = (hashCode * 397) ^ _intKarmaSustainingFocus;
-                hashCode = (hashCode * 397) ^ _intKarmaBanishingFocus;
-                hashCode = (hashCode * 397) ^ _intKarmaBindingFocus;
-                hashCode = (hashCode * 397) ^ _intKarmaSummoningFocus;
-                hashCode = (hashCode * 397) ^ _intKarmaWeaponFocus;
-                hashCode = (hashCode * 397) ^ _intDicePenaltySustaining;
-                hashCode = (hashCode * 397) ^ (int)_eBuildMethod;
-                hashCode = (hashCode * 397) ^ _intBuildPoints;
-                hashCode = (hashCode * 397) ^ _intQualityKarmaLimit;
-                hashCode = (hashCode * 397) ^ (_strPriorityArray?.GetHashCode() ?? 0);
-                hashCode = (hashCode * 397) ^ (_strPriorityTable?.GetHashCode() ?? 0);
-                hashCode = (hashCode * 397) ^ _intSumtoTen;
-                hashCode = (hashCode * 397) ^ _decNuyenMaximumBP.GetHashCode();
-                hashCode = (hashCode * 397) ^ _intAvailability;
-                hashCode = (hashCode * 397) ^ _intMaxMartialArts;
-                hashCode = (hashCode * 397) ^ _intMaxMartialTechniques;
-                hashCode = (hashCode * 397) ^ _decNuyenCarryover.GetHashCode();
-                hashCode = (hashCode * 397) ^ (_dicCustomDataDirectoryKeys?.GetEnsembleHashCode() ?? 0);
-                hashCode = (hashCode * 397) ^ (_setEnabledCustomDataDirectories?.GetEnsembleHashCode() ?? 0);
-                hashCode = (hashCode * 397)
-                           ^ (_setEnabledCustomDataDirectoryGuids?.GetOrderInvariantEnsembleHashCodeSmart() ?? 0);
-                hashCode = (hashCode * 397) ^ (_lstEnabledCustomDataDirectoryPaths?.GetEnsembleHashCode() ?? 0);
-                hashCode = (hashCode * 397) ^ (_setBooks?.GetOrderInvariantEnsembleHashCodeSmart() ?? 0);
-                hashCode = (hashCode * 397) ^ (_setBannedWareGrades?.GetOrderInvariantEnsembleHashCodeSmart() ?? 0);
-                hashCode = (hashCode * 397) ^ (_setRedlinerExcludes?.GetOrderInvariantEnsembleHashCodeSmart() ?? 0);
-                hashCode = (hashCode * 397) ^ _decKarmaMAGInitiationGroupPercent.GetHashCode();
-                hashCode = (hashCode * 397) ^ _decKarmaRESInitiationGroupPercent.GetHashCode();
-                hashCode = (hashCode * 397) ^ _decKarmaMAGInitiationOrdealPercent.GetHashCode();
-                hashCode = (hashCode * 397) ^ _decKarmaRESInitiationOrdealPercent.GetHashCode();
-                hashCode = (hashCode * 397) ^ _decKarmaMAGInitiationSchoolingPercent.GetHashCode();
-                hashCode = (hashCode * 397) ^ _decKarmaRESInitiationSchoolingPercent.GetHashCode();
-                hashCode = (hashCode * 397) ^ SpecializationBonus;
-                hashCode = (hashCode * 397) ^ ExpertiseBonus;
-                return hashCode;
-            }
+            token.ThrowIfCancellationRequested();
+            HashCode hashCode = new HashCode();
+            hashCode.Add(_guiSourceId);
+            hashCode.Add(_strFileName);
+            hashCode.Add(_strName);
+            hashCode.Add(_blnAllowBiowareSuites);
+            hashCode.Add(_blnAllowCyberwareESSDiscounts);
+            hashCode.Add(_blnAllowEditPartOfBaseWeapon);
+            hashCode.Add(_blnAllowHigherStackedFoci);
+            hashCode.Add(_blnAllowInitiationInCreateMode);
+            hashCode.Add(_blnDontUseCyberlimbCalculation);
+            hashCode.Add(_blnAllowSkillRegrouping);
+            hashCode.Add(_blnSpecializationsBreakSkillGroups);
+            hashCode.Add(_blnAlternateMetatypeAttributeKarma);
+            hashCode.Add(_blnArmorDegradation);
+            hashCode.Add(_blnAllowPointBuySpecializationsOnKarmaSkills);
+            hashCode.Add(_blnCyberlegMovement);
+            hashCode.Add(_blnDontDoubleQualityPurchaseCost);
+            hashCode.Add(_blnDontDoubleQualityRefundCost);
+            hashCode.Add(_blnEnforceCapacity);
+            hashCode.Add(_blnESSLossReducesMaximumOnly);
+            hashCode.Add(_blnExceedNegativeQualities);
+            hashCode.Add(_blnExceedNegativeQualitiesNoBonus);
+            hashCode.Add(_blnExceedPositiveQualities);
+            hashCode.Add(_blnExceedPositiveQualitiesCostDoubled);
+            hashCode.Add(_blnExtendAnyDetectionSpell);
+            hashCode.Add(_blnDroneArmorMultiplierEnabled);
+            hashCode.Add(_blnFreeSpiritPowerPointsMAG);
+            hashCode.Add(_blnNoArmorEncumbrance);
+            hashCode.Add(_blnUncappedArmorAccessoryBonuses);
+            hashCode.Add(_blnIgnoreArt);
+            hashCode.Add(_blnIgnoreComplexFormLimit);
+            hashCode.Add(_blnUnarmedImprovementsApplyToWeapons);
+            hashCode.Add(_blnLicenseRestrictedItems);
+            hashCode.Add(_blnMaximumArmorModifications);
+            hashCode.Add(_blnMetatypeCostsKarma);
+            hashCode.Add(_blnMoreLethalGameplay);
+            hashCode.Add(_blnMultiplyForbiddenCost);
+            hashCode.Add(_blnMultiplyRestrictedCost);
+            hashCode.Add(_blnNoSingleArmorEncumbrance);
+            hashCode.Add(_blnRestrictRecoil);
+            hashCode.Add(_blnSpecialKarmaCostBasedOnShownValue);
+            hashCode.Add(_blnSpiritForceBasedOnTotalMAG);
+            hashCode.Add(_blnUnrestrictedNuyen);
+            hashCode.Add(_blnUseCalculatedPublicAwareness);
+            hashCode.Add(_blnUsePointsOnBrokenGroups);
+            hashCode.Add(_strContactPointsExpression);
+            hashCode.Add(_strKnowledgePointsExpression);
+            hashCode.Add(_strChargenKarmaToNuyenExpression);
+            hashCode.Add(_strBoundSpiritExpression);
+            hashCode.Add(_strRegisteredSpriteExpression);
+            hashCode.Add(_strEssenceModifierPostExpression);
+            hashCode.Add(_strLiftLimitExpression);
+            hashCode.Add(_strCarryLimitExpression);
+            hashCode.Add(_strEncumbranceIntervalExpression);
+            hashCode.Add(_blnDoEncumbrancePenaltyPhysicalLimit);
+            hashCode.Add(_blnDoEncumbrancePenaltyMovementSpeed);
+            hashCode.Add(_blnDoEncumbrancePenaltyAgility);
+            hashCode.Add(_blnDoEncumbrancePenaltyReaction);
+            hashCode.Add(_blnDoEncumbrancePenaltyWoundModifier);
+            hashCode.Add(_intEncumbrancePenaltyPhysicalLimit);
+            hashCode.Add(_intEncumbrancePenaltyMovementSpeed);
+            hashCode.Add(_intEncumbrancePenaltyAgility);
+            hashCode.Add(_intEncumbrancePenaltyReaction);
+            hashCode.Add(_intEncumbrancePenaltyWoundModifier);
+            hashCode.Add(_blnDoNotRoundEssenceInternally);
+            hashCode.Add(_blnEnableEnemyTracking);
+            hashCode.Add(_blnEnemyKarmaQualityLimit);
+            hashCode.Add(_strEssenceFormat);
+            hashCode.Add(_intForbiddenCostMultiplier);
+            hashCode.Add(_intDroneArmorMultiplier);
+            hashCode.Add(_intMetatypeCostMultiplier);
+            hashCode.Add(_decNuyenPerBPWftM);
+            hashCode.Add(_decNuyenPerBPWftP);
+            hashCode.Add(_intRestrictedCostMultiplier);
+            hashCode.Add(_blnAutomaticBackstory);
+            hashCode.Add(_blnFreeMartialArtSpecialization);
+            hashCode.Add(_blnPrioritySpellsAsAdeptPowers);
+            hashCode.Add(_blnMysAdeptAllowPpCareer);
+            hashCode.Add(_blnMysAdeptSecondMAGAttribute);
+            hashCode.Add(_blnReverseAttributePriorityOrder);
+            hashCode.Add(_strNuyenFormat);
+            hashCode.Add(_strWeightFormat);
+            hashCode.Add(_blnCompensateSkillGroupKarmaDifference);
+            hashCode.Add(_blnIncreasedImprovedAbilityMultiplier);
+            hashCode.Add(_blnAllowFreeGrids);
+            hashCode.Add(_blnAllowTechnomancerSchooling);
+            hashCode.Add(_blnCyberlimbAttributeBonusCapOverride);
+            hashCode.Add(_strBookXPath);
+            hashCode.Add(_strExcludeLimbSlot);
+            hashCode.Add(_intCyberlimbAttributeBonusCap);
+            hashCode.Add(_blnUnclampAttributeMinimum);
+            hashCode.Add(_blnDroneMods);
+            hashCode.Add(_blnDroneModsMaximumPilot);
+            hashCode.Add(_intMaxNumberMaxAttributesCreate);
+            hashCode.Add(_intMaxSkillRatingCreate);
+            hashCode.Add(_intMaxKnowledgeSkillRatingCreate);
+            hashCode.Add(_intMaxSkillRating);
+            hashCode.Add(_intMaxKnowledgeSkillRating);
+            hashCode.Add(_intMinInitiativeDice);
+            hashCode.Add(_intMaxInitiativeDice);
+            hashCode.Add(_intMinAstralInitiativeDice);
+            hashCode.Add(_intMaxAstralInitiativeDice);
+            hashCode.Add(_intMinColdSimInitiativeDice);
+            hashCode.Add(_intMaxColdSimInitiativeDice);
+            hashCode.Add(_intMinHotSimInitiativeDice);
+            hashCode.Add(_intMaxHotSimInitiativeDice);
+            hashCode.Add(_intKarmaAttribute);
+            hashCode.Add(_intKarmaCarryover);
+            hashCode.Add(_intKarmaContact);
+            hashCode.Add(_intKarmaEnemy);
+            hashCode.Add(_intKarmaEnhancement);
+            hashCode.Add(_intKarmaImproveActiveSkill);
+            hashCode.Add(_intKarmaImproveKnowledgeSkill);
+            hashCode.Add(_intKarmaImproveSkillGroup);
+            hashCode.Add(_intKarmaInitiation);
+            hashCode.Add(_intKarmaInitiationFlat);
+            hashCode.Add(_intKarmaJoinGroup);
+            hashCode.Add(_intKarmaLeaveGroup);
+            hashCode.Add(_intKarmaTechnique);
+            hashCode.Add(_intKarmaMetamagic);
+            hashCode.Add(_intKarmaNewActiveSkill);
+            hashCode.Add(_intKarmaNewComplexForm);
+            hashCode.Add(_intKarmaNewKnowledgeSkill);
+            hashCode.Add(_intKarmaNewSkillGroup);
+            hashCode.Add(_intKarmaQuality);
+            hashCode.Add(_intKarmaSpecialization);
+            hashCode.Add(_intKarmaKnoSpecialization);
+            hashCode.Add(_intKarmaSpell);
+            hashCode.Add(_intKarmaSpirit);
+            hashCode.Add(_intKarmaNewAIProgram);
+            hashCode.Add(_intKarmaNewAIAdvancedProgram);
+            hashCode.Add(_intKarmaMysticAdeptPowerPoint);
+            hashCode.Add(_intKarmaSpiritFettering);
+            hashCode.Add(_intKarmaAlchemicalFocus);
+            hashCode.Add(_intKarmaDisenchantingFocus);
+            hashCode.Add(_intKarmaCenteringFocus);
+            hashCode.Add(_intKarmaFlexibleSignatureFocus);
+            hashCode.Add(_intKarmaMaskingFocus);
+            hashCode.Add(_intKarmaSpellShapingFocus);
+            hashCode.Add(_intKarmaPowerFocus);
+            hashCode.Add(_intKarmaQiFocus);
+            hashCode.Add(_intKarmaCounterspellingFocus);
+            hashCode.Add(_intKarmaRitualSpellcastingFocus);
+            hashCode.Add(_intKarmaSpellcastingFocus);
+            hashCode.Add(_intKarmaSustainingFocus);
+            hashCode.Add(_intKarmaBanishingFocus);
+            hashCode.Add(_intKarmaBindingFocus);
+            hashCode.Add(_intKarmaSummoningFocus);
+            hashCode.Add(_intKarmaWeaponFocus);
+            hashCode.Add(_intDicePenaltySustaining);
+            hashCode.Add((int)_eBuildMethod);
+            hashCode.Add(_intBuildPoints);
+            hashCode.Add(_intQualityKarmaLimit);
+            hashCode.Add(_strPriorityArray);
+            hashCode.Add(_strPriorityTable);
+            hashCode.Add(_intSumtoTen);
+            hashCode.Add(_decNuyenMaximumBP);
+            hashCode.Add(_intAvailability);
+            hashCode.Add(_intMaxMartialArts);
+            hashCode.Add(_intMaxMartialTechniques);
+            hashCode.Add(_decNuyenCarryover);
+            hashCode.Add(_dicCustomDataDirectoryKeys?.GetEnsembleHashCode(token));
+            hashCode.Add(_setEnabledCustomDataDirectories?.GetEnsembleHashCode(token) ?? 0);
+            hashCode.Add(_setEnabledCustomDataDirectoryGuids?.GetOrderInvariantEnsembleHashCodeSmart(token) ?? 0);
+            hashCode.Add(_lstEnabledCustomDataDirectoryPaths?.GetEnsembleHashCode(token) ?? 0);
+            hashCode.Add(_setBooks?.GetOrderInvariantEnsembleHashCodeSmart(token) ?? 0);
+            hashCode.Add(_setBannedWareGrades?.GetOrderInvariantEnsembleHashCodeSmart(token) ?? 0);
+            hashCode.Add(_setRedlinerExcludes?.GetOrderInvariantEnsembleHashCodeSmart(token) ?? 0);
+            hashCode.Add(_decKarmaMAGInitiationGroupPercent);
+            hashCode.Add(_decKarmaRESInitiationGroupPercent);
+            hashCode.Add(_decKarmaMAGInitiationOrdealPercent);
+            hashCode.Add(_decKarmaRESInitiationOrdealPercent);
+            hashCode.Add(_decKarmaMAGInitiationSchoolingPercent);
+            hashCode.Add(_decKarmaRESInitiationSchoolingPercent);
+            hashCode.Add(SpecializationBonus);
+            hashCode.Add(ExpertiseBonus);
+            return hashCode.ToHashCode();
         }
 
         private async Task<int> GetEquatableHashCodeCommonAsync(CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
-            unchecked
-            {
-                int hashCode = _guiSourceId.GetHashCode();
-                hashCode = (hashCode * 397) ^ (_strFileName?.GetHashCode() ?? 0);
-                hashCode = (hashCode * 397) ^ (_strName?.GetHashCode() ?? 0);
-                hashCode = (hashCode * 397) ^ _blnAllowBiowareSuites.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnAllowCyberwareESSDiscounts.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnAllowEditPartOfBaseWeapon.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnAllowHigherStackedFoci.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnAllowInitiationInCreateMode.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnDontUseCyberlimbCalculation.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnAllowSkillRegrouping.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnSpecializationsBreakSkillGroups.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnAlternateMetatypeAttributeKarma.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnArmorDegradation.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnStrictSkillGroupsInCreateMode.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnAllowPointBuySpecializationsOnKarmaSkills.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnCyberlegMovement.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnDontDoubleQualityPurchaseCost.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnDontDoubleQualityRefundCost.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnEnforceCapacity.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnESSLossReducesMaximumOnly.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnExceedNegativeQualities.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnExceedNegativeQualitiesNoBonus.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnExceedPositiveQualities.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnExceedPositiveQualitiesCostDoubled.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnExtendAnyDetectionSpell.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnDroneArmorMultiplierEnabled.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnFreeSpiritPowerPointsMAG.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnNoArmorEncumbrance.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnUncappedArmorAccessoryBonuses.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnIgnoreArt.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnIgnoreComplexFormLimit.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnUnarmedImprovementsApplyToWeapons.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnLicenseRestrictedItems.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnMaximumArmorModifications.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnMetatypeCostsKarma.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnMoreLethalGameplay.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnMultiplyForbiddenCost.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnMultiplyRestrictedCost.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnNoSingleArmorEncumbrance.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnRestrictRecoil.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnSpecialKarmaCostBasedOnShownValue.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnSpiritForceBasedOnTotalMAG.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnUnrestrictedNuyen.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnUseCalculatedPublicAwareness.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnUsePointsOnBrokenGroups.GetHashCode();
-                hashCode = (hashCode * 397) ^ (_strContactPointsExpression?.GetHashCode() ?? 0);
-                hashCode = (hashCode * 397) ^ (_strKnowledgePointsExpression?.GetHashCode() ?? 0);
-                hashCode = (hashCode * 397) ^ (_strChargenKarmaToNuyenExpression?.GetHashCode() ?? 0);
-                hashCode = (hashCode * 397) ^ (_strBoundSpiritExpression?.GetHashCode() ?? 0);
-                hashCode = (hashCode * 397) ^ (_strRegisteredSpriteExpression?.GetHashCode() ?? 0);
-                hashCode = (hashCode * 397) ^ (_strEssenceModifierPostExpression?.GetHashCode() ?? 0);
-                hashCode = (hashCode * 397) ^ (_strLiftLimitExpression?.GetHashCode() ?? 0);
-                hashCode = (hashCode * 397) ^ (_strCarryLimitExpression?.GetHashCode() ?? 0);
-                hashCode = (hashCode * 397) ^ (_strEncumbranceIntervalExpression?.GetHashCode() ?? 0);
-                hashCode = (hashCode * 397) ^ _blnDoEncumbrancePenaltyPhysicalLimit.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnDoEncumbrancePenaltyMovementSpeed.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnDoEncumbrancePenaltyAgility.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnDoEncumbrancePenaltyReaction.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnDoEncumbrancePenaltyWoundModifier.GetHashCode();
-                hashCode = (hashCode * 397) ^ _intEncumbrancePenaltyPhysicalLimit.GetHashCode();
-                hashCode = (hashCode * 397) ^ _intEncumbrancePenaltyMovementSpeed.GetHashCode();
-                hashCode = (hashCode * 397) ^ _intEncumbrancePenaltyAgility.GetHashCode();
-                hashCode = (hashCode * 397) ^ _intEncumbrancePenaltyReaction.GetHashCode();
-                hashCode = (hashCode * 397) ^ _intEncumbrancePenaltyWoundModifier.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnDoNotRoundEssenceInternally.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnEnableEnemyTracking.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnEnemyKarmaQualityLimit.GetHashCode();
-                hashCode = (hashCode * 397) ^ (_strEssenceFormat?.GetHashCode() ?? 0);
-                hashCode = (hashCode * 397) ^ _intForbiddenCostMultiplier;
-                hashCode = (hashCode * 397) ^ _intDroneArmorMultiplier;
-                hashCode = (hashCode * 397) ^ _intLimbCount;
-                hashCode = (hashCode * 397) ^ _intMetatypeCostMultiplier;
-                hashCode = (hashCode * 397) ^ _decNuyenPerBPWftM.GetHashCode();
-                hashCode = (hashCode * 397) ^ _decNuyenPerBPWftP.GetHashCode();
-                hashCode = (hashCode * 397) ^ _intRestrictedCostMultiplier;
-                hashCode = (hashCode * 397) ^ _blnAutomaticBackstory.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnFreeMartialArtSpecialization.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnPrioritySpellsAsAdeptPowers.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnMysAdeptAllowPpCareer.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnMysAdeptSecondMAGAttribute.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnReverseAttributePriorityOrder.GetHashCode();
-                hashCode = (hashCode * 397) ^ (_strNuyenFormat?.GetHashCode() ?? 0);
-                hashCode = (hashCode * 397) ^ (_strWeightFormat?.GetHashCode() ?? 0);
-                hashCode = (hashCode * 397) ^ _blnCompensateSkillGroupKarmaDifference.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnIncreasedImprovedAbilityMultiplier.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnAllowFreeGrids.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnAllowTechnomancerSchooling.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnCyberlimbAttributeBonusCapOverride.GetHashCode();
-                hashCode = (hashCode * 397) ^ (_strBookXPath?.GetHashCode() ?? 0);
-                hashCode = (hashCode * 397) ^ (_strExcludeLimbSlot?.GetHashCode() ?? 0);
-                hashCode = (hashCode * 397) ^ _intCyberlimbAttributeBonusCap;
-                hashCode = (hashCode * 397) ^ _blnUnclampAttributeMinimum.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnDroneMods.GetHashCode();
-                hashCode = (hashCode * 397) ^ _blnDroneModsMaximumPilot.GetHashCode();
-                hashCode = (hashCode * 397) ^ _intMaxNumberMaxAttributesCreate;
-                hashCode = (hashCode * 397) ^ _intMaxSkillRatingCreate;
-                hashCode = (hashCode * 397) ^ _intMaxKnowledgeSkillRatingCreate;
-                hashCode = (hashCode * 397) ^ _intMaxSkillRating;
-                hashCode = (hashCode * 397) ^ _intMaxKnowledgeSkillRating;
-                hashCode = (hashCode * 397) ^ _intMinInitiativeDice;
-                hashCode = (hashCode * 397) ^ _intMaxInitiativeDice;
-                hashCode = (hashCode * 397) ^ _intMinAstralInitiativeDice;
-                hashCode = (hashCode * 397) ^ _intMaxAstralInitiativeDice;
-                hashCode = (hashCode * 397) ^ _intMinColdSimInitiativeDice;
-                hashCode = (hashCode * 397) ^ _intMaxColdSimInitiativeDice;
-                hashCode = (hashCode * 397) ^ _intMinHotSimInitiativeDice;
-                hashCode = (hashCode * 397) ^ _intMaxHotSimInitiativeDice;
-                hashCode = (hashCode * 397) ^ _intKarmaAttribute;
-                hashCode = (hashCode * 397) ^ _intKarmaCarryover;
-                hashCode = (hashCode * 397) ^ _intKarmaContact;
-                hashCode = (hashCode * 397) ^ _intKarmaEnemy;
-                hashCode = (hashCode * 397) ^ _intKarmaEnhancement;
-                hashCode = (hashCode * 397) ^ _intKarmaImproveActiveSkill;
-                hashCode = (hashCode * 397) ^ _intKarmaImproveKnowledgeSkill;
-                hashCode = (hashCode * 397) ^ _intKarmaImproveSkillGroup;
-                hashCode = (hashCode * 397) ^ _intKarmaInitiation;
-                hashCode = (hashCode * 397) ^ _intKarmaInitiationFlat;
-                hashCode = (hashCode * 397) ^ _intKarmaJoinGroup;
-                hashCode = (hashCode * 397) ^ _intKarmaLeaveGroup;
-                hashCode = (hashCode * 397) ^ _intKarmaTechnique;
-                hashCode = (hashCode * 397) ^ _intKarmaMetamagic;
-                hashCode = (hashCode * 397) ^ _intKarmaNewActiveSkill;
-                hashCode = (hashCode * 397) ^ _intKarmaNewComplexForm;
-                hashCode = (hashCode * 397) ^ _intKarmaNewKnowledgeSkill;
-                hashCode = (hashCode * 397) ^ _intKarmaNewSkillGroup;
-                hashCode = (hashCode * 397) ^ _intKarmaQuality;
-                hashCode = (hashCode * 397) ^ _intKarmaSpecialization;
-                hashCode = (hashCode * 397) ^ _intKarmaKnoSpecialization;
-                hashCode = (hashCode * 397) ^ _intKarmaSpell;
-                hashCode = (hashCode * 397) ^ _intKarmaSpirit;
-                hashCode = (hashCode * 397) ^ _intKarmaNewAIProgram;
-                hashCode = (hashCode * 397) ^ _intKarmaNewAIAdvancedProgram;
-                hashCode = (hashCode * 397) ^ _intKarmaMysticAdeptPowerPoint;
-                hashCode = (hashCode * 397) ^ _intKarmaSpiritFettering;
-                hashCode = (hashCode * 397) ^ _intKarmaAlchemicalFocus;
-                hashCode = (hashCode * 397) ^ _intKarmaDisenchantingFocus;
-                hashCode = (hashCode * 397) ^ _intKarmaCenteringFocus;
-                hashCode = (hashCode * 397) ^ _intKarmaFlexibleSignatureFocus;
-                hashCode = (hashCode * 397) ^ _intKarmaMaskingFocus;
-                hashCode = (hashCode * 397) ^ _intKarmaSpellShapingFocus;
-                hashCode = (hashCode * 397) ^ _intKarmaPowerFocus;
-                hashCode = (hashCode * 397) ^ _intKarmaQiFocus;
-                hashCode = (hashCode * 397) ^ _intKarmaCounterspellingFocus;
-                hashCode = (hashCode * 397) ^ _intKarmaRitualSpellcastingFocus;
-                hashCode = (hashCode * 397) ^ _intKarmaSpellcastingFocus;
-                hashCode = (hashCode * 397) ^ _intKarmaSustainingFocus;
-                hashCode = (hashCode * 397) ^ _intKarmaBanishingFocus;
-                hashCode = (hashCode * 397) ^ _intKarmaBindingFocus;
-                hashCode = (hashCode * 397) ^ _intKarmaSummoningFocus;
-                hashCode = (hashCode * 397) ^ _intKarmaWeaponFocus;
-                hashCode = (hashCode * 397) ^ _intDicePenaltySustaining;
-                hashCode = (hashCode * 397) ^ (int)_eBuildMethod;
-                hashCode = (hashCode * 397) ^ _intBuildPoints;
-                hashCode = (hashCode * 397) ^ _intQualityKarmaLimit;
-                hashCode = (hashCode * 397) ^ (_strPriorityArray?.GetHashCode() ?? 0);
-                hashCode = (hashCode * 397) ^ (_strPriorityTable?.GetHashCode() ?? 0);
-                hashCode = (hashCode * 397) ^ _intSumtoTen;
-                hashCode = (hashCode * 397) ^ _decNuyenMaximumBP.GetHashCode();
-                hashCode = (hashCode * 397) ^ _intAvailability;
-                hashCode = (hashCode * 397) ^ _intMaxMartialArts;
-                hashCode = (hashCode * 397) ^ _intMaxMartialTechniques;
-                hashCode = (hashCode * 397) ^ _decNuyenCarryover.GetHashCode();
-                hashCode = (hashCode * 397) ^ (_dicCustomDataDirectoryKeys != null ? await _dicCustomDataDirectoryKeys.GetEnsembleHashCodeAsync(token).ConfigureAwait(false) : 0);
-                hashCode = (hashCode * 397) ^ (_setEnabledCustomDataDirectories?.GetEnsembleHashCode(token) ?? 0);
-                hashCode = (hashCode * 397)
-                           ^ (_setEnabledCustomDataDirectoryGuids?.GetOrderInvariantEnsembleHashCodeSmart(token) ?? 0);
-                hashCode = (hashCode * 397) ^ (_lstEnabledCustomDataDirectoryPaths?.GetEnsembleHashCode(token) ?? 0);
-                hashCode = (hashCode * 397) ^ (_setBooks?.GetOrderInvariantEnsembleHashCodeSmart(token) ?? 0);
-                hashCode = (hashCode * 397) ^ (_setBannedWareGrades?.GetOrderInvariantEnsembleHashCodeSmart(token) ?? 0);
-                hashCode = (hashCode * 397) ^ (_setRedlinerExcludes?.GetOrderInvariantEnsembleHashCodeSmart(token) ?? 0);
-                hashCode = (hashCode * 397) ^ _decKarmaMAGInitiationGroupPercent.GetHashCode();
-                hashCode = (hashCode * 397) ^ _decKarmaRESInitiationGroupPercent.GetHashCode();
-                hashCode = (hashCode * 397) ^ _decKarmaMAGInitiationOrdealPercent.GetHashCode();
-                hashCode = (hashCode * 397) ^ _decKarmaRESInitiationOrdealPercent.GetHashCode();
-                hashCode = (hashCode * 397) ^ _decKarmaMAGInitiationSchoolingPercent.GetHashCode();
-                hashCode = (hashCode * 397) ^ _decKarmaRESInitiationSchoolingPercent.GetHashCode();
-                hashCode = (hashCode * 397) ^ SpecializationBonus;
-                hashCode = (hashCode * 397) ^ ExpertiseBonus;
-                return hashCode;
-            }
+            HashCode hashCode = new HashCode();
+            hashCode.Add(_guiSourceId);
+            hashCode.Add(_strFileName);
+            hashCode.Add(_strName);
+            hashCode.Add(_blnAllowBiowareSuites);
+            hashCode.Add(_blnAllowCyberwareESSDiscounts);
+            hashCode.Add(_blnAllowEditPartOfBaseWeapon);
+            hashCode.Add(_blnAllowHigherStackedFoci);
+            hashCode.Add(_blnAllowInitiationInCreateMode);
+            hashCode.Add(_blnDontUseCyberlimbCalculation);
+            hashCode.Add(_blnAllowSkillRegrouping);
+            hashCode.Add(_blnSpecializationsBreakSkillGroups);
+            hashCode.Add(_blnAlternateMetatypeAttributeKarma);
+            hashCode.Add(_blnArmorDegradation);
+            hashCode.Add(_blnAllowPointBuySpecializationsOnKarmaSkills);
+            hashCode.Add(_blnCyberlegMovement);
+            hashCode.Add(_blnDontDoubleQualityPurchaseCost);
+            hashCode.Add(_blnDontDoubleQualityRefundCost);
+            hashCode.Add(_blnEnforceCapacity);
+            hashCode.Add(_blnESSLossReducesMaximumOnly);
+            hashCode.Add(_blnExceedNegativeQualities);
+            hashCode.Add(_blnExceedNegativeQualitiesNoBonus);
+            hashCode.Add(_blnExceedPositiveQualities);
+            hashCode.Add(_blnExceedPositiveQualitiesCostDoubled);
+            hashCode.Add(_blnExtendAnyDetectionSpell);
+            hashCode.Add(_blnDroneArmorMultiplierEnabled);
+            hashCode.Add(_blnFreeSpiritPowerPointsMAG);
+            hashCode.Add(_blnNoArmorEncumbrance);
+            hashCode.Add(_blnUncappedArmorAccessoryBonuses);
+            hashCode.Add(_blnIgnoreArt);
+            hashCode.Add(_blnIgnoreComplexFormLimit);
+            hashCode.Add(_blnUnarmedImprovementsApplyToWeapons);
+            hashCode.Add(_blnLicenseRestrictedItems);
+            hashCode.Add(_blnMaximumArmorModifications);
+            hashCode.Add(_blnMetatypeCostsKarma);
+            hashCode.Add(_blnMoreLethalGameplay);
+            hashCode.Add(_blnMultiplyForbiddenCost);
+            hashCode.Add(_blnMultiplyRestrictedCost);
+            hashCode.Add(_blnNoSingleArmorEncumbrance);
+            hashCode.Add(_blnRestrictRecoil);
+            hashCode.Add(_blnSpecialKarmaCostBasedOnShownValue);
+            hashCode.Add(_blnSpiritForceBasedOnTotalMAG);
+            hashCode.Add(_blnUnrestrictedNuyen);
+            hashCode.Add(_blnUseCalculatedPublicAwareness);
+            hashCode.Add(_blnUsePointsOnBrokenGroups);
+            hashCode.Add(_strContactPointsExpression);
+            hashCode.Add(_strKnowledgePointsExpression);
+            hashCode.Add(_strChargenKarmaToNuyenExpression);
+            hashCode.Add(_strBoundSpiritExpression);
+            hashCode.Add(_strRegisteredSpriteExpression);
+            hashCode.Add(_strEssenceModifierPostExpression);
+            hashCode.Add(_strLiftLimitExpression);
+            hashCode.Add(_strCarryLimitExpression);
+            hashCode.Add(_strEncumbranceIntervalExpression);
+            hashCode.Add(_blnDoEncumbrancePenaltyPhysicalLimit);
+            hashCode.Add(_blnDoEncumbrancePenaltyMovementSpeed);
+            hashCode.Add(_blnDoEncumbrancePenaltyAgility);
+            hashCode.Add(_blnDoEncumbrancePenaltyReaction);
+            hashCode.Add(_blnDoEncumbrancePenaltyWoundModifier);
+            hashCode.Add(_intEncumbrancePenaltyPhysicalLimit);
+            hashCode.Add(_intEncumbrancePenaltyMovementSpeed);
+            hashCode.Add(_intEncumbrancePenaltyAgility);
+            hashCode.Add(_intEncumbrancePenaltyReaction);
+            hashCode.Add(_intEncumbrancePenaltyWoundModifier);
+            hashCode.Add(_blnDoNotRoundEssenceInternally);
+            hashCode.Add(_blnEnableEnemyTracking);
+            hashCode.Add(_blnEnemyKarmaQualityLimit);
+            hashCode.Add(_strEssenceFormat);
+            hashCode.Add(_intForbiddenCostMultiplier);
+            hashCode.Add(_intDroneArmorMultiplier);
+            hashCode.Add(_intMetatypeCostMultiplier);
+            hashCode.Add(_decNuyenPerBPWftM);
+            hashCode.Add(_decNuyenPerBPWftP);
+            hashCode.Add(_intRestrictedCostMultiplier);
+            hashCode.Add(_blnAutomaticBackstory);
+            hashCode.Add(_blnFreeMartialArtSpecialization);
+            hashCode.Add(_blnPrioritySpellsAsAdeptPowers);
+            hashCode.Add(_blnMysAdeptAllowPpCareer);
+            hashCode.Add(_blnMysAdeptSecondMAGAttribute);
+            hashCode.Add(_blnReverseAttributePriorityOrder);
+            hashCode.Add(_strNuyenFormat);
+            hashCode.Add(_strWeightFormat);
+            hashCode.Add(_blnCompensateSkillGroupKarmaDifference);
+            hashCode.Add(_blnIncreasedImprovedAbilityMultiplier);
+            hashCode.Add(_blnAllowFreeGrids);
+            hashCode.Add(_blnAllowTechnomancerSchooling);
+            hashCode.Add(_blnCyberlimbAttributeBonusCapOverride);
+            hashCode.Add(_strBookXPath);
+            hashCode.Add(_strExcludeLimbSlot);
+            hashCode.Add(_intCyberlimbAttributeBonusCap);
+            hashCode.Add(_blnUnclampAttributeMinimum);
+            hashCode.Add(_blnDroneMods);
+            hashCode.Add(_blnDroneModsMaximumPilot);
+            hashCode.Add(_intMaxNumberMaxAttributesCreate);
+            hashCode.Add(_intMaxSkillRatingCreate);
+            hashCode.Add(_intMaxKnowledgeSkillRatingCreate);
+            hashCode.Add(_intMaxSkillRating);
+            hashCode.Add(_intMaxKnowledgeSkillRating);
+            hashCode.Add(_intMinInitiativeDice);
+            hashCode.Add(_intMaxInitiativeDice);
+            hashCode.Add(_intMinAstralInitiativeDice);
+            hashCode.Add(_intMaxAstralInitiativeDice);
+            hashCode.Add(_intMinColdSimInitiativeDice);
+            hashCode.Add(_intMaxColdSimInitiativeDice);
+            hashCode.Add(_intMinHotSimInitiativeDice);
+            hashCode.Add(_intMaxHotSimInitiativeDice);
+            hashCode.Add(_intKarmaAttribute);
+            hashCode.Add(_intKarmaCarryover);
+            hashCode.Add(_intKarmaContact);
+            hashCode.Add(_intKarmaEnemy);
+            hashCode.Add(_intKarmaEnhancement);
+            hashCode.Add(_intKarmaImproveActiveSkill);
+            hashCode.Add(_intKarmaImproveKnowledgeSkill);
+            hashCode.Add(_intKarmaImproveSkillGroup);
+            hashCode.Add(_intKarmaInitiation);
+            hashCode.Add(_intKarmaInitiationFlat);
+            hashCode.Add(_intKarmaJoinGroup);
+            hashCode.Add(_intKarmaLeaveGroup);
+            hashCode.Add(_intKarmaTechnique);
+            hashCode.Add(_intKarmaMetamagic);
+            hashCode.Add(_intKarmaNewActiveSkill);
+            hashCode.Add(_intKarmaNewComplexForm);
+            hashCode.Add(_intKarmaNewKnowledgeSkill);
+            hashCode.Add(_intKarmaNewSkillGroup);
+            hashCode.Add(_intKarmaQuality);
+            hashCode.Add(_intKarmaSpecialization);
+            hashCode.Add(_intKarmaKnoSpecialization);
+            hashCode.Add(_intKarmaSpell);
+            hashCode.Add(_intKarmaSpirit);
+            hashCode.Add(_intKarmaNewAIProgram);
+            hashCode.Add(_intKarmaNewAIAdvancedProgram);
+            hashCode.Add(_intKarmaMysticAdeptPowerPoint);
+            hashCode.Add(_intKarmaSpiritFettering);
+            hashCode.Add(_intKarmaAlchemicalFocus);
+            hashCode.Add(_intKarmaDisenchantingFocus);
+            hashCode.Add(_intKarmaCenteringFocus);
+            hashCode.Add(_intKarmaFlexibleSignatureFocus);
+            hashCode.Add(_intKarmaMaskingFocus);
+            hashCode.Add(_intKarmaSpellShapingFocus);
+            hashCode.Add(_intKarmaPowerFocus);
+            hashCode.Add(_intKarmaQiFocus);
+            hashCode.Add(_intKarmaCounterspellingFocus);
+            hashCode.Add(_intKarmaRitualSpellcastingFocus);
+            hashCode.Add(_intKarmaSpellcastingFocus);
+            hashCode.Add(_intKarmaSustainingFocus);
+            hashCode.Add(_intKarmaBanishingFocus);
+            hashCode.Add(_intKarmaBindingFocus);
+            hashCode.Add(_intKarmaSummoningFocus);
+            hashCode.Add(_intKarmaWeaponFocus);
+            hashCode.Add(_intDicePenaltySustaining);
+            hashCode.Add((int)_eBuildMethod);
+            hashCode.Add(_intBuildPoints);
+            hashCode.Add(_intQualityKarmaLimit);
+            hashCode.Add(_strPriorityArray);
+            hashCode.Add(_strPriorityTable);
+            hashCode.Add(_intSumtoTen);
+            hashCode.Add(_decNuyenMaximumBP);
+            hashCode.Add(_intAvailability);
+            hashCode.Add(_intMaxMartialArts);
+            hashCode.Add(_intMaxMartialTechniques);
+            hashCode.Add(_decNuyenCarryover);
+            hashCode.Add(_dicCustomDataDirectoryKeys != null ? await _dicCustomDataDirectoryKeys.GetEnsembleHashCodeAsync(token).ConfigureAwait(false) : 0);
+            hashCode.Add(_setEnabledCustomDataDirectories?.GetEnsembleHashCode(token) ?? 0);
+            hashCode.Add(_setEnabledCustomDataDirectoryGuids?.GetOrderInvariantEnsembleHashCodeSmart(token) ?? 0);
+            hashCode.Add(_lstEnabledCustomDataDirectoryPaths?.GetEnsembleHashCode(token) ?? 0);
+            hashCode.Add(_setBooks?.GetOrderInvariantEnsembleHashCodeSmart(token) ?? 0);
+            hashCode.Add(_setBannedWareGrades?.GetOrderInvariantEnsembleHashCodeSmart(token) ?? 0);
+            hashCode.Add(_setRedlinerExcludes?.GetOrderInvariantEnsembleHashCodeSmart(token) ?? 0);
+            hashCode.Add(_decKarmaMAGInitiationGroupPercent);
+            hashCode.Add(_decKarmaRESInitiationGroupPercent);
+            hashCode.Add(_decKarmaMAGInitiationOrdealPercent);
+            hashCode.Add(_decKarmaRESInitiationOrdealPercent);
+            hashCode.Add(_decKarmaMAGInitiationSchoolingPercent);
+            hashCode.Add(_decKarmaRESInitiationSchoolingPercent);
+            hashCode.Add(SpecializationBonus);
+            hashCode.Add(ExpertiseBonus);
+            return hashCode.ToHashCode();
         }
 
         /// <summary>
@@ -2340,9 +2337,9 @@ namespace Chummer
                         string strDirectoryName = kvpDirectoryInfo.Key;
                         bool blnDirectoryIsEnabled = kvpDirectoryInfo.Value;
                         if (!blnDirectoryIsEnabled && GlobalSettings.CustomDataDirectoryInfos.Any(
-                                x => x.DirectoryPath.StartsWith(strCustomDataRootPath, StringComparison.Ordinal)
+                                x => x.DirectoryPath.StartsWith(strCustomDataRootPath, Utils.PathStringComparison)
                                         && x.CharacterSettingsSaveKey.Equals(
-                                            strDirectoryName, StringComparison.OrdinalIgnoreCase)))
+                                            strDirectoryName, Utils.PathStringComparison)))
                             return; // Do not save disabled custom data directories that are in the customdata folder and would be auto-populated anyway
                         // ReSharper disable AccessToDisposedClosure
                         objWriter.WriteStartElement("customdatadirectoryname");
@@ -3266,27 +3263,27 @@ namespace Chummer
                     await objWriter.WriteStartElementAsync("customdatadirectorynames", token: token)
                         .ConfigureAwait(false);
                     int i = -1;
-                    await _dicCustomDataDirectoryKeys.ForEachAsync(async kvpDirectoryInfo =>
+                    await _dicCustomDataDirectoryKeys.ForEachAsync(async (kvpDirectoryInfo, t) =>
                     {
                         string strDirectoryName = kvpDirectoryInfo.Key;
                         bool blnDirectoryIsEnabled = kvpDirectoryInfo.Value;
                         if (!blnDirectoryIsEnabled && GlobalSettings.CustomDataDirectoryInfos.Any(
-                                x => x.DirectoryPath.StartsWith(strCustomDataRootPath, StringComparison.Ordinal)
+                                x => x.DirectoryPath.StartsWith(strCustomDataRootPath, Utils.PathStringComparison)
                                         && x.CharacterSettingsSaveKey.Equals(
-                                            strDirectoryName, StringComparison.OrdinalIgnoreCase)))
+                                            strDirectoryName, Utils.PathStringComparison)))
                             return; // Do not save disabled custom data directories that are in the customdata folder and would be auto-populated anyway
                         // ReSharper disable AccessToDisposedClosure
-                        await objWriter.WriteStartElementAsync("customdatadirectoryname", token: token)
+                        await objWriter.WriteStartElementAsync("customdatadirectoryname", token: t)
                             .ConfigureAwait(false);
-                        await objWriter.WriteElementStringAsync("directoryname", strDirectoryName, token: token)
+                        await objWriter.WriteElementStringAsync("directoryname", strDirectoryName, token: t)
                             .ConfigureAwait(false);
                         await objWriter
                             .WriteElementStringAsync("order",
                                 Interlocked.Increment(ref i).ToString(GlobalSettings.InvariantCultureInfo),
-                                token: token).ConfigureAwait(false);
+                                token: t).ConfigureAwait(false);
                         await objWriter.WriteElementStringAsync(
                             "enabled", blnDirectoryIsEnabled.ToString(GlobalSettings.InvariantCultureInfo),
-                            token: token).ConfigureAwait(false);
+                            token: t).ConfigureAwait(false);
                         await objWriter.WriteEndElementAsync().ConfigureAwait(false);
                         // ReSharper restore AccessToDisposedClosure
                     }, token).ConfigureAwait(false);
@@ -3520,7 +3517,7 @@ namespace Chummer
                                                             GlobalSettings.InvariantCultureInfo) + " + {PriorityNuyen}";
                 }
                 // A very hacky legacy shim, but also works as a bit of a sanity check
-                else if (!_strChargenKarmaToNuyenExpression.Contains("{PriorityNuyen}"))
+                else if (!_strChargenKarmaToNuyenExpression.Contains("{PriorityNuyen}", StringComparison.Ordinal))
                 {
                     _strChargenKarmaToNuyenExpression = "(" + _strChargenKarmaToNuyenExpression + ") + {PriorityNuyen}";
                 }
@@ -3924,7 +3921,7 @@ namespace Chummer
                                           == bool.TrueString;
                     if (blnLoopEnabled || (string.IsNullOrEmpty(strLoopId)
                             ? GlobalSettings.CustomDataDirectoryInfos.Any(
-                                x => x.Name.Equals(strDirectoryKey, StringComparison.OrdinalIgnoreCase))
+                                x => x.Name.Equals(strDirectoryKey, Utils.PathStringComparison))
                             : GlobalSettings.CustomDataDirectoryInfos.Any(
                                 x => x.InternalId.Equals(strLoopId, StringComparison.OrdinalIgnoreCase))))
                     {
@@ -3964,7 +3961,7 @@ namespace Chummer
                             CustomDataDirectoryInfo objExistingInfo = null;
                             foreach (CustomDataDirectoryInfo objLoopInfo in GlobalSettings.CustomDataDirectoryInfos)
                             {
-                                if (!objLoopInfo.Name.Equals(strDirectoryKey, StringComparison.OrdinalIgnoreCase))
+                                if (!objLoopInfo.Name.Equals(strDirectoryKey, Utils.PathStringComparison))
                                     continue;
                                 if (objExistingInfo == null || objLoopInfo.MyVersion > objExistingInfo.MyVersion)
                                     objExistingInfo = objLoopInfo;
@@ -4017,7 +4014,7 @@ namespace Chummer
                                 CustomDataDirectoryInfo objExistingInfo = null;
                                 foreach (CustomDataDirectoryInfo objLoopInfo in GlobalSettings.CustomDataDirectoryInfos)
                                 {
-                                    if (!objLoopInfo.Name.Equals(strDirectoryKey, StringComparison.OrdinalIgnoreCase))
+                                    if (!objLoopInfo.Name.Equals(strDirectoryKey, Utils.PathStringComparison))
                                         continue;
                                     if (objExistingInfo == null || objLoopInfo.MyVersion > objExistingInfo.MyVersion)
                                         objExistingInfo = objLoopInfo;
@@ -4085,7 +4082,7 @@ namespace Chummer
                                   == bool.TrueString;
                             if (blnLoopEnabled || (string.IsNullOrEmpty(strLoopId)
                                     ? GlobalSettings.CustomDataDirectoryInfos.Any(
-                                        x => x.Name.Equals(strDirectoryKey, StringComparison.OrdinalIgnoreCase))
+                                        x => x.Name.Equals(strDirectoryKey, Utils.PathStringComparison))
                                     : GlobalSettings.CustomDataDirectoryInfos.Any(
                                         x => x.InternalId.Equals(strLoopId, StringComparison.OrdinalIgnoreCase))))
                             {
@@ -4096,7 +4093,7 @@ namespace Chummer
                                                  .CustomDataDirectoryInfos)
                                     {
                                         if (!objLoopInfo.Name.Equals(strDirectoryKey,
-                                                                     StringComparison.OrdinalIgnoreCase))
+                                                                     Utils.PathStringComparison))
                                             continue;
                                         if (objExistingInfo == null
                                             || objLoopInfo.MyVersion > objExistingInfo.MyVersion)
@@ -4157,7 +4154,7 @@ namespace Chummer
                                 CustomDataDirectoryInfo objExistingInfo = null;
                                 foreach (CustomDataDirectoryInfo objLoopInfo in GlobalSettings.CustomDataDirectoryInfos)
                                 {
-                                    if (!objLoopInfo.Name.Equals(strDirectoryKey, StringComparison.OrdinalIgnoreCase))
+                                    if (!objLoopInfo.Name.Equals(strDirectoryKey, Utils.PathStringComparison))
                                         continue;
                                     if (objExistingInfo == null || objLoopInfo.MyVersion > objExistingInfo.MyVersion)
                                         objExistingInfo = objLoopInfo;
@@ -4380,7 +4377,7 @@ namespace Chummer
                                                             GlobalSettings.InvariantCultureInfo) + " + {PriorityNuyen}";
                 }
                 // A very hacky legacy shim, but also works as a bit of a sanity check
-                else if (!_strChargenKarmaToNuyenExpression.Contains("{PriorityNuyen}"))
+                else if (!_strChargenKarmaToNuyenExpression.Contains("{PriorityNuyen}", StringComparison.Ordinal))
                 {
                     _strChargenKarmaToNuyenExpression = "(" + _strChargenKarmaToNuyenExpression + ") + {PriorityNuyen}";
                 }
@@ -4693,64 +4690,69 @@ namespace Chummer
                     && objXmlNode.SelectSingleNodeAndCacheExpression("books/book", token) == null
                     && objXmlNode.SelectSingleNodeAndCacheExpression("customdatadirectorynames/directoryname", token) == null)
                 {
-                    foreach (string strMruCharacterFile in GlobalSettings.MostRecentlyUsedCharacters)
+                    await GlobalSettings.MostRecentlyUsedCharacters.ForEachWithBreakAsync(async (strMruCharacterFile, t) =>
                     {
                         XPathDocument objXmlDocument;
                         if (!File.Exists(strMruCharacterFile))
-                            continue;
+                            return false;
                         try
                         {
-                            objXmlDocument = await XPathDocumentExtensions.LoadStandardFromFilePatientAsync(strMruCharacterFile, token: token).ConfigureAwait(false);
+                            objXmlDocument
+                                = await XPathDocumentExtensions.LoadStandardFromFilePatientAsync(
+                                    strMruCharacterFile, token: t).ConfigureAwait(false);
                         }
                         catch (XmlException)
                         {
-                            continue;
+                            return false;
                         }
 
                         xmlLegacyCharacterNavigator = objXmlDocument.CreateNavigator()
-                                                                          .SelectSingleNodeAndCacheExpression("/character", token);
+                                                                          .SelectSingleNodeAndCacheExpression(
+                                                                              "/character", t);
 
                         if (xmlLegacyCharacterNavigator == null)
-                            continue;
+                            return false;
 
                         string strLoopSettingsFile = xmlLegacyCharacterNavigator
-                            .SelectSingleNodeAndCacheExpression("settings", token)?.Value;
+                            .SelectSingleNodeAndCacheExpression("settings", t)?.Value;
                         if (strLoopSettingsFile == _strFileName)
-                            break;
+                            return true;
                         xmlLegacyCharacterNavigator = null;
-                    }
+                        return false;
+                    }, token).ConfigureAwait(false);
 
                     if (xmlLegacyCharacterNavigator == null)
                     {
-                        foreach (string strMruCharacterFile in GlobalSettings.FavoriteCharacters)
+                        await GlobalSettings.FavoriteCharacters.ForEachWithBreakAsync(async (strMruCharacterFile, t) =>
                         {
                             XPathDocument objXmlDocument;
                             if (!File.Exists(strMruCharacterFile))
-                                continue;
+                                return false;
                             try
                             {
                                 objXmlDocument
                                     = await XPathDocumentExtensions.LoadStandardFromFilePatientAsync(
-                                        strMruCharacterFile, token: token).ConfigureAwait(false);
+                                        strMruCharacterFile, token: t).ConfigureAwait(false);
                             }
                             catch (XmlException)
                             {
-                                continue;
+                                return false;
                             }
 
                             xmlLegacyCharacterNavigator = objXmlDocument.CreateNavigator()
                                                                               .SelectSingleNodeAndCacheExpression(
-                                                                                  "/character", token);
+                                                                                  "/character", t);
 
                             if (xmlLegacyCharacterNavigator == null)
-                                continue;
+                                return false;
 
                             string strLoopSettingsFile = xmlLegacyCharacterNavigator
-                                .SelectSingleNodeAndCacheExpression("settings", token)?.Value;
+                                .SelectSingleNodeAndCacheExpression("settings", t)?.Value;
                             if (strLoopSettingsFile == _strFileName)
-                                break;
+                                return true;
                             xmlLegacyCharacterNavigator = null;
-                        }
+                            return false;
+                        }, token).ConfigureAwait(false);
                     }
                 }
 
@@ -4788,7 +4790,7 @@ namespace Chummer
                                           == bool.TrueString;
                     if (blnLoopEnabled || (string.IsNullOrEmpty(strLoopId)
                             ? GlobalSettings.CustomDataDirectoryInfos.Any(
-                                x => x.Name.Equals(strDirectoryKey, StringComparison.OrdinalIgnoreCase))
+                                x => x.Name.Equals(strDirectoryKey, Utils.PathStringComparison))
                             : GlobalSettings.CustomDataDirectoryInfos.Any(
                                 x => x.InternalId.Equals(strLoopId, StringComparison.OrdinalIgnoreCase))))
                     {
@@ -4831,7 +4833,7 @@ namespace Chummer
                             CustomDataDirectoryInfo objExistingInfo = null;
                             foreach (CustomDataDirectoryInfo objLoopInfo in GlobalSettings.CustomDataDirectoryInfos)
                             {
-                                if (!objLoopInfo.Name.Equals(strDirectoryKey, StringComparison.OrdinalIgnoreCase))
+                                if (!objLoopInfo.Name.Equals(strDirectoryKey, Utils.PathStringComparison))
                                     continue;
                                 if (objExistingInfo == null || objLoopInfo.MyVersion > objExistingInfo.MyVersion)
                                     objExistingInfo = objLoopInfo;
@@ -4886,7 +4888,7 @@ namespace Chummer
                                 CustomDataDirectoryInfo objExistingInfo = null;
                                 foreach (CustomDataDirectoryInfo objLoopInfo in GlobalSettings.CustomDataDirectoryInfos)
                                 {
-                                    if (!objLoopInfo.Name.Equals(strDirectoryKey, StringComparison.OrdinalIgnoreCase))
+                                    if (!objLoopInfo.Name.Equals(strDirectoryKey, Utils.PathStringComparison))
                                         continue;
                                     if (objExistingInfo == null || objLoopInfo.MyVersion > objExistingInfo.MyVersion)
                                         objExistingInfo = objLoopInfo;
@@ -4963,7 +4965,7 @@ namespace Chummer
                                   == bool.TrueString;
                             if (blnLoopEnabled || (string.IsNullOrEmpty(strLoopId)
                                     ? GlobalSettings.CustomDataDirectoryInfos.Any(
-                                        x => x.Name.Equals(strDirectoryKey, StringComparison.OrdinalIgnoreCase))
+                                        x => x.Name.Equals(strDirectoryKey, Utils.PathStringComparison))
                                     : GlobalSettings.CustomDataDirectoryInfos.Any(
                                         x => x.InternalId.Equals(strLoopId, StringComparison.OrdinalIgnoreCase))))
                             {
@@ -4974,7 +4976,7 @@ namespace Chummer
                                                  .CustomDataDirectoryInfos)
                                     {
                                         if (!objLoopInfo.Name.Equals(strDirectoryKey,
-                                                                     StringComparison.OrdinalIgnoreCase))
+                                                                     Utils.PathStringComparison))
                                             continue;
                                         if (objExistingInfo == null
                                             || objLoopInfo.MyVersion > objExistingInfo.MyVersion)
@@ -5042,7 +5044,7 @@ namespace Chummer
                                 CustomDataDirectoryInfo objExistingInfo = null;
                                 foreach (CustomDataDirectoryInfo objLoopInfo in GlobalSettings.CustomDataDirectoryInfos)
                                 {
-                                    if (!objLoopInfo.Name.Equals(strDirectoryKey, StringComparison.OrdinalIgnoreCase))
+                                    if (!objLoopInfo.Name.Equals(strDirectoryKey, Utils.PathStringComparison))
                                         continue;
                                     if (objExistingInfo == null || objLoopInfo.MyVersion > objExistingInfo.MyVersion)
                                         objExistingInfo = objLoopInfo;
@@ -6682,7 +6684,7 @@ namespace Chummer
                 _setEnabledCustomDataDirectoryGuids.Clear();
                 _setEnabledCustomDataDirectories.Clear();
                 _lstEnabledCustomDataDirectoryPaths.Clear();
-                _dicCustomDataDirectoryKeys.ForEach(kvpCustomDataDirectoryName =>
+                _dicCustomDataDirectoryKeys.ForEach((kvpCustomDataDirectoryName, t) =>
                 {
                     if (!kvpCustomDataDirectoryName.Value)
                         return;
@@ -6695,8 +6697,8 @@ namespace Chummer
                     {
                         foreach (CustomDataDirectoryInfo objLoopInfo in GlobalSettings.CustomDataDirectoryInfos)
                         {
-                            token.ThrowIfCancellationRequested();
-                            if (!objLoopInfo.Name.Equals(strKey, StringComparison.OrdinalIgnoreCase))
+                            t.ThrowIfCancellationRequested();
+                            if (!objLoopInfo.Name.Equals(strKey, Utils.PathStringComparison))
                                 continue;
                             if (objInfoToAdd == null || objLoopInfo.MyVersion > objInfoToAdd.MyVersion)
                                 objInfoToAdd = objLoopInfo;
@@ -6706,7 +6708,7 @@ namespace Chummer
                     {
                         foreach (CustomDataDirectoryInfo objLoopInfo in GlobalSettings.CustomDataDirectoryInfos)
                         {
-                            token.ThrowIfCancellationRequested();
+                            t.ThrowIfCancellationRequested();
                             if (!objLoopInfo.InternalId.Equals(strId, StringComparison.OrdinalIgnoreCase))
                                 continue;
                             if (objInfoToAdd == null || VersionMatchScore(objLoopInfo.MyVersion)
@@ -6749,7 +6751,7 @@ namespace Chummer
                 _setEnabledCustomDataDirectoryGuids.Clear();
                 _setEnabledCustomDataDirectories.Clear();
                 _lstEnabledCustomDataDirectoryPaths.Clear();
-                await _dicCustomDataDirectoryKeys.ForEachAsync(kvpCustomDataDirectoryName =>
+                await _dicCustomDataDirectoryKeys.ForEachAsync((kvpCustomDataDirectoryName, t) =>
                 {
                     if (!kvpCustomDataDirectoryName.Value)
                         return;
@@ -6762,8 +6764,8 @@ namespace Chummer
                     {
                         foreach (CustomDataDirectoryInfo objLoopInfo in GlobalSettings.CustomDataDirectoryInfos)
                         {
-                            token.ThrowIfCancellationRequested();
-                            if (!objLoopInfo.Name.Equals(strKey, StringComparison.OrdinalIgnoreCase))
+                            t.ThrowIfCancellationRequested();
+                            if (!objLoopInfo.Name.Equals(strKey, Utils.PathStringComparison))
                                 continue;
                             if (objInfoToAdd == null || objLoopInfo.MyVersion > objInfoToAdd.MyVersion)
                                 objInfoToAdd = objLoopInfo;
@@ -6773,7 +6775,7 @@ namespace Chummer
                     {
                         foreach (CustomDataDirectoryInfo objLoopInfo in GlobalSettings.CustomDataDirectoryInfos)
                         {
-                            token.ThrowIfCancellationRequested();
+                            t.ThrowIfCancellationRequested();
                             if (!objLoopInfo.InternalId.Equals(strId, StringComparison.OrdinalIgnoreCase))
                                 continue;
                             if (objInfoToAdd == null || VersionMatchScore(objLoopInfo.MyVersion)
@@ -6936,9 +6938,10 @@ namespace Chummer
                         else
                         {
                             strToAppend = objXmlBook.SelectSingleNodeAndCacheExpression("altcode")?.Value ?? strBook;
-                            lstBooks.Add(LanguageManager.GetString("String_Unknown", strLanguage)
-                                         + LanguageManager.GetString("String_Space", strLanguage) + "("
-                                         + strToAppend + ")");
+                            lstBooks.Add(LanguageManager.GetString("String_Unknown", strLanguage).ConcatFast(
+                                         LanguageManager.GetString("String_Space", strLanguage),
+                                         LanguageManager.GetString("String_LeftPar", strLanguage), strToAppend,
+                                         LanguageManager.GetString("String_RightPar", strLanguage)));
                         }
                     }
                 }
@@ -6993,13 +6996,17 @@ namespace Chummer
                         else
                         {
                             strToAppend = objXmlBook.SelectSingleNodeAndCacheExpression("altcode", token)?.Value ?? strBook;
-                            lstBooks.Add(await LanguageManager
+                            lstBooks.Add((await LanguageManager
                                                .GetStringAsync("String_Unknown", strLanguage, token: token)
-                                               .ConfigureAwait(false)
-                                         + await LanguageManager
+                                               .ConfigureAwait(false)).ConcatFast(
+                                         await LanguageManager
                                                  .GetStringAsync("String_Space", strLanguage, token: token)
-                                                 .ConfigureAwait(false) + "("
-                                         + strToAppend + ")");
+                                                 .ConfigureAwait(false), await LanguageManager
+                                                 .GetStringAsync("String_LeftPar", strLanguage, token: token)
+                                                 .ConfigureAwait(false),
+                                         strToAppend, await LanguageManager
+                                                 .GetStringAsync("String_RightPar", strLanguage, token: token)
+                                                 .ConfigureAwait(false)));
                         }
                     }
                 }
@@ -7088,6 +7095,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnMoreLethalGameplay == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnMoreLethalGameplay == value)
@@ -7113,6 +7125,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_strGameplayOptionName == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_strGameplayOptionName == value)
@@ -7258,6 +7275,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnLicenseRestrictedItems == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnLicenseRestrictedItems == value)
@@ -7343,6 +7365,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnSpiritForceBasedOnTotalMAG == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnSpiritForceBasedOnTotalMAG == value)
@@ -7386,6 +7413,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_decNuyenPerBPWftM == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_decNuyenPerBPWftM == value)
@@ -7471,6 +7503,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_decNuyenPerBPWftP == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_decNuyenPerBPWftP == value)
@@ -7556,6 +7593,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnUnarmedImprovementsApplyToWeapons == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnUnarmedImprovementsApplyToWeapons == value)
@@ -7640,6 +7682,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnAllowInitiationInCreateMode == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnAllowInitiationInCreateMode == value)
@@ -7713,6 +7760,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnUsePointsOnBrokenGroups == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnUsePointsOnBrokenGroups == value)
@@ -7797,6 +7849,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnDontDoubleQualityPurchaseCost == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnDontDoubleQualityPurchaseCost == value)
@@ -7881,6 +7938,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnDontDoubleQualityRefundCost == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnDontDoubleQualityRefundCost == value)
@@ -7965,6 +8027,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnIgnoreArt == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnIgnoreArt == value)
@@ -8049,6 +8116,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnIgnoreComplexFormLimit == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnIgnoreComplexFormLimit == value)
@@ -8133,6 +8205,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnCyberlegMovement == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnCyberlegMovement == value)
@@ -8217,23 +8294,25 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnMysAdeptAllowPpCareer == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnMysAdeptAllowPpCareer == value)
                         return;
                     if (value)
                     {
-                        bool blnTemp = false;
                         using (LockObject.EnterWriteLock())
                         {
                             _blnMysAdeptAllowPpCareer = true;
                             if (MysAdeptSecondMAGAttribute)
                             {
                                 _blnMysAdeptSecondMAGAttribute = false;
-                                blnTemp = true;
-                            }
-                            if (blnTemp)
                                 this.OnMultiplePropertyChanged(nameof(MysAdeptAllowPpCareer), nameof(MysAdeptSecondMAGAttribute));
+                            }
                             else
                                 OnPropertyChanged();
                         }
@@ -8294,20 +8373,17 @@ namespace Chummer
                     return;
                 if (value)
                 {
-                    bool blnTemp = false;
                     IAsyncDisposable objLocker2 = await LockObject.EnterWriteLockAsync(token).ConfigureAwait(false);
                     try
                     {
                         token.ThrowIfCancellationRequested();
-                        _blnPrioritySpellsAsAdeptPowers = true;
+                        _blnMysAdeptAllowPpCareer = true;
                         if (await GetMysAdeptSecondMAGAttributeAsync(token).ConfigureAwait(false))
                         {
                             _blnMysAdeptSecondMAGAttribute = false;
-                            blnTemp = true;
-                        }
-                        if (blnTemp)
                             await this.OnMultiplePropertyChangedAsync(token, nameof(MysAdeptAllowPpCareer),
                                 nameof(MysAdeptSecondMAGAttribute)).ConfigureAwait(false);
+                        }
                         else
                             await OnPropertyChangedAsync(nameof(MysAdeptAllowPpCareer), token)
                                 .ConfigureAwait(false);
@@ -8351,6 +8427,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnMysAdeptSecondMAGAttribute == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnMysAdeptSecondMAGAttribute == value)
@@ -8518,7 +8599,7 @@ namespace Chummer
             }
             set
             {
-                value = value.CleanXPath().Trim('\"');
+                value = value.CleanXPath().TrimNoAlloc('\"');
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (Interlocked.Exchange(ref _strContactPointsExpression, value) == value)
@@ -8551,7 +8632,7 @@ namespace Chummer
         public async Task SetContactPointsExpressionAsync(string value, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
-            value = value.CleanXPath().Trim('\"');
+            value = value.CleanXPath().TrimNoAlloc('\"');
             IAsyncDisposable objLocker = await LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
             try
             {
@@ -8577,7 +8658,7 @@ namespace Chummer
             }
             set
             {
-                value = value.CleanXPath().Trim('\"');
+                value = value.CleanXPath().TrimNoAlloc('\"');
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (Interlocked.Exchange(ref _strKnowledgePointsExpression, value) == value)
@@ -8610,7 +8691,7 @@ namespace Chummer
         public async Task SetKnowledgePointsExpressionAsync(string value, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
-            value = value.CleanXPath().Trim('\"');
+            value = value.CleanXPath().TrimNoAlloc('\"');
             IAsyncDisposable objLocker = await LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
             try
             {
@@ -8636,18 +8717,27 @@ namespace Chummer
             }
             set
             {
-                value = value.CleanXPath().Trim('\"');
+                value = value.CleanXPath().TrimNoAlloc('\"');
                 // A safety check to make sure that we always still account for Priority-given Nuyen
-                if (SettingsManager.LoadedCharacterSettings.ContainsKey(DictionaryKey)
-                    && !value.Contains("{PriorityNuyen}"))
+                if (value.Contains("{PriorityNuyen}", StringComparison.Ordinal))
                 {
-                    value = "(" + value + ") + {PriorityNuyen}";
+                    using (LockObject.EnterUpgradeableReadLock())
+                    {
+                        if (Interlocked.Exchange(ref _strChargenKarmaToNuyenExpression, value) == value)
+                            return;
+                        OnPropertyChanged();
+                    }
                 }
-                using (LockObject.EnterUpgradeableReadLock())
+                else
                 {
-                    if (Interlocked.Exchange(ref _strChargenKarmaToNuyenExpression, value) == value)
-                        return;
-                    OnPropertyChanged();
+                    using (LockObject.EnterUpgradeableReadLock())
+                    {
+                        if (SettingsManager.LoadedCharacterSettings.ContainsKey(DictionaryKey))
+                            value = "(" + value + ") + {PriorityNuyen}";
+                        if (Interlocked.Exchange(ref _strChargenKarmaToNuyenExpression, value) == value)
+                            return;
+                        OnPropertyChanged();
+                    }
                 }
             }
         }
@@ -8674,27 +8764,40 @@ namespace Chummer
         /// </summary>
         public async Task SetChargenKarmaToNuyenExpressionAsync(string value, CancellationToken token = default)
         {
-            value = value.CleanXPath().Trim('\"');
+            value = value.CleanXPath().TrimNoAlloc('\"');
             // A safety check to make sure that we always still account for Priority-given Nuyen
-            if ((await SettingsManager.GetLoadedCharacterSettingsAsync(token).ConfigureAwait(false))
-                .ContainsKey(await GetDictionaryKeyAsync(token).ConfigureAwait(false))
-                && !value.Contains("{PriorityNuyen}"))
+            if (value.Contains("{PriorityNuyen}", StringComparison.Ordinal))
             {
-                value
-                    = "(" + value + ") + {PriorityNuyen}";
+                IAsyncDisposable objLocker = await LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
+                try
+                {
+                    token.ThrowIfCancellationRequested();
+                    if (Interlocked.Exchange(ref _strChargenKarmaToNuyenExpression, value) == value)
+                        return;
+                    await OnPropertyChangedAsync(nameof(ChargenKarmaToNuyenExpression), token).ConfigureAwait(false);
+                }
+                finally
+                {
+                    await objLocker.DisposeAsync().ConfigureAwait(false);
+                }
             }
-
-            IAsyncDisposable objLocker = await LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
-            try
+            else
             {
-                token.ThrowIfCancellationRequested();
-                if (Interlocked.Exchange(ref _strChargenKarmaToNuyenExpression, value) == value)
-                    return;
-                await OnPropertyChangedAsync(nameof(ChargenKarmaToNuyenExpression), token).ConfigureAwait(false);
-            }
-            finally
-            {
-                await objLocker.DisposeAsync().ConfigureAwait(false);
+                IAsyncDisposable objLocker = await LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
+                try
+                {
+                    token.ThrowIfCancellationRequested();
+                    if ((await SettingsManager.GetLoadedCharacterSettingsAsync(token).ConfigureAwait(false))
+                        .ContainsKey(await GetDictionaryKeyAsync(token).ConfigureAwait(false)))
+                        value = "(" + value + ") + {PriorityNuyen}";
+                    if (Interlocked.Exchange(ref _strChargenKarmaToNuyenExpression, value) == value)
+                        return;
+                    await OnPropertyChangedAsync(nameof(ChargenKarmaToNuyenExpression), token).ConfigureAwait(false);
+                }
+                finally
+                {
+                    await objLocker.DisposeAsync().ConfigureAwait(false);
+                }
             }
         }
 
@@ -8710,7 +8813,7 @@ namespace Chummer
             }
             set
             {
-                value = value.CleanXPath().Trim('\"');
+                value = value.CleanXPath().TrimNoAlloc('\"');
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (Interlocked.Exchange(ref _strBoundSpiritExpression, value) == value)
@@ -8743,7 +8846,7 @@ namespace Chummer
         public async Task SetBoundSpiritExpressionAsync(string value, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
-            value = value.CleanXPath().Trim('\"');
+            value = value.CleanXPath().TrimNoAlloc('\"');
             IAsyncDisposable objLocker = await LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
             try
             {
@@ -8769,7 +8872,7 @@ namespace Chummer
             }
             set
             {
-                value = value.CleanXPath().Trim('\"');
+                value = value.CleanXPath().TrimNoAlloc('\"');
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (Interlocked.Exchange(ref _strRegisteredSpriteExpression, value) == value)
@@ -8802,7 +8905,7 @@ namespace Chummer
         public async Task SetRegisteredSpriteExpressionAsync(string value, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
-            value = value.CleanXPath().Trim('\"');
+            value = value.CleanXPath().TrimNoAlloc('\"');
             IAsyncDisposable objLocker = await LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
             try
             {
@@ -8828,7 +8931,7 @@ namespace Chummer
             }
             set
             {
-                value = value.CleanXPath().Trim('\"');
+                value = value.CleanXPath().TrimNoAlloc('\"');
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (Interlocked.Exchange(ref _strEssenceModifierPostExpression, value) == value)
@@ -8861,7 +8964,7 @@ namespace Chummer
         public async Task SetEssenceModifierPostExpressionAsync(string value, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
-            value = value.CleanXPath().Trim('\"');
+            value = value.CleanXPath().TrimNoAlloc('\"');
             IAsyncDisposable objLocker = await LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
             try
             {
@@ -8955,6 +9058,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnDroneArmorMultiplierEnabled == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnDroneArmorMultiplierEnabled == value)
@@ -9075,6 +9183,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnNoArmorEncumbrance == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnNoArmorEncumbrance == value)
@@ -9160,6 +9273,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnUncappedArmorAccessoryBonuses == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnUncappedArmorAccessoryBonuses == value)
@@ -9245,6 +9363,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnESSLossReducesMaximumOnly == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnESSLossReducesMaximumOnly == value)
@@ -9330,6 +9453,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnAllowSkillRegrouping == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnAllowSkillRegrouping == value)
@@ -9415,6 +9543,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnSpecializationsBreakSkillGroups == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnSpecializationsBreakSkillGroups == value)
@@ -9708,6 +9841,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnMetatypeCostsKarma == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnMetatypeCostsKarma == value)
@@ -9937,6 +10075,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnAllowCyberwareESSDiscounts == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnAllowCyberwareESSDiscounts == value)
@@ -10021,6 +10164,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnArmorDegradation == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnArmorDegradation == value)
@@ -10105,6 +10253,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnSpecialKarmaCostBasedOnShownValue == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnSpecialKarmaCostBasedOnShownValue == value)
@@ -10189,6 +10342,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnExceedPositiveQualities == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnExceedPositiveQualities == value)
@@ -10315,6 +10473,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnExceedPositiveQualitiesCostDoubled == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnExceedPositiveQualitiesCostDoubled == value)
@@ -10399,6 +10562,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnExceedNegativeQualities == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnExceedNegativeQualities == value)
@@ -10526,6 +10694,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnExceedNegativeQualitiesNoBonus == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnExceedNegativeQualitiesNoBonus == value)
@@ -10610,6 +10783,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnMultiplyRestrictedCost == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnMultiplyRestrictedCost == value)
@@ -10635,6 +10813,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnMultiplyForbiddenCost == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnMultiplyForbiddenCost == value)
@@ -10714,7 +10897,7 @@ namespace Chummer
             set
             {
                 int intNewNuyenDecimals = Math.Max(value, 0);
-                using (LockObject.EnterWriteLock())
+                using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (MinNuyenDecimals > intNewNuyenDecimals)
                         MinNuyenDecimals = intNewNuyenDecimals;
@@ -10729,7 +10912,7 @@ namespace Chummer
                     else if (intNewNuyenDecimals > intCurrentNuyenDecimals)
                     {
                         using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
-                                                                      out StringBuilder sbdNuyenFormat))
+                                                                        out StringBuilder sbdNuyenFormat))
                         {
                             sbdNuyenFormat.Append(string.IsNullOrEmpty(NuyenFormat) ? "#,0" : NuyenFormat);
                             if (intCurrentNuyenDecimals == 0)
@@ -10843,7 +11026,7 @@ namespace Chummer
             set
             {
                 int intNewNuyenDecimals = Math.Max(value, 0);
-                using (LockObject.EnterWriteLock())
+                using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (MaxNuyenDecimals < intNewNuyenDecimals)
                         MaxNuyenDecimals = intNewNuyenDecimals;
@@ -11142,10 +11325,15 @@ namespace Chummer
             set
             {
                 int intNewWeightDecimals = Math.Max(value, 0);
-                if (intNewWeightDecimals == WeightDecimals)
-                    return;
+                using (LockObject.EnterReadLock())
+                {
+                    if (intNewWeightDecimals == WeightDecimals)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
+                    if (intNewWeightDecimals == WeightDecimals)
+                        return;
                     int intCurrentWeightDecimals = WeightDecimals;
                     if (intNewWeightDecimals < intCurrentWeightDecimals)
                     {
@@ -11203,12 +11391,23 @@ namespace Chummer
         {
             token.ThrowIfCancellationRequested();
             int intNewWeightDecimals = Math.Max(value, 0);
-            if (intNewWeightDecimals == await GetWeightDecimalsAsync(token).ConfigureAwait(false))
-                return;
-            IAsyncDisposable objLocker = await LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
+            IAsyncDisposable objLocker = await LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
             try
             {
                 token.ThrowIfCancellationRequested();
+                if (intNewWeightDecimals == await GetWeightDecimalsAsync(token).ConfigureAwait(false))
+                    return;
+            }
+            finally
+            {
+                await objLocker.DisposeAsync().ConfigureAwait(false);
+            }
+            objLocker = await LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                if (intNewWeightDecimals == await GetWeightDecimalsAsync(token).ConfigureAwait(false))
+                    return;
                 int intCurrentWeightDecimals = await GetWeightDecimalsAsync(token).ConfigureAwait(false);
                 if (intNewWeightDecimals < intCurrentWeightDecimals)
                 {
@@ -11248,7 +11447,7 @@ namespace Chummer
             }
             set
             {
-                value = value.CleanXPath().Trim('\"');
+                value = value.CleanXPath().TrimNoAlloc('\"');
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (Interlocked.Exchange(ref _strLiftLimitExpression, value) == value)
@@ -11282,7 +11481,7 @@ namespace Chummer
         public async Task SetLiftLimitExpressionAsync(string value, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
-            value = value.CleanXPath().Trim('\"');
+            value = value.CleanXPath().TrimNoAlloc('\"');
             IAsyncDisposable objLocker = await LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
             try
             {
@@ -11308,7 +11507,7 @@ namespace Chummer
             }
             set
             {
-                value = value.CleanXPath().Trim('\"');
+                value = value.CleanXPath().TrimNoAlloc('\"');
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (Interlocked.Exchange(ref _strCarryLimitExpression, value) == value)
@@ -11342,7 +11541,7 @@ namespace Chummer
         public async Task SetCarryLimitExpressionAsync(string value, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
-            value = value.CleanXPath().Trim('\"');
+            value = value.CleanXPath().TrimNoAlloc('\"');
             IAsyncDisposable objLocker = await LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
             try
             {
@@ -11368,7 +11567,7 @@ namespace Chummer
             }
             set
             {
-                value = value.CleanXPath().Trim('\"');
+                value = value.CleanXPath().TrimNoAlloc('\"');
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (Interlocked.Exchange(ref _strEncumbranceIntervalExpression, value) == value)
@@ -11402,7 +11601,7 @@ namespace Chummer
         public async Task SetEncumbranceIntervalExpressionAsync(string value, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
-            value = value.CleanXPath().Trim('\"');
+            value = value.CleanXPath().TrimNoAlloc('\"');
             IAsyncDisposable objLocker = await LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
             try
             {
@@ -11428,6 +11627,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnDoEncumbrancePenaltyPhysicalLimit == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnDoEncumbrancePenaltyPhysicalLimit == value)
@@ -11582,6 +11786,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnDoEncumbrancePenaltyMovementSpeed == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnDoEncumbrancePenaltyMovementSpeed == value)
@@ -11736,6 +11945,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnDoEncumbrancePenaltyAgility == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnDoEncumbrancePenaltyAgility == value)
@@ -11890,6 +12104,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnDoEncumbrancePenaltyReaction == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnDoEncumbrancePenaltyReaction == value)
@@ -12044,6 +12263,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnDoEncumbrancePenaltyWoundModifier == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnDoEncumbrancePenaltyWoundModifier == value)
@@ -12212,10 +12436,15 @@ namespace Chummer
             set
             {
                 int intNewEssenceDecimals = Math.Max(value, 2);
-                if (intNewEssenceDecimals == EssenceDecimals)
-                    return;
+                using (LockObject.EnterReadLock())
+                {
+                    if (intNewEssenceDecimals == EssenceDecimals)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
+                    if (intNewEssenceDecimals == EssenceDecimals)
+                        return;
                     int intCurrentEssenceDecimals = EssenceDecimals;
                     if (intNewEssenceDecimals < intCurrentEssenceDecimals)
                     {
@@ -12273,12 +12502,23 @@ namespace Chummer
         {
             token.ThrowIfCancellationRequested();
             int intNewEssenceDecimals = Math.Max(value, 2);
-            if (intNewEssenceDecimals == await GetEssenceDecimalsAsync(token).ConfigureAwait(false))
-                return;
-            IAsyncDisposable objLocker = await LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
+            IAsyncDisposable objLocker = await LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
             try
             {
                 token.ThrowIfCancellationRequested();
+                if (intNewEssenceDecimals == await GetEssenceDecimalsAsync(token).ConfigureAwait(false))
+                    return;
+            }
+            finally
+            {
+                await objLocker.DisposeAsync().ConfigureAwait(false);
+            }
+            objLocker = await LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                if (intNewEssenceDecimals == await GetEssenceDecimalsAsync(token).ConfigureAwait(false))
+                    return;
                 int intCurrentEssenceDecimals = await GetEssenceDecimalsAsync(token).ConfigureAwait(false);
                 if (intNewEssenceDecimals < intCurrentEssenceDecimals)
                 {
@@ -12378,6 +12618,33 @@ namespace Chummer
         public async Task SetEssenceFormatAsync(string value, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
+            if (string.IsNullOrWhiteSpace(value))
+                value = "0.00";
+            else
+            {
+                // Guarantee at least two decimal places for a string that might not have enough integer places
+                int intIndex = value.IndexOf('.');
+                if (intIndex == -1)
+                {
+                    intIndex = value.Length;
+                    value += ".00";
+                }
+                if (intIndex == 0)
+                {
+                    ++intIndex;
+                    value = "0" + value;
+                }
+
+                switch (value.Length - 1 - intIndex)
+                {
+                    case 0:
+                        value += "00";
+                        break;
+                    case 1:
+                        value = value.Insert(value.Length - 2, "0");
+                        break;
+                }
+            }
             IAsyncDisposable objLocker = await LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
             try
             {
@@ -12415,6 +12682,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnDoNotRoundEssenceInternally == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnDoNotRoundEssenceInternally == value)
@@ -12499,6 +12771,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnEnableEnemyTracking == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnEnableEnemyTracking == value)
@@ -12583,6 +12860,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnEnemyKarmaQualityLimit == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnEnemyKarmaQualityLimit == value)
@@ -12668,6 +12950,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnEnforceCapacity == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnEnforceCapacity == value)
@@ -12753,6 +13040,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnRestrictRecoil == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnRestrictRecoil == value)
@@ -12838,6 +13130,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnUnrestrictedNuyen == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnUnrestrictedNuyen == value)
@@ -12922,6 +13219,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnAllowHigherStackedFoci == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnAllowHigherStackedFoci == value)
@@ -12947,6 +13249,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnAllowEditPartOfBaseWeapon == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnAllowEditPartOfBaseWeapon == value)
@@ -12972,6 +13279,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnStrictSkillGroupsInCreateMode == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnStrictSkillGroupsInCreateMode == value)
@@ -13056,6 +13368,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnAllowPointBuySpecializationsOnKarmaSkills == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnAllowPointBuySpecializationsOnKarmaSkills == value)
@@ -13141,6 +13458,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnExtendAnyDetectionSpell == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnExtendAnyDetectionSpell == value)
@@ -13183,6 +13505,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnAllowLimitedSpellsForBareHandedAdept == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnAllowLimitedSpellsForBareHandedAdept == value)
@@ -13309,6 +13636,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnDontUseCyberlimbCalculation == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnDontUseCyberlimbCalculation == value)
@@ -13393,6 +13725,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnAlternateMetatypeAttributeKarma == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnAlternateMetatypeAttributeKarma == value)
@@ -13477,6 +13814,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnCompensateSkillGroupKarmaDifference == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnCompensateSkillGroupKarmaDifference == value)
@@ -13561,6 +13903,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnAllowBiowareSuites == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnAllowBiowareSuites == value)
@@ -13586,6 +13933,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnFreeSpiritPowerPointsMAG == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnFreeSpiritPowerPointsMAG == value)
@@ -13670,6 +14022,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnUnclampAttributeMinimum == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnUnclampAttributeMinimum == value)
@@ -13695,6 +14052,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnDroneMods == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnDroneMods == value)
@@ -13779,6 +14141,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnDroneModsMaximumPilot == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnDroneModsMaximumPilot == value)
@@ -14241,6 +14608,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnAutomaticBackstory == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnAutomaticBackstory == value)
@@ -14284,6 +14656,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnUseCalculatedPublicAwareness == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnUseCalculatedPublicAwareness == value)
@@ -14370,6 +14747,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnFreeMartialArtSpecialization == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnFreeMartialArtSpecialization == value)
@@ -14455,6 +14837,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnPrioritySpellsAsAdeptPowers == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnPrioritySpellsAsAdeptPowers == value)
@@ -14581,6 +14968,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnReverseAttributePriorityOrder == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnReverseAttributePriorityOrder == value)
@@ -14666,6 +15058,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnIncreasedImprovedAbilityMultiplier == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnIncreasedImprovedAbilityMultiplier == value)
@@ -14750,6 +15147,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnAllowFreeGrids == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnAllowFreeGrids == value)
@@ -14834,6 +15236,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnAllowTechnomancerSchooling == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnAllowTechnomancerSchooling == value)
@@ -14918,6 +15325,11 @@ namespace Chummer
             }
             set
             {
+                using (LockObject.EnterReadLock())
+                {
+                    if (_blnCyberlimbAttributeBonusCapOverride == value)
+                        return;
+                }
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (_blnCyberlimbAttributeBonusCapOverride == value)

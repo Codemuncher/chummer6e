@@ -17,11 +17,18 @@
  *  https://github.com/chummer5a/chummer5a
  */
 
+// Uncomment this define to control whether timer data is collected into a dictionary that can be printed into a log later on
+//#define COLLECTTIMERDATA
+
 using System;
+#if COLLECTTIMERDATA || DEBUG
 using System.Collections.Concurrent;
-using System.Collections.Generic;
 using System.Diagnostics;
+#if COLLECTTIMERDATA
+using System.Collections.Generic;
 using System.Text;
+#endif
+#endif
 using NLog;
 
 namespace Chummer
@@ -30,20 +37,28 @@ namespace Chummer
     {
         private static readonly Lazy<Logger> s_ObjLogger = new Lazy<Logger>(LogManager.GetCurrentClassLogger);
         private static Logger Log => s_ObjLogger.Value;
+#if COLLECTTIMERDATA || DEBUG
         private static readonly Stopwatch s_Time = new Stopwatch();
         private static readonly ConcurrentDictionary<string, TimeSpan> s_DictionaryStarts = new ConcurrentDictionary<string, TimeSpan>();
+#if COLLECTTIMERDATA
         private static readonly ConcurrentDictionary<string, ValueTuple<TimeSpan, int>> s_DictionaryStatistics = new ConcurrentDictionary<string, ValueTuple<TimeSpan, int>>();
+#endif
+#endif
 
         static Timekeeper()
         {
+#if COLLECTTIMERDATA|| DEBUG
             s_Time.Start();
+#endif
         }
 
         [CLSCompliant(false)]
         public static CustomActivity StartSyncron(string taskname, CustomActivity parentActivity, CustomActivity.OperationType operationType, string target)
         {
             CustomActivity dependencyActivity = new CustomActivity(taskname, parentActivity, operationType, target);
+#if COLLECTTIMERDATA|| DEBUG
             s_DictionaryStarts.TryAdd(taskname, s_Time.Elapsed);
+#endif
             return dependencyActivity;
         }
 
@@ -51,20 +66,27 @@ namespace Chummer
         public static CustomActivity StartSyncron(string taskname, CustomActivity parentActivity)
         {
             CustomActivity dependencyActivity = new CustomActivity(taskname, parentActivity);
+#if COLLECTTIMERDATA || DEBUG
             s_DictionaryStarts.TryAdd(taskname, s_Time.Elapsed);
+#endif
             return dependencyActivity;
         }
 
         public static TimeSpan Elapsed(string taskname)
         {
+#if COLLECTTIMERDATA || DEBUG
             if (s_DictionaryStarts.TryGetValue(taskname, out TimeSpan objStartTimeSpan))
             {
                 return s_Time.Elapsed - objStartTimeSpan;
             }
 
             return TimeSpan.Zero;
+#else
+            throw new NotSupportedException();
+#endif
         }
 
+#if COLLECTTIMERDATA || DEBUG
         public static TimeSpan Finish(string taskname)
         {
             TimeSpan final = TimeSpan.Zero;
@@ -73,16 +95,16 @@ namespace Chummer
                 final = s_Time.Elapsed - objStartTimeSpan;
 
 #if DEBUG
-                string strLogEntry = string.Format(GlobalSettings.InvariantCultureInfo, "Task \"{0}\" finished in {1}",
-                    taskname, final);
+                string strLogEntry = string.Concat("Task \"", taskname, "\" finished in ", final.ToString("c", GlobalSettings.InvariantCultureInfo));
                 //Log.Trace(strLogEntry);
 
                 Debug.WriteLine(strLogEntry);
 #endif
-
-                s_DictionaryStatistics.AddOrUpdate(taskname, x => new ValueTuple<TimeSpan, int>(final, 1),
-                                                   (x, y) => new ValueTuple<TimeSpan, int>(
+#if COLLECTTIMERDATA
+                s_DictionaryStatistics.AddOrUpdate(taskname, _ => new ValueTuple<TimeSpan, int>(final, 1),
+                                                   (_, y) => new ValueTuple<TimeSpan, int>(
                                                        y.Item1 + final, y.Item2 + 1));
+#endif
             }
             else
             {
@@ -90,9 +112,16 @@ namespace Chummer
             }
             return final;
         }
+#else
+        public static void Finish(string _)
+        {
+            // Deliberately empty so that we can still call this function, but the compiler will error out if we'd want to use the TimeSpan this function would normally create
+        }
+#endif
 
         public static void MakeLog()
         {
+#if COLLECTTIMERDATA
             string strLog;
             using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
                                                           out StringBuilder sbdLog))
@@ -100,9 +129,9 @@ namespace Chummer
                 sbdLog.AppendLine("Time statistics");
                 foreach (KeyValuePair<string, ValueTuple<TimeSpan, int>> keyValuePair in s_DictionaryStatistics)
                 {
-                    sbdLog.AppendFormat(GlobalSettings.InvariantCultureInfo, "\t{0}({1}) = {2}{3}",
-                                        keyValuePair.Key, keyValuePair.Value.Item2, keyValuePair.Value.Item1,
-                                        Environment.NewLine);
+                    sbdLog.Append('\t', keyValuePair.Key)
+                        .Append('(', keyValuePair.Value.Item2.ToString(GlobalSettings.InvariantCultureInfo), ')')
+                        .AppendLine(" = ", keyValuePair.Value.Item1.ToString());
                 }
 
                 strLog = sbdLog.ToString();
@@ -110,6 +139,9 @@ namespace Chummer
 
             Debug.WriteLine(strLog);
             Log.Info(strLog);
+#else
+            throw new NotSupportedException();
+#endif
         }
     }
 }

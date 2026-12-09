@@ -64,6 +64,7 @@ namespace Chummer
             "critters.xml",
             "critterpowers.xml",
             "cyberware.xml",
+            "drugs.xml",
             "drugcomponents.xml",
             "echoes.xml",
             "gear.xml",
@@ -184,7 +185,7 @@ namespace Chummer
             }
         }
 
-        private async void MasterIndex_Load(object sender, EventArgs e)
+        private async void MasterIndex_Load(object _, EventArgs e)
         {
             try
             {
@@ -328,7 +329,7 @@ namespace Chummer
             }
         }
 
-        private async void cboCharacterSetting_SelectedIndexChanged(object sender, EventArgs e)
+        private async void cboCharacterSetting_SelectedIndexChanged(object _, EventArgs e)
         {
             if (_intSkipRefresh > 0)
                 return;
@@ -462,16 +463,16 @@ namespace Chummer
                                             = new ConcurrentBag<ListItem>();
                                         IReadOnlyList<string> lstCustomDataPaths = await _objSelectedSetting.GetEnabledCustomDataDirectoryPathsAsync(token).ConfigureAwait(false);
                                         // Preload all data first to prevent weird locking issues with the rest of the program
-                                        await ParallelExtensions.ForEachAsync(_astrFileNames, strFile => XmlManager.LoadXPathAsync(strFile, lstCustomDataPaths, token: token), token).ConfigureAwait(false);
-                                        await ParallelExtensions.ForEachAsync(_astrFileNames, async strFileName =>
+                                        await ParallelExtensions.ForEachAsync(_astrFileNames, (strFile, t) => XmlManager.LoadXPathAsync(strFile, lstCustomDataPaths, token: t), token).ConfigureAwait(false);
+                                        await ParallelExtensions.ForEachAsync(_astrFileNames, async (strFileName, t) =>
                                         {
                                             XPathNavigator xmlBaseNode
                                                 = await XmlManager.LoadXPathAsync(strFileName,
                                                     lstCustomDataPaths,
-                                                    token: token).ConfigureAwait(false);
+                                                    token: t).ConfigureAwait(false);
                                             xmlBaseNode
                                                 = xmlBaseNode.SelectSingleNodeAndCacheExpression(
-                                                    "/chummer", token: token);
+                                                    "/chummer", token: t);
                                             if (xmlBaseNode == null)
                                                 return;
                                             bool blnLoopFileNameHasItems = false;
@@ -481,44 +482,44 @@ namespace Chummer
                                                 blnLoopFileNameHasItems = true;
                                                 string strName
                                                     = xmlItemNode.SelectSingleNodeAndCacheExpression(
-                                                            "name", token: token)
+                                                            "name", token: t)
                                                     ?.Value;
                                                 string strDisplayName
                                                     = xmlItemNode.SelectSingleNodeAndCacheExpression(
-                                                              "translate", token: token)
+                                                              "translate", token: t)
                                                       ?.Value
                                                       ?? strName
                                                       ?? xmlItemNode.SelectSingleNodeAndCacheExpression(
-                                                          "id", token: token)?.Value
+                                                          "id", token: t)?.Value
                                                       ?? await LanguageManager
-                                                               .GetStringAsync("String_Unknown", token: token)
+                                                               .GetStringAsync("String_Unknown", token: t)
                                                                .ConfigureAwait(false);
                                                 string strSource
                                                     = xmlItemNode.SelectSingleNodeAndCacheExpression(
-                                                        "source", token: token)?.Value;
+                                                        "source", token: t)?.Value;
                                                 string strPage
                                                     = xmlItemNode.SelectSingleNodeAndCacheExpression(
-                                                            "page", token: token)
+                                                            "page", token: t)
                                                     ?.Value;
                                                 string strDisplayPage
                                                     = xmlItemNode.SelectSingleNodeAndCacheExpression(
-                                                          "altpage", token: token)?.Value
+                                                          "altpage", token: t)?.Value
                                                       ?? strPage;
                                                 string strEnglishNameOnPage
                                                     = xmlItemNode.SelectSingleNodeAndCacheExpression(
-                                                              "nameonpage", token: token)
+                                                              "nameonpage", token: t)
                                                       ?.Value
                                                       ?? strName;
                                                 string strTranslatedNameOnPage =
                                                     xmlItemNode.SelectSingleNodeAndCacheExpression(
-                                                            "altnameonpage", token: token)
+                                                            "altnameonpage", token: t)
                                                     ?.Value
                                                     ?? strDisplayName;
                                                 string strNotes
                                                     = xmlItemNode.SelectSingleNodeAndCacheExpression(
-                                                          "altnotes", token: token)?.Value
+                                                          "altnotes", token: t)?.Value
                                                       ?? xmlItemNode.SelectSingleNodeAndCacheExpression(
-                                                              "notes", token: token)
+                                                              "notes", token: t)
                                                       ?.Value;
                                                 MasterIndexEntry objEntry = new MasterIndexEntry(
                                                     strDisplayName,
@@ -527,11 +528,11 @@ namespace Chummer
                                                                           strSource, strPage,
                                                                           GlobalSettings.DefaultLanguage,
                                                                           GlobalSettings.InvariantCultureInfo,
-                                                                          token: token)
+                                                                          token: t)
                                                                       .ConfigureAwait(false),
                                                     await SourceString.GetSourceStringAsync(
                                                         strSource, strDisplayPage, GlobalSettings.Language,
-                                                        GlobalSettings.CultureInfo, token: token).ConfigureAwait(false),
+                                                        GlobalSettings.CultureInfo, token: t).ConfigureAwait(false),
                                                     strEnglishNameOnPage,
                                                     strTranslatedNameOnPage);
                                                 lstItemsForLoading.Add(new ListItem(objEntry, strDisplayName));
@@ -553,6 +554,7 @@ namespace Chummer
                                         string strSpace = await LanguageManager
                                                                 .GetStringAsync("String_Space", token: token)
                                                                 .ConfigureAwait(false);
+                                        string strConjunction = await LanguageManager.GetStringAsync("String_Comma", token: token).ConfigureAwait(false) + strSpace;
                                         string strFormat = "{0}" + strSpace + "[{1}]";
                                         Dictionary<string, List<ListItem>> dicHelper
                                             = new Dictionary<string, List<ListItem>>(lstItemsForLoading.Count);
@@ -592,11 +594,9 @@ namespace Chummer
                                                             else
                                                             {
                                                                 ListItem objItemToAdd = new ListItem(
-                                                                    objItem.Value, string.Format(
-                                                                        GlobalSettings.CultureInfo,
-                                                                        strFormat, objItem.Name,
-                                                                        StringExtensions.JoinFast(
-                                                                            "," + strSpace, objEntry.FileNames)));
+                                                                    objItem.Value,
+                                                                    objItem.Name.ConcatFast(strSpace, "[",
+                                                                        StringExtensions.JoinFast(strConjunction, objEntry.FileNames), "]"));
                                                                 _lstItems.Add(
                                                                     objItemToAdd); // Not using AddRange because of potential memory issues
                                                                 lstExistingItems.Add(objItemToAdd);
@@ -612,12 +612,9 @@ namespace Chummer
                                                                             objExistingEntry))
                                                                         continue;
                                                                     objItemToAdd = new ListItem(
-                                                                        objToRename.Value, string.Format(
-                                                                            GlobalSettings.CultureInfo,
-                                                                            strFormat, objExistingEntry.DisplayName,
-                                                                            StringExtensions.JoinFast(
-                                                                                "," + strSpace,
-                                                                                objExistingEntry.FileNames)));
+                                                                        objToRename.Value,
+                                                                        objExistingEntry.DisplayName.ConcatFast(strSpace, "[",
+                                                                            StringExtensions.JoinFast(strConjunction, objExistingEntry.FileNames), "]"));
                                                                     _lstItems.Add(
                                                                         objItemToAdd); // Not using AddRange because of potential memory issues
                                                                     lstExistingItems.Add(objItemToAdd);
@@ -680,9 +677,7 @@ namespace Chummer
                                         x.SelectedIndex = -1;
                                     }
                                 }, token).ConfigureAwait(false);
-                                await lstItems.PopulateWithListItemsAsync(_lstItems, token).ConfigureAwait(false);
-                                await lstItems.DoThreadSafeAsync(x => x.SelectedIndex = -1, token)
-                                              .ConfigureAwait(false);
+                                await DoRefreshList(token).ConfigureAwait(false);
                             }
                         }
                         finally
@@ -699,7 +694,7 @@ namespace Chummer
             }
         }
 
-        private async void lblSource_Click(object sender, EventArgs e)
+        private async void lblSource_Click(object sender, EventArgs _)
         {
             try
             {
@@ -711,10 +706,22 @@ namespace Chummer
             }
         }
 
-        private async void RefreshList(object sender, EventArgs e)
+        private async void RefreshList(object _, EventArgs e)
         {
             if (_intSkipRefresh > 0)
                 return;
+            try
+            {
+                await DoRefreshList(_objGenericToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+        }
+
+        private async Task DoRefreshList(CancellationToken token = default)
+        {
             CancellationTokenSource objNewCancellationTokenSource = new CancellationTokenSource();
             CancellationToken objNewToken = objNewCancellationTokenSource.Token;
             CancellationTokenSource objOldCancellationTokenSource = Interlocked.Exchange(ref _objRefreshListCancellationTokenSource, objNewCancellationTokenSource);
@@ -723,55 +730,43 @@ namespace Chummer
                 objOldCancellationTokenSource.Cancel(false);
                 objOldCancellationTokenSource.Dispose();
             }
-            using (CancellationTokenSource objJoinedCancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(_objGenericToken, objNewToken))
+            using (CancellationTokenSource objJoinedCancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(token, objNewToken))
             {
-                CancellationToken token = objJoinedCancellationTokenSource.Token;
+                token = objJoinedCancellationTokenSource.Token;
+                CursorWait objCursorWait = await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
                 try
                 {
-                    CursorWait objCursorWait = await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
+                    string strFileFilter
+                                = await cboFile.DoThreadSafeFuncAsync(x => x.SelectedValue?.ToString(),
+                                                                        token).ConfigureAwait(false) ?? string.Empty;
+                    string strSearchFilter
+                            = await txtSearch.DoThreadSafeFuncAsync(x => x.Text, token).ConfigureAwait(false);
+                    bool blnCustomList = !string.IsNullOrEmpty(strFileFilter) || !string.IsNullOrEmpty(strSearchFilter);
+                    List<ListItem> lstFilteredItems = blnCustomList ? Utils.ListItemListPool.Get() : _lstItems;
                     try
                     {
-                        string strFileFilter
-                                    = await cboFile.DoThreadSafeFuncAsync(x => x.SelectedValue?.ToString(),
-                                                                          token).ConfigureAwait(false) ?? string.Empty;
-                        string strSearchFilter
-                                = await txtSearch.DoThreadSafeFuncAsync(x => x.Text, token).ConfigureAwait(false);
-                        bool blnCustomList = !string.IsNullOrEmpty(strFileFilter) || !string.IsNullOrEmpty(strSearchFilter);
-                        List<ListItem> lstFilteredItems = blnCustomList ? Utils.ListItemListPool.Get() : _lstItems;
-                        try
+                        if (blnCustomList)
                         {
-                            if (blnCustomList)
+                            if (!string.IsNullOrEmpty(strFileFilter))
                             {
-                                if (!string.IsNullOrEmpty(strFileFilter))
+                                if (!string.IsNullOrEmpty(strSearchFilter))
                                 {
-                                    if (!string.IsNullOrEmpty(strSearchFilter))
+                                    foreach (ListItem objItem in _lstItems)
                                     {
-                                        foreach (ListItem objItem in _lstItems)
-                                        {
-                                            token.ThrowIfCancellationRequested();
-                                            if (!(objItem.Value is MasterIndexEntry objItemEntry) || !objItemEntry.FileNames.Contains(strFileFilter))
-                                                continue;
-                                            string strDisplayNameNoFile = objItemEntry.DisplayName;
-                                            if (strDisplayNameNoFile.EndsWith(".xml]", StringComparison.OrdinalIgnoreCase))
-                                                strDisplayNameNoFile = strDisplayNameNoFile
-                                                                       .Substring(0, strDisplayNameNoFile.LastIndexOf('['))
-                                                                       .Trim();
-                                            if (strDisplayNameNoFile.IndexOf(strSearchFilter,
-                                                                             StringComparison.OrdinalIgnoreCase)
-                                                == -1)
-                                                continue;
+                                        token.ThrowIfCancellationRequested();
+                                        if (!(objItem.Value is MasterIndexEntry objItemEntry) || !objItemEntry.FileNames.Contains(strFileFilter))
+                                            continue;
+                                        string strDisplayNameNoFile = objItemEntry.DisplayName;
+                                        if (strDisplayNameNoFile.EndsWith(".xml]", StringComparison.OrdinalIgnoreCase))
+                                            strDisplayNameNoFile = strDisplayNameNoFile
+                                                                    .Substring(0, strDisplayNameNoFile.LastIndexOf('['))
+                                                                    .Trim();
+                                        if (strDisplayNameNoFile.IndexOf(strSearchFilter,
+                                                                            StringComparison.OrdinalIgnoreCase)
+                                            == -1)
+                                            continue;
 
-                                            lstFilteredItems.Add(objItem);
-                                        }
-                                    }
-                                    else
-                                    {
-                                        foreach (ListItem objItem in _lstItems)
-                                        {
-                                            token.ThrowIfCancellationRequested();
-                                            if (objItem.Value is MasterIndexEntry objItemEntry && objItemEntry.FileNames.Contains(strFileFilter))
-                                                lstFilteredItems.Add(objItem);
-                                        }
+                                        lstFilteredItems.Add(objItem);
                                     }
                                 }
                                 else
@@ -779,65 +774,70 @@ namespace Chummer
                                     foreach (ListItem objItem in _lstItems)
                                     {
                                         token.ThrowIfCancellationRequested();
-                                        if (!(objItem.Value is MasterIndexEntry objItemEntry))
-                                            continue;
-                                        string strDisplayNameNoFile = objItemEntry.DisplayName;
-                                        if (strDisplayNameNoFile.EndsWith(".xml]", StringComparison.OrdinalIgnoreCase))
-                                            strDisplayNameNoFile = strDisplayNameNoFile
-                                                                   .Substring(0, strDisplayNameNoFile.LastIndexOf('['))
-                                                                   .Trim();
-                                        if (strDisplayNameNoFile.IndexOf(strSearchFilter,
-                                                                         StringComparison.OrdinalIgnoreCase)
-                                            == -1)
-                                            continue;
-
-                                        lstFilteredItems.Add(objItem);
+                                        if (objItem.Value is MasterIndexEntry objItemEntry && objItemEntry.FileNames.Contains(strFileFilter))
+                                            lstFilteredItems.Add(objItem);
                                     }
                                 }
                             }
-
-                            object objOldSelectedValue
-                                = await lstItems.DoThreadSafeFuncAsync(x => x.SelectedValue, token).ConfigureAwait(false);
-                            Interlocked.Increment(ref _intSkipRefresh);
-                            try
-                            {
-                                await lstItems.PopulateWithListItemsAsync(lstFilteredItems, token)
-                                              .ConfigureAwait(false);
-                            }
-                            finally
-                            {
-                                Interlocked.Decrement(ref _intSkipRefresh);
-                            }
-
-                            if (objOldSelectedValue is MasterIndexEntry objOldSelectedEntry)
-                                await lstItems.DoThreadSafeFuncAsync(
-                                    x => x.SelectedIndex
-                                        // ReSharper disable once AccessToModifiedClosure
-                                        = lstFilteredItems.FindIndex(
-                                            y => objOldSelectedEntry.Equals(y.Value as MasterIndexEntry)),
-                                    token).ConfigureAwait(false);
                             else
-                                await lstItems.DoThreadSafeFuncAsync(x => x.SelectedIndex = -1, token).ConfigureAwait(false);
+                            {
+                                foreach (ListItem objItem in _lstItems)
+                                {
+                                    token.ThrowIfCancellationRequested();
+                                    if (!(objItem.Value is MasterIndexEntry objItemEntry))
+                                        continue;
+                                    string strDisplayNameNoFile = objItemEntry.DisplayName;
+                                    if (strDisplayNameNoFile.EndsWith(".xml]", StringComparison.OrdinalIgnoreCase))
+                                        strDisplayNameNoFile = strDisplayNameNoFile
+                                                                .Substring(0, strDisplayNameNoFile.LastIndexOf('['))
+                                                                .Trim();
+                                    if (strDisplayNameNoFile.IndexOf(strSearchFilter,
+                                                                        StringComparison.OrdinalIgnoreCase)
+                                        == -1)
+                                        continue;
+
+                                    lstFilteredItems.Add(objItem);
+                                }
+                            }
+                        }
+
+                        object objOldSelectedValue
+                            = await lstItems.DoThreadSafeFuncAsync(x => x.SelectedValue, token).ConfigureAwait(false);
+                        Interlocked.Increment(ref _intSkipRefresh);
+                        try
+                        {
+                            await lstItems.PopulateWithListItemsAsync(lstFilteredItems, token)
+                                            .ConfigureAwait(false);
                         }
                         finally
                         {
-                            if (blnCustomList)
-                                Utils.ListItemListPool.Return(ref lstFilteredItems);
+                            Interlocked.Decrement(ref _intSkipRefresh);
                         }
+
+                        if (objOldSelectedValue is MasterIndexEntry objOldSelectedEntry)
+                            await lstItems.DoThreadSafeFuncAsync(
+                                x => x.SelectedIndex
+                                    // ReSharper disable once AccessToModifiedClosure
+                                    = lstFilteredItems.FindIndex(
+                                        y => objOldSelectedEntry.Equals(y.Value as MasterIndexEntry)),
+                                token).ConfigureAwait(false);
+                        else
+                            await lstItems.DoThreadSafeFuncAsync(x => x.SelectedIndex = -1, token).ConfigureAwait(false);
                     }
                     finally
                     {
-                        await objCursorWait.DisposeAsync().ConfigureAwait(false);
+                        if (blnCustomList)
+                            Utils.ListItemListPool.Return(ref lstFilteredItems);
                     }
                 }
-                catch (OperationCanceledException)
+                finally
                 {
-                    //swallow this
+                    await objCursorWait.DisposeAsync().ConfigureAwait(false);
                 }
             }
         }
 
-        private async void lstItems_SelectedIndexChanged(object sender, EventArgs e)
+        private async void lstItems_SelectedIndexChanged(object _, EventArgs e)
         {
             if (_intSkipRefresh > 0)
                 return;
@@ -857,51 +857,75 @@ namespace Chummer
                     CursorWait objCursorWait = await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
                     try
                     {
-                        if (await lstItems.DoThreadSafeFuncAsync(x => x.SelectedValue, token).ConfigureAwait(false) is
-                            MasterIndexEntry objEntry)
+                        await tlpRight.DoThreadSafeAsync(x => x.SuspendLayout(), token).ConfigureAwait(false);
+                        try
                         {
-                            await lblSourceLabel.DoThreadSafeAsync(x => x.Visible = true, token).ConfigureAwait(false);
-                            await lblSourceClickReminder.DoThreadSafeAsync(x => x.Visible = true, token).ConfigureAwait(false);
-                            await objEntry.DisplaySource.SetControlAsync(lblSource, this, token).ConfigureAwait(false);
-                            string strNotes = await _dicCachedNotes.GetOrAdd(objEntry, x =>
+                            if (await lstItems.DoThreadSafeFuncAsync(x => x.SelectedValue, token).ConfigureAwait(false) is
+                                MasterIndexEntry objEntry)
                             {
-                                if (!GlobalSettings.Language.Equals(GlobalSettings.DefaultLanguage,
-                                                                    StringComparison.OrdinalIgnoreCase)
-                                    && (x.TranslatedNameOnPage != x.EnglishNameOnPage
-                                        || x.Source.Page != x.DisplaySource.Page))
+                                await objEntry.DisplaySource.SetControlAsync(lblSource, this, token).ConfigureAwait(false);
+                                bool blnEntryHasLinkedPdf = await objEntry.DisplaySource.HasLinkedPdfAsync(_objSelectedSetting, token).ConfigureAwait(false);
+                                string strNotes = string.Empty;
+                                if (blnEntryHasLinkedPdf)
                                 {
-                                    // don't check again it is not translated
-                                    return InnerReturn(token);
-                                    async Task<string> InnerReturn(CancellationToken innerToken)
+                                    if (await chkFetchNotesFromPdf.DoThreadSafeFuncAsync(x => x.Checked, token).ConfigureAwait(false))
                                     {
-                                        innerToken.ThrowIfCancellationRequested();
-                                        string strReturn = await CommonFunctions.GetTextFromPdfAsync(
-                                            await x.Source.ToStringAsync(innerToken).ConfigureAwait(false),
-                                            x.EnglishNameOnPage, _objSelectedSetting, innerToken).ConfigureAwait(false);
-                                        if (string.IsNullOrEmpty(strReturn))
-                                            strReturn = await CommonFunctions.GetTextFromPdfAsync(
-                                                                                 await x.DisplaySource.ToStringAsync(innerToken).ConfigureAwait(false),
-                                                                                 x.TranslatedNameOnPage, _objSelectedSetting, innerToken)
-                                                                             .ConfigureAwait(false);
-                                        return strReturn;
+                                        strNotes = await _dicCachedNotes.GetOrAdd(objEntry, x =>
+                                        {
+                                            if (!GlobalSettings.Language.Equals(GlobalSettings.DefaultLanguage,
+                                                                                StringComparison.OrdinalIgnoreCase)
+                                                && (x.TranslatedNameOnPage != x.EnglishNameOnPage
+                                                    || x.Source.Page != x.DisplaySource.Page))
+                                            {
+                                                // don't check again it is not translated
+                                                return InnerReturn(token);
+                                                async Task<string> InnerReturn(CancellationToken innerToken)
+                                                {
+                                                    innerToken.ThrowIfCancellationRequested();
+                                                    string strReturn = await x.Source.GetTextFromPdfAsync(
+                                                        x.EnglishNameOnPage, _objSelectedSetting, innerToken).ConfigureAwait(false);
+                                                    if (string.IsNullOrEmpty(strReturn))
+                                                        strReturn = await x.DisplaySource.GetTextFromPdfAsync(
+                                                                                             x.TranslatedNameOnPage, _objSelectedSetting, innerToken)
+                                                                                         .ConfigureAwait(false);
+                                                    return strReturn;
+                                                }
+                                            }
+                                            return x.Source.GetTextFromPdfAsync(
+                                                                    x.EnglishNameOnPage, _objSelectedSetting, token);
+                                        }).ConfigureAwait(false);
+                                    }
+                                    // Fetch any notes we've already cached, but don't attempt to scrape any new ones
+                                    else if (_dicCachedNotes.TryGetValue(objEntry, out Task<string> tskNotes))
+                                    {
+                                        strNotes = await tskNotes.ConfigureAwait(false);
+                                    }
+                                    string strReminderText = await LanguageManager.GetStringAsync("Label_MasterIndex_SourceClickReminder", token: token).ConfigureAwait(false);
+                                    await lblSourceClickReminder.DoThreadSafeAsync(x => x.Text = strReminderText, token).ConfigureAwait(false);
+                                }
+                                else
+                                {
+                                    string strReminderText = await LanguageManager.GetStringAsync("Label_MasterIndex_NoLinkedPdfFound", token: token).ConfigureAwait(false);
+                                    await lblSourceClickReminder.DoThreadSafeAsync(x => x.Text = strReminderText, token).ConfigureAwait(false);
+                                    // Do not attempt to set an entry in our cached notes, it will fail because we don't have a linked PDF
+                                    // Fetch any notes we've already cached, but don't attempt to scrape any new ones
+                                    if (_dicCachedNotes.TryGetValue(objEntry, out Task<string> tskNotes))
+                                    {
+                                        strNotes = await tskNotes.ConfigureAwait(false);
                                     }
                                 }
-                                return CommonFunctions.GetTextFromPdfAsync(
-                                                        x.Source.ToString(),
-                                                        x.EnglishNameOnPage, _objSelectedSetting, token);
-                            }).ConfigureAwait(false);
-                            await txtNotes.DoThreadSafeAsync(x =>
+                                
+                                await txtNotes.DoThreadSafeAsync(x => x.Text = strNotes, token).ConfigureAwait(false);
+                                await tlpRight.DoThreadSafeAsync(x => x.Visible = true, token).ConfigureAwait(false);
+                            }
+                            else
                             {
-                                x.Text = strNotes;
-                                x.Visible = true;
-                            }, token).ConfigureAwait(false);
+                                await tlpRight.DoThreadSafeAsync(x => x.Visible = false, token).ConfigureAwait(false);
+                            }
                         }
-                        else
+                        finally
                         {
-                            await lblSourceLabel.DoThreadSafeAsync(x => x.Visible = false, token).ConfigureAwait(false);
-                            await lblSourceClickReminder.DoThreadSafeAsync(x => x.Visible = false, token).ConfigureAwait(false);
-                            await SourceString.Blank.SetControlAsync(lblSource, this, token).ConfigureAwait(false);
-                            await txtNotes.DoThreadSafeAsync(x => x.Visible = false, token).ConfigureAwait(false);
+                            await tlpRight.DoThreadSafeAsync(x => x.ResumeLayout(), token).ConfigureAwait(false);
                         }
                     }
                     finally
@@ -913,6 +937,71 @@ namespace Chummer
                 {
                     //swallow this
                 }
+            }
+        }
+
+        private async void chkFetchNotesFromPdf_CheckedChanged(object _, EventArgs e)
+        {
+            if (_intSkipRefresh > 0)
+                return;
+            try
+            {
+                if (await chkFetchNotesFromPdf.DoThreadSafeFuncAsync(x => x.Checked, _objGenericToken).ConfigureAwait(false)
+                    && string.IsNullOrEmpty(await txtNotes.DoThreadSafeFuncAsync(x => x.Text, _objGenericToken).ConfigureAwait(false))
+                    && await lstItems.DoThreadSafeFuncAsync(x => x.SelectedValue, _objGenericToken).ConfigureAwait(false) is MasterIndexEntry objEntry
+                    && !_dicCachedNotes.ContainsKey(objEntry)
+                    // Do not attempt to set an entry in our cached notes, it will fail because we don't have a linked PDF
+                    && await objEntry.DisplaySource.HasLinkedPdfAsync(_objSelectedSetting, _objGenericToken).ConfigureAwait(false))
+                {
+                    CancellationTokenSource objNewCancellationTokenSource = new CancellationTokenSource();
+                    CancellationToken objNewToken = objNewCancellationTokenSource.Token;
+                    CancellationTokenSource objOldCancellationTokenSource = Interlocked.Exchange(ref _objItemsSelectedIndexChangedCancellationTokenSource, objNewCancellationTokenSource);
+                    if (objOldCancellationTokenSource?.IsCancellationRequested == false)
+                    {
+                        objOldCancellationTokenSource.Cancel(false);
+                        objOldCancellationTokenSource.Dispose();
+                    }
+                    using (CancellationTokenSource objJoinedCancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(_objGenericToken, objNewToken))
+                    {
+                        CancellationToken token = objJoinedCancellationTokenSource.Token;
+                        CursorWait objCursorWait = await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
+                        try
+                        {
+                            string strNotes = strNotes = await _dicCachedNotes.GetOrAdd(objEntry, x =>
+                            {
+                                if (!GlobalSettings.Language.Equals(GlobalSettings.DefaultLanguage,
+                                                                    StringComparison.OrdinalIgnoreCase)
+                                    && (x.TranslatedNameOnPage != x.EnglishNameOnPage
+                                        || x.Source.Page != x.DisplaySource.Page))
+                                {
+                                    // don't check again it is not translated
+                                    return InnerReturn(token);
+                                    async Task<string> InnerReturn(CancellationToken innerToken)
+                                    {
+                                        innerToken.ThrowIfCancellationRequested();
+                                        string strReturn = await x.Source.GetTextFromPdfAsync(
+                                            x.EnglishNameOnPage, _objSelectedSetting, innerToken).ConfigureAwait(false);
+                                        if (string.IsNullOrEmpty(strReturn))
+                                            strReturn = await x.DisplaySource.GetTextFromPdfAsync(
+                                                                                 x.TranslatedNameOnPage, _objSelectedSetting, innerToken)
+                                                                             .ConfigureAwait(false);
+                                        return strReturn;
+                                    }
+                                }
+                                return x.Source.GetTextFromPdfAsync(
+                                                        x.EnglishNameOnPage, _objSelectedSetting, token);
+                            }).ConfigureAwait(false);
+                        }
+                        finally
+                        {
+                            await objCursorWait.DisposeAsync().ConfigureAwait(false);
+                        }
+                    }
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
             }
         }
 
@@ -941,7 +1030,7 @@ namespace Chummer
             internal string TranslatedNameOnPage { get; }
         }
 
-        private async void cmdEditCharacterSetting_Click(object sender, EventArgs e)
+        private async void cmdEditCharacterSetting_Click(object _, EventArgs e)
         {
             try
             {

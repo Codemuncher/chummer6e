@@ -38,6 +38,7 @@ namespace Chummer
     {
         private ValueVersion _objMyVersion = new ValueVersion(1);
         private Guid _guid = Guid.NewGuid();
+        private string _strUpdateLocation = string.Empty;
 
         public Exception XmlException { get; private set; }
 
@@ -92,6 +93,7 @@ namespace Chummer
                     if (!xmlNode.TryGetField("version", ValueVersion.TryParse, out _objMyVersion))
                         _objMyVersion = new ValueVersion(1, 0);
                     xmlNode.TryGetGuidFieldQuickly("guid", ref _guid);
+                    xmlNode.TryGetStringFieldQuickly("updatelocation", ref _strUpdateLocation);
 
                     ConstructorGetManifestDescriptions(xmlNode, token);
                     ConstructorGetManifestAuthors(xmlNode, token);
@@ -126,6 +128,7 @@ namespace Chummer
                     if (!xmlNode.TryGetField("version", ValueVersion.TryParse, out _objMyVersion))
                         _objMyVersion = new ValueVersion(1, 0);
                     xmlNode.TryGetGuidFieldQuickly("guid", ref _guid);
+                    xmlNode.TryGetStringFieldQuickly("updatelocation", ref _strUpdateLocation);
 
                     ConstructorGetManifestDescriptions(xmlNode, token);
                     ConstructorGetManifestAuthors(xmlNode, token);
@@ -320,8 +323,7 @@ namespace Chummer
 
                                 if (blnMismatch)
                                 {
-                                    sbdReturn.AppendFormat(
-                                            GlobalSettings.CultureInfo,
+                                    sbdReturn.AppendFastFormat(
                                             LanguageManager.GetString("Tooltip_Dependency_VersionMismatch", token: token),
                                             lstEnabledCustomData[0].CurrentDisplayName, dependency.CurrentDisplayName)
                                         .AppendLine();
@@ -348,7 +350,7 @@ namespace Chummer
                                 < lstEnabledCustomDataDirectoryInfos.FindLastIndex(
                                     x => lstEnabledCustomData.Contains(x)))
                             {
-                                sbdReturn.AppendFormat(GlobalSettings.CultureInfo, LanguageManager.GetString("Tooltip_Dependency_BadLoadOrder", token: token),
+                                sbdReturn.AppendFastFormat(LanguageManager.GetString("Tooltip_Dependency_BadLoadOrder", token: token),
                                     lstEnabledCustomData[0].Name, Name).AppendLine();
                             }
                         }
@@ -421,8 +423,7 @@ namespace Chummer
 
                                 if (blnMismatch)
                                 {
-                                    sbdReturn.AppendFormat(
-                                            GlobalSettings.CultureInfo,
+                                    sbdReturn.AppendFastFormat(
                                             await LanguageManager
                                                 .GetStringAsync("Tooltip_Dependency_VersionMismatch", token: token)
                                                 .ConfigureAwait(false),
@@ -453,8 +454,7 @@ namespace Chummer
                                 < lstEnabledCustomDataDirectoryInfos.FindLastIndex(
                                     x => lstEnabledCustomData.Contains(x)))
                             {
-                                sbdReturn.AppendFormat(
-                                    GlobalSettings.CultureInfo,
+                                sbdReturn.AppendFastFormat(
                                     await LanguageManager
                                         .GetStringAsync("Tooltip_Dependency_BadLoadOrder", token: token)
                                         .ConfigureAwait(false),
@@ -538,7 +538,7 @@ namespace Chummer
                         //if the version is within the version range add it to the list.
                         if (objInfoToDisplay != default)
                         {
-                            sbdReturn.AppendFormat(GlobalSettings.CultureInfo, LanguageManager.GetString("Tooltip_Incompatibility_VersionMismatch", token: token),
+                            sbdReturn.AppendFastFormat(LanguageManager.GetString("Tooltip_Incompatibility_VersionMismatch", token: token),
                                 objInfoToDisplay.CurrentDisplayName, incompatibility.CurrentDisplayName).AppendLine();
                         }
                     }
@@ -610,8 +610,7 @@ namespace Chummer
                         //if the version is within the version range add it to the list.
                         if (objInfoToDisplay != default)
                         {
-                            sbdReturn.AppendFormat(
-                                GlobalSettings.CultureInfo,
+                            sbdReturn.AppendFastFormat(
                                 await LanguageManager
                                     .GetStringAsync("Tooltip_Incompatibility_VersionMismatch", token: token)
                                     .ConfigureAwait(false),
@@ -639,23 +638,25 @@ namespace Chummer
                                                                   string presentIncompatibilities = "", CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
-            string strReturn = string.Empty;
-
-            if (!string.IsNullOrEmpty(missingDependency))
+            using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdReturn))
             {
-                strReturn = LanguageManager.GetString("Tooltip_Dependency_Missing", token: token) + Environment.NewLine
-                    + missingDependency;
-            }
+                token.ThrowIfCancellationRequested();
+                if (!string.IsNullOrEmpty(missingDependency))
+                {
+                    sbdReturn.AppendLine(LanguageManager.GetString("Tooltip_Dependency_Missing", token: token))
+                        .AppendLine(missingDependency);
+                }
 
-            if (!string.IsNullOrEmpty(presentIncompatibilities))
-            {
-                if (!string.IsNullOrEmpty(strReturn))
-                    strReturn += Environment.NewLine;
-                strReturn += LanguageManager.GetString("Tooltip_Incompatibility_Present", token: token) + Environment.NewLine
-                    + presentIncompatibilities;
-            }
+                token.ThrowIfCancellationRequested();
+                if (!string.IsNullOrEmpty(presentIncompatibilities))
+                {
+                    sbdReturn.AppendLine(LanguageManager.GetString("Tooltip_Incompatibility_Present", token: token))
+                        .AppendLine(presentIncompatibilities);
+                }
 
-            return strReturn;
+                token.ThrowIfCancellationRequested();
+                return sbdReturn.ToTrimmedString();
+            }
         }
 
         /// <summary>
@@ -668,24 +669,28 @@ namespace Chummer
         public static async Task<string> BuildIncompatibilityDependencyStringAsync(
             string missingDependency = "", string presentIncompatibilities = "", CancellationToken token = default)
         {
-            string strReturn = string.Empty;
-
-            if (!string.IsNullOrEmpty(missingDependency))
+            token.ThrowIfCancellationRequested();
+            using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdReturn))
             {
-                strReturn = await LanguageManager.GetStringAsync("Tooltip_Dependency_Missing", token: token)
-                                                 .ConfigureAwait(false) + Environment.NewLine + missingDependency;
-            }
+                token.ThrowIfCancellationRequested();
+                if (!string.IsNullOrEmpty(missingDependency))
+                {
+                    sbdReturn.AppendLine(await LanguageManager.GetStringAsync("Tooltip_Dependency_Missing", token: token)
+                                                 .ConfigureAwait(false))
+                        .AppendLine(missingDependency);
+                }
 
-            if (!string.IsNullOrEmpty(presentIncompatibilities))
-            {
-                if (!string.IsNullOrEmpty(strReturn))
-                    strReturn += Environment.NewLine;
-                strReturn += await LanguageManager.GetStringAsync("Tooltip_Incompatibility_Present", token: token)
-                                                  .ConfigureAwait(false) + Environment.NewLine
-                                                                         + presentIncompatibilities;
-            }
+                token.ThrowIfCancellationRequested();
+                if (!string.IsNullOrEmpty(presentIncompatibilities))
+                {
+                    sbdReturn.AppendLine(await LanguageManager.GetStringAsync("Tooltip_Incompatibility_Present", token: token)
+                                                  .ConfigureAwait(false))
+                        .AppendLine(presentIncompatibilities);
+                }
 
-            return strReturn;
+                token.ThrowIfCancellationRequested();
+                return sbdReturn.ToTrimmedString();
+            }
         }
 
         #region Properties
@@ -704,6 +709,16 @@ namespace Chummer
         /// The version of the custom data directory
         /// </summary>
         public ValueVersion MyVersion => _objMyVersion;
+
+        /// <summary>
+        /// Optional URL pointing to a repository release location for remote updates.
+        /// </summary>
+        public string UpdateLocation => _strUpdateLocation;
+
+        /// <summary>
+        /// Whether this custom data directory has a remote update location defined in its manifest.
+        /// </summary>
+        public bool HasUpdateLocation => !string.IsNullOrEmpty(_strUpdateLocation);
 
         // /// <summary>
         // /// The Sha512 Hash of all non manifest.xml files in the directory
@@ -780,7 +795,7 @@ namespace Chummer
 
             return LanguageManager.GetString("Tooltip_CharacterOptions_LanguageSpecificManifestMissing",
                                              strLanguage, token: token) +
-                   Environment.NewLine + Environment.NewLine + description.NormalizeLineEndings(true);
+                   Utils.DoubleNewLine + description.NormalizeLineEndings(true);
         }
 
         public async Task<string> DisplayDescriptionAsync(string strLanguage, CancellationToken token = default)
@@ -801,7 +816,7 @@ namespace Chummer
 
             return await LanguageManager.GetStringAsync("Tooltip_CharacterOptions_LanguageSpecificManifestMissing",
                                                         strLanguage, token: token).ConfigureAwait(false) +
-                   Environment.NewLine + Environment.NewLine + description.NormalizeLineEndings(true);
+                   Utils.DoubleNewLine + description.NormalizeLineEndings(true);
         }
 
         /// <summary>
@@ -809,7 +824,6 @@ namespace Chummer
         /// </summary>
         public IReadOnlyDictionary<string, bool> AuthorDictionary => _dicAuthorDictionary;
 
-        private CultureInfo _objDisplayAuthorsCulture = GlobalSettings.CultureInfo;
         private string _strDisplayAuthorsLanguage = GlobalSettings.Language;
         private string _strDisplayAuthors;
 
@@ -825,9 +839,9 @@ namespace Chummer
                 // and Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException); to throw an exception if they are called after
                 // SetProcessDPI(GlobalSettings.DpiScalingMethodSetting); in program.cs. To prevent any unexpected problems with moving those to methods to the start of
                 // the global mutex LazyCreate() handles all the offending methods and should be called, when the CharacterSettings are opened.
-                if (string.IsNullOrEmpty(_strDisplayAuthors) || !ReferenceEquals(_objDisplayAuthorsCulture, GlobalSettings.CultureInfo) || _strDisplayAuthorsLanguage != GlobalSettings.Language)
+                if (string.IsNullOrEmpty(_strDisplayAuthors) || _strDisplayAuthorsLanguage != GlobalSettings.Language)
                 {
-                    _strDisplayAuthors = DisplayAuthors(_objDisplayAuthorsCulture = GlobalSettings.CultureInfo, _strDisplayAuthorsLanguage = GlobalSettings.Language);
+                    _strDisplayAuthors = DisplayAuthors(_strDisplayAuthorsLanguage = GlobalSettings.Language);
                 }
 
                 return _strDisplayAuthors;
@@ -842,15 +856,15 @@ namespace Chummer
             // and Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException); to throw an exception if they are called after
             // SetProcessDPI(GlobalSettings.DpiScalingMethodSetting); in program.cs. To prevent any unexpected problems with moving those to methods to the start of
             // the global mutex LazyCreate() handles all the offending methods and should be called, when the CharacterSettings are opened.
-            if (string.IsNullOrEmpty(_strDisplayAuthors) || !ReferenceEquals(_objDisplayAuthorsCulture, GlobalSettings.CultureInfo) || _strDisplayAuthorsLanguage != GlobalSettings.Language)
+            if (string.IsNullOrEmpty(_strDisplayAuthors) || _strDisplayAuthorsLanguage != GlobalSettings.Language)
             {
-                _strDisplayAuthors = await DisplayAuthorsAsync(_objDisplayAuthorsCulture = GlobalSettings.CultureInfo, _strDisplayAuthorsLanguage = GlobalSettings.Language, token).ConfigureAwait(false);
+                _strDisplayAuthors = await DisplayAuthorsAsync(_strDisplayAuthorsLanguage = GlobalSettings.Language, token).ConfigureAwait(false);
             }
 
             return _strDisplayAuthors;
         }
 
-        public string DisplayAuthors(CultureInfo objCultureInfo, string strLanguage, CancellationToken token = default)
+        public string DisplayAuthors(string strLanguage, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
             using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
@@ -861,7 +875,7 @@ namespace Chummer
                 {
                     token.ThrowIfCancellationRequested();
                     sbdDisplayAuthors.AppendLine(kvp.Value
-                                                     ? string.Format(objCultureInfo, kvp.Key,
+                                                     ? StringExtensions.FastFormat(kvp.Key,
                                                                      LanguageManager.GetString(
                                                                          "String_IsMainAuthor", strLanguage, token: token))
                                                      : kvp.Key);
@@ -871,7 +885,7 @@ namespace Chummer
             }
         }
 
-        public async Task<string> DisplayAuthorsAsync(CultureInfo objCultureInfo, string strLanguage,
+        public async Task<string> DisplayAuthorsAsync(string strLanguage,
                                                          CancellationToken token = default)
         {
             using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
@@ -880,7 +894,7 @@ namespace Chummer
                 foreach (KeyValuePair<string, bool> kvp in AuthorDictionary)
                 {
                     sbdDisplayAuthors.AppendLine(kvp.Value
-                                                     ? string.Format(objCultureInfo, kvp.Key,
+                                                     ? StringExtensions.FastFormat(kvp.Key,
                                                                      await LanguageManager.GetStringAsync(
                                                                          "String_IsMainAuthor", strLanguage,
                                                                          token: token).ConfigureAwait(false))
@@ -909,29 +923,28 @@ namespace Chummer
             _guid = other._guid;
         }
 
-        public string CurrentDisplayName => DisplayName(GlobalSettings.CultureInfo, GlobalSettings.Language);
+        public string CurrentDisplayName => DisplayName(GlobalSettings.Language);
 
-        public Task<string> GetCurrentDisplayNameAsync(CancellationToken token = default) => DisplayNameAsync(GlobalSettings.CultureInfo, GlobalSettings.Language, token);
+        public Task<string> GetCurrentDisplayNameAsync(CancellationToken token = default) => DisplayNameAsync(GlobalSettings.Language, token);
 
         /// <summary>
         /// The name including the Version in this format "NAME (Version)"
         /// </summary>
-        public string DisplayName(CultureInfo objCulture, string strLanguage, CancellationToken token = default)
+        public string DisplayName(string strLanguage, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
             return MyVersion == new ValueVersion(1)
                 ? Name
-                : string.Format(objCulture, "{0}{1}({2})", Name,
-                                LanguageManager.GetString("String_Space", strLanguage, token: token), MyVersion);
+                : Name.ConcatFast(LanguageManager.GetString("String_Space", strLanguage, token: token), LanguageManager.GetString("String_LeftPar", strLanguage, token: token), MyVersion.ToString(), LanguageManager.GetString("String_RightPar", strLanguage, token: token));
         }
 
-        public async Task<string> DisplayNameAsync(CultureInfo objCulture, string strLanguage, CancellationToken token = default)
+        public async Task<string> DisplayNameAsync(string strLanguage, CancellationToken token = default)
         {
             return MyVersion == new ValueVersion(1)
                 ? Name
-                : string.Format(objCulture, "{0}{1}({2})", Name,
-                                await LanguageManager.GetStringAsync("String_Space", strLanguage, token: token)
-                                                     .ConfigureAwait(false), MyVersion);
+                : Name.ConcatFast(await LanguageManager.GetStringAsync("String_Space", strLanguage, token: token).ConfigureAwait(false),
+                    await LanguageManager.GetStringAsync("String_LeftPar", strLanguage, token: token).ConfigureAwait(false), MyVersion.ToString(),
+                    await LanguageManager.GetStringAsync("String_RightPar", strLanguage, token: token).ConfigureAwait(false));
         }
 
         public string InternalId => Guid.ToString("D", GlobalSettings.InvariantCultureInfo);
@@ -984,10 +997,10 @@ namespace Chummer
 
         public int CompareTo(CustomDataDirectoryInfo other)
         {
-            int intReturn = string.Compare(Name, other.Name, StringComparison.OrdinalIgnoreCase);
+            int intReturn = string.Compare(Name, other.Name, Utils.PathStringComparison);
             if (intReturn == 0)
             {
-                intReturn = string.Compare(DirectoryPath, other.DirectoryPath, StringComparison.OrdinalIgnoreCase);
+                intReturn = string.Compare(DirectoryPath, other.DirectoryPath, Utils.PathStringComparison);
                 //Should basically never happen, because paths are supposed to be unique. But this "future proofs" it.
                 if (intReturn == 0)
                     intReturn = MyVersion.CompareTo(other.MyVersion);
@@ -1006,8 +1019,8 @@ namespace Chummer
         public bool Equals(CustomDataDirectoryInfo other)
         {
             //This should be enough to uniquely identify an object.
-            return other != null && Name.Equals(other.Name, StringComparison.OrdinalIgnoreCase) &&
-                   DirectoryPath.Equals(other.DirectoryPath, StringComparison.OrdinalIgnoreCase) &&
+            return other != null && Name.Equals(other.Name, Utils.PathStringComparison) &&
+                   DirectoryPath.Equals(other.DirectoryPath, Utils.PathStringComparison) &&
                    (other.Guid == Guid || (!other.HasManifest && !HasManifest)) && other.MyVersion.Equals(MyVersion) &&
                    other.DependenciesList.CollectionEqual(DependenciesList) &&
                    other.IncompatibilitiesList.CollectionEqual(IncompatibilitiesList);
@@ -1019,7 +1032,7 @@ namespace Chummer
             int incompatibilityHash = IncompatibilitiesList.GetEnsembleHashCode();
             Guid guid = HasManifest ? Guid : Guid.Empty;
             //Path and Guid should already be enough because they are both unique, but just to be sure.
-            return (Name, guid, DirectoryPath, MyVersion, incompatibilityHash, dependencyHash).GetHashCode();
+            return HashCode.Combine(Name, guid, DirectoryPath, MyVersion, incompatibilityHash, dependencyHash);
         }
 
         public static bool operator ==(CustomDataDirectoryInfo left, CustomDataDirectoryInfo right)
@@ -1081,47 +1094,44 @@ namespace Chummer
 
         public ValueVersion MaximumVersion { get; }
 
-        public string CurrentDisplayName => DisplayName(GlobalSettings.CultureInfo, GlobalSettings.Language);
+        public string CurrentDisplayName => DisplayName(GlobalSettings.Language);
 
-        public Task<string> GetCurrentDisplayNameAsync(CancellationToken token = default) => DisplayNameAsync(GlobalSettings.CultureInfo, GlobalSettings.Language, token);
+        public Task<string> GetCurrentDisplayNameAsync(CancellationToken token = default) => DisplayNameAsync(GlobalSettings.Language, token);
 
-        public string DisplayName(CultureInfo objCulture, string strLanguage, CancellationToken token = default)
+        public string DisplayName(string strLanguage, CancellationToken token = default)
         {
             string strSpace = LanguageManager.GetString("String_Space", strLanguage, token: token);
 
             if (MinimumVersion != default(ValueVersion))
             {
                 return MaximumVersion != default(ValueVersion)
-                    ? string.Format(objCulture, "{0}{1}({2}{1}-{1}{3})", Name, strSpace,
-                                    MinimumVersion, MaximumVersion)
+                    ? Name.ConcatFast(strSpace, LanguageManager.GetString("String_LeftPar", strLanguage, token: token), MinimumVersion.ToString(), strSpace, "-", strSpace, MaximumVersion.ToString(), LanguageManager.GetString("String_RightPar", strLanguage, token: token))
                     // If maxversion is not given, don't display decimal.max display > instead
-                    : string.Format(objCulture, "{0}{1}({1}>{1}{2})", Name, strSpace,
-                                    MinimumVersion);
+                    : Name.ConcatFast(strSpace, LanguageManager.GetString("String_LeftPar", strLanguage, token: token), strSpace, ">", strSpace, MinimumVersion.ToString(), LanguageManager.GetString("String_RightPar", strLanguage, token: token));
             }
 
             return MaximumVersion != default(ValueVersion)
                 // If minversion is not given, don't display decimal.min display < instead
-                ? string.Format(objCulture, "{0}{1}({1}<{1}{2})", Name, strSpace, MaximumVersion)
+                ? Name.ConcatFast(strSpace, LanguageManager.GetString("String_LeftPar", strLanguage, token: token), strSpace, "<", strSpace, MaximumVersion.ToString(), LanguageManager.GetString("String_RightPar", strLanguage, token: token))
                 // If neither min and max version are given, just display the Name instead of the decimal.min and decimal.max
                 : Name;
         }
 
-        public async Task<string> DisplayNameAsync(CultureInfo objCulture, string strLanguage, CancellationToken token = default)
+        public async Task<string> DisplayNameAsync(string strLanguage, CancellationToken token = default)
         {
             string strSpace = await LanguageManager.GetStringAsync("String_Space", strLanguage, token: token).ConfigureAwait(false);
 
             if (MinimumVersion != default(ValueVersion))
             {
                 return MaximumVersion != default(ValueVersion)
-                    ? string.Format(objCulture, "{0}{1}({2}{1}-{1}{3})", Name, strSpace, MinimumVersion,
-                                    MaximumVersion)
+                    ? Name.ConcatFast(strSpace, await LanguageManager.GetStringAsync("String_LeftPar", strLanguage, token: token).ConfigureAwait(false), MinimumVersion.ToString(), strSpace, "-", strSpace, MaximumVersion.ToString(), await LanguageManager.GetStringAsync("String_RightPar", strLanguage, token: token).ConfigureAwait(false))
                     // If maxversion is not given, don't display decimal.max display > instead
-                    : string.Format(objCulture, "{0}{1}({1}>{1}{2})", Name, strSpace, MinimumVersion);
+                    : Name.ConcatFast(strSpace, await LanguageManager.GetStringAsync("String_LeftPar", strLanguage, token: token).ConfigureAwait(false), strSpace, ">", strSpace, MinimumVersion.ToString(), await LanguageManager.GetStringAsync("String_RightPar", strLanguage, token: token).ConfigureAwait(false));
             }
 
             return MaximumVersion != default(ValueVersion)
                 // If minversion is not given, don't display decimal.min display < instead
-                ? string.Format(objCulture, "{0}{1}({1}<{1}{2})", Name, strSpace, MaximumVersion)
+                ? Name.ConcatFast(strSpace, await LanguageManager.GetStringAsync("String_LeftPar", strLanguage, token: token).ConfigureAwait(false), strSpace, "<", strSpace, MaximumVersion.ToString(), await LanguageManager.GetStringAsync("String_RightPar", strLanguage, token: token).ConfigureAwait(false))
                 // If neither min and max version are given, just display the Name instead of the decimal.min and decimal.max
                 : Name;
         }
@@ -1130,8 +1140,8 @@ namespace Chummer
         public bool Equals(DirectoryDependency other)
         {
             return Name == other.Name && UniqueIdentifier.Equals(other.UniqueIdentifier)
-                                      && Equals(MinimumVersion, other.MinimumVersion)
-                                      && Equals(MaximumVersion, other.MaximumVersion);
+                                      && MinimumVersion.Equals(other.MinimumVersion)
+                                      && MaximumVersion.Equals(other.MaximumVersion);
         }
 
         /// <inheritdoc />
@@ -1143,14 +1153,7 @@ namespace Chummer
         /// <inheritdoc />
         public override int GetHashCode()
         {
-            unchecked
-            {
-                int hashCode = Name?.GetHashCode() ?? 0;
-                hashCode = (hashCode * 397) ^ UniqueIdentifier.GetHashCode();
-                hashCode = (hashCode * 397) ^ MinimumVersion.GetHashCode();
-                hashCode = (hashCode * 397) ^ MaximumVersion.GetHashCode();
-                return hashCode;
-            }
+            return HashCode.Combine(Name, UniqueIdentifier, MinimumVersion, MaximumVersion);
         }
 
         public static bool operator ==(DirectoryDependency left, DirectoryDependency right)

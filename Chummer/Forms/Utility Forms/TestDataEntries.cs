@@ -40,13 +40,13 @@ namespace Chummer
         private readonly StringBuilder _sbdOutputBuilder;
         private readonly Character _objCharacter = new Character();
 
-        private void cmdTest_Click(object sender, EventArgs e)
+        private void cmdTest_Click(object _, EventArgs e)
         {
             cmdTest.Enabled = false;
             _blnAddExceptionInfoToErrors = chkAddExceptionInfoToErrors.Checked;
             txtOutput.Text = _blnAddExceptionInfoToErrors
-                ? "Testing " + cboTest.Text + " with exception info printed." + Environment.NewLine + Environment.NewLine + "Please wait..."
-                : "Testing " + cboTest.Text + "." + Environment.NewLine + Environment.NewLine + "Please wait...";
+                ? "Testing " + cboTest.Text + " with exception info printed." + Utils.DoubleNewLine + "Please wait..."
+                : "Testing " + cboTest.Text + "." + Utils.DoubleNewLine + "Please wait...";
             _sbdOutputBuilder.Clear();
             switch (cboTest.Text)
             {

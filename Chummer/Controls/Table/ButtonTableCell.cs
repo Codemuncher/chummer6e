@@ -53,7 +53,7 @@ namespace Chummer.UI.Table
 
         private readonly DebuggableSemaphoreSlim _objUpdateSemaphore = new DebuggableSemaphoreSlim();
 
-        private async void OnButtonClick(object sender, EventArgs e)
+        private async void OnButtonClick(object _, EventArgs e)
         {
             if (ClickHandler != null)
             {
@@ -80,7 +80,7 @@ namespace Chummer.UI.Table
             }
         }
 
-        private void OnLoad(object sender, EventArgs eventArgs)
+        private void OnLoad(object _, EventArgs eventArgs)
         {
             MinimumSize = _button.Size;
         }
@@ -93,7 +93,7 @@ namespace Chummer.UI.Table
 
                 if (EnabledExtractor != null)
                 {
-                    _button.Enabled = Utils.SafelyRunSynchronously(() => EnabledExtractor(Value as T, _objMyToken), _objMyToken);
+                    _button.Enabled = Utils.SafelyRunSynchronously(t => EnabledExtractor(Value as T, t), _objMyToken);
                 }
             }
             catch (OperationCanceledException)

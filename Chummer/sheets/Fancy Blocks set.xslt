@@ -5,6 +5,7 @@
 <xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform" xmlns:msxsl="urn:schemas-microsoft-com:xslt">
   <xsl:include href="xt.PreserveHtml.xslt" />
   <xsl:include href="xt.PreserveLineBreaks.xslt" />
+  <xsl:include href="xt.ConditionMonitor.xslt" />
   <xsl:include href="xs.TitleName.xslt" />
   <xsl:include href="xs.fnx.xslt" />
 
@@ -79,6 +80,72 @@
             table.stats td
             {
             padding: 2px;
+            }
+            div.cm
+            {
+            text-align: center;
+            }
+            div.cm .smallheader
+            {
+            text-align: center;
+            margin-bottom: 2px;
+            }
+            div.cm table
+            {
+            border-collapse: collapse;
+            border-spacing: 0;
+            margin-left: auto;
+            margin-right: auto;
+            }
+            div.cm tr,
+            div.cm tr:nth-child(odd)
+            {
+            background: transparent;
+            }
+            div.cm td.conditionmonitorbox,
+            div.cm td.conditionmonitorboxoverflow,
+            div.cm td.conditionmonitorboxfilled,
+            div.cm td.conditionmonitorboxdead,
+            div.cm td.conditionmonitorboxnotused
+            {
+            border-radius: 0;
+            padding: 0;
+            width: 8mm;
+            height: 8mm;
+            min-width: 8mm;
+            min-height: 8mm;
+            max-width: 8mm;
+            max-height: 8mm;
+            font-size: 9px;
+            font-weight: bold;
+            line-height: 8mm;
+            text-align: center;
+            vertical-align: middle;
+            overflow: hidden;
+            }
+            div.cm td.conditionmonitorbox,
+            div.cm td.conditionmonitorboxoverflow
+            {
+            border: 1px solid grey;
+            background-color: #ffffff;
+            color: grey;
+            }
+            div.cm td.conditionmonitorboxoverflow
+            {
+            background-color: #eeeeee;
+            }
+            div.cm td.conditionmonitorboxfilled,
+            div.cm td.conditionmonitorboxdead
+            {
+            border: 1px solid grey;
+            background-color: grey;
+            color: #ffffff;
+            }
+            div.cm td.conditionmonitorboxnotused
+            {
+            border: 0;
+            background-color: transparent;
+            color: transparent;
             }
             table.stats .bigheader
             {
@@ -191,6 +258,70 @@
           table.description {border-color: #00693b;}
           table.description .bigheader {background-color: #00693b;}
           table.description hr {color: #00693b;}
+          table.general div.cm td.conditionmonitorbox,
+          table.general div.cm td.conditionmonitorboxoverflow,
+          table.general div.cm td.conditionmonitorboxfilled,
+          table.general div.cm td.conditionmonitorboxdead
+          {
+          border-color: #6a6f29;
+          color: #6a6f29;
+          }
+          table.general div.cm td.conditionmonitorboxoverflow {background-color: #e7e9cf;}
+          table.general div.cm td.conditionmonitorboxfilled,
+          table.general div.cm td.conditionmonitorboxdead
+          {
+          background-color: #6a6f29;
+          color: #ffffff;
+          }
+          table.general div.cm td.conditionmonitorboxdead {background-color: #3e4218;}
+          table.machine div.cm td.conditionmonitorbox,
+          table.machine div.cm td.conditionmonitorboxoverflow,
+          table.machine div.cm td.conditionmonitorboxfilled,
+          table.machine div.cm td.conditionmonitorboxdead
+          {
+          border-color: #512b1b;
+          color: #512b1b;
+          }
+          table.machine div.cm td.conditionmonitorboxoverflow {background-color: #e6d9d2;}
+          table.machine div.cm td.conditionmonitorboxfilled,
+          table.machine div.cm td.conditionmonitorboxdead
+          {
+          background-color: #512b1b;
+          color: #ffffff;
+          }
+          table.machine div.cm td.conditionmonitorboxdead {background-color: #2c1810;}
+          table.magic div.cm td.conditionmonitorbox,
+          table.magic div.cm td.conditionmonitorboxoverflow,
+          table.magic div.cm td.conditionmonitorboxfilled,
+          table.magic div.cm td.conditionmonitorboxdead
+          {
+          border-color: #00afef;
+          color: #0077a3;
+          }
+          table.magic div.cm td.conditionmonitorboxoverflow {background-color: #d6f4fd;}
+          table.magic div.cm td.conditionmonitorboxfilled,
+          table.magic div.cm td.conditionmonitorboxdead
+          {
+          background-color: #00afef;
+          color: #ffffff;
+          }
+          table.magic div.cm td.conditionmonitorboxdead {background-color: #006080;}
+          table.matrix div.cm td.conditionmonitorbox,
+          table.matrix div.cm td.conditionmonitorboxoverflow,
+          table.matrix div.cm td.conditionmonitorboxfilled,
+          table.matrix div.cm td.conditionmonitorboxdead
+          {
+          border-color: #eb7907;
+          color: #a35305;
+          }
+          table.matrix div.cm td.conditionmonitorboxoverflow {background-color: #fde8d0;}
+          table.matrix div.cm td.conditionmonitorboxfilled,
+          table.matrix div.cm td.conditionmonitorboxdead
+          {
+          background-color: #eb7907;
+          color: #ffffff;
+          }
+          table.matrix div.cm td.conditionmonitorboxdead {background-color: #8f4804;}
         </style>
 
         <!-- btw, ie version is about 6 and this shit doesn't support normal DOM methods -->
@@ -231,6 +362,11 @@
             </td>
             <td class="fill33">
               <xsl:call-template name="print_mugshot_and_priorities" />
+            </td>
+          </tr>
+          <tr>
+            <td colspan="3">
+              <xsl:call-template name="print_condition_monitors" />
             </td>
           </tr>
           <xsl:call-template name="page_breaker" />
@@ -588,8 +724,16 @@
             <tr><td colspan="2"><xsl:value-of select="$lang.MatrixAR" /></td><td colspan="2"><strong><xsl:value-of select="matrixarinit" /></strong></td></tr>
             <tr><td colspan="2"><xsl:value-of select="$lang.MatrixCold" /></td><td colspan="2"><strong><xsl:value-of select="matrixcoldinit" /></strong></td></tr>
             <tr><td colspan="2"><xsl:value-of select="$lang.MatrixHot" /></td><td colspan="2"><strong><xsl:value-of select="matrixhotinit" /></strong></td></tr>
-            <tr><td colspan="4"><hr /></td></tr>
-            <tr><td colspan="3">
+    </table>
+  </xsl:template>
+
+  <xsl:template name="print_condition_monitors">
+    <table class="stats general" style="page-break-inside: avoid;">
+      <tr><td colspan="2"><div class="bigheader">[<xsl:value-of select="$lang.ConditionMonitor" />]</div></td></tr>
+      <tr>
+        <td style="width: 50%; text-align: center;">
+          <xsl:call-template name="print_labeled_condition_monitor">
+            <xsl:with-param name="Label">
               <xsl:choose>
                 <xsl:when test="physicalcmiscorecm = 'True'">
                   <xsl:value-of select="$lang.CoreTrack" />
@@ -598,35 +742,68 @@
                   <xsl:value-of select="$lang.PhysicalTrack" />
                 </xsl:otherwise>
               </xsl:choose>
-            </td><td><strong><xsl:value-of select="physicalcm" /></strong></td></tr>
-            <tr><td colspan="3"><xsl:value-of select="$lang.Overflow" /></td><td><strong><xsl:value-of select="cmoverflow - 1" /></strong></td></tr>
-            <tr><td colspan="3"><xsl:value-of select="$lang.PhysicalNaturalRecovery" /></td><td><strong><xsl:value-of select="physicalcmnaturalrecovery" /></strong></td></tr>
-            <tr><td colspan="3">
-              <xsl:choose>
-                <xsl:when test="stuncmismatrixcm = 'True'">
-                  <xsl:value-of select="$lang.MatrixTrack" />
-                </xsl:when>
-                <xsl:otherwise>
-                  <xsl:if test="physicalcmiscorecm != 'True'">
+            </xsl:with-param>
+            <xsl:with-param name="PenaltyBox" select="cmthreshold" />
+            <xsl:with-param name="Offset" select="physicalcmthresholdoffset" />
+            <xsl:with-param name="TotalBoxes" select="physicalcm" />
+            <xsl:with-param name="OverFlow" select="cmoverflow" />
+            <xsl:with-param name="DamageTaken" select="physicalcmfilled" />
+            <xsl:with-param name="RecoveryLabel" select="$lang.PhysicalNaturalRecovery" />
+            <xsl:with-param name="RecoveryValue" select="physicalcmnaturalrecovery" />
+          </xsl:call-template>
+        </td>
+        <td style="width: 50%; text-align: center;">
+          <xsl:if test="physicalcmiscorecm != 'True' or stuncmismatrixcm = 'True'">
+            <xsl:call-template name="print_labeled_condition_monitor">
+              <xsl:with-param name="Label">
+                <xsl:choose>
+                  <xsl:when test="stuncmismatrixcm = 'True'">
+                    <xsl:value-of select="$lang.MatrixTrack" />
+                  </xsl:when>
+                  <xsl:otherwise>
                     <xsl:value-of select="$lang.StunTrack" />
-                  </xsl:if>
-                </xsl:otherwise>
-              </xsl:choose>
-            </td><td>
-              <xsl:if test="physicalcmiscorecm != 'True' or stuncmismatrixcm = 'True'">
-                  <xsl:value-of select="stuncm" />
-              </xsl:if>
-            </td></tr>
-            <tr><td colspan="3">
-              <xsl:if test="physicalcmiscorecm != 'True' or stuncmismatrixcm = 'True'">
-                  <xsl:value-of select="$lang.StunNaturalRecovery" />
-              </xsl:if>
-            </td><td>
-              <xsl:if test="physicalcmiscorecm != 'True' or stuncmismatrixcm = 'True'">
-                  <xsl:value-of select="stuncmnaturalrecovery" />
-              </xsl:if>
-            </td></tr>
+                  </xsl:otherwise>
+                </xsl:choose>
+              </xsl:with-param>
+              <xsl:with-param name="PenaltyBox" select="cmthreshold" />
+              <xsl:with-param name="Offset" select="stuncmthresholdoffset" />
+              <xsl:with-param name="TotalBoxes" select="stuncm" />
+              <xsl:with-param name="DamageTaken" select="stuncmfilled" />
+              <xsl:with-param name="RecoveryLabel" select="$lang.StunNaturalRecovery" />
+              <xsl:with-param name="RecoveryValue" select="stuncmnaturalrecovery" />
+            </xsl:call-template>
+          </xsl:if>
+        </td>
+      </tr>
     </table>
+  </xsl:template>
+
+  <xsl:template name="print_labeled_condition_monitor">
+    <xsl:param name="Label" />
+    <xsl:param name="PenaltyBox" select="3" />
+    <xsl:param name="Offset" select="0" />
+    <xsl:param name="TotalBoxes" select="0" />
+    <xsl:param name="OverFlow" select="0" />
+    <xsl:param name="DamageTaken" select="0" />
+    <xsl:param name="RecoveryLabel" select="''" />
+    <xsl:param name="RecoveryValue" select="''" />
+    <div class="cm">
+    <div class="smallheader"><xsl:value-of select="$Label" /></div>
+    <xsl:call-template name="ConditionMonitor">
+      <xsl:with-param name="PenaltyBox"><xsl:value-of select="$PenaltyBox" /></xsl:with-param>
+      <xsl:with-param name="Offset"><xsl:value-of select="$Offset" /></xsl:with-param>
+      <xsl:with-param name="CMWidth">3</xsl:with-param>
+      <xsl:with-param name="TotalBoxes"><xsl:value-of select="$TotalBoxes" /></xsl:with-param>
+      <xsl:with-param name="OverFlow"><xsl:value-of select="$OverFlow" /></xsl:with-param>
+      <xsl:with-param name="DamageTaken"><xsl:value-of select="$DamageTaken" /></xsl:with-param>
+    </xsl:call-template>
+    <xsl:if test="$RecoveryLabel != ''">
+      <br />
+      <xsl:value-of select="$RecoveryLabel" />
+      <xsl:text>: </xsl:text>
+      <strong><xsl:value-of select="$RecoveryValue" /></strong>
+    </xsl:if>
+    </div>
   </xsl:template>
 
   <xsl:template name="print_mugshot_and_priorities">
@@ -843,14 +1020,13 @@
     <ul style="margin-left:0px;">
       <xsl:for-each select="qualities/quality[qualitytype_english=$quality_type]">
         <xsl:sort select="qualitysource='Metatype'" order='descending' />
-        <xsl:sort select="name" />
+        <xsl:sort select="fullname" />
 
         <li>
           <xsl:if test="qualitysource='Metatype'">
             <xsl:attribute name="style">color:grey;</xsl:attribute>
           </xsl:if>
-          <xsl:value-of select="name" />
-          <xsl:if test="extra!=''"> (<xsl:value-of select="normalize-space(extra)" />)</xsl:if>
+          <xsl:value-of select="fullname" />
           <xsl:call-template name="print_source_page" />
           <xsl:call-template name="print_notes" />
         </li>
@@ -943,7 +1119,7 @@
     <xsl:variable name="sorted_ranged">
       <xsl:for-each select="weapons/weapon[type='Ranged']">
         <xsl:sort select="location" />
-        <xsl:sort select="name" />
+        <xsl:sort select="fullname" />
 
         <xsl:copy>
           <xsl:if test="../../gears/gear[name=current()/name]">
@@ -956,7 +1132,7 @@
 
     <xsl:variable name="sorted_ammunition">
       <xsl:for-each select="gears/gear[isammo='True']">
-        <xsl:sort select="name" />
+        <xsl:sort select="fullname_noqty" />
 
         <xsl:if test="count(../../weapons/weapon[name=current()/name]) = 0">
           <xsl:copy-of select="current()" />
@@ -991,11 +1167,7 @@
 
             <tr>
               <td>
-                <xsl:value-of select="name" />
-                <xsl:if test="extra!=''"> (<xsl:value-of select="extra" />)</xsl:if>
-                <xsl:if test="qty &gt; 1">
-                  <xsl:text> ×</xsl:text><xsl:value-of select="qty" />
-                </xsl:if>
+                <xsl:value-of select="fullname" />
                 <xsl:call-template name="print_source_page" />
                 <xsl:call-template name="print_notes" />
               </td>
@@ -1023,7 +1195,7 @@
         <ul>
           <xsl:for-each select="accessories/accessory">
             <xsl:sort select="included" order="descending" />
-            <xsl:sort select="name" />
+            <xsl:sort select="fullname" />
 
             <li><xsl:call-template name="print_nested" /></li>
           </xsl:for-each>
@@ -1091,7 +1263,7 @@
             <xsl:value-of select="$lang.Under" />
           </td><td><xsl:value-of select="$lang.DV" /></td><td><xsl:value-of select="$lang.AP" /></td><td><xsl:value-of select="$lang.Mode" /></td><td><xsl:value-of select="$lang.RC" /></td><td><xsl:value-of select="$lang.Ammo" /></td><td><xsl:value-of select="$lang.Accuracy" /></td><td><xsl:value-of select="$lang.Pool" /></td></tr>
           <xsl:for-each select="underbarrel/weapon[type='Ranged']">
-            <xsl:sort select="name" />
+            <xsl:sort select="fullname" />
             <xsl:call-template name="print_ranged_weapon_stats" />
           </xsl:for-each>
         </table></li>
@@ -1103,7 +1275,7 @@
               <xsl:value-of select="$lang.Under" />
             </td><td><xsl:value-of select="$lang.DV" /></td><td><xsl:value-of select="$lang.AP" /></td><td><xsl:value-of select="$lang.Mode" /></td><td><xsl:value-of select="$lang.RC" /></td><td><xsl:value-of select="$lang.Ammo" /></td><td><xsl:value-of select="$lang.Accuracy" /></td><td><xsl:value-of select="$lang.Pool" /></td></tr>
           <xsl:for-each select="underbarrel/weapon[type='Melee']">
-            <xsl:sort select="name" />
+            <xsl:sort select="fullname" />
             <xsl:call-template name="print_melee_weapon_stats" />
           </xsl:for-each>
         </table></li>
@@ -1116,7 +1288,7 @@
     <xsl:variable name="sorted_melee">
       <xsl:for-each select="weapons/weapon[type='Melee']">
         <xsl:sort select="location" />
-        <xsl:sort select="name" />
+        <xsl:sort select="fullname" />
 
         <xsl:copy-of select="current()" />
       </xsl:for-each>
@@ -1152,13 +1324,13 @@
         </td>
       </xsl:if>
       <td>
-        <xsl:value-of select="name" />
+        <xsl:value-of select="fullname" />
         <xsl:call-template name="print_source_page" />
         <xsl:call-template name="print_notes" />
         <ul>
           <xsl:for-each select="accessories/accessory">
             <xsl:sort select="included" order="descending" />
-            <xsl:sort select="name" />
+            <xsl:sort select="fullname" />
 
             <li><xsl:call-template name="print_nested" /></li>
           </xsl:for-each>
@@ -1176,7 +1348,7 @@
     <xsl:variable name="sorted_armor">
       <xsl:for-each select="armors/armor">
         <xsl:sort select="location" />
-        <xsl:sort select="name" />
+        <xsl:sort select="fullname" />
 
         <xsl:copy-of select="current()" />
       </xsl:for-each>
@@ -1206,13 +1378,19 @@
           </td>
           <td>
 
-            <xsl:value-of select="name" />
+            <xsl:value-of select="fullname" />
             <xsl:call-template name="print_source_page" />
             <xsl:call-template name="print_notes" />
             <ul>
-              <xsl:for-each select="armormods/armormod|gears/gear">
+              <xsl:for-each select="armormods/armormod">
                 <xsl:sort select="included" order="descending" />
-                <xsl:sort select="name" />
+                <xsl:sort select="fullname" />
+
+                <li><xsl:call-template name="print_nested" /></li>
+              </xsl:for-each>
+              <xsl:for-each select="gears/gear">
+                <xsl:sort select="included" order="descending" />
+                <xsl:sort select="fullname_noqty" />
 
                 <li><xsl:call-template name="print_nested" /></li>
               </xsl:for-each>
@@ -1240,10 +1418,10 @@
         <tr><td>
           <ul>
             <xsl:for-each select="martialarts/martialart">
-              <xsl:sort select="name" />
+              <xsl:sort select="fullname" />
 
               <li>
-                <xsl:value-of select="name" />
+                <xsl:value-of select="fullname" />
                 <xsl:call-template name="print_source_page" />
                 <xsl:call-template name="print_notes" />
                 <ul>
@@ -1270,7 +1448,7 @@
       <table class="stats machine">
         <tr><td colspan="2"><div class="bigheader">[<xsl:value-of select="$lang.Vehicles" />]</div></td></tr>
         <xsl:for-each select="vehicles/vehicle">
-          <xsl:sort select="name" />
+          <xsl:sort select="fullname" />
 
           <xsl:if test="position()!=1">
             <tr><td colspan="2"><hr /></td></tr>
@@ -1278,7 +1456,7 @@
 
           <tr>
             <td>
-              <strong><xsl:value-of select="name" /></strong>
+              <strong><xsl:value-of select="fullname" /></strong>
               <xsl:call-template name="print_source_page" />
               <xsl:call-template name="print_notes" />
               <ul>
@@ -1286,7 +1464,7 @@
                   <li><strong><xsl:value-of select="$lang.Mod" /></strong></li>
                   <xsl:for-each select="mods/mod[not(contains(name, 'Weapon Mount'))]">
                     <xsl:sort select="included" order="descending" />
-                    <xsl:sort select="name" />
+                    <xsl:sort select="fullname" />
 
                     <li><xsl:call-template name="print_nested" /></li>
                   </xsl:for-each>
@@ -1294,7 +1472,7 @@
                 <xsl:if test="count(gears/gear) &gt; 0">
                   <li><strong><xsl:value-of select="$lang.Gear" /></strong></li>
                   <xsl:for-each select="gears/gear">
-                    <xsl:sort select="name" />
+                    <xsl:sort select="fullname_noqty" />
 
                     <li><xsl:call-template name="print_nested" /></li>
                   </xsl:for-each>
@@ -1307,12 +1485,28 @@
                 <tr><td><xsl:value-of select="$lang.Acceleration" /></td><td><xsl:value-of select="accel" /></td><td><xsl:value-of select="$lang.Armor" /></td><td><xsl:value-of select="armor" /></td></tr>
                 <tr><td><xsl:value-of select="$lang.Speed" /></td><td><xsl:value-of select="speed" /></td><td><xsl:value-of select="$lang.Sensor" /></td><td><xsl:value-of select="sensor" /></td></tr>
                 <tr><td><xsl:value-of select="$lang.Pilot" /></td><td><xsl:value-of select="pilot" /></td><td><xsl:value-of select="$lang.DeviceRating" /></td><td><xsl:value-of select="devicerating" /></td></tr>
-                <tr>
-                  <td><xsl:value-of select="$lang.PhysicalTrack" /></td><td><xsl:value-of select="physicalcm" /></td>
-                  <xsl:if test="seats &gt; 0"><td><xsl:value-of select="$lang.Seats" /></td><td><xsl:value-of select="seats" /></td></xsl:if>
-                </tr>
-                <tr><td><xsl:value-of select="$lang.MatrixTrack" /></td><td><xsl:value-of select="matrixcm" /></td></tr>
+                <xsl:if test="seats &gt; 0">
+                  <tr><td><xsl:value-of select="$lang.Seats" /></td><td><xsl:value-of select="seats" /></td></tr>
+                </xsl:if>
               </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="text-align: center;">
+              <xsl:call-template name="print_labeled_condition_monitor">
+                <xsl:with-param name="Label" select="$lang.PhysicalTrack" />
+                <xsl:with-param name="TotalBoxes" select="physicalcm" />
+                <xsl:with-param name="DamageTaken" select="physicalcmfilled" />
+              </xsl:call-template>
+            </td>
+            <td style="text-align: center;">
+              <xsl:if test="matrixcm &gt; 0">
+                <xsl:call-template name="print_labeled_condition_monitor">
+                  <xsl:with-param name="Label" select="$lang.MatrixTrack" />
+                  <xsl:with-param name="TotalBoxes" select="matrixcm" />
+                  <xsl:with-param name="DamageTaken" select="matrixcmfilled" />
+                </xsl:call-template>
+              </xsl:if>
             </td>
           </tr>
 
@@ -1322,7 +1516,7 @@
                 <table>
                   <tr class="smallheader"><td><xsl:value-of select="$lang.Mount" /></td><td><xsl:value-of select="$lang.Weapon" /></td><td><xsl:value-of select="$lang.DV" /></td><td><xsl:value-of select="$lang.AP" /></td><td><xsl:value-of select="$lang.Mode" /></td><td><xsl:value-of select="$lang.RC" /></td><td><xsl:value-of select="$lang.Ammo" /></td><td><xsl:value-of select="$lang.Accuracy" /></td><td><xsl:value-of select="$lang.Pool" /></td></tr>
                   <xsl:for-each select="mods/mod[contains(name, 'Weapon Mount')]/weapons/weapon[type='Ranged']">
-                    <xsl:sort select="name" />
+                    <xsl:sort select="fullname" />
 
                     <xsl:call-template name="print_ranged_weapon_stats">
                       <xsl:with-param name="is_mount" select="boolean(true())" />
@@ -1339,7 +1533,7 @@
                 <table>
                   <tr class="smallheader"><td><xsl:value-of select="$lang.Weapon" /></td><td><xsl:value-of select="$lang.Weapon" /></td><td><xsl:value-of select="$lang.DV" /></td><td><xsl:value-of select="$lang.AP" /></td><td><xsl:value-of select="$lang.Reach" /></td><td><xsl:value-of select="$lang.Accuracy" /></td><td><xsl:value-of select="$lang.Pool" /></td></tr>
                   <xsl:for-each select="mods/mod[contains(name, 'Weapon Mount')]/weapons/weapon[type='Melee']">
-                    <xsl:sort select="name" />
+                    <xsl:sort select="fullname" />
 
                     <xsl:call-template name="print_melee_weapon_stats">
                       <xsl:with-param name="is_mount" select="boolean(true())" />
@@ -1372,7 +1566,7 @@
         <tr class="smallheader"><td><xsl:value-of select="$lang.Implant" /></td><td><xsl:value-of select="$lang.Essence" /></td><td><xsl:value-of select="$lang.Grade" /></td></tr>
 
         <xsl:for-each select="cyberwares/cyberware">
-          <xsl:sort select="name" />
+          <xsl:sort select="fullname" />
 
           <tr>
             <td>
@@ -1389,18 +1583,15 @@
   <xsl:template name="print_imp_nested">
     <xsl:choose>
       <!-- Cyberlimb name contains its stats in parenthesis, so I split it to two lines -->
-      <xsl:when test="category='Cyberlimb' and contains(name, '(')">
-        <xsl:value-of select="substring-before(name, '(')" />
-        <xsl:if test="rating &gt; 0"> [R<xsl:value-of select="rating" />]</xsl:if>
+      <xsl:when test="category='Cyberlimb' and contains(fullname, '(')">
+        <xsl:value-of select="substring-before(fullname, '(')" />
         <xsl:call-template name="print_source_page" />
         <br />
-        (<xsl:value-of select="substring-after(name, '(')" />
+        (<xsl:value-of select="substring-after(fullname, '(')" />
         <xsl:call-template name="print_notes" />
       </xsl:when>
       <xsl:otherwise>
-        <xsl:value-of select="name" />
-        <xsl:if test="rating &gt; 0"> [R<xsl:value-of select="rating" />]</xsl:if>
-        <xsl:if test="extra != ''"> (<xsl:value-of select="extra" />)</xsl:if>
+        <xsl:value-of select="fullname" />
         <xsl:call-template name="print_source_page" />
         <xsl:call-template name="print_notes" />
       </xsl:otherwise>
@@ -1408,11 +1599,11 @@
     <xsl:if test="count(children/cyberware) &gt; 0 or count(gears/gear) &gt; 0">
       <ul>
         <xsl:for-each select="children/cyberware">
-          <xsl:sort select="name" />
+          <xsl:sort select="fullname" />
           <li><xsl:call-template name="print_imp_nested" /></li>
         </xsl:for-each>
         <xsl:for-each select="gears/gear">
-          <xsl:sort select="name" />
+          <xsl:sort select="fullname_noqty" />
           <li><xsl:call-template name="print_nested" /></li>
         </xsl:for-each>
       </ul>
@@ -1423,7 +1614,7 @@
     <xsl:variable name="sorted_devices">
       <xsl:for-each select="//gear[category_english='Commlinks' or category_english='Commlink' or category_english='Cyberdecks' or category_english='Rigger Command Consoles']">
         <xsl:sort select="category" />
-        <xsl:sort select="name" />
+        <xsl:sort select="fullname_noqty" />
 
         <xsl:copy-of select="current()" />
       </xsl:for-each>
@@ -1445,7 +1636,7 @@
   <xsl:template name="print_matrix_device_stats">
     <xsl:variable name="sorted_everything">
       <xsl:for-each select="children/gear[category_english='Specialty Condition']">
-        <xsl:sort select="name" />
+        <xsl:sort select="fullname_noqty" />
 
         <xsl:copy>
           <xsl:element name="category_tag"><xsl:value-of select="$lang.Special" /></xsl:element>
@@ -1454,7 +1645,7 @@
       </xsl:for-each>
 
       <xsl:for-each select="children/gear[category_english='Cyberdeck Modules' or category_english='Electronic Modification']">
-        <xsl:sort select="name" />
+        <xsl:sort select="fullname_noqty" />
 
         <xsl:copy>
           <xsl:element name="category_tag"><xsl:value-of select="$lang.Modifications" /></xsl:element>
@@ -1464,7 +1655,7 @@
 
       <xsl:for-each select="children/gear[category_english='Common Programs' or category_english='Hacking Programs' or category_english='Builtin Programs' or category_english='Software']">
         <xsl:sort select="category_english='Builtin Programs'" order="descending" />
-        <xsl:sort select="name" />
+        <xsl:sort select="fullname_noqty" />
 
         <xsl:copy>
           <xsl:element name="category_tag"><xsl:value-of select="$lang.Programs" /></xsl:element>
@@ -1473,7 +1664,7 @@
       </xsl:for-each>
 
       <xsl:for-each select="children/gear[category_english!='Specialty Condition' and category_english!='Cyberdeck Modules' and category_english!='Electronic Modification' and category_english!='Builtin Programs' and category_english!='Common Programs' and category_english!='Hacking Programs' and category_english!='Software']">
-        <xsl:sort select="name" />
+        <xsl:sort select="fullname_noqty" />
 
         <xsl:copy>
           <xsl:element name="category_tag"><xsl:value-of select="$lang.Gear" /></xsl:element>
@@ -1484,17 +1675,27 @@
 
     <tr>
       <td>
-        <strong><xsl:value-of select="name" /></strong>
-        <xsl:if test="qty &gt; 1"> ×<xsl:value-of select="qty" /></xsl:if>
+        <strong><xsl:value-of select="fullname" /></strong>
         <xsl:call-template name="print_source_page" />
       </td>
       <td><xsl:value-of select="devicerating" /></td>
-      <td><xsl:value-of select="8 + ceiling(devicerating div 2)" /></td>
+      <td><xsl:value-of select="conditionmonitor" /></td>
       <td>
         <xsl:value-of select="attack" />/<xsl:value-of select="sleaze" />/<xsl:value-of select="dataprocessing" />/<xsl:value-of select="firewall" />
       </td>
       <td><xsl:value-of select="processorlimit" /></td>
     </tr>
+    <xsl:if test="ispersona != 'True' and conditionmonitor &gt; 0">
+      <tr>
+        <td colspan="5" style="text-align: center;">
+          <xsl:call-template name="print_labeled_condition_monitor">
+            <xsl:with-param name="Label" select="$lang.ConditionMonitor" />
+            <xsl:with-param name="TotalBoxes" select="conditionmonitor" />
+            <xsl:with-param name="DamageTaken" select="matrixcmfilled" />
+          </xsl:call-template>
+        </td>
+      </tr>
+    </xsl:if>
     <xsl:if test="notes!=''">
       <tr>
         <td colspan="5">
@@ -1590,10 +1791,17 @@
                 <tr><td><xsl:value-of select="$lang.Attack" /></td><td><xsl:value-of select="spiritattributes/cha" /></td><td><xsl:value-of select="$lang.DataProcessing" /></td><td><xsl:value-of select="spiritattributes/log" /></td></tr>
                 <tr><td><xsl:value-of select="$lang.Sleaze" /></td><td><xsl:value-of select="spiritattributes/int" /></td><td><xsl:value-of select="$lang.Firewall" /></td><td><xsl:value-of select="spiritattributes/wil" /></td></tr>
                 <tr>
-                  <td><xsl:value-of select="$lang.MatrixTrack" /></td><td><xsl:value-of select="8 + ceiling(force div 2)" /></td>
-                  <td><xsl:value-of select="$lang.Initiative" /></td><td><xsl:value-of select="spiritattributes/ini" /><xsl:text>+4d6</xsl:text></td>
+                  <td><xsl:value-of select="$lang.Initiative" /></td><td colspan="3"><xsl:value-of select="spiritattributes/ini" /><xsl:text>+4d6</xsl:text></td>
                 </tr>
               </table>
+            </td>
+          </tr>
+          <tr>
+            <td colspan="2" style="text-align: center;">
+              <xsl:call-template name="print_labeled_condition_monitor">
+                <xsl:with-param name="Label" select="$lang.MatrixTrack" />
+                <xsl:with-param name="TotalBoxes" select="8 + ceiling(force div 2)" />
+              </xsl:call-template>
             </td>
           </tr>
           <tr>
@@ -1604,7 +1812,7 @@
                   <ul style="margin-left:5px;">
                     <xsl:for-each select="powers/critterpower">
                       <li>
-                        <xsl:value-of select="name" />
+                        <xsl:value-of select="fullname" />
                         <xsl:call-template name="print_source_page" />
                       </li>
                     </xsl:for-each>
@@ -1625,7 +1833,7 @@
                 <ul style="margin-left:5px;">
                   <xsl:for-each select="optionalpowers/critterpower">
                     <li>
-                      <xsl:value-of select="name" />
+                      <xsl:value-of select="fullname" />
                       <xsl:if test="extra!=''">
                         (<xsl:value-of select="extra" />)
                       </xsl:if>
@@ -1641,7 +1849,7 @@
                 <ul style="margin-left:5px;">
                   <xsl:for-each select="weaknesses/critterpower">
                     <li>
-                      <xsl:value-of select="name" />
+                      <xsl:value-of select="fullname" />
                       <xsl:if test="extra!=''">
                         (<xsl:value-of select="extra" />)
                       </xsl:if>
@@ -1669,12 +1877,11 @@
         <tr class="smallheader"><td><xsl:value-of select="$lang.Name" /></td><td><xsl:value-of select="$lang.Target" /></td><td><xsl:value-of select="$lang.Duration" /></td><td><xsl:value-of select="$lang.FadingValue" /></td></tr>
 
         <xsl:for-each select="complexforms/complexform">
-          <xsl:sort select="name" />
+          <xsl:sort select="fullname" />
 
           <tr>
             <td>
-              <xsl:value-of select="name" />
-              <xsl:if test="extra!=''"> (<xsl:value-of select="extra" />)</xsl:if>
+              <xsl:value-of select="fullname" />
             </td>
             <td><xsl:value-of select="target" /></td>
             <td style="text-align: center"><xsl:value-of select="duration" /></td>
@@ -1702,10 +1909,10 @@
             <strong><xsl:value-of select="$lang.Echoes" /></strong>
             <ul>
               <xsl:for-each select="metamagics/metamagic">
-                <xsl:sort select="name" />
+                <xsl:sort select="fullname" />
 
                 <li>
-                  <xsl:value-of select="name" />
+                  <xsl:value-of select="fullname" />
                   <xsl:call-template name="print_source_page" />
                   <xsl:call-template name="print_notes" />
                 </li>
@@ -1731,14 +1938,11 @@
         </tr>
 
         <xsl:for-each select="aiprograms/aiprogram">
-          <xsl:sort select="name" />
+          <xsl:sort select="fullname" />
 
           <tr>
             <td>
-              <xsl:value-of select="name" />
-              <xsl:if test="extra!=''">
-                (<xsl:value-of select="extra" />)
-              </xsl:if>
+              <xsl:value-of select="fullname" />
               <xsl:call-template name="print_source_page" />
               <xsl:call-template name="print_notes" />
             </td>
@@ -1805,7 +2009,7 @@
     <xsl:variable name="sorted_spells">
       <xsl:for-each select="spells/spell">
         <xsl:sort select="category" />
-        <xsl:sort select="name" />
+        <xsl:sort select="fullname" />
 
         <xsl:copy-of select="current()" />
       </xsl:for-each>
@@ -1824,8 +2028,7 @@
 
           <tr>
             <td>
-              <xsl:value-of select="name" />
-              <xsl:if test="extra!=''"> (<xsl:value-of select="extra" />)</xsl:if>
+              <xsl:value-of select="fullname" />
               <xsl:call-template name="print_source_page" />
               <xsl:call-template name="print_notes" />
             </td>
@@ -1882,9 +2085,22 @@
                 <tr><td><xsl:value-of select="$lang.Agility" /></td><td><xsl:value-of select="spiritattributes/agi" /></td><td><xsl:value-of select="$lang.Logic" /></td><td><xsl:value-of select="spiritattributes/log" /></td></tr>
                 <tr><td><xsl:value-of select="$lang.Reaction" /></td><td><xsl:value-of select="spiritattributes/rea" /></td><td><xsl:value-of select="$lang.Intuition" /></td><td><xsl:value-of select="spiritattributes/int" /></td></tr>
                 <tr><td><xsl:value-of select="$lang.Strength" /></td><td><xsl:value-of select="spiritattributes/str" /></td><td><xsl:value-of select="$lang.Charisma" /></td><td><xsl:value-of select="spiritattributes/cha" /></td></tr>
-                <tr><td><xsl:value-of select="$lang.PhysicalTrack" /></td><td><xsl:value-of select="ceiling(spiritattributes/bod div 2) + 8" /></td><td><xsl:value-of select="$lang.StunTrack" /></td><td><xsl:value-of select="ceiling(spiritattributes/wil div 2) + 8" /></td></tr>
-                <tr><td><xsl:value-of select="$lang.Initiative" /></td><td><xsl:value-of select="spiritattributes/ini" /><xsl:text> + 2d6</xsl:text></td></tr>
+                <tr><td><xsl:value-of select="$lang.Initiative" /></td><td colspan="3"><xsl:value-of select="spiritattributes/ini" /><xsl:text> + 2d6</xsl:text></td></tr>
               </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="text-align: center;">
+              <xsl:call-template name="print_labeled_condition_monitor">
+                <xsl:with-param name="Label" select="$lang.PhysicalTrack" />
+                <xsl:with-param name="TotalBoxes" select="ceiling(spiritattributes/bod div 2) + 8" />
+              </xsl:call-template>
+            </td>
+            <td style="text-align: center;">
+              <xsl:call-template name="print_labeled_condition_monitor">
+                <xsl:with-param name="Label" select="$lang.StunTrack" />
+                <xsl:with-param name="TotalBoxes" select="ceiling(spiritattributes/wil div 2) + 8" />
+              </xsl:call-template>
             </td>
           </tr>
           <tr>
@@ -1895,7 +2111,7 @@
                   <ul style="margin-left:5px;">
                     <xsl:for-each select="powers/critterpower">
                       <li>
-                        <xsl:value-of select="name" />
+                        <xsl:value-of select="fullname" />
                         <xsl:call-template name="print_source_page" />
                       </li>
                     </xsl:for-each>
@@ -1914,7 +2130,7 @@
                 <ul style="margin-left:5px;">
                   <xsl:for-each select="optionalpowers/critterpower">
                     <li>
-                      <xsl:value-of select="name" />
+                      <xsl:value-of select="fullname" />
                       <xsl:if test="extra!=''">
                         (<xsl:value-of select="extra" />)
                       </xsl:if>
@@ -1928,7 +2144,7 @@
                 <ul style="margin-left:5px;">
                   <xsl:for-each select="weaknesses/critterpower">
                     <li>
-                      <xsl:value-of select="name" />
+                      <xsl:value-of select="fullname" />
                       <xsl:if test="extra!=''">
                         (<xsl:value-of select="extra" />)
                       </xsl:if>
@@ -1951,7 +2167,7 @@
     <table class="stats magic">
       <tr><td><div class="bigheader">[<xsl:value-of select="$lang.AdeptPowers" />]</div></td></tr>
       <xsl:for-each select="powers/power">
-        <xsl:sort select="name" />
+        <xsl:sort select="fullname" />
 
         <tr><td><xsl:call-template name="print_nested" /></td></tr>
       </xsl:for-each>
@@ -1964,7 +2180,7 @@
       <table class="stats magic">
         <tr><td><div class="bigheader">[<xsl:value-of select="$lang.Foci" />]</div></td></tr>
         <xsl:for-each select="gears/gear[category_english='Foci']">
-          <xsl:sort select="name" />
+          <xsl:sort select="fullname_noqty" />
           <tr><td><xsl:call-template name="print_nested" /></td></tr>
         </xsl:for-each>
       </table>
@@ -1982,10 +2198,10 @@
             <strong><xsl:value-of select="$lang.Arts" /></strong>
             <ul>
               <xsl:for-each select="arts/art">
-                <xsl:sort select="name" />
+                <xsl:sort select="fullname" />
 
                 <li>
-                  <xsl:value-of select="name" />
+                  <xsl:value-of select="fullname" />
                   <xsl:call-template name="print_source_page" />
                   <xsl:call-template name="print_notes" />
                 </li>
@@ -1997,10 +2213,10 @@
             <strong><xsl:value-of select="$lang.Metamagics" /></strong>
             <ul>
               <xsl:for-each select="metamagics/metamagic">
-                <xsl:sort select="name" />
+                <xsl:sort select="fullname" />
 
                 <li>
-                  <xsl:value-of select="name" />
+                  <xsl:value-of select="fullname" />
                   <xsl:call-template name="print_source_page" />
                   <xsl:call-template name="print_notes" />
                 </li>
@@ -2016,7 +2232,7 @@
     <xsl:variable name="other_gears">
       <xsl:for-each select="gears/gear[category_english!='ID/Credsticks' and isammo!='True' and category_english!='Foci' and category_english!='Commlinks' and category_english!='Commlink' and category_english!='Cyberdecks' and category_english!='Rigger Command Consoles']">
         <xsl:sort select="location" />
-        <xsl:sort select="name" />
+        <xsl:sort select="fullname_noqty" />
 
         <xsl:copy-of select="current()" />
       </xsl:for-each>
@@ -2073,7 +2289,7 @@
       <tr><td><div class="bigheader">[<xsl:value-of select="$lang.IDcredsticks" />]</div></td></tr>
       <xsl:for-each select="gears/gear[category_english = 'ID/Credsticks']">
         <xsl:sort select="contains(name_english, 'SIN') or contains(name_english, 'License')" order="descending" />
-        <xsl:sort select="name" />
+        <xsl:sort select="fullname_noqty" />
         <tr><td><xsl:call-template name="print_nested" /></td></tr>
       </xsl:for-each>
     </table>
@@ -2272,11 +2488,11 @@
       <br />
     </xsl:if>
 
-    <xsl:if test="count(calendar/week) &gt; 0">
+    <xsl:if test="count(calendar/week[normalize-space(notes) != '']) &gt; 0">
       <table class="stats description">
         <tr><td colspan="2"><div class="bigheader">[<xsl:value-of select="$lang.Calendar" />]</div></td></tr>
         <tr class="smallheader"><td><xsl:value-of select="$lang.Date" /></td><td><xsl:value-of select="$lang.Notes" /></td></tr>
-        <xsl:for-each select="calendar/week">
+        <xsl:for-each select="calendar/week[normalize-space(notes) != '']">
           <tr>
             <td style="white-space:pre;">
                 <xsl:value-of select="year" /><xsl:text>, </xsl:text>
@@ -2309,21 +2525,25 @@
           <xsl:otherwise>&#x26AA; </xsl:otherwise>
         </xsl:choose>
       </xsl:if>
-      <xsl:value-of select="name" />
-      <xsl:if test="extra!='' and not($is_long_extra)">
-        (<xsl:value-of select="extra" />)
-      </xsl:if>
-      <xsl:if test="rating &gt; 0">
-        <xsl:text> [R</xsl:text><xsl:value-of select="rating" />]
-      </xsl:if>
-      <xsl:if test="qty and qty &gt; 1">
-        <xsl:text> ×</xsl:text><xsl:value-of select="qty" />
-      </xsl:if>
-      <xsl:call-template name="print_source_page" />
-      <xsl:if test="extra!='' and $is_long_extra">
-        <br />
-        (<xsl:value-of select="extra" />)
-      </xsl:if>
+      <xsl:choose>
+        <xsl:when test="extra='' or not($is_long_extra)">
+          <xsl:value-of select="fullname" />
+          <xsl:call-template name="print_source_page" />
+        </xsl:when>
+        <xsl:otherwise>
+          <xsl:value-of select="name" />
+          <xsl:if test="rating &gt; 0">
+            <xsl:text> [R</xsl:text><xsl:value-of select="rating" />]
+          </xsl:if>
+          <xsl:if test="qty and qty &gt; 1">
+            <xsl:text> ×</xsl:text>
+            <xsl:value-of select="qty_text" />
+          </xsl:if>
+          <xsl:call-template name="print_source_page" />
+          <br />
+          (<xsl:value-of select="extra" />)
+        </xsl:otherwise>
+      </xsl:choose>
       <xsl:call-template name="print_notes" />
     </span>
 
@@ -2331,7 +2551,7 @@
       <xsl:variable name="child_need_equip_mark" select="boolean(count(children/gear[equipped='False']) &gt; 0)" />
       <ul>
         <xsl:for-each select="children/gear">
-          <xsl:sort select="name" />
+          <xsl:sort select="fullname_noqty" />
 
           <li>
             <xsl:call-template name="print_nested">

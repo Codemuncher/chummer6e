@@ -44,7 +44,7 @@ namespace Chummer
             this.UpdateParentForToolTipControls();
         }
 
-        private async void SelectWeaponCategory_Load(object sender, EventArgs e)
+        private async void SelectWeaponCategory_Load(object _, EventArgs e)
         {
             // Build a list of Weapon Categories found in the Weapons file.
             using (new FetchSafelyFromSafeObjectPool<List<ListItem>>(Utils.ListItemListPool, out List<ListItem> lstCategory))
@@ -97,12 +97,12 @@ namespace Chummer
             }
         }
 
-        private void cmdOK_Click(object sender, EventArgs e)
+        private void cmdOK_Click(object _, EventArgs e)
         {
             ConfirmSelection(cboCategory.SelectedValue.ToString());
         }
 
-        private void cmdCancel_Click(object sender, EventArgs e)
+        private void cmdCancel_Click(object _, EventArgs e)
         {
             DialogResult = DialogResult.Cancel;
             Close();

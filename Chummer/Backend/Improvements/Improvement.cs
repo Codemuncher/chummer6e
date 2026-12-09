@@ -42,9 +42,10 @@ namespace Chummer
 
         private string DisplayDebug()
         {
-            return string.Format(GlobalSettings.InvariantCultureInfo, "{0} ({1}, {2}) 🡐 {3}, {4}, {5}",
-                                 _eImprovementType, _decVal, _intRating, _eImprovementSource, _strSourceName,
-                                 _strImprovedName);
+            return StringExtensions.ConcatFast(
+                _eImprovementType.ToString(),
+                " (", _decVal.ToString(GlobalSettings.InvariantCultureInfo), ", ", _intRating.ToString(GlobalSettings.InvariantCultureInfo),
+                ") 🡐 ", _eImprovementSource.ToString(), ", ", _strSourceName, ", ", _strImprovedName);
         }
 
         public enum ImprovementType
@@ -350,6 +351,7 @@ namespace Chummer
             ActionDicePool,
             SpecialModificationLimit,
             AddSpirit,
+            AddSpiritSkill,
             ContactKarmaDiscount,
             ContactKarmaMinimum,
             GenetechEssMultiplier,
@@ -357,6 +359,7 @@ namespace Chummer
             DisableDrugGrade,
             DrugDuration,
             DrugDurationMultiplier,
+            DrugPositiveAttributeModifier, // Extra +N on each positive drug attribute modifier (Narco). ImprovedName filters by drug category; All/* matches every category.
             Surprise,
             EnableCyberzombie,
             AllowCritterPowerCategory,
@@ -434,6 +437,7 @@ namespace Chummer
         private int _intRating = 1;
         private string _strExclude = string.Empty;
         private string _strCondition = string.Empty;
+        private string _strCachedEnglishCondition = string.Empty;
         private string _strCachedDisplayCondition = string.Empty;
         private string _strCachedDisplayConditionLanguage = string.Empty;
         private string _strUniqueName = string.Empty;
@@ -489,6 +493,10 @@ namespace Chummer
 
         #region Save and Load Methods
 
+        /// <summary>
+        /// Creates an improvement belonging to a character. Does not add it to the character's improvement list.
+        /// </summary>
+        /// <param name="objCharacter">Character that owns the improvement.</param>
         public Improvement(Character objCharacter)
         {
             _objCharacter = objCharacter;
@@ -617,6 +625,7 @@ namespace Chummer
             _colNotes = ColorTranslator.FromHtml(sNotesColor);
 
             objNode.TryGetInt32FieldQuickly("order", ref _intOrder);
+            CacheEnglishDisplayCondition(_strCondition);
         }
 
         #endregion Save and Load Methods
@@ -932,8 +941,57 @@ namespace Chummer
                         ImprovementManager.ClearCachedValue(_objCharacter, ImproveType, ImprovedName);
                     _strCachedDisplayCondition = string.Empty;
                     _strCachedDisplayConditionLanguage = string.Empty;
+                    CacheEnglishDisplayCondition(value);
                     this.ProcessRelevantEvents();
                 }
+            }
+        }
+
+        public async Task SetConditionAsync(string value, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            string strOldValue = Interlocked.Exchange(ref _strCondition, value);
+            if (strOldValue != value && Enabled)
+            {
+                if (string.IsNullOrEmpty(strOldValue) || string.IsNullOrEmpty(value))
+                    ImprovementManager.ClearCachedValue(_objCharacter, ImproveType, ImprovedName, token);
+                _strCachedDisplayCondition = string.Empty;
+                _strCachedDisplayConditionLanguage = string.Empty;
+                await CacheEnglishDisplayConditionAsync(value, token).ConfigureAwait(false);
+                await this.ProcessRelevantEventsAsync(token: token).ConfigureAwait(false);
+            }
+        }
+
+        private void CacheEnglishDisplayCondition(string strCondition)
+        {
+            // Check if the condition is a language key (contains underscores) - if so, use GetString directly
+            if (strCondition.Contains('_'))
+            {
+                _strCachedEnglishCondition = LanguageManager.GetString(strCondition, GlobalSettings.DefaultLanguage, false);
+                if (string.IsNullOrWhiteSpace(_strCachedEnglishCondition))
+                    _strCachedEnglishCondition = strCondition;
+            }
+            else
+            {
+                // Otherwise, treat it as plain English text and use TranslateExtra to translate it
+                _strCachedEnglishCondition = strCondition;
+            }
+        }
+
+        private async Task CacheEnglishDisplayConditionAsync(string strCondition, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            // Check if the condition is a language key (contains underscores) - if so, use GetString directly
+            if (strCondition.Contains('_'))
+            {
+                _strCachedEnglishCondition = await LanguageManager.GetStringAsync(strCondition, GlobalSettings.DefaultLanguage, false, token).ConfigureAwait(false);
+                if (string.IsNullOrWhiteSpace(_strCachedEnglishCondition))
+                    _strCachedEnglishCondition = strCondition;
+            }
+            else
+            {
+                // Otherwise, treat it as plain English text and use TranslateExtra to translate it
+                _strCachedEnglishCondition = strCondition;
             }
         }
 
@@ -955,11 +1013,17 @@ namespace Chummer
             if (string.IsNullOrEmpty(_strCondition))
                 return string.Empty;
             // If we've already cached a value for this, just return it.
+            if (strLanguage == GlobalSettings.DefaultLanguage)
+            {
+                if (!string.IsNullOrWhiteSpace(_strCachedEnglishCondition))
+                    return _strCachedEnglishCondition;
+                return _strCondition;
+            }
             if (!string.IsNullOrWhiteSpace(_strCachedDisplayCondition) && strLanguage == _strCachedDisplayConditionLanguage)
             {
                 return _strCachedDisplayCondition;
             }
-
+            
             string strReturn;
             // Check if the condition is a language key (contains underscores) - if so, use GetString directly
             if (_strCondition.Contains('_'))
@@ -988,11 +1052,17 @@ namespace Chummer
             if (string.IsNullOrEmpty(_strCondition))
                 return string.Empty;
             // If we've already cached a value for this, just return it.
+            if (strLanguage == GlobalSettings.DefaultLanguage)
+            {
+                if (!string.IsNullOrWhiteSpace(_strCachedEnglishCondition))
+                    return _strCachedEnglishCondition;
+                return _strCondition;
+            }
             if (!string.IsNullOrWhiteSpace(_strCachedDisplayCondition) && strLanguage == _strCachedDisplayConditionLanguage)
             {
                 return _strCachedDisplayCondition;
             }
-
+            
             string strReturn;
             // Check if the condition is a language key (contains underscores) - if so, use GetStringAsync directly
             if (_strCondition.Contains('_'))
@@ -1166,11 +1236,13 @@ namespace Chummer
                             }
                         }
                         strTargetAttribute = strTargetAttribute.TrimEndOnce("Base");
+                        bool blnWildcardName = string.IsNullOrEmpty(strTargetAttribute);
                         if (setAttributePropertiesChanged.Count > 0)
                         {
                             foreach (CharacterAttrib objCharacterAttrib in _objCharacter.GetAllAttributes())
                             {
-                                if (objCharacterAttrib.Abbrev != strTargetAttribute
+                                if (!blnWildcardName
+                                    && objCharacterAttrib.Abbrev != strTargetAttribute
                                     && lstExtraImprovedName?.Contains(objCharacterAttrib.Abbrev) != true
                                     && lstAddonImprovedNames?.Contains(objCharacterAttrib.Abbrev) != true)
                                     continue;
@@ -1199,6 +1271,20 @@ namespace Chummer
                         yield return new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(
                             objCharacterAttrib,
                             nameof(CharacterAttrib.TotalAugmentedMaximum));
+                    }
+                }
+                    break;
+
+                case ImprovementType.DrugPositiveAttributeModifier:
+                {
+                    foreach (CharacterAttrib objCharacterAttrib in _objCharacter.GetAllAttributes())
+                    {
+                        yield return new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(
+                            objCharacterAttrib,
+                            nameof(CharacterAttrib.AttributeModifiers));
+                        yield return new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(
+                            objCharacterAttrib,
+                            nameof(CharacterAttrib.HasModifiers));
                     }
                 }
                     break;
@@ -1294,6 +1380,10 @@ namespace Chummer
                 {
                     yield return new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(_objCharacter,
                         nameof(Character.MatrixInitiativeValue));
+                    yield return new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(_objCharacter,
+                        nameof(Character.MatrixInitiativeColdValue));
+                    yield return new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(_objCharacter,
+                        nameof(Character.MatrixInitiativeHotValue));
                 }
                     break;
 
@@ -1302,6 +1392,10 @@ namespace Chummer
                 {
                     yield return new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(_objCharacter,
                         nameof(Character.MatrixInitiativeDice));
+                    yield return new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(_objCharacter,
+                        nameof(Character.MatrixInitiativeColdDice));
+                    yield return new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(_objCharacter,
+                        nameof(Character.MatrixInitiativeHotDice));
                 }
                     break;
 
@@ -1651,7 +1745,13 @@ namespace Chummer
                 }
                     break;
 
+                case ImprovementType.AddSpirit:
                 case ImprovementType.AddSprite:
+                    {
+                        // Used by SpiritControl to rebuild summonable type dropdowns.
+                        yield return new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(_objCharacter,
+                            nameof(Character.SpiritTypeListChanged));
+                    }
                     break;
 
                 case ImprovementType.BlackMarketDiscount:
@@ -2347,6 +2447,7 @@ namespace Chummer
                     break;
 
                 case ImprovementType.FreeSpellsSkill:
+                case ImprovementType.AddSpiritSkill:
                     break;
 
                 case ImprovementType.DisableSpecializationEffects:
@@ -2654,18 +2755,6 @@ namespace Chummer
                     break;
                 }
                 case ImprovementType.SkillDisable:
-                    {
-                        foreach (var result in ProcessSkillsWithPropertyComprehensive(_objCharacter.SkillsSection.Skills, ImprovedName, Target, lstExtraImprovedName, lstExtraTarget, nameof(Skill.Enabled)))
-                        {
-                            yield return result;
-                        }
-                        foreach (var result in ProcessSkillsWithPropertyComprehensive(_objCharacter.SkillsSection.KnowledgeSkills, ImprovedName, Target, lstExtraImprovedName, lstExtraTarget, nameof(Skill.Enabled)))
-                        {
-                            yield return result;
-                        }
-                    }
-                    break;
-
                 case ImprovementType.SkillEnableMovement:
                 {
                     foreach (var result in ProcessSkillsWithPropertyComprehensive(_objCharacter.SkillsSection.Skills, ImprovedName, Target, lstExtraImprovedName, lstExtraTarget, nameof(Skill.Enabled)))
@@ -3228,11 +3317,13 @@ namespace Chummer
                                 }
                             }
                             strTargetAttribute = strTargetAttribute.TrimEndOnce("Base");
+                            bool blnWildcardName = string.IsNullOrEmpty(strTargetAttribute);
                             if (setAttributePropertiesChanged.Count > 0)
                             {
                                 foreach (CharacterAttrib objCharacterAttrib in await _objCharacter.GetAllAttributesAsync(token).ConfigureAwait(false))
                                 {
-                                    if (objCharacterAttrib.Abbrev != strTargetAttribute
+                                    if (!blnWildcardName
+                                        && objCharacterAttrib.Abbrev != strTargetAttribute
                                         && lstExtraImprovedName?.Contains(objCharacterAttrib.Abbrev) != true
                                         && lstAddonImprovedNames?.Contains(objCharacterAttrib.Abbrev) != true)
                                         continue;
@@ -3262,6 +3353,20 @@ namespace Chummer
                             lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(
                                 objCharacterAttrib,
                                 nameof(CharacterAttrib.TotalAugmentedMaximum)));
+                        }
+                    }
+                    break;
+
+                case ImprovementType.DrugPositiveAttributeModifier:
+                    {
+                        foreach (CharacterAttrib objCharacterAttrib in await _objCharacter.GetAllAttributesAsync(token).ConfigureAwait(false))
+                        {
+                            lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(
+                                objCharacterAttrib,
+                                nameof(CharacterAttrib.AttributeModifiers)));
+                            lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(
+                                objCharacterAttrib,
+                                nameof(CharacterAttrib.HasModifiers)));
                         }
                     }
                     break;
@@ -3355,8 +3460,11 @@ namespace Chummer
 
                 case ImprovementType.MatrixInitiative:
                     {
+                        // Hot/Cold VR init values include MatrixInitiative; AR MatrixInitiativeValue does not.
                         lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(_objCharacter,
-                            nameof(Character.MatrixInitiativeValue)));
+                            nameof(Character.MatrixInitiativeColdValue)));
+                        lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(_objCharacter,
+                            nameof(Character.MatrixInitiativeHotValue)));
                     }
                     break;
 
@@ -3365,6 +3473,11 @@ namespace Chummer
                     {
                         lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(_objCharacter,
                             nameof(Character.MatrixInitiativeDice)));
+                        // Non-AI Cold/Hot dice do not depend on MatrixInitiativeDice in the property graph.
+                        lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(_objCharacter,
+                            nameof(Character.MatrixInitiativeColdDice)));
+                        lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(_objCharacter,
+                            nameof(Character.MatrixInitiativeHotDice)));
                     }
                     break;
 
@@ -3721,7 +3834,13 @@ namespace Chummer
                     }
                     break;
 
+                case ImprovementType.AddSpirit:
                 case ImprovementType.AddSprite:
+                    {
+                        // Used by SpiritControl to rebuild summonable type dropdowns.
+                        lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(_objCharacter,
+                            nameof(Character.SpiritTypeListChanged)));
+                    }
                     break;
 
                 case ImprovementType.BlackMarketDiscount:
@@ -3853,9 +3972,9 @@ namespace Chummer
                     {
                         if (lstExtraImprovedName?.Count > 0)
                         {
-                            await _objCharacter.Contacts.ForEachAsync(async objTargetContact =>
+                            await _objCharacter.Contacts.ForEachAsync(async (objTargetContact, t) =>
                             {
-                                string strId = await objTargetContact.GetUniqueIdAsync(token).ConfigureAwait(false);
+                                string strId = await objTargetContact.GetUniqueIdAsync(t).ConfigureAwait(false);
                                 if (strId == ImprovedName || lstExtraImprovedName.Contains(strId))
                                 {
                                     lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(
@@ -4000,9 +4119,9 @@ namespace Chummer
                         SkillsSection objSkillsSection = await _objCharacter.GetSkillsSectionAsync(token).ConfigureAwait(false);
                         // Keeping two enumerations separate helps avoid extra heap allocations
                         await ProcessSkillsByPropertyComprehensiveAsync(await objSkillsSection.GetSkillsAsync(token).ConfigureAwait(false), ImprovedName, Target, lstExtraImprovedName, lstExtraTarget, 
-                            nameof(Skill.PoolModifiers), skill => skill.GetAttributeAsync(token), lstReturn, token).ConfigureAwait(false);
+                            nameof(Skill.PoolModifiers), (skill, t) => skill.GetAttributeAsync(t), lstReturn, token).ConfigureAwait(false);
                         await ProcessSkillsByPropertyComprehensiveAsync(await objSkillsSection.GetKnowledgeSkillsAsync(token).ConfigureAwait(false), ImprovedName, Target, lstExtraImprovedName, lstExtraTarget, 
-                            nameof(Skill.PoolModifiers), skill => skill.GetAttributeAsync(token), lstReturn, token).ConfigureAwait(false);
+                            nameof(Skill.PoolModifiers), (skill, t) => skill.GetAttributeAsync(t), lstReturn, token).ConfigureAwait(false);
                     }
                     break;
 
@@ -4019,9 +4138,9 @@ namespace Chummer
                         SkillsSection objSkillsSection = await _objCharacter.GetSkillsSectionAsync(token).ConfigureAwait(false);
                         if (lstExtraImprovedName?.Count > 0)
                         {
-                            await (await objSkillsSection.GetSkillGroupsAsync(token).ConfigureAwait(false)).ForEachAsync(async objTargetGroup =>
+                            await (await objSkillsSection.GetSkillGroupsAsync(token).ConfigureAwait(false)).ForEachAsync(async (objTargetGroup, t) =>
                             {
-                                string strName = await objTargetGroup.GetNameAsync(token).ConfigureAwait(false);
+                                string strName = await objTargetGroup.GetNameAsync(t).ConfigureAwait(false);
                                 if (strName == ImprovedName ||
                                     lstExtraImprovedName.Contains(strName))
                                 {
@@ -4033,7 +4152,7 @@ namespace Chummer
                         else
                         {
                             SkillGroup objTargetGroup =
-                                await (await objSkillsSection.GetSkillGroupsAsync(token).ConfigureAwait(false)).FirstOrDefaultAsync(async x => await x.GetNameAsync(token).ConfigureAwait(false) == ImprovedName, token).ConfigureAwait(false);
+                                await (await objSkillsSection.GetSkillGroupsAsync(token).ConfigureAwait(false)).FirstOrDefaultAsync(async (x, t) => await x.GetNameAsync(t).ConfigureAwait(false) == ImprovedName, token).ConfigureAwait(false);
                             if (objTargetGroup != null)
                             {
                                 lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(objTargetGroup,
@@ -4213,10 +4332,10 @@ namespace Chummer
                         // Get the power improved by this improvement
                         if (lstExtraImprovedName?.Count > 0 || lstExtraUniqueName?.Count > 0)
                         {
-                            await _objCharacter.Powers.ForEachAsync(async objImprovedPower =>
+                            await _objCharacter.Powers.ForEachAsync(async (objImprovedPower, t) =>
                             {
-                                string strName = await objImprovedPower.GetNameAsync(token).ConfigureAwait(false);
-                                string strExtra = await objImprovedPower.GetExtraAsync(token).ConfigureAwait(false);
+                                string strName = await objImprovedPower.GetNameAsync(t).ConfigureAwait(false);
+                                string strExtra = await objImprovedPower.GetExtraAsync(t).ConfigureAwait(false);
                                 if ((strName == ImprovedName || lstExtraImprovedName?.Contains(strName) == true)
                                     && (strExtra == UniqueName || lstExtraUniqueName?.Contains(strExtra) == true))
                                 {
@@ -4228,8 +4347,8 @@ namespace Chummer
                         }
                         else
                         {
-                            Power objImprovedPower = await _objCharacter.Powers.FirstOrDefaultAsync(async objPower =>
-                                await objPower.GetNameAsync(token).ConfigureAwait(false) == ImprovedName && await objPower.GetExtraAsync(token).ConfigureAwait(false) == UniqueName, token).ConfigureAwait(false);
+                            Power objImprovedPower = await _objCharacter.Powers.FirstOrDefaultAsync(async (objPower, t) =>
+                                await objPower.GetNameAsync(t).ConfigureAwait(false) == ImprovedName && await objPower.GetExtraAsync(t).ConfigureAwait(false) == UniqueName, token).ConfigureAwait(false);
                             if (objImprovedPower != null)
                             {
                                 lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(objImprovedPower,
@@ -4244,12 +4363,12 @@ namespace Chummer
                         // Get the power improved by this improvement
                         if (lstExtraImprovedName?.Count > 0 || lstExtraUniqueName?.Count > 0)
                         {
-                            await _objCharacter.Powers.ForEachAsync(async objImprovedPower =>
+                            await _objCharacter.Powers.ForEachAsync(async (objImprovedPower, t) =>
                             {
-                                string strLoop = await objImprovedPower.GetNameAsync(token).ConfigureAwait(false);
+                                string strLoop = await objImprovedPower.GetNameAsync(t).ConfigureAwait(false);
                                 if (strLoop == ImprovedName || lstExtraImprovedName?.Contains(strLoop) == true)
                                 {
-                                    strLoop = await objImprovedPower.GetExtraAsync(token).ConfigureAwait(false);
+                                    strLoop = await objImprovedPower.GetExtraAsync(t).ConfigureAwait(false);
                                     if (strLoop == UniqueName || lstExtraUniqueName?.Contains(strLoop) == true)
                                     {
                                         lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(
@@ -4261,8 +4380,8 @@ namespace Chummer
                         }
                         else
                         {
-                            Power objImprovedPower = await _objCharacter.Powers.FirstOrDefaultAsync(async objPower =>
-                                await objPower.GetNameAsync(token).ConfigureAwait(false) == ImprovedName && await objPower.GetExtraAsync(token).ConfigureAwait(false) == UniqueName, token).ConfigureAwait(false);
+                            Power objImprovedPower = await _objCharacter.Powers.FirstOrDefaultAsync(async (objPower, t) =>
+                                await objPower.GetNameAsync(t).ConfigureAwait(false) == ImprovedName && await objPower.GetExtraAsync(t).ConfigureAwait(false) == UniqueName, token).ConfigureAwait(false);
                             if (objImprovedPower != null)
                             {
                                 lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(objImprovedPower,
@@ -4381,6 +4500,7 @@ namespace Chummer
                     break;
 
                 case ImprovementType.FreeSpellsSkill:
+                case ImprovementType.AddSpiritSkill:
                     break;
 
                 case ImprovementType.DisableSpecializationEffects:
@@ -4624,9 +4744,9 @@ namespace Chummer
                         {
                             if (lstExtraImprovedName?.Count > 0)
                             {
-                                await (await objSkillsSection.GetSkillGroupsAsync(token).ConfigureAwait(false)).ForEachAsync(async objTargetGroup =>
+                                await (await objSkillsSection.GetSkillGroupsAsync(token).ConfigureAwait(false)).ForEachAsync(async (objTargetGroup, t) =>
                                 {
-                                    string strName = await objTargetGroup.GetNameAsync(token).ConfigureAwait(false);
+                                    string strName = await objTargetGroup.GetNameAsync(t).ConfigureAwait(false);
                                     if (strName == ImprovedName ||
                                         lstExtraImprovedName.Contains(strName))
                                     {
@@ -4639,7 +4759,7 @@ namespace Chummer
                             else
                             {
                                 SkillGroup objTargetGroup =
-                                    await (await objSkillsSection.GetSkillGroupsAsync(token).ConfigureAwait(false)).FirstOrDefaultAsync(async x => await x.GetNameAsync(token).ConfigureAwait(false) == ImprovedName, token).ConfigureAwait(false);
+                                    await (await objSkillsSection.GetSkillGroupsAsync(token).ConfigureAwait(false)).FirstOrDefaultAsync(async (x, t) => await x.GetNameAsync(t).ConfigureAwait(false) == ImprovedName, token).ConfigureAwait(false);
                                 if (objTargetGroup != null)
                                 {
                                     lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(objTargetGroup,
@@ -4663,9 +4783,9 @@ namespace Chummer
                         SkillsSection objSkillsSection = await _objCharacter.GetSkillsSectionAsync(token).ConfigureAwait(false);
                         if (lstExtraImprovedName?.Count > 0)
                         {
-                            await (await objSkillsSection.GetSkillGroupsAsync(token).ConfigureAwait(false)).ForEachAsync(async objTargetGroup =>
+                            await (await objSkillsSection.GetSkillGroupsAsync(token).ConfigureAwait(false)).ForEachAsync(async (objTargetGroup, t) =>
                             {
-                                string strName = await objTargetGroup.GetNameAsync(token).ConfigureAwait(false);
+                                string strName = await objTargetGroup.GetNameAsync(t).ConfigureAwait(false);
                                 if (strName == ImprovedName ||
                                     lstExtraImprovedName.Contains(strName))
                                 {
@@ -4677,7 +4797,7 @@ namespace Chummer
                         else
                         {
                             SkillGroup objTargetGroup =
-                                await (await objSkillsSection.GetSkillGroupsAsync(token).ConfigureAwait(false)).FirstOrDefaultAsync(async x => await x.GetNameAsync(token).ConfigureAwait(false) == ImprovedName, token).ConfigureAwait(false);
+                                await (await objSkillsSection.GetSkillGroupsAsync(token).ConfigureAwait(false)).FirstOrDefaultAsync(async (x, t) => await x.GetNameAsync(t).ConfigureAwait(false) == ImprovedName, token).ConfigureAwait(false);
                             if (objTargetGroup != null)
                             {
                                 lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(objTargetGroup,
@@ -4688,13 +4808,6 @@ namespace Chummer
                         break;
                     }
                 case ImprovementType.SkillDisable:
-                    {
-                        SkillsSection objSkillsSection = await _objCharacter.GetSkillsSectionAsync(token).ConfigureAwait(false);
-                        await ProcessSkillsWithPropertyComprehensiveAsync(await objSkillsSection.GetSkillsAsync(token).ConfigureAwait(false), ImprovedName, Target, lstExtraImprovedName, lstExtraTarget, nameof(Skill.Enabled), lstReturn, token).ConfigureAwait(false);
-                        await ProcessSkillsWithPropertyComprehensiveAsync(await objSkillsSection.GetKnowledgeSkillsAsync(token).ConfigureAwait(false), ImprovedName, Target, lstExtraImprovedName, lstExtraTarget, nameof(Skill.Enabled), lstReturn, token).ConfigureAwait(false);
-                    }
-                    break;
-
                 case ImprovementType.SkillEnableMovement:
                     {
                         SkillsSection objSkillsSection = await _objCharacter.GetSkillsSectionAsync(token).ConfigureAwait(false);
@@ -4826,9 +4939,9 @@ namespace Chummer
                     {
                         if (lstExtraImprovedName?.Count > 0)
                         {
-                            await (await objSkillsSection.GetSkillGroupsAsync(token).ConfigureAwait(false)).ForEachAsync(async objTargetGroup =>
+                            await (await objSkillsSection.GetSkillGroupsAsync(token).ConfigureAwait(false)).ForEachAsync(async (objTargetGroup, t) =>
                             {
-                                string strName = await objTargetGroup.GetNameAsync(token).ConfigureAwait(false);
+                                string strName = await objTargetGroup.GetNameAsync(t).ConfigureAwait(false);
                                 if (strName == ImprovedName ||
                                     lstExtraImprovedName.Contains(strName))
                                 {
@@ -4841,7 +4954,7 @@ namespace Chummer
                         else
                         {
                             SkillGroup objTargetGroup =
-                                await (await objSkillsSection.GetSkillGroupsAsync(token).ConfigureAwait(false)).FirstOrDefaultAsync(async x => await x.GetNameAsync(token).ConfigureAwait(false) == ImprovedName, token).ConfigureAwait(false);
+                                await (await objSkillsSection.GetSkillGroupsAsync(token).ConfigureAwait(false)).FirstOrDefaultAsync(async (x, t) => await x.GetNameAsync(t).ConfigureAwait(false) == ImprovedName, token).ConfigureAwait(false);
                             if (objTargetGroup != null)
                             {
                                 lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(objTargetGroup,
@@ -5003,9 +5116,9 @@ namespace Chummer
 
                 case ImprovementType.MagiciansWayDiscount:
                 {
-                    await _objCharacter.Powers.ForEachAsync(async objLoopPower =>
+                    await _objCharacter.Powers.ForEachAsync(async (objLoopPower, t) =>
                     {
-                        if (await objLoopPower.GetAdeptWayDiscountAsync(token).ConfigureAwait(false) != 0)
+                        if (await objLoopPower.GetAdeptWayDiscountAsync(t).ConfigureAwait(false) != 0)
                             lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(objLoopPower,
                                 nameof(Power.AdeptWayDiscountEnabled)));
                     }, token).ConfigureAwait(false);
@@ -5019,9 +5132,9 @@ namespace Chummer
                 {
                     if (lstExtraImprovedName?.Count > 0)
                     {
-                        await _objCharacter.Contacts.ForEachAsync(async objTargetContact =>
+                        await _objCharacter.Contacts.ForEachAsync(async (objTargetContact, t) =>
                         {
-                            string strLoop = await objTargetContact.GetUniqueIdAsync(token).ConfigureAwait(false);
+                            string strLoop = await objTargetContact.GetUniqueIdAsync(t).ConfigureAwait(false);
                             if (strLoop == ImprovedName || lstExtraImprovedName.Contains(strLoop))
                             {
                                 lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(
@@ -5034,7 +5147,7 @@ namespace Chummer
                     {
                         Contact objTargetContact =
                             await _objCharacter.Contacts.FirstOrDefaultAsync(
-                                async x => await x.GetUniqueIdAsync(token).ConfigureAwait(false) == ImprovedName, token).ConfigureAwait(false);
+                                async (x, t) => await x.GetUniqueIdAsync(t).ConfigureAwait(false) == ImprovedName, token).ConfigureAwait(false);
                         if (objTargetContact != null)
                         {
                             lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(objTargetContact,
@@ -5048,9 +5161,9 @@ namespace Chummer
                     {
                         if (lstExtraImprovedName?.Count > 0)
                         {
-                            await _objCharacter.Contacts.ForEachAsync(async objTargetContact =>
+                            await _objCharacter.Contacts.ForEachAsync(async (objTargetContact, t) =>
                             {
-                                string strLoop = await objTargetContact.GetUniqueIdAsync(token).ConfigureAwait(false);
+                                string strLoop = await objTargetContact.GetUniqueIdAsync(t).ConfigureAwait(false);
                                 if (strLoop == ImprovedName || lstExtraImprovedName.Contains(strLoop))
                                 {
                                     lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(
@@ -5063,7 +5176,7 @@ namespace Chummer
                         {
                             Contact objTargetContact =
                                 await _objCharacter.Contacts.FirstOrDefaultAsync(
-                                    async x => await x.GetUniqueIdAsync(token).ConfigureAwait(false) == ImprovedName, token).ConfigureAwait(false);
+                                    async (x, t) => await x.GetUniqueIdAsync(t).ConfigureAwait(false) == ImprovedName, token).ConfigureAwait(false);
                             if (objTargetContact != null)
                             {
                                 lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(objTargetContact,
@@ -5100,10 +5213,10 @@ namespace Chummer
                     {
                         if (lstExtraImprovedName?.Count > 0)
                         {
-                            await _objCharacter.Qualities.ForEachAsync(async objQuality =>
+                            await _objCharacter.Qualities.ForEachAsync(async (objQuality, t) =>
                             {
-                                string strName = await objQuality.GetNameAsync(token).ConfigureAwait(false);
-                                string strSourceId = await objQuality.GetSourceIDStringAsync(token).ConfigureAwait(false);
+                                string strName = await objQuality.GetNameAsync(t).ConfigureAwait(false);
+                                string strSourceId = await objQuality.GetSourceIDStringAsync(t).ConfigureAwait(false);
                                 if (strName == ImprovedName
                                     || string.Equals(strSourceId, ImprovedName, StringComparison.OrdinalIgnoreCase)
                                     || lstExtraImprovedName.Contains(strName)
@@ -5118,8 +5231,8 @@ namespace Chummer
                         }
                         else
                         {
-                            Quality objQuality = await _objCharacter.Qualities.FirstOrDefaultAsync(async x =>
-                                await x.GetNameAsync(token).ConfigureAwait(false) == ImprovedName || string.Equals(await x.GetSourceIDStringAsync(token).ConfigureAwait(false), ImprovedName, StringComparison.OrdinalIgnoreCase), token).ConfigureAwait(false);
+                            Quality objQuality = await _objCharacter.Qualities.FirstOrDefaultAsync(async (x, t) =>
+                                await x.GetNameAsync(t).ConfigureAwait(false) == ImprovedName || string.Equals(await x.GetSourceIDStringAsync(t).ConfigureAwait(false), ImprovedName, StringComparison.OrdinalIgnoreCase), token).ConfigureAwait(false);
                             if (objQuality != null)
                             {
                                 lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(objQuality,
@@ -5135,10 +5248,10 @@ namespace Chummer
                     {
                         if (lstExtraImprovedName?.Count > 0)
                         {
-                            await _objCharacter.Qualities.ForEachAsync(async objQuality =>
+                            await _objCharacter.Qualities.ForEachAsync(async (objQuality, t) =>
                             {
-                                string strName = await objQuality.GetNameAsync(token).ConfigureAwait(false);
-                                string strSourceId = await objQuality.GetSourceIDStringAsync(token).ConfigureAwait(false);
+                                string strName = await objQuality.GetNameAsync(t).ConfigureAwait(false);
+                                string strSourceId = await objQuality.GetSourceIDStringAsync(t).ConfigureAwait(false);
                                 if (strName == ImprovedName
                                     || string.Equals(strSourceId, ImprovedName, StringComparison.OrdinalIgnoreCase)
                                     || lstExtraImprovedName.Contains(strName)
@@ -5155,8 +5268,8 @@ namespace Chummer
                         }
                         else
                         {
-                            Quality objQuality = await _objCharacter.Qualities.FirstOrDefaultAsync(async x =>
-                                await x.GetNameAsync(token).ConfigureAwait(false) == ImprovedName || string.Equals(await x.GetSourceIDStringAsync(token).ConfigureAwait(false), ImprovedName, StringComparison.OrdinalIgnoreCase), token).ConfigureAwait(false);
+                            Quality objQuality = await _objCharacter.Qualities.FirstOrDefaultAsync(async (x, t) =>
+                                await x.GetNameAsync(t).ConfigureAwait(false) == ImprovedName || string.Equals(await x.GetSourceIDStringAsync(t).ConfigureAwait(false), ImprovedName, StringComparison.OrdinalIgnoreCase), token).ConfigureAwait(false);
                             if (objQuality != null)
                             {
                                 lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(objQuality,
@@ -5370,18 +5483,19 @@ namespace Chummer
             }
         }
 
+        // Note for the next couple of methods: while it would be easier to do them through generics (i.e., one set of methods that works off of T where T inherits from Skill),
+        // doing so can cause the resulting anonymous functions compiled for their lambda expressions to be unnecessarily complicated.
+        // This setup of separate methods for explicitly Skill and KnowledgeSkill has more boilerplate cleartext code, but results in better compilation-side code.
+
         /// <summary>
         /// Helper method to process skills with comprehensive target checking (async version)
         /// </summary>
-        /// <summary>
-        /// Helper method to process skills with comprehensive target checking (async overload)
-        /// </summary>
-        private static Task ProcessSkillsWithPropertyComprehensiveAsync<T>(IAsyncEnumerable<T> skills, string strImprovedName, string strTarget, IReadOnlyCollection<string> lstExtraImprovedName, IReadOnlyCollection<string> lstExtraTarget, string strPropertyName, List<ValueTuple<INotifyMultiplePropertiesChangedAsync, string>> lstReturn, CancellationToken token = default) where T : Skill
+        private static Task ProcessSkillsWithPropertyComprehensiveAsync(IAsyncEnumerable<Skill> skills, string strImprovedName, string strTarget, IReadOnlyCollection<string> lstExtraImprovedName, IReadOnlyCollection<string> lstExtraTarget, string strPropertyName, List<ValueTuple<INotifyMultiplePropertiesChangedAsync, string>> lstReturn, CancellationToken token = default)
         {
-            return skills.ForEachAsync(async objTargetSkill =>
+            return skills.ForEachAsync(async (objTargetSkill, t) =>
             {
-                string strKey = await objTargetSkill.GetDictionaryKeyAsync(token).ConfigureAwait(false);
-                string strDisplayName = await objTargetSkill.GetCurrentDisplayNameAsync(token).ConfigureAwait(false);
+                string strKey = await objTargetSkill.GetDictionaryKeyAsync(t).ConfigureAwait(false);
+                string strDisplayName = await objTargetSkill.GetCurrentDisplayNameAsync(t).ConfigureAwait(false);
                 
                 // Check against ImprovedName
                 if (strKey == strImprovedName || strImprovedName == objTargetSkill.InternalId || strDisplayName == strImprovedName)
@@ -5419,10 +5533,55 @@ namespace Chummer
         }
 
         /// <summary>
+        /// Helper method to process skills with comprehensive target checking (async version)
+        /// </summary>
+        private static Task ProcessSkillsWithPropertyComprehensiveAsync(IAsyncEnumerable<KnowledgeSkill> skills, string strImprovedName, string strTarget, IReadOnlyCollection<string> lstExtraImprovedName, IReadOnlyCollection<string> lstExtraTarget, string strPropertyName, List<ValueTuple<INotifyMultiplePropertiesChangedAsync, string>> lstReturn, CancellationToken token = default)
+        {
+            return skills.ForEachAsync(async (objTargetSkill, t) =>
+            {
+                string strKey = await objTargetSkill.GetDictionaryKeyAsync(t).ConfigureAwait(false);
+                string strDisplayName = await objTargetSkill.GetCurrentDisplayNameAsync(t).ConfigureAwait(false);
+
+                // Check against ImprovedName
+                if (strKey == strImprovedName || strImprovedName == objTargetSkill.InternalId || strDisplayName == strImprovedName)
+                {
+                    lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(objTargetSkill, strPropertyName));
+                    return;
+                }
+
+                // Check against Target
+                if (strKey == strTarget || strTarget == objTargetSkill.InternalId || strDisplayName == strTarget)
+                {
+                    lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(objTargetSkill, strPropertyName));
+                    return;
+                }
+
+                // Check against lstExtraImprovedName
+                if (lstExtraImprovedName != null
+                    && (lstExtraImprovedName.Contains(strKey)
+                        || lstExtraImprovedName.Contains(objTargetSkill.InternalId)
+                        || lstExtraImprovedName.Contains(strDisplayName)))
+                {
+                    lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(objTargetSkill, strPropertyName));
+                    return;
+                }
+
+                // Check against lstExtraTarget
+                if (lstExtraTarget != null
+                    && (lstExtraTarget.Contains(strKey)
+                        || lstExtraTarget.Contains(objTargetSkill.InternalId)
+                        || lstExtraTarget.Contains(strDisplayName)))
+                {
+                    lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(objTargetSkill, strPropertyName));
+                }
+            }, token);
+        }
+
+        /// <summary>
         /// Helper method to process skills by group/category/attribute with comprehensive target checking (async version)
         /// </summary>
-        private static Task ProcessSkillsByPropertyComprehensiveAsync<T>(IAsyncEnumerable<T> skills, string strImprovedName, string strTarget, IReadOnlyCollection<string> lstExtraImprovedName, IReadOnlyCollection<string> lstExtraTarget, 
-            string strPropertyName, Func<T, string> propertySelector, List<ValueTuple<INotifyMultiplePropertiesChangedAsync, string>> lstReturn, CancellationToken token = default) where T : Skill
+        private static Task ProcessSkillsByPropertyComprehensiveAsync(IAsyncEnumerable<Skill> skills, string strImprovedName, string strTarget, IReadOnlyCollection<string> lstExtraImprovedName, IReadOnlyCollection<string> lstExtraTarget, 
+            string strPropertyName, Func<Skill, string> propertySelector, List<ValueTuple<INotifyMultiplePropertiesChangedAsync, string>> lstReturn, CancellationToken token = default)
         {
             return skills.ForEachAsync(objTargetSkill =>
             {
@@ -5460,12 +5619,246 @@ namespace Chummer
         /// <summary>
         /// Helper method to process skills by group/category/attribute with comprehensive target checking (async version)
         /// </summary>
-        private static Task ProcessSkillsByPropertyComprehensiveAsync<T>(IAsyncEnumerable<T> skills, string strImprovedName, string strTarget, IReadOnlyCollection<string> lstExtraImprovedName, IReadOnlyCollection<string> lstExtraTarget,
-            string strPropertyName, Func<T, Task<string>> propertySelector, List<ValueTuple<INotifyMultiplePropertiesChangedAsync, string>> lstReturn, CancellationToken token = default) where T : Skill
+        private static Task ProcessSkillsByPropertyComprehensiveAsync(IAsyncEnumerable<Skill> skills, string strImprovedName, string strTarget, IReadOnlyCollection<string> lstExtraImprovedName, IReadOnlyCollection<string> lstExtraTarget,
+            string strPropertyName, Func<Skill, CancellationToken, string> propertySelector, List<ValueTuple<INotifyMultiplePropertiesChangedAsync, string>> lstReturn, CancellationToken token = default)
+        {
+            return skills.ForEachAsync((objTargetSkill, t) =>
+            {
+                string strPropertyValue = propertySelector(objTargetSkill, t);
+
+                // Check against ImprovedName
+                if (strPropertyValue == strImprovedName)
+                {
+                    lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(objTargetSkill, strPropertyName));
+                    return;
+                }
+
+                // Check against Target
+                if (strPropertyValue == strTarget)
+                {
+                    lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(objTargetSkill, strPropertyName));
+                    return;
+                }
+
+                // Check against lstExtraImprovedName
+                if (lstExtraImprovedName?.Contains(strPropertyValue) == true)
+                {
+                    lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(objTargetSkill, strPropertyName));
+                    return;
+                }
+
+                // Check against lstExtraTarget
+                if (lstExtraTarget?.Contains(strPropertyValue) == true)
+                {
+                    lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(objTargetSkill, strPropertyName));
+                }
+            }, token);
+        }
+
+        /// <summary>
+        /// Helper method to process skills by group/category/attribute with comprehensive target checking (async version)
+        /// </summary>
+        private static Task ProcessSkillsByPropertyComprehensiveAsync(IAsyncEnumerable<Skill> skills, string strImprovedName, string strTarget, IReadOnlyCollection<string> lstExtraImprovedName, IReadOnlyCollection<string> lstExtraTarget,
+            string strPropertyName, Func<Skill, Task<string>> propertySelector, List<ValueTuple<INotifyMultiplePropertiesChangedAsync, string>> lstReturn, CancellationToken token = default)
         {
             return skills.ForEachAsync(async objTargetSkill =>
             {
                 string strPropertyValue = await propertySelector(objTargetSkill).ConfigureAwait(false);
+
+                // Check against ImprovedName
+                if (strPropertyValue == strImprovedName)
+                {
+                    lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(objTargetSkill, strPropertyName));
+                    return;
+                }
+
+                // Check against Target
+                if (strPropertyValue == strTarget)
+                {
+                    lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(objTargetSkill, strPropertyName));
+                    return;
+                }
+
+                // Check against lstExtraImprovedName
+                if (lstExtraImprovedName?.Contains(strPropertyValue) == true)
+                {
+                    lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(objTargetSkill, strPropertyName));
+                    return;
+                }
+
+                // Check against lstExtraTarget
+                if (lstExtraTarget?.Contains(strPropertyValue) == true)
+                {
+                    lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(objTargetSkill, strPropertyName));
+                }
+            }, token);
+        }
+
+        /// <summary>
+        /// Helper method to process skills by group/category/attribute with comprehensive target checking (async version)
+        /// </summary>
+        private static Task ProcessSkillsByPropertyComprehensiveAsync(IAsyncEnumerable<Skill> skills, string strImprovedName, string strTarget, IReadOnlyCollection<string> lstExtraImprovedName, IReadOnlyCollection<string> lstExtraTarget,
+            string strPropertyName, Func<Skill, CancellationToken, Task<string>> propertySelector, List<ValueTuple<INotifyMultiplePropertiesChangedAsync, string>> lstReturn, CancellationToken token = default)
+        {
+            return skills.ForEachAsync(async (objTargetSkill, t) =>
+            {
+                string strPropertyValue = await propertySelector(objTargetSkill, t).ConfigureAwait(false);
+
+                // Check against ImprovedName
+                if (strPropertyValue == strImprovedName)
+                {
+                    lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(objTargetSkill, strPropertyName));
+                    return;
+                }
+
+                // Check against Target
+                if (strPropertyValue == strTarget)
+                {
+                    lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(objTargetSkill, strPropertyName));
+                    return;
+                }
+
+                // Check against lstExtraImprovedName
+                if (lstExtraImprovedName?.Contains(strPropertyValue) == true)
+                {
+                    lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(objTargetSkill, strPropertyName));
+                    return;
+                }
+
+                // Check against lstExtraTarget
+                if (lstExtraTarget?.Contains(strPropertyValue) == true)
+                {
+                    lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(objTargetSkill, strPropertyName));
+                }
+            }, token);
+        }
+
+        /// <summary>
+        /// Helper method to process skills by group/category/attribute with comprehensive target checking (async version)
+        /// </summary>
+        private static Task ProcessSkillsByPropertyComprehensiveAsync(IAsyncEnumerable<KnowledgeSkill> skills, string strImprovedName, string strTarget, IReadOnlyCollection<string> lstExtraImprovedName, IReadOnlyCollection<string> lstExtraTarget,
+            string strPropertyName, Func<KnowledgeSkill, string> propertySelector, List<ValueTuple<INotifyMultiplePropertiesChangedAsync, string>> lstReturn, CancellationToken token = default)
+        {
+            return skills.ForEachAsync(objTargetSkill =>
+            {
+                string strPropertyValue = propertySelector(objTargetSkill);
+
+                // Check against ImprovedName
+                if (strPropertyValue == strImprovedName)
+                {
+                    lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(objTargetSkill, strPropertyName));
+                    return;
+                }
+
+                // Check against Target
+                if (strPropertyValue == strTarget)
+                {
+                    lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(objTargetSkill, strPropertyName));
+                    return;
+                }
+
+                // Check against lstExtraImprovedName
+                if (lstExtraImprovedName?.Contains(strPropertyValue) == true)
+                {
+                    lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(objTargetSkill, strPropertyName));
+                    return;
+                }
+
+                // Check against lstExtraTarget
+                if (lstExtraTarget?.Contains(strPropertyValue) == true)
+                {
+                    lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(objTargetSkill, strPropertyName));
+                }
+            }, token);
+        }
+
+        /// <summary>
+        /// Helper method to process skills by group/category/attribute with comprehensive target checking (async version)
+        /// </summary>
+        private static Task ProcessSkillsByPropertyComprehensiveAsync(IAsyncEnumerable<KnowledgeSkill> skills, string strImprovedName, string strTarget, IReadOnlyCollection<string> lstExtraImprovedName, IReadOnlyCollection<string> lstExtraTarget,
+            string strPropertyName, Func<KnowledgeSkill, CancellationToken, string> propertySelector, List<ValueTuple<INotifyMultiplePropertiesChangedAsync, string>> lstReturn, CancellationToken token = default)
+        {
+            return skills.ForEachAsync((objTargetSkill, t) =>
+            {
+                string strPropertyValue = propertySelector(objTargetSkill, t);
+
+                // Check against ImprovedName
+                if (strPropertyValue == strImprovedName)
+                {
+                    lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(objTargetSkill, strPropertyName));
+                    return;
+                }
+
+                // Check against Target
+                if (strPropertyValue == strTarget)
+                {
+                    lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(objTargetSkill, strPropertyName));
+                    return;
+                }
+
+                // Check against lstExtraImprovedName
+                if (lstExtraImprovedName?.Contains(strPropertyValue) == true)
+                {
+                    lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(objTargetSkill, strPropertyName));
+                    return;
+                }
+
+                // Check against lstExtraTarget
+                if (lstExtraTarget?.Contains(strPropertyValue) == true)
+                {
+                    lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(objTargetSkill, strPropertyName));
+                }
+            }, token);
+        }
+
+        /// <summary>
+        /// Helper method to process skills by group/category/attribute with comprehensive target checking (async version)
+        /// </summary>
+        private static Task ProcessSkillsByPropertyComprehensiveAsync(IAsyncEnumerable<KnowledgeSkill> skills, string strImprovedName, string strTarget, IReadOnlyCollection<string> lstExtraImprovedName, IReadOnlyCollection<string> lstExtraTarget,
+            string strPropertyName, Func<KnowledgeSkill, Task<string>> propertySelector, List<ValueTuple<INotifyMultiplePropertiesChangedAsync, string>> lstReturn, CancellationToken token = default)
+        {
+            return skills.ForEachAsync(async objTargetSkill =>
+            {
+                string strPropertyValue = await propertySelector(objTargetSkill).ConfigureAwait(false);
+
+                // Check against ImprovedName
+                if (strPropertyValue == strImprovedName)
+                {
+                    lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(objTargetSkill, strPropertyName));
+                    return;
+                }
+
+                // Check against Target
+                if (strPropertyValue == strTarget)
+                {
+                    lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(objTargetSkill, strPropertyName));
+                    return;
+                }
+
+                // Check against lstExtraImprovedName
+                if (lstExtraImprovedName?.Contains(strPropertyValue) == true)
+                {
+                    lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(objTargetSkill, strPropertyName));
+                    return;
+                }
+
+                // Check against lstExtraTarget
+                if (lstExtraTarget?.Contains(strPropertyValue) == true)
+                {
+                    lstReturn.Add(new ValueTuple<INotifyMultiplePropertiesChangedAsync, string>(objTargetSkill, strPropertyName));
+                }
+            }, token);
+        }
+
+        /// <summary>
+        /// Helper method to process skills by group/category/attribute with comprehensive target checking (async version)
+        /// </summary>
+        private static Task ProcessSkillsByPropertyComprehensiveAsync(IAsyncEnumerable<KnowledgeSkill> skills, string strImprovedName, string strTarget, IReadOnlyCollection<string> lstExtraImprovedName, IReadOnlyCollection<string> lstExtraTarget,
+            string strPropertyName, Func<KnowledgeSkill, CancellationToken, Task<string>> propertySelector, List<ValueTuple<INotifyMultiplePropertiesChangedAsync, string>> lstReturn, CancellationToken token = default)
+        {
+            return skills.ForEachAsync(async (objTargetSkill, t) =>
+            {
+                string strPropertyValue = await propertySelector(objTargetSkill, t).ConfigureAwait(false);
 
                 // Check against ImprovedName
                 if (strPropertyValue == strImprovedName)
@@ -5542,9 +5935,9 @@ namespace Chummer
             IAsyncEnumerable<SkillGroup> skillGroups, string strImprovedName, string strTarget, IReadOnlyCollection<string> lstExtraImprovedName, IReadOnlyCollection<string> lstExtraTarget, 
             string strPropertyName, List<ValueTuple<INotifyMultiplePropertiesChangedAsync, string>> lstReturn, CancellationToken token = default)
         {
-            return skillGroups.ForEachAsync(async objTargetGroup =>
+            return skillGroups.ForEachAsync(async (objTargetGroup, t) =>
             {
-                string strName = await objTargetGroup.GetNameAsync(token).ConfigureAwait(false);
+                string strName = await objTargetGroup.GetNameAsync(t).ConfigureAwait(false);
 
                 // Check against ImprovedName
                 if (strName == strImprovedName)

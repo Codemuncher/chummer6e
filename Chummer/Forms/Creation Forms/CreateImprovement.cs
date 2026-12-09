@@ -61,7 +61,7 @@ namespace Chummer
             _objImprovementsDocumentImprovementsNode = objCharacter.LoadDataXPath("improvements.xml").SelectSingleNode("/chummer/improvements");
         }
 
-        private async void CreateImprovement_Load(object sender, EventArgs e)
+        private async void CreateImprovement_Load(object _, EventArgs e)
         {
             using (new FetchSafelyFromSafeObjectPool<List<ListItem>>(Utils.ListItemListPool, out List<ListItem> lstTypes))
             {
@@ -138,18 +138,18 @@ namespace Chummer
             }
         }
 
-        private async void cmdOK_Click(object sender, EventArgs e)
+        private async void cmdOK_Click(object _, EventArgs e)
         {
             await AcceptForm().ConfigureAwait(false);
         }
 
-        private void cmdCancel_Click(object sender, EventArgs e)
+        private void cmdCancel_Click(object _, EventArgs e)
         {
             DialogResult = DialogResult.Cancel;
             Close();
         }
 
-        private async void cboImprovemetType_SelectedIndexChanged(object sender, EventArgs e)
+        private async void cboImprovemetType_SelectedIndexChanged(object _, EventArgs e)
         {
             string strSelectedId = cboImprovemetType.SelectedValue?.ToString();
 
@@ -253,7 +253,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdChangeSelection_Click(object sender, EventArgs e)
+        private async void cmdChangeSelection_Click(object _, EventArgs e)
         {
             switch (_strSelect)
             {
@@ -413,7 +413,7 @@ namespace Chummer
                     string strDescription = await LanguageManager.GetStringAsync("Title_SelectAttribute").ConfigureAwait(false);
                     using (ThreadSafeForm<SelectAttribute> frmPickAttribute =
                            await ThreadSafeForm<SelectAttribute>.GetAsync(() =>
-                                                                              new SelectAttribute(Backend.Attributes.AttributeSection.MentalAttributes.ToArray())
+                                                                              new SelectAttribute(Backend.Attributes.AttributeSection.MentalAttributes)
                                                                                   { Description = strDescription }).ConfigureAwait(false))
                     {
                         if (await frmPickAttribute.ShowDialogSafeAsync(this).ConfigureAwait(false) == DialogResult.OK)
@@ -432,7 +432,7 @@ namespace Chummer
                     string strDescription = await LanguageManager.GetStringAsync("Title_SelectAttribute").ConfigureAwait(false);
                     using (ThreadSafeForm<SelectAttribute> frmPickAttribute =
                            await ThreadSafeForm<SelectAttribute>.GetAsync(() =>
-                                                                              new SelectAttribute(Backend.Attributes.AttributeSection.PhysicalAttributes.ToArray())
+                                                                              new SelectAttribute(Backend.Attributes.AttributeSection.PhysicalAttributes)
                                                                                   { Description = strDescription }).ConfigureAwait(false))
                     {
                         if (await frmPickAttribute.ShowDialogSafeAsync(this).ConfigureAwait(false) == DialogResult.OK)
@@ -872,46 +872,46 @@ namespace Chummer
                                 string strXml
                                     = await objFetchNode.SelectSingleNodeAndCacheExpression("xml", token).Value
                                         .CheapReplaceAsync("{val}",
-                                                           () => nudVal.DoThreadSafeFuncAsync(
+                                                           t => nudVal.DoThreadSafeFuncAsync(
                                                                x => x.Value.ToString(
-                                                                   GlobalSettings.InvariantCultureInfo), token: token),
+                                                                   GlobalSettings.InvariantCultureInfo), token: t),
                                                            token: token)
                                         .CheapReplaceAsync("{min}",
-                                                           () => nudMin.DoThreadSafeFuncAsync(
+                                                           t => nudMin.DoThreadSafeFuncAsync(
                                                                x => x.Value.ToString(
-                                                                   GlobalSettings.InvariantCultureInfo), token: token),
+                                                                   GlobalSettings.InvariantCultureInfo), token: t),
                                                            token: token)
                                         .CheapReplaceAsync("{max}",
-                                                           () => nudMax.DoThreadSafeFuncAsync(
+                                                           t => nudMax.DoThreadSafeFuncAsync(
                                                                x => x.Value.ToString(
-                                                                   GlobalSettings.InvariantCultureInfo), token: token),
+                                                                   GlobalSettings.InvariantCultureInfo), token: t),
                                                            token: token)
                                         .CheapReplaceAsync("{aug}",
-                                                           () => nudAug.DoThreadSafeFuncAsync(
+                                                           t => nudAug.DoThreadSafeFuncAsync(
                                                                x => x.Value.ToString(
-                                                                   GlobalSettings.InvariantCultureInfo), token: token),
+                                                                   GlobalSettings.InvariantCultureInfo), token: t),
                                                            token: token)
                                         .CheapReplaceAsync("{percent}",
-                                                           () => nudAug.DoThreadSafeFuncAsync(
+                                                           t => nudAug.DoThreadSafeFuncAsync(
                                                                x => x.Value.ToString(
-                                                                   GlobalSettings.InvariantCultureInfo), token: token),
+                                                                   GlobalSettings.InvariantCultureInfo), token: t),
                                                            token: token)
                                         .CheapReplaceAsync("{free}",
-                                                           () =>
+                                                           t =>
                                                                chkFree.DoThreadSafeFuncAsync(
                                                                    x => x.Checked.ToString(
                                                                        GlobalSettings
-                                                                           .InvariantCultureInfo), token: token),
+                                                                           .InvariantCultureInfo), token: t),
                                                            token: token)
                                         .CheapReplaceAsync("{select}",
-                                                           () => txtSelect
+                                                           t => txtSelect
                                                                .DoThreadSafeFuncAsync(
-                                                                   x => x.Text, token: token), token: token)
+                                                                   x => x.Text, token: t), token: token)
                                         .CheapReplaceAsync(
                                             "{applytorating}",
-                                            async () =>
+                                            async t =>
                                                 await chkApplyToRating
-                                                      .DoThreadSafeFuncAsync(x => x.Checked, token: token)
+                                                      .DoThreadSafeFuncAsync(x => x.Checked, token: t)
                                                       .ConfigureAwait(false)
                                                     ? "<applytorating>True</applytorating>"
                                                     : string.Empty, token: token).ConfigureAwait(false);
@@ -937,9 +937,7 @@ namespace Chummer
                     objStream.Position = 0;
 
                     // Read it back in as an XmlDocument.
-                    using (StreamReader objReader = new StreamReader(objStream, Encoding.UTF8, true))
-                    using (XmlReader objXmlReader = XmlReader.Create(objReader, GlobalSettings.SafeXmlReaderSettings))
-                        objBonusXml.Load(objXmlReader);
+                    await objBonusXml.LoadStandardAsync(objStream, token: token).ConfigureAwait(false);
                 }
 
                 // Pluck out the bonus information.
@@ -999,7 +997,11 @@ namespace Chummer
                 case "SelectMentalAttribute":
                 case "SelectSpecialAttribute":
                     return strToTranslate == "MAGAdept"
-                    ? await LanguageManager.GetStringAsync("String_AttributeMAGShort", token: token).ConfigureAwait(false) + await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false) + "(" + await LanguageManager.GetStringAsync("String_DescAdept", token: token).ConfigureAwait(false) + ")"
+                    ? await LanguageManager.GetStringAsync("String_AttributeMAGShort", token: token).ConfigureAwait(false)
+                        + await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false)
+                        + await LanguageManager.GetStringAsync("String_LeftPar", token: token).ConfigureAwait(false)
+                        + await LanguageManager.GetStringAsync("String_DescAdept", token: token).ConfigureAwait(false)
+                        + await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false)
                     : await LanguageManager.GetStringAsync("String_Attribute" + strToTranslate + "Short", token: token).ConfigureAwait(false);
 
                 case "SelectSkill":
@@ -1018,7 +1020,11 @@ namespace Chummer
                                   ?? astrToTranslateParts[0]
                                 : astrToTranslateParts[0];
 
-                            return strFirstPartTranslated + await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false) + "(" + await _objCharacter.TranslateExtraAsync(astrToTranslateParts[1], token: token).ConfigureAwait(false) + ")";
+                            return strFirstPartTranslated
+                                + await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false)
+                                + await LanguageManager.GetStringAsync("String_LeftPar", token: token).ConfigureAwait(false)
+                                + await _objCharacter.TranslateExtraAsync(astrToTranslateParts[1], token: token).ConfigureAwait(false)
+                                + await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false);
                         }
                         finally
                         {
@@ -1118,7 +1124,7 @@ namespace Chummer
                 await cboSelectValue.DoThreadSafeAsync(x => x.SelectedValue = strCurrent).ConfigureAwait(false);
         }
 
-        private void cboSelectValue_SelectedIndexChanged(object sender, EventArgs e)
+        private void cboSelectValue_SelectedIndexChanged(object _, EventArgs e)
         {
             if (_blnPopulatingSelectValue || !cboSelectValue.Visible)
                 return;

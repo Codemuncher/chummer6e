@@ -20,6 +20,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -35,10 +36,10 @@ namespace Chummer
         [NonSerialized]
         private PropertyChangedAsyncEventHandler propertyChangedAsyncEventHandler;
 
-#pragma warning disable CA1070
         /// <summary>
         /// ListChanged event subscription that will fire right before an item is removed or the list is cleared.
         /// </summary>
+        [SuppressMessage("Design", "CA1070:Do not declare event fields as virtual", Justification = "We do want to override this, actually. Just make sure that any override has explicit adders and removers defined.")]
         public virtual event EventHandler<RemovingOldEventArgs> BeforeRemove;
 
         private readonly ConcurrentHashSet<AsyncBeforeRemoveEventHandler> _setBeforeRemoveAsync =
@@ -77,7 +78,6 @@ namespace Chummer
             add => _setListChangedAsync.TryAdd(value);
             remove => _setListChangedAsync.Remove(value);
         }
-#pragma warning restore CA1070
 
         public CachedBindingList()
         {
@@ -109,7 +109,7 @@ namespace Chummer
                 IDisposable objLocker = BindingListLock?.EnterReadLockWithUpgradeableParent();
                 try
                 {
-                    if (_setBeforeRemoveAsync.Count > 0)
+                    if (!_setBeforeRemoveAsync.IsEmpty)
                     {
                         RemovingOldEventArgs objArgs = new RemovingOldEventArgs(Items[index], index);
                         List<Func<Task>> lstFuncs = new List<Func<Task>>(_setBeforeRemoveAsync.Count);
@@ -144,7 +144,7 @@ namespace Chummer
                 IDisposable objLocker = BindingListLock?.EnterReadLockWithUpgradeableParent();
                 try
                 {
-                    if (_setBeforeRemoveAsync.Count > 0)
+                    if (!_setBeforeRemoveAsync.IsEmpty)
                     {
                         List<RemovingOldEventArgs> lstArgsList = new List<RemovingOldEventArgs>(Items.Count);
                         for (int i = 0; i < Items.Count; ++i)
@@ -210,7 +210,7 @@ namespace Chummer
                     try
                     {
 
-                        if (_setBeforeRemoveAsync.Count > 0)
+                        if (!_setBeforeRemoveAsync.IsEmpty)
                         {
                             RemovingOldEventArgs objArgs = new RemovingOldEventArgs(Items[index], index);
                             List<Func<Task>> lstFuncs = new List<Func<Task>>(_setBeforeRemoveAsync.Count);
@@ -246,7 +246,7 @@ namespace Chummer
             IDisposable objLocker = BindingListLock?.EnterReadLockWithUpgradeableParent();
             try
             {
-                if (_setAddingNewAsync.Count > 0)
+                if (!_setAddingNewAsync.IsEmpty)
                 {
                     List<Func<Task>> lstFuncs = new List<Func<Task>>(_setAddingNewAsync.Count);
                     lstFuncs.AddRange(_setAddingNewAsync.Select(objEvent => (Func<Task>)(() => objEvent.Invoke(this, e))));
@@ -271,8 +271,8 @@ namespace Chummer
             try
             {
                 token.ThrowIfCancellationRequested();
-                if (_setAddingNewAsync.Count > 0)
-                    await ParallelExtensions.ForEachAsync(_setAddingNewAsync, objEvent => objEvent.Invoke(this, e, token), token).ConfigureAwait(false);
+                if (!_setAddingNewAsync.IsEmpty)
+                    await ParallelExtensions.ForEachAsync(_setAddingNewAsync, (objEvent, t) => objEvent.Invoke(this, e, t), token).ConfigureAwait(false);
                 base.OnAddingNew(e);
             }
             finally
@@ -302,7 +302,7 @@ namespace Chummer
                 // INotifyPropertyChangedAsync will call PropertyChangedAsync anyway, which does everything we would do here
                 if (e.ListChangedType == ListChangedType.ItemChanged && Count > 0 && this[0] is INotifyPropertyChangedAsync)
                     return;
-                if (_setListChangedAsync.Count > 0)
+                if (!_setListChangedAsync.IsEmpty)
                 {
                     List<Func<Task>> lstFuncs = new List<Func<Task>>(_setListChangedAsync.Count);
                     lstFuncs.AddRange(_setListChangedAsync.Select(objEvent => (Func<Task>)(() => objEvent.Invoke(this, e))));
@@ -326,8 +326,8 @@ namespace Chummer
             try
             {
                 token.ThrowIfCancellationRequested();
-                if (_setListChangedAsync.Count > 0)
-                    await ParallelExtensions.ForEachAsync(_setListChangedAsync, objEvent => objEvent.Invoke(this, e, token), token).ConfigureAwait(false);
+                if (!_setListChangedAsync.IsEmpty)
+                    await ParallelExtensions.ForEachAsync(_setListChangedAsync, (objEvent, t) => objEvent.Invoke(this, e, t), token).ConfigureAwait(false);
                 base.OnListChanged(e);
             }
             finally
@@ -356,7 +356,7 @@ namespace Chummer
             await InsertAsync(await GetCountAsync(token).ConfigureAwait(false), item, token).ConfigureAwait(false);
         }
 
-        public async Task ClearAsync(CancellationToken token = default)
+        public async virtual Task ClearAsync(CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
             if (!RaiseListChangedEvents)
@@ -373,7 +373,7 @@ namespace Chummer
             try
             {
                 token.ThrowIfCancellationRequested();
-                if (_setBeforeRemoveAsync.Count > 0)
+                if (!_setBeforeRemoveAsync.IsEmpty)
                 {
                     List<ValueTuple<AsyncBeforeRemoveEventHandler, RemovingOldEventArgs>> lstAsyncEventsList
                             = new List<ValueTuple<AsyncBeforeRemoveEventHandler, RemovingOldEventArgs>>(Items.Count * _setBeforeRemoveAsync.Count);
@@ -384,7 +384,7 @@ namespace Chummer
                             lstAsyncEventsList.Add(new ValueTuple<AsyncBeforeRemoveEventHandler, RemovingOldEventArgs>(objEvent, new RemovingOldEventArgs(Items[j], j)));
                         }
                     }
-                    await ParallelExtensions.ForEachAsync(lstAsyncEventsList, tupEvent => tupEvent.Item1.Invoke(this, tupEvent.Item2, token), token).ConfigureAwait(false);
+                    await ParallelExtensions.ForEachAsync(lstAsyncEventsList, (tupEvent, t) => tupEvent.Item1.Invoke(this, tupEvent.Item2, t), token).ConfigureAwait(false);
                 }
             }
             finally
@@ -455,7 +455,7 @@ namespace Chummer
         public Task SetItemAsync(int index, T value, CancellationToken token = default) =>
             SetValueAtAsync(index, value, token);
 
-        public async Task SetValueAtAsync(int index, T value, CancellationToken token = default)
+        public async virtual Task SetValueAtAsync(int index, T value, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
             T objOldItem = this[index];
@@ -475,10 +475,10 @@ namespace Chummer
                 try
                 {
                     token.ThrowIfCancellationRequested();
-                    if (_setBeforeRemoveAsync.Count > 0)
+                    if (!_setBeforeRemoveAsync.IsEmpty)
                     {
                         RemovingOldEventArgs objArgs = new RemovingOldEventArgs(Items[index], index);
-                        await ParallelExtensions.ForEachAsync(_setBeforeRemoveAsync, objEvent => objEvent.Invoke(this, objArgs, token), token).ConfigureAwait(false);
+                        await ParallelExtensions.ForEachAsync(_setBeforeRemoveAsync, (objEvent, t) => objEvent.Invoke(this, objArgs, t), token).ConfigureAwait(false);
                     }
                 }
                 finally
@@ -543,7 +543,7 @@ namespace Chummer
             await FireListChangedAsync(ListChangedType.ItemAdded, index, token).ConfigureAwait(false);
         }
 
-        public async Task RemoveAtAsync(int index, CancellationToken token = default)
+        public async virtual Task RemoveAtAsync(int index, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
             if (!RaiseListChangedEvents)
@@ -559,10 +559,10 @@ namespace Chummer
             try
             {
                 token.ThrowIfCancellationRequested();
-                if (_setBeforeRemoveAsync.Count > 0)
+                if (!_setBeforeRemoveAsync.IsEmpty)
                 {
                     RemovingOldEventArgs objArgs = new RemovingOldEventArgs(Items[index], index);
-                    await ParallelExtensions.ForEachAsync(_setBeforeRemoveAsync, objEvent => objEvent.Invoke(this, objArgs, token), token).ConfigureAwait(false);
+                    await ParallelExtensions.ForEachAsync(_setBeforeRemoveAsync, (objEvent, t) => objEvent.Invoke(this, objArgs, t), token).ConfigureAwait(false);
                 }
             }
             finally

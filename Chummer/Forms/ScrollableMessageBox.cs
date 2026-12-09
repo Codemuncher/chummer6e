@@ -74,8 +74,10 @@ namespace Chummer.Forms
 
         private ScrollableMessageBox(string text, string caption = null, MessageBoxButtons buttons = MessageBoxButtons.OK, MessageBoxIcon icon = MessageBoxIcon.None, MessageBoxDefaultButton defButton = MessageBoxDefaultButton.Button1, MessageBoxOptions options = 0)
         {
+#pragma warning disable IDE0016 // Use 'throw' expression
             if (text == null)
                 throw new ArgumentNullException(nameof(text));
+#pragma warning restore IDE0016 // Use 'throw' expression
 
             InitializeComponent();
             this.UpdateLightDarkMode();
@@ -204,7 +206,7 @@ namespace Chummer.Forms
             InitializeComponent();
         }
 
-        private void cmdButton1_Click(object sender, EventArgs e)
+        private void cmdButton1_Click(object _, EventArgs e)
         {
             switch (_eBoxButtons)
             {
@@ -228,7 +230,7 @@ namespace Chummer.Forms
             Close();
         }
 
-        private void cmdButton2_Click(object sender, EventArgs e)
+        private void cmdButton2_Click(object _, EventArgs e)
         {
             switch (_eBoxButtons)
             {
@@ -251,7 +253,7 @@ namespace Chummer.Forms
             Close();
         }
 
-        private void cmdButton3_Click(object sender, EventArgs e)
+        private void cmdButton3_Click(object _, EventArgs e)
         {
             switch (_eBoxButtons)
             {

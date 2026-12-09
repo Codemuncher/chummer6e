@@ -77,6 +77,8 @@ namespace Chummer
         private readonly Microsoft.VisualStudio.Threading.AsyncLazy<string> _strCachedParentCost;
         private readonly Microsoft.VisualStudio.Threading.AsyncLazy<string> _strCachedParentGearCost;
 
+        private const string NoGradeSelected = "__NO_GRADES_AVAILABLE__";
+
         private enum Mode
         {
             Cyberware = 0,
@@ -163,7 +165,7 @@ namespace Chummer
             nudExactCost.KeyDown += NumericUpDown_KeyDown;
         }
 
-        private async void SelectCyberware_Load(object sender, EventArgs e)
+        private async void SelectCyberware_Load(object _, EventArgs e)
         {
             try
             {
@@ -199,7 +201,7 @@ namespace Chummer
                     int intMaxAvail = await (await _objCharacter.GetSettingsAsync(_objGenericToken).ConfigureAwait(false)).GetMaximumAvailabilityAsync(_objGenericToken).ConfigureAwait(false);
                     await chkHideOverAvailLimit.DoThreadSafeAsync(x =>
                     {
-                        x.Text = string.Format(GlobalSettings.CultureInfo, x.Text, intMaxAvail);
+                        x.Text = StringExtensions.FastFormat(GlobalSettings.CultureInfo, x.Text, intMaxAvail);
                         x.Checked = GlobalSettings.HideItemsOverAvailLimit;
                     }, token: _objGenericToken).ConfigureAwait(false);
                     if (WindowMode == Mode.Bioware)
@@ -343,7 +345,7 @@ namespace Chummer
             _objGenericCancellationTokenSource.Cancel(false);
         }
 
-        private async void cboGrade_SelectedIndexChanged(object sender, EventArgs e)
+        private async void cboGrade_SelectedIndexChanged(object _, EventArgs e)
         {
             try
             {
@@ -355,10 +357,11 @@ namespace Chummer
             }
         }
 
-        private async Task<bool> UpdateGradeMultipliersAsync(string strSelectedGrade, CancellationToken token = default)
+        private bool UpdateGradeMultipliers(string strSelectedGrade, CancellationToken token = default)
         {
+            token.ThrowIfCancellationRequested();
             XPathNavigator xmlGrade = null;
-            if (!string.IsNullOrEmpty(strSelectedGrade) && strSelectedGrade != "__NO_GRADES_AVAILABLE__")
+            if (!string.IsNullOrEmpty(strSelectedGrade) && !string.Equals(strSelectedGrade, NoGradeSelected, StringComparison.OrdinalIgnoreCase))
             {
                 xmlGrade = _xmlBaseCyberwareDataNode.TryGetNodeByNameOrId("grades/grade", strSelectedGrade);
             }
@@ -366,9 +369,9 @@ namespace Chummer
             // Update the Essence and Cost multipliers based on the Grade that has been selected.
             if (xmlGrade != null)
             {
-                decimal.TryParse(xmlGrade.SelectSingleNodeAndCacheExpression("cost", token: _objGenericToken)?.Value,
+                decimal.TryParse(xmlGrade.SelectSingleNodeAndCacheExpression("cost", token)?.Value,
                     NumberStyles.Any, GlobalSettings.InvariantCultureInfo, out _decCostMultiplier);
-                decimal.TryParse(xmlGrade.SelectSingleNodeAndCacheExpression("ess", token: _objGenericToken)?.Value,
+                decimal.TryParse(xmlGrade.SelectSingleNodeAndCacheExpression("ess", token)?.Value,
                     NumberStyles.Any, GlobalSettings.InvariantCultureInfo, out _decESSMultiplier);
                 _intAvailModifier
                     = xmlGrade.SelectSingleNodeAndCacheExpression("avail", token)
@@ -407,7 +410,7 @@ namespace Chummer
                     if (await cboGrade.DoThreadSafeFuncAsync(x => x.Enabled, token: token).ConfigureAwait(false)
                         && strSelectedGrade != null)
                         _strOldSelectedGrade = strSelectedGrade;
-                    blnUpdated = await UpdateGradeMultipliersAsync(strSelectedGrade, token).ConfigureAwait(false);
+                    blnUpdated = UpdateGradeMultipliers(strSelectedGrade, token);
                     if (blnUpdated)
                         await PopulateCategories(token).ConfigureAwait(false);
                 }
@@ -439,7 +442,7 @@ namespace Chummer
             }
         }
 
-        private async void cboGrade_EnabledChanged(object sender, EventArgs e)
+        private async void cboGrade_EnabledChanged(object _, EventArgs e)
         {
             try
             {
@@ -463,7 +466,7 @@ namespace Chummer
             }
         }
 
-        private async void cboCategory_SelectedIndexChanged(object sender, EventArgs e)
+        private async void cboCategory_SelectedIndexChanged(object _, EventArgs e)
         {
             if (Interlocked.CompareExchange(ref _intLoading, 1, 0) > 0)
                 return;
@@ -506,7 +509,7 @@ namespace Chummer
             }
         }
 
-        private async void lstCyberware_SelectedIndexChanged(object sender, EventArgs e)
+        private async void lstCyberware_SelectedIndexChanged(object _, EventArgs e)
         {
             try
             {
@@ -586,20 +589,24 @@ namespace Chummer
                             ? strForceGrade
                             : await cboGrade.DoThreadSafeFuncAsync(x => x.SelectedValue?.ToString(), token: token)
                                 .ConfigureAwait(false);
-                        await UpdateGradeMultipliersAsync(strSelectedGrade, token).ConfigureAwait(false);
+                        UpdateGradeMultipliers(strSelectedGrade, token);
 
                         // If the piece has a Rating value, enable the Rating control, otherwise, disable it and set its value to 0.
                         XPathNavigator xmlRatingNode = xmlCyberware.SelectSingleNodeAndCacheExpression("rating", token);
                         if (xmlRatingNode != null)
                         {
                             string strMinRating = xmlCyberware.SelectSingleNodeAndCacheExpression("minrating", token)?.Value ?? string.Empty;
-                            string strMaxRating = xmlRatingNode.Value;
-                            // Not a simple integer, so we need to start mucking around with strings
-                            (decimal decValue, bool blnIsSuccess) = await ProcessInvariantXPathExpression(xmlCyberware, strMinRating, 1, 0, token).ConfigureAwait(false);
-                            int intMinRating = blnIsSuccess ? decValue.StandardRound() : 1;
+                            int intMinRating = 1;
+                            if (!string.IsNullOrEmpty(strMinRating))
+                            {
+                                // Not a simple integer, so we need to start mucking around with strings
+                                (decimal decValueInner, bool blnIsSuccessInner) = await ProcessInvariantXPathExpression(xmlCyberware, strMinRating, 1, 1, token).ConfigureAwait(false);
+                                intMinRating = blnIsSuccessInner ? decValueInner.StandardRound() : 1;
+                            }
                             await nudRating.DoThreadSafeAsync(x => x.Minimum = intMinRating, token: token).ConfigureAwait(false);
-                            (decValue, blnIsSuccess) = await ProcessInvariantXPathExpression(xmlCyberware, strMaxRating, intMinRating, intMinRating, token).ConfigureAwait(false);
-                            int intMaxRating = blnIsSuccess ? decValue.StandardRound() : 1;
+                            string strMaxRating = xmlRatingNode.Value;
+                            (decimal decValue, bool blnIsSuccess) = await ProcessInvariantXPathExpression(xmlCyberware, strMaxRating, intMinRating, intMinRating, token).ConfigureAwait(false);
+                            int intMaxRating = Math.Max(intMinRating, blnIsSuccess ? decValue.StandardRound() : 1);
                             if (await chkHideOverAvailLimit.DoThreadSafeFuncAsync(x => x.Checked, token: token).ConfigureAwait(false))
                             {
                                 while (intMaxRating > intMinRating
@@ -633,7 +640,7 @@ namespace Chummer
 
                         string strRatingLabel = xmlCyberware.SelectSingleNodeAndCacheExpression("ratinglabel", token)?.Value;
                         strRatingLabel = !string.IsNullOrEmpty(strRatingLabel)
-                            ? string.Format(GlobalSettings.CultureInfo,
+                            ? StringExtensions.FastFormat(
                                             await LanguageManager.GetStringAsync("Label_RatingFormat", token: token).ConfigureAwait(false),
                                             await LanguageManager.GetStringAsync(strRatingLabel, token: token).ConfigureAwait(false))
                             : await LanguageManager.GetStringAsync("Label_Rating", token: token).ConfigureAwait(false);
@@ -700,7 +707,7 @@ namespace Chummer
             }
         }
 
-        private async void ProcessCyberwareInfoChanged(object sender, EventArgs e)
+        private async void ProcessCyberwareInfoChanged(object _, EventArgs e)
         {
             if (_intLoading > 0)
                 return;
@@ -714,7 +721,7 @@ namespace Chummer
             }
         }
 
-        private async void RefreshCurrentList(object sender, EventArgs e)
+        private async void RefreshCurrentList(object _, EventArgs e)
         {
             try
             {
@@ -737,9 +744,6 @@ namespace Chummer
             await gpbEssenceFilter.DoThreadSafeAsync(x => x.Text = strEssenceFilterText, token).ConfigureAwait(false);
 
             // Show/hide essence controls
-            await lblMinimumEssence.DoThreadSafeAsync(x => x.Visible = _blnFilterEssence, token).ConfigureAwait(false);
-            await lblMaximumEssence.DoThreadSafeAsync(x => x.Visible = _blnFilterEssence, token).ConfigureAwait(false);
-            await lblExactEssence.DoThreadSafeAsync(x => x.Visible = _blnFilterEssence, token).ConfigureAwait(false);
             await nudMinimumEssence.DoThreadSafeAsync(x => x.Visible = _blnFilterEssence, token).ConfigureAwait(false);
             await nudMaximumEssence.DoThreadSafeAsync(x => x.Visible = _blnFilterEssence, token).ConfigureAwait(false);
             await nudExactEssence.DoThreadSafeAsync(x => x.Visible = _blnFilterEssence, token).ConfigureAwait(false);
@@ -747,9 +751,6 @@ namespace Chummer
 
             // Show/hide capacity controls
             bool blnFilterCapacity = !_blnFilterEssence;
-            await lblCapacityFilterMinimum.DoThreadSafeAsync(x => x.Visible = blnFilterCapacity, token).ConfigureAwait(false);
-            await lblCapacityFilterMaximum.DoThreadSafeAsync(x => x.Visible = blnFilterCapacity, token).ConfigureAwait(false);
-            await lblCapacityFilterExact.DoThreadSafeAsync(x => x.Visible = blnFilterCapacity, token).ConfigureAwait(false);
             await nudCapacityFilterMinimum.DoThreadSafeAsync(x => x.Visible = blnFilterCapacity, token).ConfigureAwait(false);
             await nudCapacityFilterMaximum.DoThreadSafeAsync(x => x.Visible = blnFilterCapacity, token).ConfigureAwait(false);
             await nudCapacityFilterExact.DoThreadSafeAsync(x => x.Visible = blnFilterCapacity, token).ConfigureAwait(false);
@@ -758,7 +759,7 @@ namespace Chummer
             await RefreshList(_strSelectedCategory, token).ConfigureAwait(false);
         }
 
-        private async void CapacityCostFilter(object sender, EventArgs e)
+        private async void CapacityCostFilter(object sender, EventArgs _)
         {
             if (Interlocked.CompareExchange(ref _intLoading, 1, 0) > 0)
                 return;
@@ -823,7 +824,7 @@ namespace Chummer
             }
         }
 
-        private async void EssenceCostFilter(object sender, EventArgs e)
+        private async void EssenceCostFilter(object sender, EventArgs _)
         {
             if (Interlocked.CompareExchange(ref _intLoading, 1, 0) > 0)
                 return;
@@ -937,7 +938,7 @@ namespace Chummer
         }
 
 
-        private async void nudMarkup_ValueChanged(object sender, EventArgs e)
+        private async void nudMarkup_ValueChanged(object _, EventArgs e)
         {
             if (_intLoading > 0)
                 return;
@@ -952,7 +953,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdOK_Click(object sender, EventArgs e)
+        private async void cmdOK_Click(object _, EventArgs e)
         {
             AddAgain = false;
             try
@@ -965,13 +966,13 @@ namespace Chummer
             }
         }
 
-        private void cmdCancel_Click(object sender, EventArgs e)
+        private void cmdCancel_Click(object _, EventArgs e)
         {
             DialogResult = DialogResult.Cancel;
             Close();
         }
 
-        private async void chkHideBannedGrades_CheckedChanged(object sender, EventArgs e)
+        private async void chkHideBannedGrades_CheckedChanged(object _, EventArgs e)
         {
             if (_intLoading > 0)
                 return;
@@ -995,7 +996,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdOKAdd_Click(object sender, EventArgs e)
+        private async void cmdOKAdd_Click(object _, EventArgs e)
         {
             AddAgain = true;
             try
@@ -1008,7 +1009,7 @@ namespace Chummer
             }
         }
 
-        private async void txtSearch_TextChanged(object sender, EventArgs e)
+        private async void txtSearch_TextChanged(object _, EventArgs e)
         {
             try
             {
@@ -1020,7 +1021,7 @@ namespace Chummer
             }
         }
 
-        private async void chkFree_CheckedChanged(object sender, EventArgs e)
+        private async void chkFree_CheckedChanged(object _, EventArgs e)
         {
             if (_intLoading > 0)
                 return;
@@ -1074,7 +1075,7 @@ namespace Chummer
                 txtSearch.Select(txtSearch.TextLength, 0);
         }
 
-        private async void chkUseCurrentEssence_CheckedChanged(object sender, EventArgs e)
+        private async void chkUseCurrentEssence_CheckedChanged(object _, EventArgs e)
         {
             if (_intLoading > 0)
                 return;
@@ -1101,7 +1102,7 @@ namespace Chummer
             }
         }
 
-        private async void chkUseCurrentNuyen_CheckedChanged(object sender, EventArgs e)
+        private async void chkUseCurrentNuyen_CheckedChanged(object _, EventArgs e)
         {
             if (_intLoading > 0)
                 return;
@@ -1353,9 +1354,9 @@ namespace Chummer
                         AvailabilityValue objTotalAvail = new AvailabilityValue(
                             intRating,
                             await strAvailExpression.CheapReplaceAsync("MinRating",
-                                                                       () => nudRating.DoThreadSafeFuncAsync(
+                                                                       t => nudRating.DoThreadSafeFuncAsync(
                                                                            y => y.Minimum.ToString(
-                                                                               GlobalSettings.InvariantCultureInfo), token: token),
+                                                                               GlobalSettings.InvariantCultureInfo), token: t),
                                                                        token: token).ConfigureAwait(false),
                             _intAvailModifier + (await ImprovementManager.ValueOfAsync(_objCharacter, Improvement.ImprovementType.Availability, strImprovedName: objXmlCyberware.SelectSingleNodeAndCacheExpression("id", token)?.Value, blnIncludeNonImproved: true, token: token).ConfigureAwait(false)).StandardRound());
                         string strAvail = await objTotalAvail.ToStringAsync(token).ConfigureAwait(false);
@@ -1377,7 +1378,7 @@ namespace Chummer
                             strCost = objXmlCyberware.SelectSingleNodeAndCacheExpression("cost", token)?.Value;
                             if (!string.IsNullOrEmpty(strCost))
                             {
-                                strCost = strCost.ProcessFixedValuesString(intRating);
+                                strCost = strCost.ProcessFixedValuesString(intRating, token);
                                 // Check for a Variable Cost.
                                 if (strCost.StartsWith("Variable(", StringComparison.Ordinal))
                                 {
@@ -1525,7 +1526,7 @@ namespace Chummer
                                 }
 
                                 string strEss = objXmlCyberware.SelectSingleNodeAndCacheExpression("ess", token)?.Value ?? string.Empty;
-                                strEss = strEss.ProcessFixedValuesString(intRating);
+                                strEss = strEss.ProcessFixedValuesString(intRating, token);
                                 decESS = (await ProcessInvariantXPathExpression(objXmlCyberware, strEss, intMinRating, intRating, token).ConfigureAwait(false)).Item1;
                                 decESS *= decCharacterESSModifier;
                                 CharacterSettings objSettings = await _objCharacter.GetSettingsAsync(token).ConfigureAwait(false);
@@ -1569,7 +1570,7 @@ namespace Chummer
                         {
                             if (blnSquareBrackets)
                                 strCapacity = strCapacity.Substring(1, strCapacity.Length - 2);
-                            strCapacity = strCapacity.ProcessFixedValuesString(intRating);
+                            strCapacity = strCapacity.ProcessFixedValuesString(intRating, token);
                             if (strCapacity == "[*]" || strCapacity == "*")
                                 await lblCapacity.DoThreadSafeAsync(x => x.Text = "*", token: token).ConfigureAwait(false);
                             else
@@ -1598,7 +1599,7 @@ namespace Chummer
                                         strText = "[" + strText + "]";
                                     await lblCapacity.DoThreadSafeAsync(x => x.Text = strText, token: token).ConfigureAwait(false);
 
-                                    strSecondHalf = strSecondHalf.Trim('[', ']');
+                                    strSecondHalf = strSecondHalf.TrimNoAlloc('[', ']');
                                     if (strSecondHalf.DoesNeedXPathProcessingToBeConvertedToNumber(out decValue))
                                     {
                                         bool blnIsSuccess;
@@ -1937,7 +1938,7 @@ namespace Chummer
                                 string strAvailExpr
                                     = xmlCyberware.SelectSingleNodeAndCacheExpression("avail", token: token)?.Value
                                       ?? string.Empty;
-                                strAvailExpr = strAvailExpr.ProcessFixedValuesString(intMinRating);
+                                strAvailExpr = strAvailExpr.ProcessFixedValuesString(intMinRating, token);
 
                                 if (strAvailExpr.EndsWith('F', 'R'))
                                 {
@@ -1946,7 +1947,7 @@ namespace Chummer
                             }
                         }
 
-                        if (!Upgrading && ParentVehicle == null && !await xmlCyberware.RequirementsMetAsync(_objCharacter, token: token).ConfigureAwait(false))
+                        if (!Upgrading && ParentVehicle == null && !await xmlCyberware.RequirementsMetAsync(_objCharacter, CyberwareParent, token: token).ConfigureAwait(false))
                             continue;
 
                         if (!blnDoUIUpdate)
@@ -1965,7 +1966,7 @@ namespace Chummer
                         // Apply cost filtering
                         if (!blnFree && (decExactCost > 0 || decMinimumCost != 0 || decMaximumCost != 0))
                         {
-                            string strCost = xmlCyberware.SelectSingleNodeAndCacheExpression("cost", token: token)?.Value.ProcessFixedValuesString(intMinRating) ?? "0";
+                            string strCost = xmlCyberware.SelectSingleNodeAndCacheExpression("cost", token: token)?.Value.ProcessFixedValuesString(intMinRating, token) ?? "0";
 
                             decimal decCost = 0;
                             if (!string.IsNullOrEmpty(strCost))
@@ -2013,7 +2014,7 @@ namespace Chummer
                             if (decExactCost > 0)
                             {
                                 // Exact essence filtering (use larger epsilon because of potential fuzziness around markups)
-                                if (Math.Abs(decCost - decExactCost) > DecimalExtensions.DoubleEpsilon)
+                                if (Math.Abs(decCost - decExactCost) > DecimalExtensions.DoubleMantissaEpsilon)
                                 {
                                     continue;
                                 }
@@ -2030,7 +2031,7 @@ namespace Chummer
                         if (blnFilterEssence && (decExactEssence > 0 || decMinimumEssence != 0 || decMaximumEssence != 0))
                         {
                             string strEssenceExpr = xmlCyberware.SelectSingleNodeAndCacheExpression("ess", token: token)?.Value ?? "0";
-                            strEssenceExpr = strEssenceExpr.ProcessFixedValuesString(intMinRating);
+                            strEssenceExpr = strEssenceExpr.ProcessFixedValuesString(intMinRating, token);
 
                             decimal decEssenceCost = 0;
                             if (!string.IsNullOrEmpty(strEssenceExpr) && strEssenceExpr.DoesNeedXPathProcessingToBeConvertedToNumber(out decEssenceCost))
@@ -2090,7 +2091,7 @@ namespace Chummer
                             }
 
                             // Process fixed values (like Rating) - use the minimum rating for capacity calculation
-                            strCapacityToCheck = strCapacityToCheck.ProcessFixedValuesString(intMinRating);
+                            strCapacityToCheck = strCapacityToCheck.ProcessFixedValuesString(intMinRating, token);
 
                             decimal decCapacity = 0;
                             if (strCapacityToCheck == "*")
@@ -2161,7 +2162,7 @@ namespace Chummer
                         {
                             // Add after sort so that it's always at the end
                             lstCyberwares.Add(new ListItem(string.Empty,
-                                                           string.Format(GlobalSettings.CultureInfo,
+                                                           StringExtensions.FastFormat(GlobalSettings.CultureInfo,
                                                                          await LanguageManager.GetStringAsync(
                                                                                  "String_RestrictedItemsHiddenEssence",
                                                                                  token: token)
@@ -2233,7 +2234,7 @@ namespace Chummer
             if (string.IsNullOrEmpty(strSelectedId))
                 return;
             string strSelectedGradeId = await cboGrade.DoThreadSafeFuncAsync(x => x.SelectedValue?.ToString(), token: token).ConfigureAwait(false);
-            if (string.Equals(strSelectedGradeId, "__NO_GRADES_AVAILABLE__", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(strSelectedGradeId, NoGradeSelected, StringComparison.OrdinalIgnoreCase))
             {
                 await Program.ShowScrollableMessageBoxAsync(this,
                     await LanguageManager.GetStringAsync("Message_NoGradesAvailable", token: token).ConfigureAwait(false),
@@ -2263,7 +2264,7 @@ namespace Chummer
                 if (strCapacity?.Contains('[') == true)
                 {
                     strCapacity = strCapacity.Substring(1, strCapacity.Length - 2);
-                    strCapacity = strCapacity.ProcessFixedValuesString(intRating);
+                    strCapacity = strCapacity.ProcessFixedValuesString(intRating, token);
 
                     decimal decCapacity = 0;
                     if (strCapacity != "*" && strCapacity.DoesNeedXPathProcessingToBeConvertedToNumber(out decCapacity))
@@ -2283,7 +2284,7 @@ namespace Chummer
 
                     if (decMaximumCapacityUsed < decCapacity)
                     {
-                        await Program.ShowScrollableMessageBoxAsync(this, string.Format(GlobalSettings.CultureInfo, await LanguageManager.GetStringAsync("Message_OverCapacityLimit", token: token).ConfigureAwait(false),
+                        await Program.ShowScrollableMessageBoxAsync(this, StringExtensions.FastFormat(await LanguageManager.GetStringAsync("Message_OverCapacityLimit", token: token).ConfigureAwait(false),
                                 decMaximumCapacityUsed.ToString("#,0.##", GlobalSettings.CultureInfo),
                                 decCapacity.ToString("#,0.##", GlobalSettings.CultureInfo)),
                             await LanguageManager.GetStringAsync("MessageTitle_OverCapacityLimit", token: token).ConfigureAwait(false), MessageBoxButtons.OK, MessageBoxIcon.Information, token: token).ConfigureAwait(false);
@@ -2291,7 +2292,7 @@ namespace Chummer
                     }
                 }
             }
-            if (!Upgrading && ParentVehicle == null && !await objCyberwareNode.RequirementsMetAsync(_objCharacter, strLocalName: await LanguageManager.GetStringAsync(WindowMode == Mode.Cyberware ? "String_SelectPACKSKit_Cyberware" : "String_SelectPACKSKit_Bioware", token: token).ConfigureAwait(false), token: token).ConfigureAwait(false))
+            if (!Upgrading && ParentVehicle == null && !await objCyberwareNode.RequirementsMetAsync(_objCharacter, CyberwareParent, strLocalName: await LanguageManager.GetStringAsync(WindowMode == Mode.Cyberware ? "String_SelectPACKSKit_Cyberware" : "String_SelectPACKSKit_Bioware", token: token).ConfigureAwait(false), token: token).ConfigureAwait(false))
                 return;
 
             string strForceGrade = objCyberwareNode.SelectSingleNodeAndCacheExpression("forcegrade", token: token)?.Value;
@@ -2431,7 +2432,7 @@ namespace Chummer
                     if (lstGrade.Count == 0)
                     {
                         string strNoGradesAvailable = await LanguageManager.GetStringAsync("String_NoGradesAvailable", token: token).ConfigureAwait(false);
-                        lstGrade.Add(new ListItem("__NO_GRADES_AVAILABLE__", strNoGradesAvailable));
+                        lstGrade.Add(new ListItem(NoGradeSelected, strNoGradesAvailable));
                     }
 
                     string strOldSelected = await cboGrade.DoThreadSafeFuncAsync(x => x.SelectedValue?.ToString(), token: token).ConfigureAwait(false);
@@ -2454,7 +2455,7 @@ namespace Chummer
                         }
 
                         bool blnNoGradesAvailable = lstGrade.Count == 1
-                                                    && string.Equals(lstGrade[0].Value.ToString(), "__NO_GRADES_AVAILABLE__",
+                                                    && string.Equals(lstGrade[0].Value.ToString(), NoGradeSelected,
                                                         StringComparison.OrdinalIgnoreCase);
                         await cboGrade.DoThreadSafeAsync(x =>
                         {
@@ -2545,7 +2546,7 @@ namespace Chummer
             _blnPopulatingCategories = false;
         }
 
-        private async void OpenSourceFromLabel(object sender, EventArgs e)
+        private async void OpenSourceFromLabel(object sender, EventArgs _)
         {
             try
             {
@@ -2563,7 +2564,7 @@ namespace Chummer
             if (string.IsNullOrEmpty(strExpression))
                 return new ValueTuple<decimal, bool>(0, true);
             bool blnSuccess = true;
-            strExpression = strExpression.ProcessFixedValuesString(intRating).TrimStart('+');
+            strExpression = strExpression.ProcessFixedValuesString(intRating, token).TrimStartNoAlloc('+');
             if (strExpression.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decValue))
             {
                 blnSuccess = false;
@@ -2573,23 +2574,18 @@ namespace Chummer
                     {
                         sbdValue.Append(strExpression);
                         await sbdValue.CheapReplaceAsync(strExpression, "{Parent Cost}",
-                            () => _strCachedParentCost.GetValueAsync(token), token: token).ConfigureAwait(false);
+                            t => _strCachedParentCost.GetValueAsync(t), token: token).ConfigureAwait(false);
                         await sbdValue.CheapReplaceAsync(strExpression, "Parent Cost",
-                            () => _strCachedParentCost.GetValueAsync(token), token: token).ConfigureAwait(false);
+                            t => _strCachedParentCost.GetValueAsync(t), token: token).ConfigureAwait(false);
                         await sbdValue.CheapReplaceAsync(strExpression, "{Parent Gear Cost}",
-                            () => _strCachedParentGearCost.GetValueAsync(token), token: token).ConfigureAwait(false);
+                            t => _strCachedParentGearCost.GetValueAsync(t), token: token).ConfigureAwait(false);
                         await sbdValue.CheapReplaceAsync(strExpression, "Parent Gear Cost",
-                            () => _strCachedParentGearCost.GetValueAsync(token), token: token).ConfigureAwait(false);
+                            t => _strCachedParentGearCost.GetValueAsync(t), token: token).ConfigureAwait(false);
                         // Deliberately don't replace "Gear Cost" and "Children Cost" so that they get properly displayed in the UI
-
-                        await sbdValue.CheapReplaceAsync(strExpression, "{MinRating}",
-                            () => intMinRating.ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
-                        await sbdValue.CheapReplaceAsync(strExpression, "MinRating",
-                            () => intMinRating.ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
-                        await sbdValue.CheapReplaceAsync(strExpression, "{Rating}",
-                            () => intRating.ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
-                        await sbdValue.CheapReplaceAsync(strExpression, "Rating",
-                            () => intRating.ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
+                        string strMinRating = intMinRating.ToString(GlobalSettings.InvariantCultureInfo);
+                        sbdValue.Replace("{MinRating}", strMinRating).Replace("MinRating", strMinRating);
+                        string strRating = intRating.ToString(GlobalSettings.InvariantCultureInfo);
+                        sbdValue.Replace("{Rating}", strRating).Replace("Rating", strRating);
 
                         Dictionary<string, int> dicVehicleValues = null;
                         if (strExpression.Contains("{STR") || strExpression.Contains("{AGI"))

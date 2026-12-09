@@ -30,6 +30,7 @@
     <InformationalVersion>5.225.0.0</InformationalVersion>
     <ApplicationVersion>5.225.0.0</ApplicationVersion>
     <VersionPrefix>5.225.0.0</VersionPrefix>
+    <MSTestParallelizeScope>None</MSTestParallelizeScope>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="WindowsBase" />
@@ -156,16 +157,16 @@
     <ProjectReference Include="$(SolutionDir)Chummer\Chummer.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" Version="4.14.0">
+    <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" Version="5.12.0">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
-    <PackageReference Include="Microsoft.CodeAnalysis.NetAnalyzers" Version="10.0.102">
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.NetAnalyzers" Version="11.0.100">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="MSTest" Version="4.0.2" />
-    <PackageReference Include="XMLUnit.Core" Version="2.11.1" />
+    <PackageReference Include="MSTest" Version="4.5.3" />
+    <PackageReference Include="XMLUnit.Core" Version="2.11.2" />
   </ItemGroup>
 </Project>

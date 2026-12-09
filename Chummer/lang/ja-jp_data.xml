@@ -18,7 +18,6 @@
     https://github.com/chummer5a/chummer5a
 -->
 <!-- この言語ファイルは、AhonokoP氏が作成されたものを元に日本語版5版を参考にai-tsurugiが追加で日本語化作業を行っています -->
-
 <chummer>
   <version>-497</version>
   <chummer file="armor.xml">
@@ -1245,6 +1244,276 @@
       </armor>
     </armors>
     <mods>
+      <mod>
+        <id>9ee8e6ad-2472-485d-ae42-d1978749b456</id>
+        <name>Electrochromic Clothing</name>
+        <translate>エレクトロクロミック・クロージング</translate>
+      </mod>
+      <mod>
+        <id>3fdd4706-9052-4c6b-8c2c-61dbb5c1f16f</id>
+        <name>Feedback Clothing</name>
+        <translate>フィードバック・クロージング</translate>
+      </mod>
+      <mod>
+        <id>142031f9-ab13-4dd0-a5a4-2cc4d06055ea</id>
+        <name>(Synth)Leather</name>
+        <translate>（合成）レザー</translate>
+      </mod>
+      <mod>
+        <id>480b7c5d-758b-4833-8bfd-9487e2455f7d</id>
+        <name>Chemical Protection</name>
+        <translate>化学防護</translate>
+      </mod>
+      <mod>
+        <id>1e002d2e-cd93-4cef-a666-b6c6449f4e9f</id>
+        <name>Chemical Seal</name>
+        <translate>化学遮断</translate>
+      </mod>
+      <mod>
+        <id>dd246520-7306-40fb-88b4-c9cb031208fc</id>
+        <name>Fire Resistance</name>
+        <translate>耐火</translate>
+      </mod>
+      <mod>
+        <id>497b5d6b-df0c-401d-91de-42a224b1fa87</id>
+        <name>Insulation</name>
+        <translate>断熱</translate>
+      </mod>
+      <mod>
+        <id>0cfb049a-a1bd-4daa-96be-9468c37d9c3c</id>
+        <name>Nonconductivity</name>
+        <translate>非導電</translate>
+      </mod>
+      <mod>
+        <id>ba32a6e9-4e6f-47fe-8fd7-c3194a5174d6</id>
+        <name>Thermal Damping</name>
+        <translate>熱感知抑制</translate>
+      </mod>
+      <mod>
+        <id>71c20b15-de11-49eb-93fe-f4d7491283e3</id>
+        <name>Full Body Armor: Helmet</name>
+        <translate>フルボディアーマー：ヘルメット</translate>
+      </mod>
+      <mod>
+        <id>69423033-a7f8-4b80-96c6-0c4a91cd32aa</id>
+        <name>Full Body Armor: Chemical Seal</name>
+        <translate>フルボディアーマー：化学遮断</translate>
+      </mod>
+      <mod>
+        <id>ab16b276-00b3-402e-8629-b38e2905e12f</id>
+        <name>Full Body Armor: Environment Adaptation</name>
+        <translate>フルボディアーマー：環境適応</translate>
+      </mod>
+      <mod>
+        <id>812a7926-3980-4c26-9935-5f1b66abacda</id>
+        <name>Urban Explorer Jumpsuit: Helmet</name>
+        <translate>アーバンエクスプローラー・ジャンプスーツ：ヘルメット</translate>
+      </mod>
+      <mod>
+        <id>dbdaf817-9bfa-4938-a195-b53c63b53e7c</id>
+        <name>Shock Frills</name>
+        <translate>ショックフリル</translate>
+      </mod>
+      <mod>
+        <id>84c3dbd2-6d47-4045-a5d6-7dc926b3ff42</id>
+        <name>Liner - Fire Resistance (6)</name>
+        <translate>ライナー - 耐火 (6)</translate>
+      </mod>
+      <mod>
+        <id>0cbf733c-1fd0-48ae-be2c-b3afe0036fd0</id>
+        <name>Liner - Chemical Protection (6)</name>
+        <translate>ライナー - 化学防護 (6)</translate>
+      </mod>
+      <mod>
+        <id>af3208a9-05b5-47bb-92a1-f3d2ea82f6f0</id>
+        <name>Liner - Insulation (6)</name>
+        <translate>ライナー - 断熱 (6)</translate>
+      </mod>
+      <mod>
+        <id>a2d20826-cc8f-4cb7-84b9-70aee5daae71</id>
+        <name>Liner - Fire Resistance (5)</name>
+        <translate>ライナー - 耐火 (5)</translate>
+      </mod>
+      <mod>
+        <id>995423dc-2fb4-405c-943f-261e6f52df15</id>
+        <name>Liner - Chemical Protection (5)</name>
+        <translate>ライナー - 化学防護 (5)</translate>
+      </mod>
+      <mod>
+        <id>53669b97-36a8-4c54-b894-76c507933be9</id>
+        <name>Liner - Insulation (5)</name>
+        <translate>ライナー - 断熱 (5)</translate>
+      </mod>
+      <mod>
+        <id>b3965c7d-3e19-4aad-9dc0-1ec5b62daea5</id>
+        <name>Liner - Fire Resistance (4)</name>
+        <translate>ライナー - 耐火 (4)</translate>
+      </mod>
+      <mod>
+        <id>ca385470-fdfb-4ac2-bb4d-f88de768541b</id>
+        <name>Liner - Chemical Protection (4)</name>
+        <translate>ライナー - 化学防護 (4)</translate>
+      </mod>
+      <mod>
+        <id>a0043353-1825-42cb-94b2-ddf35b3089b5</id>
+        <name>Liner - Insulation (4)</name>
+        <translate>ライナー - 断熱 (4)</translate>
+      </mod>
+      <mod>
+        <id>f22cd9de-78ce-4ec1-9485-932c47638f52</id>
+        <name>Liner - Fire Resistance (3)</name>
+        <translate>ライナー - 耐火 (3)</translate>
+      </mod>
+      <mod>
+        <id>ba6e7ab8-9e19-41ea-b124-bad6c8d1a515</id>
+        <name>Liner - Chemical Protection (3)</name>
+        <translate>ライナー - 化学防護 (3)</translate>
+      </mod>
+      <mod>
+        <id>cee9f035-3668-4736-b0f2-7607d7156995</id>
+        <name>Liner - Insulation (3)</name>
+        <translate>ライナー - 断熱 (3)</translate>
+      </mod>
+      <mod>
+        <id>8a119129-4c6f-40ab-9832-a61295ee715f</id>
+        <name>Liner - Fire Resistance (2)</name>
+        <translate>ライナー - 耐火 (2)</translate>
+      </mod>
+      <mod>
+        <id>fed9e56c-c1b8-4c68-a16a-4bceb011bc62</id>
+        <name>Liner - Chemical Protection (2)</name>
+        <translate>ライナー - 化学防護 (2)</translate>
+      </mod>
+      <mod>
+        <id>1bff09e4-ea20-4705-ac7b-5bea4a03d925</id>
+        <name>Liner - Insulation (2)</name>
+        <translate>ライナー - 断熱 (2)</translate>
+      </mod>
+      <mod>
+        <id>825652da-5c82-4362-b84e-9fee4c5c6fe1</id>
+        <name>Liner - Fire Resistance (1)</name>
+        <translate>ライナー - 耐火 (1)</translate>
+      </mod>
+      <mod>
+        <id>38942921-ff61-4cdc-937e-3afc951dfcc8</id>
+        <name>Liner - Chemical Protection (1)</name>
+        <translate>ライナー - 化学防護 (1)</translate>
+      </mod>
+      <mod>
+        <id>2cd3a1ed-e44e-4e62-a1d8-9d7271e97575</id>
+        <name>Liner - Insulation (1)</name>
+        <translate>ライナー - 断熱 (1)</translate>
+      </mod>
+      <mod>
+        <id>38168e21-833e-4ab3-8e5c-186468b70ef9</id>
+        <name>Custom Fit</name>
+        <translate>カスタムフィット</translate>
+      </mod>
+      <mod>
+        <id>0d74f2f6-74bf-4c7e-afdf-d44f24c3ac12</id>
+        <name>Custom Fit (Stack)</name>
+        <translate>カスタムフィット(累積)</translate>
+      </mod>
+      <mod>
+        <id>6a4274bb-307d-433d-a1a7-75be52eacb93</id>
+        <name>Gear Access</name>
+        <translate>装備アクセス</translate>
+      </mod>
+      <mod>
+        <id>13835ff2-7b9e-47c3-9d8b-7b9a2dbe499d</id>
+        <name>Newest Model</name>
+        <translate>最新モデル</translate>
+      </mod>
+      <mod>
+        <id>a164ac4e-4225-4d82-9785-02ffd39f6566</id>
+        <name>Illuminating</name>
+        <translate>発光</translate>
+      </mod>
+      <mod>
+        <id>8be2bd6a-5fe5-4931-8d6e-9cb95a0b959f</id>
+        <name>Restrictive</name>
+        <translate>動きにくい</translate>
+      </mod>
+      <mod>
+        <id>ebabbd5f-6fd9-4b9a-9350-a251e8652b4b</id>
+        <name>Padded</name>
+        <translate>急所保護</translate>
+      </mod>
+      <mod>
+        <id>53a61bf1-65c3-4c28-b47f-026de40973a4</id>
+        <name>Rapid Transit: Elite</name>
+        <translate>ラピッド・トランジット：エリート</translate>
+      </mod>
+      <mod>
+        <id>a071b454-8a50-4c76-a162-8e086b0ec001</id>
+        <name>Rapid Transit: Platinum</name>
+        <translate>ラピッド・トランジット：プラチナ</translate>
+      </mod>
+      <mod>
+        <id>9a1a569f-4c0c-4291-af5b-89e1334e95b4</id>
+        <name>Rapid Transit: Diamond</name>
+        <translate>ラピッド・トランジット：ダイヤモンド</translate>
+      </mod>
+      <mod>
+        <id>a7d97d66-1f6e-4521-a283-907ca1cd7436</id>
+        <name>Nightshade IR and Contacts</name>
+        <translate>ナイトシェードIRとコンタクト</translate>
+      </mod>
+      <mod>
+        <id>5a0965bd-759c-4e41-8c47-2b87c9de06d6</id>
+        <name>Auto-Injector</name>
+        <translate>自動注射器</translate>
+      </mod>
+      <mod>
+        <id>1a76f859-9511-42cc-85a7-560b813f6a92</id>
+        <name>Fresnel Fabric</name>
+        <translate>フレネル布</translate>
+      </mod>
+      <mod>
+        <id>6c18ff9b-7b46-4311-ac4b-a57733d01df7</id>
+        <name>Pulse Weave</name>
+        <translate>パルス・ウィーブ</translate>
+      </mod>
+      <mod>
+        <id>13047906-3ea3-425c-a3ff-4666cb1a05f5</id>
+        <name>Shock Weave</name>
+        <translate>ショック・ウィーブ</translate>
+      </mod>
+      <mod>
+        <id>c5a66977-3a0b-489f-b7e5-e30965171f8b</id>
+        <name>Universal Mirror Material</name>
+        <translate>自在反射材</translate>
+      </mod>
+      <mod>
+        <id>cf8accf5-4117-4419-ab73-957489038ab9</id>
+        <name>YNT Softweave Armor</name>
+        <translate>YNT ソフトウィーブ・アーマー</translate>
+      </mod>
+      <mod>
+        <id>63f94362-9778-47a6-8317-f306b199277e</id>
+        <name>Ruthenium Polymer Coating</name>
+        <translate>ルテニウム・ポリマー・コーティング</translate>
+      </mod>
+      <mod>
+        <id>b5283cb0-3676-44d3-a7e9-dee099416295</id>
+        <name>Radiation Shielding</name>
+        <translate>放射線遮蔽</translate>
+      </mod>
+      <mod>
+        <id>ed43ded4-1b2f-410a-9322-166c39306d03</id>
+        <name>Gel Packs</name>
+        <translate>ゲルパック</translate>
+      </mod>
+      <mod>
+        <id>a523fbcf-58d5-4727-9dd5-6fbe6b4acbdf</id>
+        <name>Responsive Interface Gear: Armor</name>
+        <translate>レスポンシブ・インターフェース・ギア(RIG)：アーマー</translate>
+      </mod>
+      <mod>
+        <id>a9c0aeb2-e7c5-4cc3-819e-f865545c7b66</id>
+        <name>Responsive Interface Gear: Helmet</name>
+        <translate>レスポンシブ・インターフェース・ギア(RIG)：ヘルメット</translate>
+      </mod>
     </mods>
   </chummer>
   <chummer file="bioware.xml">
@@ -2357,8 +2626,8 @@
       </bioware>
       <bioware>
         <id>b69a23aa-4543-4e8a-95a1-4a0f9f5250e9</id>
-        <name>Revitilization</name>
-        <translate>Revitilization</translate>
+        <name>Revitalization</name>
+        <translate>Revitalization</translate>
         <altpage>157</altpage>
       </bioware>
       <bioware>
@@ -10939,7 +11208,7 @@
       <category translate="Matrix Accessories">Matrix Accessories</category>
       <category translate="Booster Chips">Booster Chips</category>
       <category translate="Custom Cyberdeck Attributes">Custom Cyberdeck Attributes</category>
-      <category translate="Custom Drug">Custom Drug</category>
+      <category translate="Custom Drugs">Custom Drugs</category>
       <category translate="Paydata">Paydata</category>
       <category translate="Printing">Printing</category>
       <category translate="Reporter Gear">Reporter Gear</category>
@@ -17274,8 +17543,8 @@
       </gear>
       <gear>
         <id>623827ad-2707-4522-ae26-615a6fdcd3a9</id>
-        <name>Taranke Tiger</name>
-        <translate>Taranke Tiger</translate>
+        <name>Tanake Tiger</name>
+        <translate>Tanake Tiger</translate>
         <altpage>143</altpage>
       </gear>
       <gear>
@@ -17820,8 +18089,8 @@
       </gear>
       <gear>
         <id>65f9b202-299c-4cc9-8979-67ebcb208e32</id>
-        <name>MTC Sarari-Man, Terminal (2050)</name>
-        <translate>MTC Sarari-Man, Terminal (2050)</translate>
+        <name>MCT Sarari-Man, Terminal (2050)</name>
+        <translate>MCT Sarari-Man, Terminal (2050)</translate>
         <altpage>170</altpage>
       </gear>
       <gear>
@@ -28658,7 +28927,7 @@
       </quality>
       <quality>
         <id>db579224-99c7-48e0-84ab-77a987a84f4a</id>
-        <name>Double Jointed</name>
+        <name>Double-Jointed</name>
         <translate>柔軟</translate>
         <altpage>111</altpage>
       </quality>
@@ -38796,7 +39065,7 @@
       <spell>
         <id>e59a2be4-41b5-4b3e-aa5b-c4881a021cae</id>
         <name>Net Bind</name>
-        <translate>Net Bind</translate>
+        <translate>Net</translate>
         <altpage>113</altpage>
       </spell>
       <spell>
@@ -40029,8 +40298,8 @@
       </tradition>
       <tradition>
         <id>4eaf37d8-1fa9-4ba3-898a-3130a62fe09e</id>
-        <name>Svetoid</name>
-        <translate>Svetoid</translate>
+        <name>Svetovid</name>
+        <translate>Svetovid</translate>
         <altpage>115</altpage>
       </tradition>
       <tradition>
@@ -41130,14 +41399,14 @@
       </vehicle>
       <vehicle>
         <id>026beaac-5e92-4210-943a-97f5455d98ec</id>
-        <name>Dodge Hurricane Crew Modell</name>
-        <translate>Dodge Hurricane Crew Modell</translate>
+        <name>Dodge Hurricane Crew Model</name>
+        <translate>Dodge Hurricane Crew Model</translate>
         <altpage>42</altpage>
       </vehicle>
       <vehicle>
         <id>4d38b501-1b40-4eb2-a4be-4ec0fb099cdf</id>
-        <name>Dodge Hurricane Security Modell</name>
-        <translate>Dodge Hurricane Security Modell</translate>
+        <name>Dodge Hurricane Security Model</name>
+        <translate>Dodge Hurricane Security Model</translate>
         <altpage>42</altpage>
       </vehicle>
       <vehicle>
@@ -41148,14 +41417,14 @@
       </vehicle>
       <vehicle>
         <id>3748c902-c5f0-4173-bc4e-d5fab28418bc</id>
-        <name>Mercedes-Benz Tornado Crew Modell</name>
-        <translate>Mercedes-Benz Tornado Crew Modell</translate>
+        <name>Mercedes-Benz Tornado Crew Model</name>
+        <translate>Mercedes-Benz Tornado Crew Model</translate>
         <altpage>42</altpage>
       </vehicle>
       <vehicle>
         <id>d823558b-3d98-47eb-924a-3f3db1565eb1</id>
-        <name>Mercedes-Benz Tornado Security Modell</name>
-        <translate>Mercedes-Benz Tornado Security Modell</translate>
+        <name>Mercedes-Benz Tornado Security Model</name>
+        <translate>Mercedes-Benz Tornado Security Model</translate>
         <altpage>42</altpage>
       </vehicle>
       <vehicle>
@@ -41178,8 +41447,8 @@
       </vehicle>
       <vehicle>
         <id>453d90d0-8ec0-4d0a-9478-1dde666c0b24</id>
-        <name>Mercedes-Benz CityMog / Dodge City Basis Modell</name>
-        <translate>Mercedes-Benz CityMog / Dodge City Basis Modell</translate>
+        <name>Mercedes-Benz CityMog / Dodge City Basis Model</name>
+        <translate>Mercedes-Benz CityMog / Dodge City Basis Model</translate>
         <altpage>42</altpage>
       </vehicle>
       <vehicle>
@@ -41358,8 +41627,8 @@
       </vehicle>
       <vehicle>
         <id>90234226-413e-4fac-89ce-ffce9db69b12</id>
-        <name>Ruhrmetal Wolf II</name>
-        <translate>Ruhrmetal Wolf II</translate>
+        <name>Ruhrmetall Wolf II</name>
+        <translate>Ruhrmetall Wolf II</translate>
         <altpage>77</altpage>
       </vehicle>
       <vehicle>
@@ -41730,8 +41999,8 @@
       </vehicle>
       <vehicle>
         <id>0ff86ef9-e35d-4f8f-bc64-0303f81f11c7</id>
-        <name>NeoNET Prarie Dog (Small)</name>
-        <translate>NeoNET Prarie Dog (Small)</translate>
+        <name>NeoNET Prairie Dog (Small)</name>
+        <translate>NeoNET Prairie Dog (Small)</translate>
         <altpage>134</altpage>
       </vehicle>
       <vehicle>
@@ -41850,8 +42119,8 @@
       </vehicle>
       <vehicle>
         <id>e0343c07-3a15-4596-bcc0-5a2d6d160a6b</id>
-        <name>Saeder-Krupp MK-170 Neptune (Large)</name>
-        <translate>Saeder-Krupp MK-170 Neptune (Large)</translate>
+        <name>Saeder-Krupp MK-17D Neptune (Large)</name>
+        <translate>Saeder-Krupp MK-17D Neptune (Large)</translate>
         <altpage>143</altpage>
       </vehicle>
       <vehicle>
@@ -41910,8 +42179,8 @@
       </vehicle>
       <vehicle>
         <id>b448855b-57e7-435a-b523-174adb276674</id>
-        <name>NeoNET Juggernaut</name>
-        <translate>NeoNET Juggernaut</translate>
+        <name>NeoNET Juggernaught</name>
+        <translate>NeoNET Juggernaught</translate>
         <altpage>147</altpage>
       </vehicle>
       <vehicle>
@@ -42108,8 +42377,8 @@
       </vehicle>
       <vehicle>
         <id>bc26a329-cf64-4a2d-841a-599f480762ff</id>
-        <name>Hughes Stallion WK-4 (2050)</name>
-        <translate>Hughes Stallion WK-4 (2050)</translate>
+        <name>Hughes WK-2 Stallion (2050)</name>
+        <translate>Hughes WK-2 Stallion (2050)</translate>
         <altpage>210</altpage>
       </vehicle>
       <vehicle>
@@ -44737,7 +45006,7 @@
       </weapon>
       <weapon>
         <id>08e04ae5-ee6f-451d-8dc9-7873b6f9d3a5</id>
-        <name>Ultamax MMG</name>
+        <name>Ultimax MMG</name>
         <translate>アルティマックス MMG</translate>
         <altpage>30</altpage>
       </weapon>
@@ -44803,7 +45072,7 @@
       </weapon>
       <weapon>
         <id>fd7f400f-c8d5-4e8c-94aa-001109635f19</id>
-        <name>Nissan Optimum II</name>
+        <name>Nitama Optimum II</name>
         <translate>ニッサン オプティマム II</translate>
         <altpage>38</altpage>
       </weapon>
@@ -45043,7 +45312,7 @@
       </weapon>
       <weapon>
         <id>c0857027-d3b2-4677-bc97-3f98bcc6f80f</id>
-        <name>Ultamax HMG-2</name>
+        <name>Ultimax HMG-2</name>
         <translate>アルティマックス HMG-2</translate>
         <altpage>45</altpage>
       </weapon>
@@ -45517,7 +45786,7 @@
       </weapon>
       <weapon>
         <id>232dfc49-21ad-4b90-b05f-e5523b3ee142</id>
-        <name>Nissan Optimum II Shotgun</name>
+        <name>Nitama Optimum II Shotgun</name>
         <translate>ニッサン　オプティマム II ショットガン</translate>
         <altpage>38</altpage>
       </weapon>
@@ -46219,8 +46488,8 @@
       </weapon>
       <weapon>
         <id>847a9604-0890-4f24-bea2-83d372feef7e</id>
-        <name>Beretta Modell 101T (2050)</name>
-        <translate>Beretta Modell 101T (2050)</translate>
+        <name>Beretta Model 101T (2050)</name>
+        <translate>Beretta Model 101T (2050)</translate>
         <altpage>184</altpage>
       </weapon>
       <weapon>
@@ -46291,14 +46560,14 @@
       </weapon>
       <weapon>
         <id>459205e8-54bd-44aa-ba25-f7fb8d056d70</id>
-        <name>AK-97 Karabiner (2050)</name>
-        <translate>AK-97 Karabiner (2050)</translate>
+        <name>AK-97 Carbine (2050)</name>
+        <translate>AK-97 Carbine (2050)</translate>
         <altpage>185</altpage>
       </weapon>
       <weapon>
         <id>fe671fb0-85ba-4d10-9fa6-e3dff6c55645</id>
-        <name>Beretta Modell 70 (2050)</name>
-        <translate>Beretta Modell 70 (2050)</translate>
+        <name>Beretta Model 70 (2050)</name>
+        <translate>Beretta Model 70 (2050)</translate>
         <altpage>185</altpage>
       </weapon>
       <weapon>
@@ -48237,8 +48506,8 @@
       </accessory>
       <accessory>
         <id>e6b1550c-c392-4e85-b618-04f8a09b8020</id>
-        <name>Gyro Mount, default (2050) </name>
-        <translate>Gyro Mount, default (2050) </translate>
+        <name>Gyro Mount, Default (2050) </name>
+        <translate>Gyro Mount, Default (2050) </translate>
         <altpage>189</altpage>
       </accessory>
       <accessory>
@@ -49540,16 +49809,16 @@
       </mentor>
       <mentor>
         <id>46f88748-8c6c-4230-ad59-2eccb463cc35</id>
-        <name>Architect</name>
-        <translate>Architect</translate>
+        <name>Architect (The Builder)</name>
+        <translate>Architect (The Builder)</translate>
         <altadvantage>+1 limit and +1 dice pool bonus for Edit actions.</altadvantage>
         <altdisadvantage>–1 limit and –1 dice for Snoop actions.</altdisadvantage>
         <altpage>103</altpage>
       </mentor>
       <mentor>
         <id>690ccad8-3f42-4d62-a358-e099747fc4e4</id>
-        <name>Archivist (The Record Keeper)</name>
-        <translate>Archivist (The Record Keeper)</translate>
+        <name>Archivist (The Secret Keeper)</name>
+        <translate>Archivist (The Secret Keeper)</translate>
         <altadvantage>+1 limit and +1 dice pool bonus for Browse actions and digital legwork.</altadvantage>
         <altdisadvantage>–1 limit for Edit actions designed to destroy data.</altdisadvantage>
         <altpage>177</altpage>
@@ -50215,32 +50484,6 @@
     </metatypes>
   </chummer>
   <chummer file="drugcomponents.xml">
-    <grades>
-      <grade>
-        <id>b00a075a-2c2c-4816-bb4a-0d0a33d06370</id>
-        <name>Standard</name>
-        <translate>Standard</translate>
-        <altpage>190</altpage>
-      </grade>
-      <grade>
-        <id>b8b70858-6433-451a-835b-49b67d7b63e2</id>
-        <name>Street Cooked</name>
-        <translate>Street Cooked</translate>
-        <altpage>190</altpage>
-      </grade>
-      <grade>
-        <id>b3366009-4884-44d7-9efa-34e213a75e7e</id>
-        <name>Pharmaceutical</name>
-        <translate>Pharmaceutical</translate>
-        <altpage>190</altpage>
-      </grade>
-      <grade>
-        <id>cd20695d-fedb-476b-956b-1a1ecdd65f03</id>
-        <name>Designer</name>
-        <translate>Designer</translate>
-        <altpage>190</altpage>
-      </grade>
-    </grades>
     <drugcomponents>
       <drugcomponent>
         <id>33ae6b1c-62f6-4824-967d-0e2b37c7d1b9</id>
@@ -50292,8 +50535,8 @@
       </drugcomponent>
       <drugcomponent>
         <id>04f24ebd-e1cc-4b57-abe7-c8aa3fa91539</id>
-        <name>Lighting</name>
-        <translate>Lighting</translate>
+        <name>Lightning</name>
+        <translate>Lightning</translate>
         <altpage>190</altpage>
       </drugcomponent>
       <drugcomponent>
@@ -50434,5 +50677,33 @@
         <translate>Looks like you're into some pretty fine shootin' there, Tex.</translate>
       </tip>
     </tips>
+  </chummer>
+  <chummer file="drugs.xml">
+    <grades>
+      <grade>
+        <id>b00a075a-2c2c-4816-bb4a-0d0a33d06370</id>
+        <name>Standard</name>
+        <translate>Standard</translate>
+        <altpage>190</altpage>
+      </grade>
+      <grade>
+        <id>b8b70858-6433-451a-835b-49b67d7b63e2</id>
+        <name>Street Cooked</name>
+        <translate>Street Cooked</translate>
+        <altpage>190</altpage>
+      </grade>
+      <grade>
+        <id>b3366009-4884-44d7-9efa-34e213a75e7e</id>
+        <name>Pharmaceutical</name>
+        <translate>Pharmaceutical</translate>
+        <altpage>190</altpage>
+      </grade>
+      <grade>
+        <id>cd20695d-fedb-476b-956b-1a1ecdd65f03</id>
+        <name>Designer</name>
+        <translate>Designer</translate>
+        <altpage>190</altpage>
+      </grade>
+    </grades>
   </chummer>
 </chummer>

@@ -172,9 +172,9 @@ namespace Chummer.Backend.Skills
                     {
                         token.ThrowIfCancellationRequested();
                         _dicSkills.Clear();
-                        await _lstSkills.ForEachAsync(async objSkill =>
+                        await _lstSkills.ForEachAsync(async (objSkill, t) =>
                         {
-                            string strLoop = await objSkill.GetDictionaryKeyAsync(token).ConfigureAwait(false);
+                            string strLoop = await objSkill.GetDictionaryKeyAsync(t).ConfigureAwait(false);
                             _dicSkills.TryAdd(strLoop, objSkill);
                         }, token: token).ConfigureAwait(false);
                     }
@@ -218,7 +218,7 @@ namespace Chummer.Backend.Skills
             {
                 case ListChangedType.Reset:
                     await KnowledgeSkills
-                        .ForEachAsync(x => x.MultiplePropertiesChangedAsync += OnKnowledgeSkillPropertyChanged, token: token)
+                        .ForEachAsync(x => x.MultiplePropertiesChangedAsync += OnKnowledgeSkillPropertyChanged, token)
                         .ConfigureAwait(false);
 
                     await this.OnMultiplePropertyChangedAsync(token, nameof(KnowledgeSkillRanksSum),
@@ -318,13 +318,13 @@ namespace Chummer.Backend.Skills
                 if (e.PropertyNames.Contains(nameof(CharacterSettings.MaxSkillRatingCreate)))
                 {
                     await Skills.ForEachAsync(
-                        objSkill => objSkill.OnPropertyChangedAsync(nameof(Skill.RatingMaximum), token),
+                        (objSkill, t) => objSkill.OnPropertyChangedAsync(nameof(Skill.RatingMaximum), t),
                         token: token).ConfigureAwait(false);
                     if (e.PropertyNames.Contains(nameof(CharacterSettings.MaxKnowledgeSkillRatingCreate)))
                     {
                         await KnowledgeSkills
                             .ForEachAsync(
-                                objSkill => objSkill.OnPropertyChangedAsync(nameof(Skill.RatingMaximum), token),
+                                (objSkill, t) => objSkill.OnPropertyChangedAsync(nameof(Skill.RatingMaximum), t),
                                 token: token).ConfigureAwait(false);
                         foreach (KeyValuePair<Guid, Skill> kvpSkill in _dicSkillBackups) // Do not use Values collection to avoid race conditions
                         {
@@ -348,7 +348,7 @@ namespace Chummer.Backend.Skills
                 {
                     await KnowledgeSkills
                         .ForEachAsync(
-                            objSkill => objSkill.OnPropertyChangedAsync(nameof(Skill.RatingMaximum), token),
+                            (objSkill, t) => objSkill.OnPropertyChangedAsync(nameof(Skill.RatingMaximum), t),
                             token: token).ConfigureAwait(false);
                     foreach (KeyValuePair<Guid, Skill> kvpSkill in _dicSkillBackups) // Do not use Values collection to avoid race conditions
                     {
@@ -404,10 +404,10 @@ namespace Chummer.Backend.Skills
                             _intCachedKnowledgePoints = int.MinValue;
                     }
 
-                    if (_setMultiplePropertiesChangedAsync.Count > 0)
+                    if (!_setMultiplePropertiesChangedAsync.IsEmpty)
                     {
                         MultiplePropertiesChangedEventArgs objArgs =
-                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties.ToArray());
+                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties);
                         List<Func<Task>> lstFuncs = new List<Func<Task>>(_setMultiplePropertiesChangedAsync.Count);
                         foreach (MultiplePropertiesChangedAsyncEventHandler objEvent in _setMultiplePropertiesChangedAsync)
                         {
@@ -427,7 +427,7 @@ namespace Chummer.Backend.Skills
                     else if (MultiplePropertiesChanged != null)
                     {
                         MultiplePropertiesChangedEventArgs objArgs =
-                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties.ToArray());
+                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties);
                         Utils.RunOnMainThread(() =>
                         {
                             // ReSharper disable once AccessToModifiedClosure
@@ -435,7 +435,7 @@ namespace Chummer.Backend.Skills
                         });
                     }
 
-                    if (_setPropertyChangedAsync.Count > 0)
+                    if (!_setPropertyChangedAsync.IsEmpty)
                     {
                         List<PropertyChangedEventArgs> lstArgsList = setNamesOfChangedProperties.Select(x => new PropertyChangedEventArgs(x)).ToList();
                         List<Func<Task>> lstFuncs = new List<Func<Task>>(lstArgsList.Count * _setPropertyChangedAsync.Count);
@@ -524,11 +524,11 @@ namespace Chummer.Backend.Skills
                         await objLocker2.DisposeAsync().ConfigureAwait(false);
                     }
 
-                    if (_setMultiplePropertiesChangedAsync.Count > 0)
+                    if (!_setMultiplePropertiesChangedAsync.IsEmpty)
                     {
                         MultiplePropertiesChangedEventArgs objArgs =
-                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties.ToArray());
-                        await ParallelExtensions.ForEachAsync(_setMultiplePropertiesChangedAsync, objEvent => objEvent.Invoke(this, objArgs, token), token).ConfigureAwait(false);
+                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties);
+                        await ParallelExtensions.ForEachAsync(_setMultiplePropertiesChangedAsync, (objEvent, t) => objEvent.Invoke(this, objArgs, t), token).ConfigureAwait(false);
                         if (MultiplePropertiesChanged != null)
                         {
                             await Utils.RunOnMainThreadAsync(() =>
@@ -541,7 +541,7 @@ namespace Chummer.Backend.Skills
                     else if (MultiplePropertiesChanged != null)
                     {
                         MultiplePropertiesChangedEventArgs objArgs =
-                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties.ToArray());
+                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties);
                         await Utils.RunOnMainThreadAsync(() =>
                         {
                             // ReSharper disable once AccessToModifiedClosure
@@ -549,7 +549,7 @@ namespace Chummer.Backend.Skills
                         }, token: token).ConfigureAwait(false);
                     }
 
-                    if (_setPropertyChangedAsync.Count > 0)
+                    if (!_setPropertyChangedAsync.IsEmpty)
                     {
                         List<PropertyChangedEventArgs> lstArgsList = setNamesOfChangedProperties
                             .Select(x => new PropertyChangedEventArgs(x)).ToList();
@@ -562,17 +562,18 @@ namespace Chummer.Backend.Skills
                                 lstAsyncEventsList.Add(new ValueTuple<PropertyChangedAsyncEventHandler, PropertyChangedEventArgs>(objEvent, objArg));
                             }
                         }
-                        await ParallelExtensions.ForEachAsync(lstAsyncEventsList, tupEvent => tupEvent.Item1.Invoke(this, tupEvent.Item2, token), token).ConfigureAwait(false);
+                        await ParallelExtensions.ForEachAsync(lstAsyncEventsList, (tupEvent, t) => tupEvent.Item1.Invoke(this, tupEvent.Item2, t), token).ConfigureAwait(false);
 
                         if (PropertyChanged != null)
                         {
-                            await Utils.RunOnMainThreadAsync(() =>
+                            await Utils.RunOnMainThreadAsync(t =>
                             {
                                 if (PropertyChanged != null)
                                 {
                                     // ReSharper disable once AccessToModifiedClosure
                                     foreach (PropertyChangedEventArgs objArgs in lstArgsList)
                                     {
+                                        t.ThrowIfCancellationRequested();
                                         PropertyChanged.Invoke(this, objArgs);
                                     }
                                 }
@@ -581,13 +582,14 @@ namespace Chummer.Backend.Skills
                     }
                     else if (PropertyChanged != null)
                     {
-                        await Utils.RunOnMainThreadAsync(() =>
+                        await Utils.RunOnMainThreadAsync(t =>
                         {
                             if (PropertyChanged != null)
                             {
                                 // ReSharper disable once AccessToModifiedClosure
                                 foreach (string strPropertyToChange in setNamesOfChangedProperties)
                                 {
+                                    t.ThrowIfCancellationRequested();
                                     PropertyChanged.Invoke(this, new PropertyChangedEventArgs(strPropertyToChange));
                                 }
                             }
@@ -617,10 +619,9 @@ namespace Chummer.Backend.Skills
                 token.ThrowIfCancellationRequested();
                 XmlDocument xmlSkillsDocument = _objCharacter.LoadData("skills.xml", token: token);
                 using (XmlNodeList xmlSkillList = xmlSkillsDocument
-                           .SelectNodes("/chummer/skills/skill[not(exotic = 'True') and (" +
-                                        _objCharacterSettings.BookXPath(token: token)
-                                        + ")"
-                                        + SkillFilter(eFilterOption, strName) + "]"))
+                           .SelectNodes("/chummer/skills/skill[not(exotic = 'True') and (".ConcatFast(
+                                        _objCharacterSettings.BookXPath(token: token), ")",
+                                        SkillFilter(eFilterOption, strName), "]")))
                 {
                     if (xmlSkillList?.Count > 0)
                     {
@@ -788,7 +789,7 @@ namespace Chummer.Backend.Skills
                                 }
                             }
 
-                            Skills.AddWithSort(objSkill, CompareSkills, (x, y) => MergeSkills(x, y, token), token);
+                            Skills.AddWithSort(objSkill, CompareSkills, MergeSkills, token);
                         }
                     }
                 }
@@ -826,7 +827,7 @@ namespace Chummer.Backend.Skills
                             {
                                 Skill objExistingSkill = await Skills
                                     .FirstOrDefaultAsync(
-                                        async x => await x.GetSkillIdAsync(token).ConfigureAwait(false) == guidLoop, token)
+                                        async (x, t) => await x.GetSkillIdAsync(t).ConfigureAwait(false) == guidLoop, token)
                                     .ConfigureAwait(false);
                                 if (objExistingSkill != null)
                                 {
@@ -836,8 +837,8 @@ namespace Chummer.Backend.Skills
                             }
 
                             await Skills
-                                .AddWithSortAsync(objSkill, (x, y) => CompareSkillsAsync(x, y, token),
-                                    (x, y) => MergeSkillsAsync(x, y, token), token)
+                                .AddWithSortAsync(objSkill, CompareSkillsAsync,
+                                    MergeSkillsAsync, token)
                                 .ConfigureAwait(false);
                         }
                     }
@@ -879,7 +880,7 @@ namespace Chummer.Backend.Skills
                     try
                     {
                         objExoticSkill.Specific = strSpecific;
-                        Skills.AddWithSort(objExoticSkill, CompareSkills, (x, y) => MergeSkills(x, y, token), token);
+                        Skills.AddWithSort(objExoticSkill, CompareSkills, MergeSkills, token);
                         return objExoticSkill;
                     }
                     catch
@@ -913,8 +914,8 @@ namespace Chummer.Backend.Skills
                     try
                     {
                         await objExoticSkill.SetSpecificAsync(strSpecific, token).ConfigureAwait(false);
-                        await Skills.AddWithSortAsync(objExoticSkill, (x, y) => CompareSkillsAsync(x, y, token),
-                            (x, y) => MergeSkillsAsync(x, y, token),
+                        await Skills.AddWithSortAsync(objExoticSkill, CompareSkillsAsync,
+                            MergeSkillsAsync,
                             token: token).ConfigureAwait(false);
                         return objExoticSkill;
                     }
@@ -1011,7 +1012,7 @@ namespace Chummer.Backend.Skills
                                         default:
                                             return 1;
                                     }
-                                }, (x, y) => MergeSkills(x, y, token), token: token);
+                                }, MergeSkills, token);
                             }
                             catch
                             {
@@ -1048,17 +1049,17 @@ namespace Chummer.Backend.Skills
                 HashSet<Skill> setSkillsToRemove = new HashSet<Skill>(await FetchExistingSkillsByFilterAsync(eSkillsToRemove, strName, token).ConfigureAwait(false));
                 // Check for duplicates (we'd normally want to make sure the improvement is enabled, but disabled SpecialSkills just force-disables a skill, so we need to keep those)
                 await (await _objCharacter.GetImprovementsAsync(token).ConfigureAwait(false)).ForEachAsync(
-                    async objImprovement =>
+                    async (objImprovement, t) =>
                     {
                         if (objImprovement.ImproveType != Improvement.ImprovementType.SpecialSkills)
                             return;
                         FilterOption eFilterOption
                             = (FilterOption)Enum.Parse(typeof(FilterOption), objImprovement.ImprovedName);
-                        foreach (Skill objSkill in await FetchExistingSkillsByFilterAsync(eFilterOption, objImprovement.Target, token).ConfigureAwait(false))
+                        foreach (Skill objSkill in await FetchExistingSkillsByFilterAsync(eFilterOption, objImprovement.Target, t).ConfigureAwait(false))
                         {
                             setSkillsToRemove.Remove(objSkill);
                         }
-                    }, token: token).ConfigureAwait(false);
+                    }, token).ConfigureAwait(false);
 
                 if (setSkillsToRemove.Count == 0)
                     return;
@@ -1117,13 +1118,13 @@ namespace Chummer.Backend.Skills
                                 await objNewKnowledgeSkill.Specializations
                                     .AddRangeAsync(objSkill.Specializations, token: token).ConfigureAwait(false);
                                 await (await GetKnowledgeSkillsAsync(token).ConfigureAwait(false)).AddWithSortAsync(
-                                    objNewKnowledgeSkill, async (x, y) =>
+                                    objNewKnowledgeSkill, async (x, y, t) =>
                                     {
-                                        switch (string.CompareOrdinal(await x.GetTypeAsync(token).ConfigureAwait(false),
-                                                    await y.GetTypeAsync(token).ConfigureAwait(false)))
+                                        switch (string.CompareOrdinal(await x.GetTypeAsync(t).ConfigureAwait(false),
+                                                    await y.GetTypeAsync(t).ConfigureAwait(false)))
                                         {
                                             case 0:
-                                                return await CompareSkillsAsync(x, y, token).ConfigureAwait(false);
+                                                return await CompareSkillsAsync(x, y, t).ConfigureAwait(false);
 
                                             case -1:
                                                 return -1;
@@ -1131,7 +1132,7 @@ namespace Chummer.Backend.Skills
                                             default:
                                                 return 1;
                                         }
-                                    }, (x, y) => MergeSkillsAsync(x, y, token), token: token).ConfigureAwait(false);
+                                    }, MergeSkillsAsync, token).ConfigureAwait(false);
                             }
                             catch
                             {
@@ -1145,19 +1146,19 @@ namespace Chummer.Backend.Skills
                     {
                         // zero out any skill groups whose skills did not make the final cut
                         await (await GetSkillGroupsAsync(token).ConfigureAwait(false)).ForEachAsync(
-                            async objSkillGroup =>
+                            async (objSkillGroup, t1) =>
                             {
                                 if (!await objSkillGroup.SkillList
                                         .AnyAsync(
-                                            async x => _dicSkills.ContainsKey(
-                                                await x.GetDictionaryKeyAsync(token)
-                                                    .ConfigureAwait(false)), token: token)
+                                            async (x, t2) => _dicSkills.ContainsKey(
+                                                await x.GetDictionaryKeyAsync(t2)
+                                                    .ConfigureAwait(false)), token: t1)
                                         .ConfigureAwait(false))
                                 {
-                                    await objSkillGroup.SetBaseAsync(0, token).ConfigureAwait(false);
-                                    await objSkillGroup.SetKarmaAsync(0, token).ConfigureAwait(false);
+                                    await objSkillGroup.SetBaseAsync(0, t1).ConfigureAwait(false);
+                                    await objSkillGroup.SetKarmaAsync(0, t1).ConfigureAwait(false);
                                 }
-                            }, token: token).ConfigureAwait(false);
+                            }, token).ConfigureAwait(false);
                     }
                 }
                 finally
@@ -1188,10 +1189,9 @@ namespace Chummer.Backend.Skills
                 }
                 XmlDocument xmlSkillsDocument = _objCharacter.LoadData("skills.xml", token: token);
                 using (XmlNodeList xmlSkillList = xmlSkillsDocument
-                            .SelectNodes("/chummer/skills/skill[not(exotic = 'True') and (" +
-                                        _objCharacterSettings.BookXPath(token: token)
-                                        + ")"
-                                        + SkillFilter(eFilterOption, strName) + "]"))
+                            .SelectNodes("/chummer/skills/skill[not(exotic = 'True') and (".ConcatFast(
+                                        _objCharacterSettings.BookXPath(token: token),
+                                        ")", SkillFilter(eFilterOption, strName), "]")))
                 {
                     if (xmlSkillList?.Count > 0)
                     {
@@ -1301,7 +1301,7 @@ namespace Chummer.Backend.Skills
                                             await GetKnowledgeSkillsAsync(token).ConfigureAwait(false);
                                         objSkill = await lstKnowledgeSkills
                                             .FirstOrDefaultAsync(
-                                                async x => await x.GetSkillIdAsync(token).ConfigureAwait(false) ==
+                                                async (x, t) => await x.GetSkillIdAsync(t).ConfigureAwait(false) ==
                                                            guiSkillId, token).ConfigureAwait(false);
                                         if (objSkill != null)
                                             lstReturn.Add(objSkill);
@@ -1312,8 +1312,8 @@ namespace Chummer.Backend.Skills
                                             {
                                                 objSkill = await lstKnowledgeSkills
                                                     .FirstOrDefaultAsync(
-                                                        async x =>
-                                                            await x.GetNameAsync(token).ConfigureAwait(false) ==
+                                                        async (x, t) =>
+                                                            await x.GetNameAsync(t).ConfigureAwait(false) ==
                                                             strName, token).ConfigureAwait(false);
                                                 if (objSkill != null)
                                                     lstReturn.Add(objSkill);
@@ -1326,7 +1326,7 @@ namespace Chummer.Backend.Skills
                                             await GetSkillsAsync(token).ConfigureAwait(false);
                                         objSkill = await lstSkills
                                             .FirstOrDefaultAsync(
-                                                async x => await x.GetSkillIdAsync(token).ConfigureAwait(false) ==
+                                                async (x, t) => await x.GetSkillIdAsync(t).ConfigureAwait(false) ==
                                                            guiSkillId, token).ConfigureAwait(false);
                                         if (objSkill != null)
                                             lstReturn.Add(objSkill);
@@ -1337,8 +1337,8 @@ namespace Chummer.Backend.Skills
                                             {
                                                 objSkill = await lstSkills
                                                     .FirstOrDefaultAsync(
-                                                        async x =>
-                                                            await x.GetNameAsync(token).ConfigureAwait(false) ==
+                                                        async (x, t) =>
+                                                            await x.GetNameAsync(t).ConfigureAwait(false) ==
                                                             strName, token).ConfigureAwait(false);
                                                 if (objSkill != null)
                                                     lstReturn.Add(objSkill);
@@ -1506,7 +1506,7 @@ namespace Chummer.Backend.Skills
 
         internal void Load(XmlNode xmlSkillNode, bool blnLegacy, CustomActivity parentActivity, CancellationToken token = default)
         {
-            Utils.SafelyRunSynchronously(() => LoadCoreAsync(true, xmlSkillNode, blnLegacy, parentActivity, token), token);
+            Utils.SafelyRunSynchronously(t => LoadCoreAsync(true, xmlSkillNode, blnLegacy, parentActivity, t), token);
         }
 
         internal Task LoadAsync(XmlNode xmlSkillNode, bool blnLegacy, CustomActivity parentActivity, CancellationToken token = default)
@@ -2092,7 +2092,7 @@ namespace Chummer.Backend.Skills
                                             {
                                                 ThreadSafeBindingList<KnowledgeSkill> lstKnowledgeSkills = await GetKnowledgeSkillsAsync(token).ConfigureAwait(false);
                                                 if (!await lstKnowledgeSkills
-                                                         .AnyAsync(x => x.GetIsNativeLanguageAsync(token),
+                                                         .AnyAsync((x, t) => x.GetIsNativeLanguageAsync(t),
                                                              token)
                                                          .ConfigureAwait(false))
                                                 {
@@ -2186,8 +2186,8 @@ namespace Chummer.Backend.Skills
                                             foreach (XmlNode xmlNode in xmlSkillsList)
                                             {
                                                 Skill objSkill = blnSync
-                                                    // ReSharper disable once MethodHasAsyncOverloadWithCancellation
-                                                    ? Skill.LegacyLoad(_objCharacter, xmlNode)
+                                                    // ReSharper disable once MethodHasAsyncOverload
+                                                    ? Skill.LegacyLoad(_objCharacter, xmlNode, token)
                                                     : await Skill.LegacyLoadAsync(_objCharacter, xmlNode, token).ConfigureAwait(false);
                                                 if (objSkill != null)
                                                     lstTempSkillList.Add(objSkill);
@@ -2211,18 +2211,18 @@ namespace Chummer.Backend.Skills
                                             return skill.SkillCategory != "Magical Active" || _objCharacter.MAGEnabled;
                                         }
 
-                                        async Task<bool> OldSkillFilterAsync(Skill skill)
+                                        async Task<bool> OldSkillFilterAsync(Skill skill, CancellationToken innerToken)
                                         {
-                                            if (await skill.GetRatingAsync(token).ConfigureAwait(false) > 0)
+                                            if (await skill.GetRatingAsync(innerToken).ConfigureAwait(false) > 0)
                                                 return true;
 
                                             if (skill.SkillCategory == "Resonance Active"
-                                                && !await _objCharacter.GetRESEnabledAsync(token).ConfigureAwait(false))
+                                                && !await _objCharacter.GetRESEnabledAsync(innerToken).ConfigureAwait(false))
                                                 return false;
 
                                             //This could be more fine grained, but frankly i don't care
                                             return skill.SkillCategory != "Magical Active"
-                                                   || await _objCharacter.GetMAGEnabledAsync(token).ConfigureAwait(false);
+                                                   || await _objCharacter.GetMAGEnabledAsync(innerToken).ConfigureAwait(false);
                                         }
 
                                         foreach (Skill objSkill in lstTempSkillList)
@@ -2241,7 +2241,7 @@ namespace Chummer.Backend.Skills
                                                 if (OldSkillFilter(objSkill))
                                                     lstUnsortedSkills.Add(objSkill);
                                             }
-                                            else if (await OldSkillFilterAsync(objSkill).ConfigureAwait(false))
+                                            else if (await OldSkillFilterAsync(objSkill, token).ConfigureAwait(false))
                                             {
                                                 lstUnsortedSkills.Add(objSkill);
                                             }
@@ -2275,8 +2275,8 @@ namespace Chummer.Backend.Skills
                                         }
 
                                         if (blnSync)
-                                            // ReSharper disable once MethodHasAsyncOverloadWithCancellation
-                                            UpdateUndoList(xmlSkillNode.OwnerDocument);
+                                            // ReSharper disable once MethodHasAsyncOverload
+                                            UpdateUndoList(xmlSkillNode.OwnerDocument, token);
                                         else
                                             await UpdateUndoListAsync(xmlSkillNode.OwnerDocument, token)
                                                 .ConfigureAwait(false);
@@ -2314,8 +2314,8 @@ namespace Chummer.Backend.Skills
                                     {
                                         await Skills
                                             .ForEachAsync(
-                                                async objSkill =>
-                                                    setSkillNames.Add(await objSkill.GetNameAsync(token)
+                                                async (objSkill, t) =>
+                                                    setSkillNames.Add(await objSkill.GetNameAsync(t)
                                                         .ConfigureAwait(false)),
                                                 token: token).ConfigureAwait(false);
                                     }
@@ -2475,37 +2475,37 @@ namespace Chummer.Backend.Skills
                             else if (!await _objCharacter.GetCreatedAsync(token).ConfigureAwait(false))
                             {
                                 // zero out any skillgroups whose skills did not make the final cut
-                                await (await GetSkillGroupsAsync(token).ConfigureAwait(false)).ForEachWithSideEffectsAsync(async objSkillGroup =>
+                                await (await GetSkillGroupsAsync(token).ConfigureAwait(false)).ForEachWithSideEffectsAsync(async (objSkillGroup, t1) =>
                                 {
-                                    token.ThrowIfCancellationRequested();
+                                    t1.ThrowIfCancellationRequested();
                                     if (!await objSkillGroup.SkillList.AnyAsync(
-                                                async x => _dicSkills.ContainsKey(
-                                                        await x.GetDictionaryKeyAsync(token)
-                                                            .ConfigureAwait(false)), token: token)
+                                                async (x, t2) => _dicSkills.ContainsKey(
+                                                        await x.GetDictionaryKeyAsync(t2)
+                                                            .ConfigureAwait(false)), token: t1)
                                             .ConfigureAwait(false))
                                     {
-                                        await objSkillGroup.SetBaseAsync(0, token).ConfigureAwait(false);
-                                        await objSkillGroup.SetKarmaAsync(0, token).ConfigureAwait(false);
+                                        await objSkillGroup.SetBaseAsync(0, t1).ConfigureAwait(false);
+                                        await objSkillGroup.SetKarmaAsync(0, t1).ConfigureAwait(false);
                                     }
                                     else
                                     {
                                         // TODO: Skill groups don't refresh their CanIncrease property correctly when the last of their skills is being added, as the total base rating will be zero. Call this here to force a refresh.
-                                        await objSkillGroup.OnPropertyChangedAsync(nameof(SkillGroup.SkillList), token)
+                                        await objSkillGroup.OnPropertyChangedAsync(nameof(SkillGroup.SkillList), t1)
                                             .ConfigureAwait(false);
                                     }
                                 }, token).ConfigureAwait(false);
                             }
-                            else if (_objCharacterSettings.AllowSkillRegrouping)
+                            else if (await _objCharacterSettings.GetAllowSkillRegroupingAsync(token).ConfigureAwait(false))
                             {
                                 // TODO: Skill groups don't refresh their CanIncrease property correctly when the last of their skills is being added, as the total base rating will be zero. Call this here to force a refresh.
-                                await (await GetSkillGroupsAsync(token).ConfigureAwait(false)).ForEachWithSideEffectsAsync(objSkillGroup =>
-                                    objSkillGroup.OnMultiplePropertyChangedAsync(token, nameof(SkillGroup.SkillList), nameof(SkillGroup.HasAnyBreakingSkills)), token).ConfigureAwait(false);
+                                await (await GetSkillGroupsAsync(token).ConfigureAwait(false)).ForEachWithSideEffectsAsync((objSkillGroup, t) =>
+                                    objSkillGroup.OnMultiplePropertyChangedAsync(t, nameof(SkillGroup.SkillList), nameof(SkillGroup.HasAnyBreakingSkills)), token).ConfigureAwait(false);
                             }
                             else
                             {
                                 // TODO: Skill groups don't refresh their CanIncrease property correctly when the last of their skills is being added, as the total base rating will be zero. Call this here to force a refresh.
-                                await (await GetSkillGroupsAsync(token).ConfigureAwait(false)).ForEachWithSideEffectsAsync(objSkillGroup =>
-                                    objSkillGroup.OnPropertyChangedAsync(nameof(SkillGroup.SkillList), token), token).ConfigureAwait(false);
+                                await (await GetSkillGroupsAsync(token).ConfigureAwait(false)).ForEachWithSideEffectsAsync((objSkillGroup, t) =>
+                                    objSkillGroup.OnPropertyChangedAsync(nameof(SkillGroup.SkillList), t), token).ConfigureAwait(false);
                             }
 
                             //Workaround for probably breaking compability between earlier beta builds
@@ -2524,11 +2524,11 @@ namespace Chummer.Backend.Skills
                             if (blnSync)
                             {
                                 // ReSharper disable MethodHasAsyncOverload
-                                Utils.RunWithoutThreadLock(token,
+                                Utils.RunWithoutThreadLock(
                                     () => _lstSkills.Sort(CompareSkills),
                                     () => _lstKnowledgeSkills.Sort(CompareSkills),
                                     () => _lstKnowsoftSkills.Sort(CompareSkills),
-                                    () => _lstSkillGroups.Sort(CompareSkillGroups));
+                                    () => _lstSkillGroups.Sort(CompareSkillGroups), token);
                                 // ReSharper restore MethodHasAsyncOverload
                             }
                             else
@@ -2704,7 +2704,7 @@ namespace Chummer.Backend.Skills
                                 }
                             }
 
-                            Skills.AddWithSort(objSkill, CompareSkills, (x, y) => MergeSkills(x, y, token), token);
+                            Skills.AddWithSort(objSkill, CompareSkills, MergeSkills, token);
                         }
 
                         //This might give subtle bugs in the future,
@@ -2881,9 +2881,10 @@ namespace Chummer.Backend.Skills
             }
         }
 
-        private void UpdateUndoList(XmlDocument xmlSkillOwnerDocument)
+        private void UpdateUndoList(XmlDocument xmlSkillOwnerDocument, CancellationToken token = default)
         {
-            using (LockObject.EnterWriteLock())
+            token.ThrowIfCancellationRequested();
+            using (LockObject.EnterWriteLock(token))
             {
                 //Hacky way of converting Expense entries to guid based skill identification
                 //specs already did?
@@ -2892,10 +2893,14 @@ namespace Chummer.Backend.Skills
                 ConcurrentDictionary<string, Guid> dicSkills = new ConcurrentDictionary<string, Guid>();
                 // Potentially expensive checks that can (and therefore should) be parallelized. Normally, this would just be a Parallel.Invoke,
                 // but we want to allow UI messages to happen, just in case this is called on the Main Thread and another thread wants to show a message box.
-                Utils.RunWithoutThreadLock(
-                    () =>
+                Utils.RunWithoutThreadLock(token,
+                    t =>
                     {
-                        Parallel.ForEach(SkillGroups, x =>
+                        ParallelOptions objOptions = new ParallelOptions
+                        {
+                            CancellationToken = t
+                        };
+                        Parallel.ForEach(SkillGroups, objOptions, x =>
                         {
                             // ReSharper disable once AccessToDisposedClosure
                             if (x.Rating > 0)
@@ -2903,9 +2908,13 @@ namespace Chummer.Backend.Skills
                                 dicGroups.TryAdd(x.Name, x.Id);
                         });
                     },
-                    () =>
+                    t =>
                     {
-                        Parallel.ForEach(Skills, x =>
+                        ParallelOptions objOptions = new ParallelOptions
+                        {
+                            CancellationToken = t
+                        };
+                        Parallel.ForEach(Skills, objOptions, x =>
                         {
                             if (x.TotalBaseRating > 0)
                                 // ReSharper disable once AccessToDisposedClosure
@@ -2913,18 +2922,19 @@ namespace Chummer.Backend.Skills
                         });
                     },
                     // ReSharper disable once AccessToDisposedClosure
-                    () => KnowledgeSkills.ForEach(x => dicSkills.TryAdd(x.Name, x.Id)));
+                    t => KnowledgeSkills.ForEach(x => dicSkills.TryAdd(x.Name, x.Id), t));
                 using (TemporaryArray<KarmaExpenseType> eYielded = new TemporaryArray<KarmaExpenseType>(KarmaExpenseType.AddSkill,
                         KarmaExpenseType.ImproveSkill))
                 {
-                    UpdateUndoSpecific(dicSkills, eYielded);
+                    UpdateUndoSpecific(dicSkills, eYielded, token);
                 }
                 using (TemporaryArray<KarmaExpenseType> eYielded = KarmaExpenseType.ImproveSkillGroup.YieldAsPooled())
-                    UpdateUndoSpecific(dicGroups, eYielded);
+                    UpdateUndoSpecific(dicGroups, eYielded, token);
 
                 void UpdateUndoSpecific(IReadOnlyDictionary<string, Guid> map,
-                    IEnumerable<KarmaExpenseType> typesRequiringConverting)
+                    TemporaryArray<KarmaExpenseType> typesRequiringConverting, CancellationToken innerToken)
                 {
+                    innerToken.ThrowIfCancellationRequested();
                     //Build a crazy xpath to get everything we want to convert
 
                     string strXPath = "/character/expenses/expense[type = \'Karma\']/undo[" +
@@ -2934,17 +2944,19 @@ namespace Chummer.Backend.Skills
                                               x => "karmatype = " + x.ToString().CleanXPath())) +
                                       "]/objectid";
 
+                    innerToken.ThrowIfCancellationRequested();
                     //Find everything
                     XmlNodeList lstNodesToChange = xmlSkillOwnerDocument.SelectNodes(strXPath);
                     if (lstNodesToChange != null)
                     {
                         for (int i = 0; i < lstNodesToChange.Count; i++)
                         {
+                            innerToken.ThrowIfCancellationRequested();
                             XmlNode xmlLoop = lstNodesToChange[i];
                             if (xmlLoop == null)
                                 continue;
                             xmlLoop.InnerText
-                                = map.TryGetValue(xmlLoop.InnerTextViaPool(), out Guid guidLoop)
+                                = map.TryGetValue(xmlLoop.InnerTextViaPool(innerToken), out Guid guidLoop)
                                     ? guidLoop.ToString("D", GlobalSettings.InvariantCultureInfo)
                                     : Utils.GuidEmptyString;
                         }
@@ -2964,30 +2976,30 @@ namespace Chummer.Backend.Skills
                 //First create dictionary mapping name=>guid
                 ConcurrentDictionary<string, Guid> dicToProcess = new ConcurrentDictionary<string, Guid>();
                 // Potentially expensive checks that can (and therefore should) be parallelized.
-                await ParallelExtensions.ForEachAsync(Skills, async x =>
+                await ParallelExtensions.ForEachAsync(Skills, async (x, t) =>
                 {
                     // ReSharper disable once AccessToDisposedClosure
-                    if (await x.GetTotalBaseRatingAsync(token).ConfigureAwait(false) > 0)
+                    if (await x.GetTotalBaseRatingAsync(t).ConfigureAwait(false) > 0)
                         dicToProcess.TryAdd(x.Name, x.Id);
                 }, token).ConfigureAwait(false);
                 await KnowledgeSkills.ForEachAsync(x => dicToProcess.TryAdd(x.Name, x.Id), token).ConfigureAwait(false);
                 using (TemporaryArray<KarmaExpenseType> eYielded = new TemporaryArray<KarmaExpenseType>(KarmaExpenseType.AddSkill,
                         KarmaExpenseType.ImproveSkill))
                 {
-                    UpdateUndoSpecific(dicToProcess, eYielded);
+                    UpdateUndoSpecific(dicToProcess, eYielded, token);
                 }
                 dicToProcess.Clear();
-                await ParallelExtensions.ForEachAsync(SkillGroups, async x =>
+                await ParallelExtensions.ForEachAsync(SkillGroups, async (x, t) =>
                 {
                     // ReSharper disable once AccessToDisposedClosure
-                    if (await x.GetRatingAsync(token).ConfigureAwait(false) > 0)
+                    if (await x.GetRatingAsync(t).ConfigureAwait(false) > 0)
                         dicToProcess.TryAdd(x.Name, x.Id);
                 }, token).ConfigureAwait(false);
                 using (TemporaryArray<KarmaExpenseType> eYielded = KarmaExpenseType.ImproveSkillGroup.YieldAsPooled())
-                    UpdateUndoSpecific(dicToProcess, eYielded);
+                    UpdateUndoSpecific(dicToProcess, eYielded, token);
 
                 void UpdateUndoSpecific(IReadOnlyDictionary<string, Guid> map,
-                    TemporaryArray<KarmaExpenseType> typesRequiringConverting)
+                    TemporaryArray<KarmaExpenseType> typesRequiringConverting, CancellationToken innerToken)
                 {
                     //Build a crazy xpath to get everything we want to convert
 
@@ -3004,11 +3016,12 @@ namespace Chummer.Backend.Skills
                     {
                         for (int i = 0; i < lstNodesToChange.Count; i++)
                         {
+                            innerToken.ThrowIfCancellationRequested();
                             XmlNode xmlLoop = lstNodesToChange[i];
                             if (xmlLoop == null)
                                 continue;
                             xmlLoop.InnerText
-                                = map.TryGetValue(xmlLoop.InnerTextViaPool(token), out Guid guidLoop)
+                                = map.TryGetValue(xmlLoop.InnerTextViaPool(innerToken), out Guid guidLoop)
                                     ? guidLoop.ToString("D", GlobalSettings.InvariantCultureInfo)
                                     : Utils.GuidEmptyString;
                         }
@@ -3126,11 +3139,11 @@ namespace Chummer.Backend.Skills
                     _dicSkillBackups.Clear();
                     foreach (Skill objSkill in lstSkillBackups)
                         await objSkill.RemoveAsync(token).ConfigureAwait(false);
-                    await _lstSkills.ForEachAsync(x => x.RemoveAsync(token), token).ConfigureAwait(false);
-                    await KnowledgeSkills.ForEachAsync(objSkill =>
+                    await _lstSkills.ForEachAsync((x, t) => x.RemoveAsync(t), token).ConfigureAwait(false);
+                    await KnowledgeSkills.ForEachAsync((objSkill, t) =>
                     {
                         objSkill.MultiplePropertiesChangedAsync -= OnKnowledgeSkillPropertyChanged;
-                        return objSkill.RemoveAsync(token);
+                        return objSkill.RemoveAsync(t);
                     }, token).ConfigureAwait(false);
                     await SkillGroups.ForEachWithSideEffectsAsync(async x => await x.DisposeAsync().ConfigureAwait(false), token).ConfigureAwait(false);
                     _dicSkillBackups.Clear();
@@ -3189,9 +3202,9 @@ namespace Chummer.Backend.Skills
                         {
                             XmlDocument xmlSkillsDocument = _objCharacter.LoadData("skills.xml");
                             using (XmlNodeList xmlSkillList = xmlSkillsDocument
-                                       .SelectNodes("/chummer/skills/skill[not(exotic = 'True') and ("
-                                                    + _objCharacterSettings.BookXPath() + ")"
-                                                    + SkillFilter(FilterOption.NonSpecial) + "]"))
+                                       .SelectNodes("/chummer/skills/skill[not(exotic = 'True') and (".ConcatFast(
+                                                    _objCharacterSettings.BookXPath(), ")",
+                                                    SkillFilter(FilterOption.NonSpecial), "]")))
                             {
                                 if (xmlSkillList?.Count > 0)
                                 {
@@ -3569,7 +3582,7 @@ namespace Chummer.Backend.Skills
             {
                 token.ThrowIfCancellationRequested();
                 return await (await GetKnowledgeSkillsAsync(token).ConfigureAwait(false))
-                           .CountAsync(x => x.GetIsNativeLanguageAsync(token), token).ConfigureAwait(false)
+                           .CountAsync((x, t) => x.GetIsNativeLanguageAsync(t), token).ConfigureAwait(false)
                        < 1 + await ImprovementManager
                            .ValueOfAsync(_objCharacter, Improvement.ImprovementType.NativeLanguageLimit,
                                token: token)
@@ -3773,7 +3786,7 @@ namespace Chummer.Backend.Skills
             try
             {
                 token.ThrowIfCancellationRequested();
-                return await (await GetKnowledgeSkillsAsync(token).ConfigureAwait(false)).SumAsync(x => x.GetCurrentSpCostAsync(token), token).ConfigureAwait(false);
+                return await (await GetKnowledgeSkillsAsync(token).ConfigureAwait(false)).SumAsync((x, t) => x.GetCurrentSpCostAsync(t), token).ConfigureAwait(false);
             }
             finally
             {
@@ -3860,7 +3873,7 @@ namespace Chummer.Backend.Skills
                 }
 
                 return SkillPointsMaximum
-                       - await (await GetSkillsAsync(token).ConfigureAwait(false)).SumAsync(x => x.GetCurrentSpCostAsync(token),
+                       - await (await GetSkillsAsync(token).ConfigureAwait(false)).SumAsync((x, t) => x.GetCurrentSpCostAsync(t),
                                                                       token).ConfigureAwait(false)
                        - await GetSkillPointsSpentOnKnoskillsAsync(token).ConfigureAwait(false);
             }
@@ -3956,8 +3969,8 @@ namespace Chummer.Backend.Skills
             bool blnLhsFree = lhs.Free;
             if (blnLhsFree != rhs.Free)
                 return blnLhsFree ? 1 : -1;
-            return string.Compare(lhs.CurrentDisplayName, rhs.CurrentDisplayName, false,
-                GlobalSettings.CultureInfo);
+            return string.Compare(lhs.CurrentDisplayName, rhs.CurrentDisplayName,
+                GlobalSettings.CultureInfo, CompareOptions.StringSort);
         }
 
         public static int CompareSkills(Skill rhs, Skill lhs)
@@ -3969,13 +3982,13 @@ namespace Chummer.Backend.Skills
             {
                 return lhsExoticSkill != null
                     ? string.Compare(rhsExoticSkill.CurrentDisplaySpecific,
-                        lhsExoticSkill.CurrentDisplaySpecific ?? string.Empty, false,
-                        GlobalSettings.CultureInfo)
+                        lhsExoticSkill.CurrentDisplaySpecific ?? string.Empty,
+                        GlobalSettings.CultureInfo, CompareOptions.StringSort)
                     : 1;
             }
             if (lhsExoticSkill != null)
                 return -1;
-            return string.Compare(rhs?.CurrentDisplayName ?? string.Empty, lhs?.CurrentDisplayName ?? string.Empty, false, GlobalSettings.CultureInfo);
+            return string.Compare(rhs?.CurrentDisplayName ?? string.Empty, lhs?.CurrentDisplayName ?? string.Empty, GlobalSettings.CultureInfo, CompareOptions.StringSort);
         }
 
         public static int CompareSkillGroups(SkillGroup objXGroup, SkillGroup objYGroup)
@@ -3984,8 +3997,8 @@ namespace Chummer.Backend.Skills
                 return objYGroup == null ? 0 : 1;
             if (objYGroup == null)
                 return -1;
-            return string.Compare(objXGroup.CurrentDisplayName, objYGroup.CurrentDisplayName, false,
-                GlobalSettings.CultureInfo);
+            return string.Compare(objXGroup.CurrentDisplayName, objYGroup.CurrentDisplayName,
+                GlobalSettings.CultureInfo, CompareOptions.StringSort);
         }
 
         public static async Task<int> CompareSpecializationsAsync(SkillSpecialization lhs, SkillSpecialization rhs, CancellationToken token = default)
@@ -4002,8 +4015,8 @@ namespace Chummer.Backend.Skills
             if (blnLhsFree != await rhs.GetFreeAsync(token).ConfigureAwait(false))
                 return blnLhsFree ? 1 : -1;
             return string.Compare(await lhs.GetCurrentDisplayNameAsync(token).ConfigureAwait(false),
-                                  await rhs.GetCurrentDisplayNameAsync(token).ConfigureAwait(false), false,
-                                  GlobalSettings.CultureInfo);
+                                  await rhs.GetCurrentDisplayNameAsync(token).ConfigureAwait(false),
+                                  GlobalSettings.CultureInfo, CompareOptions.StringSort);
         }
 
         public static async Task<int> CompareSkillsAsync(Skill rhs, Skill lhs, CancellationToken token = default)
@@ -4015,15 +4028,15 @@ namespace Chummer.Backend.Skills
             {
                 return lhsExoticSkill != null
                     ? string.Compare(await rhsExoticSkill.GetCurrentDisplaySpecificAsync(token).ConfigureAwait(false),
-                                     await lhsExoticSkill.GetCurrentDisplaySpecificAsync(token).ConfigureAwait(false) ?? string.Empty, false,
-                                     GlobalSettings.CultureInfo)
+                                     await lhsExoticSkill.GetCurrentDisplaySpecificAsync(token).ConfigureAwait(false) ?? string.Empty,
+                                     GlobalSettings.CultureInfo, CompareOptions.StringSort)
                     : 1;
             }
             if (lhsExoticSkill != null)
                 return -1;
             return string.Compare(rhs != null ? await rhs.GetCurrentDisplayNameAsync(token).ConfigureAwait(false) : string.Empty,
-                                  lhs != null ? await lhs.GetCurrentDisplayNameAsync(token).ConfigureAwait(false) : string.Empty, false,
-                                  GlobalSettings.CultureInfo);
+                                  lhs != null ? await lhs.GetCurrentDisplayNameAsync(token).ConfigureAwait(false) : string.Empty,
+                                  GlobalSettings.CultureInfo, CompareOptions.StringSort);
         }
 
         public static async Task<int> CompareSkillGroupsAsync(SkillGroup objXGroup, SkillGroup objYGroup, CancellationToken token = default)
@@ -4033,8 +4046,8 @@ namespace Chummer.Backend.Skills
             if (objYGroup == null)
                 return -1;
             return string.Compare(await objXGroup.GetCurrentDisplayNameAsync(token).ConfigureAwait(false),
-                                  await objYGroup.GetCurrentDisplayNameAsync(token).ConfigureAwait(false), false,
-                                  GlobalSettings.CultureInfo);
+                                  await objYGroup.GetCurrentDisplayNameAsync(token).ConfigureAwait(false),
+                                  GlobalSettings.CultureInfo, CompareOptions.StringSort);
         }
 
         private static string SkillFilter(FilterOption eFilter, string strName = "")
@@ -4128,8 +4141,7 @@ namespace Chummer.Backend.Skills
                 await objExistingSkill.SetNotesColorAsync(await objNewSkill.GetNotesColorAsync(token).ConfigureAwait(false), token).ConfigureAwait(false);
                 await (await objExistingSkill.GetSpecializationsAsync(token).ConfigureAwait(false))
                     .AddAsyncRangeWithSortAsync(await objNewSkill.GetSpecializationsAsync(token).ConfigureAwait(false),
-                        (x, y) => CompareSpecializationsAsync(x, y, token)
-                        ,
+                        CompareSpecializationsAsync,
                         token: token).ConfigureAwait(false);
             }
             finally
@@ -4506,11 +4518,12 @@ namespace Chummer.Backend.Skills
         /// </summary>
         /// <param name="strInput">Stringbuilder object that contains the input.</param>
         /// <param name="dicValueOverrides">Alternative dictionary to use for value lookup instead of SkillsSection.GetActiveSkill.</param>
-        public string ProcessSkillsInXPath(string strInput, IReadOnlyDictionary<string, int> dicValueOverrides = null)
+        public string ProcessSkillsInXPath(string strInput, IReadOnlyDictionary<string, int> dicValueOverrides = null, CancellationToken token = default)
         {
+            token.ThrowIfCancellationRequested();
             return string.IsNullOrEmpty(strInput)
                 ? strInput
-                : ProcessSkillsInXPathForTooltip(strInput, blnShowValues: false, dicValueOverrides: dicValueOverrides);
+                : ProcessSkillsInXPathForTooltip(strInput, blnShowValues: false, dicValueOverrides: dicValueOverrides, token: token);
         }
 
         /// <summary>
@@ -4519,12 +4532,13 @@ namespace Chummer.Backend.Skills
         /// <param name="sbdInput">Stringbuilder object that contains the input.</param>
         /// <param name="strOriginal">Original text that will be used in the final Stringbuilder. Replaces stringbuilder input without replacing the object.</param>
         /// <param name="dicValueOverrides">Alternative dictionary to use for value lookup instead of SkillsSection.GetActiveSkill.</param>
-        public void ProcessSkillsInXPath(StringBuilder sbdInput, string strOriginal = "", IReadOnlyDictionary<string, int> dicValueOverrides = null)
+        public void ProcessSkillsInXPath(StringBuilder sbdInput, string strOriginal = "", IReadOnlyDictionary<string, int> dicValueOverrides = null, CancellationToken token = default)
         {
+            token.ThrowIfCancellationRequested();
             if (sbdInput == null || sbdInput.Length <= 0)
                 return;
             ProcessSkillsInXPathForTooltip(sbdInput, strOriginal, blnShowValues: false,
-                dicValueOverrides: dicValueOverrides);
+                dicValueOverrides: dicValueOverrides, token: token);
         }
 
         /// <summary>
@@ -4535,8 +4549,9 @@ namespace Chummer.Backend.Skills
         /// <param name="strLanguage">Language to use for displayname translation.</param>
         /// <param name="blnShowValues">Whether to include the dicepool value in the return string.</param>
         /// <param name="dicValueOverrides">Alternative dictionary to use for value lookup instead of SkillsSection.GetActiveSkill.</param>
-        public string ProcessSkillsInXPathForTooltip(string strInput, CultureInfo objCultureInfo = null, string strLanguage = "", bool blnShowValues = true, IReadOnlyDictionary<string, int> dicValueOverrides = null)
+        public string ProcessSkillsInXPathForTooltip(string strInput, CultureInfo objCultureInfo = null, string strLanguage = "", bool blnShowValues = true, IReadOnlyDictionary<string, int> dicValueOverrides = null, CancellationToken token = default)
         {
+            token.ThrowIfCancellationRequested();
             if (string.IsNullOrEmpty(strInput))
                 return strInput;
             if (objCultureInfo == null)
@@ -4544,33 +4559,34 @@ namespace Chummer.Backend.Skills
             if (string.IsNullOrEmpty(strLanguage))
                 strLanguage = GlobalSettings.Language;
             string strReturn = strInput;
-            string strFormat = blnShowValues ? LanguageManager.GetString("String_Space", strLanguage) + "({0})" : string.Empty;
-            using (LockObject.EnterReadLock())
+            string strFormat = blnShowValues ? LanguageManager.GetString("String_Space", strLanguage, token: token) + "({0})" : string.Empty;
+            using (LockObject.EnterReadLock(token))
             {
+                token.ThrowIfCancellationRequested();
                 foreach (string strSkillKey in Skills.Select(i => i.DictionaryKey))
                 {
+                    token.ThrowIfCancellationRequested();
                     if (blnShowValues)
                         strReturn = strReturn.CheapReplace("{" + strSkillKey + "}",
-                                                           () =>
+                                                           t =>
                                                            {
-                                                               Skill objLoopSkill = GetActiveSkill(strSkillKey);
-                                                               return objLoopSkill.DisplayName(strLanguage)
-                                                                      + string.Format(
+                                                               Skill objLoopSkill = GetActiveSkill(strSkillKey, t);
+                                                               return objLoopSkill.DisplayName(strLanguage, t)
+                                                                      + StringExtensions.FastFormat(
                                                                           objCultureInfo, strFormat,
                                                                           dicValueOverrides != null && dicValueOverrides.TryGetValue(strSkillKey, out int intOverride)
                                                                               ? intOverride
                                                                               : objLoopSkill.PoolOtherAttribute(
                                                                                   objLoopSkill.Attribute,
                                                                                   intAttributeOverrideValue:
-                                                                                  0)); // We explicitly want to override the attribute value with 0 because we're just fetching the pure skill pool
-                                                           });
+                                                                                  0, token: t)); // We explicitly want to override the attribute value with 0 because we're just fetching the pure skill pool
+                                                           }, token: token);
                     else
                         strReturn = strReturn.CheapReplace("{" + strSkillKey + "}",
-                                                           () => GetActiveSkill(strSkillKey).DisplayName(strLanguage));
+                                                           t => GetActiveSkill(strSkillKey, t).DisplayName(strLanguage, t), token: token);
                 }
+                return strReturn;
             }
-
-            return strReturn;
         }
 
         /// <summary>
@@ -4582,8 +4598,9 @@ namespace Chummer.Backend.Skills
         /// <param name="strLanguage">Language to use for displayname translation.</param>
         /// <param name="blnShowValues">Whether to include the dicepool value in the return string.</param>
         /// <param name="dicValueOverrides">Alternative dictionary to use for value lookup instead of SkillsSection.GetActiveSkill.</param>
-        public void ProcessSkillsInXPathForTooltip(StringBuilder sbdInput, string strOriginal = "", CultureInfo objCultureInfo = null, string strLanguage = "", bool blnShowValues = true, IReadOnlyDictionary<string, int> dicValueOverrides = null)
+        public void ProcessSkillsInXPathForTooltip(StringBuilder sbdInput, string strOriginal = "", CultureInfo objCultureInfo = null, string strLanguage = "", bool blnShowValues = true, IReadOnlyDictionary<string, int> dicValueOverrides = null, CancellationToken token = default)
         {
+            token.ThrowIfCancellationRequested();
             if (sbdInput == null || sbdInput.Length <= 0)
                 return;
             if (string.IsNullOrEmpty(strOriginal))
@@ -4592,30 +4609,169 @@ namespace Chummer.Backend.Skills
                 objCultureInfo = GlobalSettings.CultureInfo;
             if (string.IsNullOrEmpty(strLanguage))
                 strLanguage = GlobalSettings.Language;
-            string strFormat = blnShowValues ? LanguageManager.GetString("String_Space", strLanguage) + "({0})" : string.Empty;
-            using (LockObject.EnterReadLock())
+            string strFormat = blnShowValues ? LanguageManager.GetString("String_Space", strLanguage, token: token) + "({0})" : string.Empty;
+            using (LockObject.EnterReadLock(token))
             {
+                token.ThrowIfCancellationRequested();
                 foreach (string strSkillKey in Skills.Select(i => i.DictionaryKey))
                 {
+                    token.ThrowIfCancellationRequested();
                     if (blnShowValues)
                         sbdInput.CheapReplace(strOriginal, "{" + strSkillKey + "}",
-                                              () =>
+                                              t =>
                                               {
-                                                  Skill objLoopSkill = GetActiveSkill(strSkillKey);
-                                                  return objLoopSkill.DisplayName(strLanguage)
-                                                         + string.Format(
+                                                  Skill objLoopSkill = GetActiveSkill(strSkillKey, t);
+                                                  return objLoopSkill.DisplayName(strLanguage, t)
+                                                         + StringExtensions.FastFormat(
                                                              objCultureInfo, strFormat,
                                                              dicValueOverrides != null && dicValueOverrides.TryGetValue(strSkillKey, out int intOverride)
                                                                  ? intOverride
                                                                  : objLoopSkill.PoolOtherAttribute(
                                                                      objLoopSkill.Attribute,
                                                                      intAttributeOverrideValue:
-                                                                     0)); // We explicitly want to override the attribute value with 0 because we're just fetching the pure skill pool
-                                              });
+                                                                     0, token: t)); // We explicitly want to override the attribute value with 0 because we're just fetching the pure skill pool
+                                              }, token: token);
                     else
                         sbdInput.CheapReplace(strOriginal, "{" + strSkillKey + "}",
-                                              () => GetActiveSkill(strSkillKey).DisplayName(strLanguage));
+                                              t => GetActiveSkill(strSkillKey, t).DisplayName(strLanguage, t), token: token);
                 }
+            }
+        }
+
+        /// <summary>
+        /// Replaces substring in the form of {Skill} with the total dicepool of the skill.
+        /// </summary>
+        /// <param name="strInput">Stringbuilder object that contains the input.</param>
+        /// <param name="dicValueOverrides">Alternative dictionary to use for value lookup instead of SkillsSection.GetActiveSkill.</param>
+        public Task<string> ProcessSkillsInXPathAsync(string strInput, IReadOnlyDictionary<string, int> dicValueOverrides = null, CancellationToken token = default)
+        {
+            if (token.IsCancellationRequested)
+                return Task.FromCanceled<string>(token);
+            return string.IsNullOrEmpty(strInput)
+                ? Task.FromResult(strInput)
+                : ProcessSkillsInXPathForTooltipAsync(strInput, blnShowValues: false, dicValueOverrides: dicValueOverrides, token: token);
+        }
+
+        /// <summary>
+        /// Replaces stringbuilder content in the form of {Skill} with the total dicepool of the skill.
+        /// </summary>
+        /// <param name="sbdInput">Stringbuilder object that contains the input.</param>
+        /// <param name="strOriginal">Original text that will be used in the final Stringbuilder. Replaces stringbuilder input without replacing the object.</param>
+        /// <param name="dicValueOverrides">Alternative dictionary to use for value lookup instead of SkillsSection.GetActiveSkill.</param>
+        public Task ProcessSkillsInXPathAsync(StringBuilder sbdInput, string strOriginal = "", IReadOnlyDictionary<string, int> dicValueOverrides = null, CancellationToken token = default)
+        {
+            if (token.IsCancellationRequested)
+                return Task.FromCanceled(token);
+            if (sbdInput == null || sbdInput.Length <= 0)
+                return Task.CompletedTask;
+            return ProcessSkillsInXPathForTooltipAsync(sbdInput, strOriginal, blnShowValues: false,
+                dicValueOverrides: dicValueOverrides, token: token);
+        }
+
+        /// <summary>
+        /// Replaces substring in the form of {Skill} with 'Skill (Pool)'. Intended to be used by tooltips and similar.
+        /// </summary>
+        /// <param name="strInput">Stringbuilder object that contains the input.</param>
+        /// <param name="objCultureInfo">Culture type used by the language. Defaults to null, which is then system defaults.</param>
+        /// <param name="strLanguage">Language to use for displayname translation.</param>
+        /// <param name="blnShowValues">Whether to include the dicepool value in the return string.</param>
+        /// <param name="dicValueOverrides">Alternative dictionary to use for value lookup instead of SkillsSection.GetActiveSkill.</param>
+        public async Task<string> ProcessSkillsInXPathForTooltipAsync(string strInput, CultureInfo objCultureInfo = null, string strLanguage = "", bool blnShowValues = true, IReadOnlyDictionary<string, int> dicValueOverrides = null, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (string.IsNullOrEmpty(strInput))
+                return strInput;
+            if (objCultureInfo == null)
+                objCultureInfo = GlobalSettings.CultureInfo;
+            if (string.IsNullOrEmpty(strLanguage))
+                strLanguage = GlobalSettings.Language;
+            string strReturn = strInput;
+            string strFormat = blnShowValues ? await LanguageManager.GetStringAsync("String_Space", strLanguage, token: token).ConfigureAwait(false) + "({0})" : string.Empty;
+            IAsyncDisposable objLocker = await LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                await (await GetSkillsAsync(token).ConfigureAwait(false)).ForEachAsync(async (objSkill, t1) =>
+                {
+                    string strSkillKey = await objSkill.GetDictionaryKeyAsync(t1).ConfigureAwait(false);
+                    if (blnShowValues)
+                        strReturn = await strReturn.CheapReplaceAsync("{" + strSkillKey + "}",
+                                                           async t2 =>
+                                                           {
+                                                               Skill objLoopSkill = await GetActiveSkillAsync(strSkillKey, t2).ConfigureAwait(false);
+                                                               return await objLoopSkill.DisplayNameAsync(strLanguage, t2).ConfigureAwait(false)
+                                                                      + StringExtensions.FastFormat(
+                                                                          objCultureInfo, strFormat,
+                                                                          dicValueOverrides != null && dicValueOverrides.TryGetValue(strSkillKey, out int intOverride)
+                                                                              ? intOverride
+                                                                              : await objLoopSkill.PoolOtherAttributeAsync(
+                                                                                  await objLoopSkill.GetAttributeAsync(t2).ConfigureAwait(false),
+                                                                                  intAttributeOverrideValue:
+                                                                                  0, token: t2).ConfigureAwait(false)); // We explicitly want to override the attribute value with 0 because we're just fetching the pure skill pool
+                                                           }, token: t1).ConfigureAwait(false);
+                    else
+                        strReturn = await strReturn.CheapReplaceAsync("{" + strSkillKey + "}",
+                                                           async t2 => await (await GetActiveSkillAsync(strSkillKey, t2).ConfigureAwait(false)).DisplayNameAsync(strLanguage, t2).ConfigureAwait(false), token: t1).ConfigureAwait(false);
+                }, token).ConfigureAwait(false);
+                return strReturn;
+            }
+            finally
+            {
+                await objLocker.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
+        /// <summary>
+        /// Replaces Stringbuilder content in the form of {Active Skill Name} with 'Active Skill Name (Pool)', ie {Athletics} becomes 'Athletics (1)'. Intended to be used by tooltips and similar.
+        /// </summary>
+        /// <param name="sbdInput">Stringbuilder object that contains the input.</param>
+        /// <param name="strOriginal">Original text that will be used in the final Stringbuilder. Replaces stringbuilder input without replacing the object.</param>
+        /// <param name="objCultureInfo">Culture type used by the language. Defaults to null, which is then system defaults.</param>
+        /// <param name="strLanguage">Language to use for displayname translation.</param>
+        /// <param name="blnShowValues">Whether to include the dicepool value in the return string.</param>
+        /// <param name="dicValueOverrides">Alternative dictionary to use for value lookup instead of SkillsSection.GetActiveSkill.</param>
+        public async Task ProcessSkillsInXPathForTooltipAsync(StringBuilder sbdInput, string strOriginal = "", CultureInfo objCultureInfo = null, string strLanguage = "", bool blnShowValues = true, IReadOnlyDictionary<string, int> dicValueOverrides = null, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (sbdInput == null || sbdInput.Length <= 0)
+                return;
+            if (string.IsNullOrEmpty(strOriginal))
+                strOriginal = sbdInput.ToString();
+            if (objCultureInfo == null)
+                objCultureInfo = GlobalSettings.CultureInfo;
+            if (string.IsNullOrEmpty(strLanguage))
+                strLanguage = GlobalSettings.Language;
+            string strFormat = blnShowValues ? await LanguageManager.GetStringAsync("String_Space", strLanguage, token: token).ConfigureAwait(false) + "({0})" : string.Empty;
+            IAsyncDisposable objLocker = await LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                await (await GetSkillsAsync(token).ConfigureAwait(false)).ForEachAsync(async (objSkill, t1) =>
+                {
+                    string strSkillKey = await objSkill.GetDictionaryKeyAsync(t1).ConfigureAwait(false);
+                    if (blnShowValues)
+                        await sbdInput.CheapReplaceAsync(strOriginal, "{" + strSkillKey + "}",
+                                              async t2 =>
+                                              {
+                                                  Skill objLoopSkill = await GetActiveSkillAsync(strSkillKey, t2).ConfigureAwait(false);
+                                                  return await objLoopSkill.DisplayNameAsync(strLanguage, t2).ConfigureAwait(false)
+                                                         + StringExtensions.FastFormat(
+                                                             objCultureInfo, strFormat,
+                                                             dicValueOverrides != null && dicValueOverrides.TryGetValue(strSkillKey, out int intOverride)
+                                                                 ? intOverride
+                                                                 : await objLoopSkill.PoolOtherAttributeAsync(
+                                                                     await objLoopSkill.GetAttributeAsync(t2).ConfigureAwait(false),
+                                                                     intAttributeOverrideValue:
+                                                                     0, token: t2).ConfigureAwait(false)); // We explicitly want to override the attribute value with 0 because we're just fetching the pure skill pool
+                                              }, token: t1).ConfigureAwait(false);
+                    else
+                        await sbdInput.CheapReplaceAsync(strOriginal, "{" + strSkillKey + "}",
+                                              async t2 => await (await GetActiveSkillAsync(strSkillKey, t2).ConfigureAwait(false)).DisplayNameAsync(strLanguage, t2).ConfigureAwait(false), token: t1).ConfigureAwait(false);
+                }, token).ConfigureAwait(false);
+            }
+            finally
+            {
+                await objLocker.DisposeAsync().ConfigureAwait(false);
             }
         }
 

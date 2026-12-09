@@ -103,7 +103,7 @@ namespace Chummer
                 string strSelectedValue = ImprovementManager.GetSelectedValue(_objCharacter);
                 if (!string.IsNullOrEmpty(strSelectedValue))
                 {
-                    _strName += LanguageManager.GetString("String_Space") + "(" + strSelectedValue + ")";
+                    _strName += LanguageManager.GetString("String_Space") + LanguageManager.GetString("String_LeftPar") + strSelectedValue + LanguageManager.GetString("String_RightPar");
                     _objCachedMyXmlNode = null;
                     _objCachedMyXPathNode = null;
                 }
@@ -163,8 +163,8 @@ namespace Chummer
                 if (!string.IsNullOrEmpty(strSelectedValue))
                 {
                     _strName +=
-                        await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false) + "(" +
-                        strSelectedValue + ")";
+                        await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false)
+                        + await LanguageManager.GetStringAsync("String_LeftPar", token: token).ConfigureAwait(false) + strSelectedValue + await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false);
                     _objCachedMyXmlNode = null;
                     _objCachedMyXPathNode = null;
                 }
@@ -209,9 +209,9 @@ namespace Chummer
         /// Load the Metamagic from the XmlNode.
         /// </summary>
         /// <param name="objNode">XmlNode to load.</param>
-        public void Load(XmlNode objNode)
+        public void Load(XmlNode objNode, CancellationToken token = default)
         {
-            Utils.SafelyRunSynchronously(() => LoadCoreAsync(true, objNode));
+            Utils.SafelyRunSynchronously(t => LoadCoreAsync(true, objNode, t), token);
         }
 
         /// <summary>
@@ -684,10 +684,10 @@ namespace Chummer
 
             await ImprovementManager.RemoveImprovementsAsync(_objCharacter, _objImprovementSource, InternalId, token)
                                     .ConfigureAwait(false);
-            await (await _objCharacter.GetPowersAsync(token).ConfigureAwait(false)).ForEachAsync(async objPower =>
+            await (await _objCharacter.GetPowersAsync(token).ConfigureAwait(false)).ForEachAsync(async (objPower, t) =>
             {
-                if (await objPower.Enhancements.ContainsAsync(this, token).ConfigureAwait(false))
-                    await objPower.Enhancements.RemoveAsync(this, token).ConfigureAwait(false);
+                if (await objPower.Enhancements.ContainsAsync(this, t).ConfigureAwait(false))
+                    await objPower.Enhancements.RemoveAsync(this, t).ConfigureAwait(false);
             }, token).ConfigureAwait(false);
 
             return await (await _objCharacter.GetEnhancementsAsync(token).ConfigureAwait(false)).RemoveAsync(this, token).ConfigureAwait(false);

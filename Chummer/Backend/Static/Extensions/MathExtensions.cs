@@ -28,16 +28,19 @@ namespace Chummer
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static int Min(params int[] aintValues)
         {
-            switch (aintValues.Length)
+            int intLength = aintValues.Length;
+            switch (intLength)
             {
                 case 0:
                     throw new InvalidOperationException(nameof(aintValues));
                 case 1:
                     return aintValues[0];
+                case 2:
+                    return Math.Min(aintValues[0], aintValues[1]);
             }
 
             int intReturn = aintValues[0];
-            for (int i = 1; i < aintValues.Length - 1; ++i)
+            for (int i = 1; i < intLength; ++i)
             {
                 int intLoop = aintValues[i];
                 if (intReturn > intLoop)
@@ -50,16 +53,19 @@ namespace Chummer
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static long Min(params long[] aintValues)
         {
-            switch (aintValues.Length)
+            int intLength = aintValues.Length;
+            switch (intLength)
             {
                 case 0:
                     throw new InvalidOperationException(nameof(aintValues));
                 case 1:
                     return aintValues[0];
+                case 2:
+                    return Math.Min(aintValues[0], aintValues[1]);
             }
 
             long lngReturn = aintValues[0];
-            for (int i = 1; i < aintValues.Length - 1; ++i)
+            for (int i = 1; i < intLength; ++i)
             {
                 long lngLoop = aintValues[i];
                 if (lngReturn > lngLoop)
@@ -72,16 +78,19 @@ namespace Chummer
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float Min(params float[] afltValues)
         {
-            switch (afltValues.Length)
+            int intLength = afltValues.Length;
+            switch (intLength)
             {
                 case 0:
                     throw new InvalidOperationException(nameof(afltValues));
                 case 1:
                     return afltValues[0];
+                case 2:
+                    return Math.Min(afltValues[0], afltValues[1]);
             }
 
             float fltReturn = afltValues[0];
-            for (int i = 1; i < afltValues.Length - 1; ++i)
+            for (int i = 1; i < intLength; ++i)
             {
                 float fltLoop = afltValues[i];
                 if (float.IsNaN(fltLoop))
@@ -96,16 +105,19 @@ namespace Chummer
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static double Min(params double[] adblValues)
         {
-            switch (adblValues.Length)
+            int intLength = adblValues.Length;
+            switch (intLength)
             {
                 case 0:
                     throw new InvalidOperationException(nameof(adblValues));
                 case 1:
                     return adblValues[0];
+                case 2:
+                    return Math.Min(adblValues[0], adblValues[1]);
             }
 
             double dblReturn = adblValues[0];
-            for (int i = 1; i < adblValues.Length - 1; ++i)
+            for (int i = 1; i < intLength; ++i)
             {
                 double dblLoop = adblValues[i];
                 if (double.IsNaN(dblLoop))
@@ -120,16 +132,19 @@ namespace Chummer
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static decimal Min(params decimal[] adecValues)
         {
-            switch (adecValues.Length)
+            int intLength = adecValues.Length;
+            switch (intLength)
             {
                 case 0:
                     throw new InvalidOperationException(nameof(adecValues));
                 case 1:
                     return adecValues[0];
+                case 2:
+                    return Math.Min(adecValues[0], adecValues[1]);
             }
 
             decimal decReturn = adecValues[0];
-            for (int i = 1; i < adecValues.Length - 1; ++i)
+            for (int i = 1; i < intLength; ++i)
             {
                 decimal decLoop = adecValues[i];
                 if (decReturn > decLoop)
@@ -142,16 +157,19 @@ namespace Chummer
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static int Max(params int[] aintValues)
         {
-            switch (aintValues.Length)
+            int intLength = aintValues.Length;
+            switch (intLength)
             {
                 case 0:
                     throw new InvalidOperationException(nameof(aintValues));
                 case 1:
                     return aintValues[0];
+                case 2:
+                    return Math.Max(aintValues[0], aintValues[1]);
             }
 
             int intReturn = aintValues[0];
-            for (int i = 1; i < aintValues.Length - 1; ++i)
+            for (int i = 1; i < intLength; ++i)
             {
                 int intLoop = aintValues[i];
                 if (intReturn < intLoop)
@@ -164,16 +182,19 @@ namespace Chummer
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static long Max(params long[] aintValues)
         {
-            switch (aintValues.Length)
+            int intLength = aintValues.Length;
+            switch (intLength)
             {
                 case 0:
                     throw new InvalidOperationException(nameof(aintValues));
                 case 1:
                     return aintValues[0];
+                case 2:
+                    return Math.Max(aintValues[0], aintValues[1]);
             }
 
             long lngReturn = aintValues[0];
-            for (int i = 1; i < aintValues.Length - 1; ++i)
+            for (int i = 1; i < intLength; ++i)
             {
                 long lngLoop = aintValues[i];
                 if (lngReturn < lngLoop)
@@ -186,16 +207,19 @@ namespace Chummer
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static float Max(params float[] afltValues)
         {
-            switch (afltValues.Length)
+            int intLength = afltValues.Length;
+            switch (intLength)
             {
                 case 0:
                     throw new InvalidOperationException(nameof(afltValues));
                 case 1:
                     return afltValues[0];
+                case 2:
+                    return Math.Max(afltValues[0], afltValues[1]);
             }
 
             float fltReturn = afltValues[0];
-            for (int i = 1; i < afltValues.Length - 1; ++i)
+            for (int i = 1; i < intLength; ++i)
             {
                 float fltLoop = afltValues[i];
                 if (float.IsNaN(fltLoop))
@@ -210,16 +234,19 @@ namespace Chummer
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static double Max(params double[] adblValues)
         {
-            switch (adblValues.Length)
+            int intLength = adblValues.Length;
+            switch (intLength)
             {
                 case 0:
                     throw new InvalidOperationException(nameof(adblValues));
                 case 1:
                     return adblValues[0];
+                case 2:
+                    return Math.Max(adblValues[0], adblValues[1]);
             }
 
             double dblReturn = adblValues[0];
-            for (int i = 1; i < adblValues.Length - 1; ++i)
+            for (int i = 1; i < intLength; ++i)
             {
                 double dblLoop = adblValues[i];
                 if (double.IsNaN(dblLoop))
@@ -234,16 +261,19 @@ namespace Chummer
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static decimal Max(params decimal[] adecValues)
         {
-            switch (adecValues.Length)
+            int intLength = adecValues.Length;
+            switch (intLength)
             {
                 case 0:
                     throw new InvalidOperationException(nameof(adecValues));
                 case 1:
                     return adecValues[0];
+                case 2:
+                    return Math.Max(adecValues[0], adecValues[1]);
             }
 
             decimal decReturn = adecValues[0];
-            for (int i = 1; i < adecValues.Length - 1; ++i)
+            for (int i = 1; i < intLength; ++i)
             {
                 decimal decLoop = adecValues[i];
                 if (decReturn < decLoop)
@@ -510,6 +540,20 @@ namespace Chummer
         }
 
         /// <summary>
+        /// Quick way to get the floor of the base-2 logarithm of an integer.
+        /// Adapted from: https://graphics.stanford.edu/~seander/bithacks.html#IntegerLogLookup
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static int FloorLog2(this long n)
+        {
+            if (n <= 0)
+                throw new ArgumentOutOfRangeException(nameof(n));
+            // n is between 2^63 - 1 and 0, which means the fastest way is going to be to binary search, but we can get help from a lookup table
+            int intTemp = (int)(n >> 32);
+            return intTemp > 0 ? 32 + FloorLog2(intTemp) : FloorLog2((int)n);
+        }
+
+        /// <summary>
         /// Quick way to get the ceiling of the base-2 logarithm of an integer
         /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -518,6 +562,17 @@ namespace Chummer
             if (n <= 0)
                 throw new ArgumentOutOfRangeException(nameof(n));
             return FloorLog2(n) + (n & 1);
+        }
+
+        /// <summary>
+        /// Quick way to get the ceiling of the base-2 logarithm of an integer
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static int CeilingLog2(this long n)
+        {
+            if (n <= 0)
+                throw new ArgumentOutOfRangeException(nameof(n));
+            return FloorLog2(n) + (int)(n & 1);
         }
 
         /// <summary>
@@ -554,10 +609,67 @@ namespace Chummer
         }
 
         /// <summary>
+        /// Quick way to get the floor of the base-10 logarithm of an integer
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static int FloorLog10(this long n)
+        {
+            if (n <= 0)
+                throw new ArgumentOutOfRangeException(nameof(n));
+            // n is between 2*10^18 and 0, which means the fastest way is going to be to binary search
+            if (n >= 1000000000L)
+            {
+                if (n >= 10000000000000L)
+                {
+                    if (n >= 1000000000000000L)
+                    {
+                        if (n >= 100000000000000000L)
+                            return n >= 1000000000000000000L ? 18 : 17;
+                        else
+                            return n >= 10000000000000000L ? 16 : 15;
+                    }
+                    else
+                        return n >= 100000000000000L ? 14 : 13;
+                }
+                else if (n >= 100000000000L)
+                    return n >= 1000000000000L ? 12 : 11;
+                else
+                    return n >= 10000000000L ? 10 : 9;
+            }
+            else if (n >= 100000L)
+            {
+                if (n >= 10000000L)
+                    return n >= 100000000L ? 8 : 7;
+                else
+                    return n >= 1000000L ? 6 : 5;
+            }
+            else if (n >= 1000L)
+                return n >= 10000L ? 4 : 3;
+            else if (n >= 10L)
+                return n >= 100L ? 2 : 1;
+            else
+                return 0;
+        }
+
+        /// <summary>
         /// Quick way to get the ceiling of the base-2 logarithm of an integer
         /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static int CeilingLog10(this int n)
+        {
+            if (n <= 0)
+                throw new ArgumentOutOfRangeException(nameof(n));
+            int num = FloorLog10(n);
+            if (n % 10 != 0)
+                ++num;
+            return num;
+        }
+
+        /// <summary>
+        /// Quick way to get the ceiling of the base-2 logarithm of an integer
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static int CeilingLog10(this long n)
         {
             if (n <= 0)
                 throw new ArgumentOutOfRangeException(nameof(n));
@@ -713,7 +825,7 @@ namespace Chummer
 
         /// <summary>
         /// A decimal-precision version of <see cref="Math.Sqrt(double)"/> that tries to get the result to decimal precision by using a Newton-Raphson process after obtaining a guess from casting.
-        /// NOTE: If <paramref name="decEpsilon"/> is less than <see cref="double.Epsilon"/>, is usually slower compared to casting and using the floating-point version, so only use this if the extra precision is absolutely needed.
+        /// NOTE: If <paramref name="decEpsilon"/> is less than <see cref="DecimalExtensions.DoubleMantissaEpsilon"/>, is usually slower compared to casting and using the floating-point version, so only use this if the extra precision is absolutely needed.
         /// </summary>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="d"/> is less than 0, which is outside the domain for a square root.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -723,7 +835,9 @@ namespace Chummer
                 throw new ArgumentOutOfRangeException(nameof(d), "Cannot get square root of a negative number");
 
             // Couple of common and/or trivial cases
-            if (d < s_adecIntRoots.Length)
+            if (d == 0)
+                return 0;
+            if (d < s_adecIntRoots.Length && d >= 1)
             {
                 int intNumber = d.ToInt32();
                 if (intNumber == d)
@@ -733,7 +847,7 @@ namespace Chummer
             }
 
             // If the amount of precision we need is sufficiently met by Math.Sqrt, then just use that
-            if (decEpsilon >= DecimalExtensions.DoubleEpsilon)
+            if (decEpsilon >= DecimalExtensions.DoubleMantissaEpsilon)
                 return Convert.ToDecimal(Math.Sqrt(Convert.ToDouble(d)));
             if (decEpsilon < 0)
                 throw new ArgumentOutOfRangeException(nameof(decEpsilon), "Epsilons should not be negative");
@@ -743,7 +857,7 @@ namespace Chummer
             // Start doing Newton-Raphson iterations to find the root of the function f(x) = x^2 - a, which is equivalent to finding x when x = sqrt(a)
             // Use Math.Sqrt for doing square roots because we kind of have to for the initial guess, there's no easy way to do roots with built-in decimal arithmetic
             decimal decPrevious = Convert.ToDecimal(Math.Sqrt(Convert.ToDouble(d)));
-            decimal decCurrent = (decPrevious + d / decPrevious) / 2; // Do at least one Newton-Raphson iteration because we expect the initial guess to be insufficient if we know our epsilon is smaller than double.Epsilon
+            decimal decCurrent = (decPrevious + d / decPrevious) / 2; // Do at least one Newton-Raphson iteration because we expect the initial guess to be insufficient if we know our epsilon is smaller than what doubles could support
             while (Math.Abs(decCurrent - decPrevious) > decEpsilon && decCurrent != 0.0m)
             {
                 decPrevious = decCurrent;
@@ -862,7 +976,7 @@ namespace Chummer
 
         /// <summary>
         /// A decimal-precision version of <see cref="Math.Pow(double, double)"/> that tries to get the result to decimal precision by using a Newton-Raphson process after obtaining a guess from casting.
-        /// NOTE: If <paramref name="decEpsilon"/> is less than <see cref="double.Epsilon"/>, is usually slower compared to casting and using the floating-point version, so only use this if the extra precision is absolutely needed.
+        /// NOTE: If <paramref name="decEpsilon"/> is less than <see cref="DecimalExtensions.DoubleMantissaEpsilon"/>, is usually slower compared to casting and using the floating-point version, so only use this if the extra precision is absolutely needed.
         /// </summary>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="x"/> is less than 0 while <paramref name="y"/> is not an integer, which is undefined.</exception>
         /// <exception cref="DivideByZeroException"><paramref name="x"/> is 0 while <paramref name="y"/> is negative, which would result in a division by zero.</exception>
@@ -872,7 +986,7 @@ namespace Chummer
             // Special case for square roots because they are common enough
             if (y == 0.5m)
                 return x.Sqrt(decEpsilon);
-            if (y < 0 && x == decimal.Zero)
+            if (y < 0 && x == 0)
                 throw new DivideByZeroException();
 
             // If we have an integer power, then we can maintain absolute precision without any conversion to floating-point
@@ -884,7 +998,7 @@ namespace Chummer
                 throw new ArgumentOutOfRangeException(nameof(x), "Cannot raise negative number to a fractional power");
 
             // If the amount of precision we need is sufficiently met by Math.Sqrt, then just use that
-            if (decEpsilon >= DecimalExtensions.DoubleEpsilon)
+            if (decEpsilon >= DecimalExtensions.DoubleMantissaEpsilon)
                 return Convert.ToDecimal(Math.Pow(Convert.ToDouble(x), Convert.ToDouble(y)));
             if (decEpsilon < 0)
                 throw new ArgumentOutOfRangeException(nameof(decEpsilon), "Epsilons should not be negative");
@@ -894,7 +1008,7 @@ namespace Chummer
             // Start doing Newton-Raphson iterations to find the root of the function f(x) = x^(1/b) - a, which is equivalent to finding x when x = a^b
             // Use Math.Pow for doing roots and fractional exponents because we kind of have to for the initial guess, there's no easy way to do roots with built-in decimal arithmetic
             decimal decPrevious = Convert.ToDecimal(Math.Pow(Convert.ToDouble(x), Convert.ToDouble(y)));
-            decimal decCurrent = (1m - y) * decPrevious + x * y / decPrevious.Pow(1m / y - 1m, decEpsilon); // Do at least one Newton-Raphson iteration because we expect the initial guess to be insufficient if we know our epsilon is smaller than double.Epsilon
+            decimal decCurrent = (1m - y) * decPrevious + x * y / decPrevious.Pow(1m / y - 1m, decEpsilon); // Do at least one Newton-Raphson iteration because we expect the initial guess to be insufficient if we know our epsilon is smaller than what doubles could support
             while (Math.Abs(decCurrent - decPrevious) > decEpsilon && decCurrent != 0.0m)
             {
                 decPrevious = decCurrent;
@@ -926,7 +1040,7 @@ namespace Chummer
                     return 1;
 
                 case -1:
-                    if (x == decimal.Zero)
+                    if (x == 0)
                         throw new DivideByZeroException();
                     return 1.0m / x;
             }
@@ -1120,7 +1234,7 @@ namespace Chummer
 
         /// <summary>
         /// A decimal-precision version of <see cref="Math.Log(double, double)"/> that avoids casting to floating-point until appropriate.
-        /// NOTE: If <paramref name="decEpsilon"/> is less than <see cref="double.Epsilon"/>, is usually *much* slower compared to casting and using the floating-point version, so only use this if the extra precision is absolutely needed.
+        /// NOTE: If <paramref name="decEpsilon"/> is less than <see cref="DecimalExtensions.DoubleMantissaEpsilon"/>, is usually *much* slower compared to casting and using the floating-point version, so only use this if the extra precision is absolutely needed.
         /// </summary>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="a"/> or <paramref name="newBase"/> are less than or equal to 0 or <paramref name="newBase"/> is 1, which are outside the domain for a logarithm.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -1136,7 +1250,7 @@ namespace Chummer
 
         /// <summary>
         /// A decimal-precision version of <see cref="Math.Log(double)"/> that avoids casting to floating-point until appropriate.
-        /// NOTE: If <paramref name="decEpsilon"/> is less than <see cref="double.Epsilon"/>, is usually *much* slower compared to casting and using the floating-point version, so only use this if the extra precision is absolutely needed.
+        /// NOTE: If <paramref name="decEpsilon"/> is less than <see cref="DecimalExtensions.DoubleMantissaEpsilon"/>, is usually *much* slower compared to casting and using the floating-point version, so only use this if the extra precision is absolutely needed.
         /// </summary>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="d"/> is less than or equal to 0, which is outside the domain for a logarithm.</exception>
         public static decimal Log(this decimal d, decimal decEpsilon = DecimalExtensions.Epsilon)
@@ -1149,7 +1263,7 @@ namespace Chummer
             if (d >= Euler || d <= 1 / Euler)
                 return Log2(d, decEpsilon) / Log2_e; // Log_2(e) for transforming the base
             // If the amount of precision we need is sufficiently met by Math.Log, then just use that
-            if (decEpsilon >= DecimalExtensions.DoubleEpsilon)
+            if (decEpsilon >= DecimalExtensions.DoubleMantissaEpsilon)
                 return Convert.ToDecimal(Math.Log(Convert.ToDouble(d)));
             if (decEpsilon < 0)
                 throw new ArgumentOutOfRangeException(nameof(decEpsilon), "Epsilons should not be negative");
@@ -1198,7 +1312,7 @@ namespace Chummer
 
         /// <summary>
         /// A decimal-precision version of <see cref="Math.Log10(double)"/> that avoids casting to floating-point until appropriate.
-        /// NOTE: If <paramref name="decEpsilon"/> is less than <see cref="double.Epsilon"/>, is usually *much* slower compared to casting and using the floating-point version, so only use this if the extra precision is absolutely needed.
+        /// NOTE: If <paramref name="decEpsilon"/> is less than <see cref="DecimalExtensions.DoubleMantissaEpsilon"/>, is usually *much* slower compared to casting and using the floating-point version, so only use this if the extra precision is absolutely needed.
         /// </summary>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="d"/> is less than or equal to 0, which is outside the domain for a logarithm.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -1209,7 +1323,7 @@ namespace Chummer
 
         /// <summary>
         /// A high-precision version of calculating a base-2 logarithm, used for an arbitrary precision number that avoids casting to floating-point until appropriate.
-        /// Note: If <paramref name="decEpsilon"/> is less than <see cref="double.Epsilon"/>, can be quite slow compared to just using Math.Log.
+        /// Note: If <paramref name="decEpsilon"/> is less than <see cref="DecimalExtensions.DoubleMantissaEpsilon"/>, can be quite slow compared to just using Math.Log.
         /// </summary>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="d"/> is less than or equal to 0, which is outside the domain for a logarithm.</exception>
         private static decimal Log2(this decimal d, decimal decEpsilon = DecimalExtensions.Epsilon)
@@ -1239,7 +1353,7 @@ namespace Chummer
             if (d == 1)
                 return blnNegate ? -decReturn : decReturn;
             // If the amount of precision we need is sufficiently met by Math.Log, then just use that for the fraction part
-            if (decEpsilon >= DecimalExtensions.DoubleEpsilon)
+            if (decEpsilon >= DecimalExtensions.DoubleMantissaEpsilon)
             {
                 decReturn += Convert.ToDecimal(Math.Log(Convert.ToDouble(d), 2.0));
                 return blnNegate ? -decReturn : decReturn;

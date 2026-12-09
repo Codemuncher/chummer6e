@@ -36,7 +36,7 @@ namespace Chummer
 
         private static Task<string> GetNuyenSymbolAsync(string strLanguage, CancellationToken token = default)
         {
-            return s_DicCachedStrings.GetOrAddAsync(strLanguage, x => LanguageManager.GetStringAsync("String_NuyenSymbol", x, token: token), token);
+            return s_DicCachedStrings.GetOrAddAsync(strLanguage, (x, t) => LanguageManager.GetStringAsync("String_NuyenSymbol", x, token: t), token);
         }
 
         public string BaseString { get; }
@@ -117,7 +117,7 @@ namespace Chummer
 
         public override int GetHashCode()
         {
-            return (BaseString, Value, UseDecimal).GetHashCode();
+            return HashCode.Combine(BaseString, Value, UseDecimal);
         }
 
         public int CompareTo(object obj)
@@ -128,9 +128,13 @@ namespace Chummer
         public int CompareTo(NuyenString other)
         {
             if (!UseDecimal)
-                return other.UseDecimal
-                    ? 1
-                    : string.Compare(BaseString, other.BaseString, false, _objMyCulture);
+            {
+                if (other.UseDecimal)
+                    return 1;
+                if (_objMyCulture != other._objMyCulture)
+                    return string.CompareOrdinal(_objMyCulture.ToString(), other._objMyCulture.ToString());
+                return string.Compare(BaseString, other.BaseString, _objMyCulture, CompareOptions.StringSort);
+            }
             if (other.UseDecimal)
                 return Value.CompareTo(other.Value);
             return -1;

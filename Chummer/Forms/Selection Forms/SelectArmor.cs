@@ -86,7 +86,7 @@ namespace Chummer
             nudExactCost.KeyDown += NumericUpDown_KeyDown;
         }
 
-        private async void SelectArmor_Load(object sender, EventArgs e)
+        private async void SelectArmor_Load(object _, EventArgs e)
         {
             try
             {
@@ -112,7 +112,7 @@ namespace Chummer
                     int intMaxAvail = await (await _objCharacter.GetSettingsAsync(_objGenericToken).ConfigureAwait(false)).GetMaximumAvailabilityAsync(_objGenericToken).ConfigureAwait(false);
                     await chkHideOverAvailLimit.DoThreadSafeAsync(x =>
                     {
-                        x.Text = string.Format(GlobalSettings.CultureInfo, x.Text, intMaxAvail);
+                        x.Text = StringExtensions.FastFormat(GlobalSettings.CultureInfo, x.Text, intMaxAvail);
                         x.Visible = true;
                         x.Checked = GlobalSettings.HideItemsOverAvailLimit;
                     }, _objGenericToken).ConfigureAwait(false);
@@ -191,19 +191,19 @@ namespace Chummer
             _objGenericCancellationTokenSource.Cancel(false);
         }
 
-        private async void cmdOK_Click(object sender, EventArgs e)
+        private async void cmdOK_Click(object _, EventArgs e)
         {
             _blnAddAgain = false;
             await AcceptForm(_objGenericToken).ConfigureAwait(false);
         }
 
-        private void cmdCancel_Click(object sender, EventArgs e)
+        private void cmdCancel_Click(object _, EventArgs e)
         {
             DialogResult = DialogResult.Cancel;
             Close();
         }
 
-        private async void lstArmor_SelectedIndexChanged(object sender, EventArgs e)
+        private async void lstArmor_SelectedIndexChanged(object _, EventArgs e)
         {
             if (_intLoading > 0)
                 return;
@@ -260,9 +260,9 @@ namespace Chummer
                                                 .DoThreadSafeFuncAsync(x => x.MaximumAsInt, token)
                                                 .ConfigureAwait(false);
                                             while (intMaximum > 1 && !await SelectionShared
-                                                       .CheckAvailRestrictionAsync(xmlArmor, _objCharacter, intMaximum,
-                                                       (await ImprovementManager.ValueOfAsync(_objCharacter, Improvement.ImprovementType.Availability, strImprovedName: objArmor.SourceIDString, blnIncludeNonImproved: true, token: token).ConfigureAwait(false)).StandardRound(),
-                                                           token: token).ConfigureAwait(false))
+                                                        .CheckAvailRestrictionAsync(xmlArmor, _objCharacter, intMaximum,
+                                                        (await ImprovementManager.ValueOfAsync(_objCharacter, Improvement.ImprovementType.Availability, strImprovedName: objArmor.SourceIDString, blnIncludeNonImproved: true, token: token).ConfigureAwait(false)).StandardRound(),
+                                                            token: token).ConfigureAwait(false))
                                             {
                                                 --intMaximum;
                                             }
@@ -286,8 +286,8 @@ namespace Chummer
                                                 .ConfigureAwait(false);
                                             decimal decNuyen = await _objCharacter.GetAvailableNuyenAsync(token: token).ConfigureAwait(false);
                                             while (intMaximum > 1 && !await SelectionShared
-                                                       .CheckNuyenRestrictionAsync(xmlArmor, _objCharacter, decNuyen,
-                                                           decCostMultiplier, intMaximum, token).ConfigureAwait(false))
+                                                        .CheckNuyenRestrictionAsync(xmlArmor, _objCharacter, decNuyen,
+                                                            decCostMultiplier, intMaximum, token).ConfigureAwait(false))
                                             {
                                                 --intMaximum;
                                             }
@@ -326,7 +326,7 @@ namespace Chummer
 
                                     string strRatingLabel = xmlArmor["ratinglabel"]?.InnerTextViaPool(token);
                                     strRatingLabel = !string.IsNullOrEmpty(strRatingLabel)
-                                        ? string.Format(GlobalSettings.CultureInfo,
+                                        ? StringExtensions.FastFormat(
                                             await LanguageManager.GetStringAsync("Label_RatingFormat", token: token)
                                                 .ConfigureAwait(false),
                                             await LanguageManager.GetStringAsync(strRatingLabel, token: token)
@@ -379,7 +379,7 @@ namespace Chummer
             }
         }
 
-        private async void RefreshCurrentList(object sender, EventArgs e)
+        private async void RefreshCurrentList(object _, EventArgs e)
         {
             try
             {
@@ -391,7 +391,7 @@ namespace Chummer
             }
         }
 
-        private async void CostFilter(object sender, EventArgs e)
+        private async void CostFilter(object sender, EventArgs _)
         {
             if (_intLoading > 0)
                 return;
@@ -467,13 +467,13 @@ namespace Chummer
             }
         }
 
-        private async void cmdOKAdd_Click(object sender, EventArgs e)
+        private async void cmdOKAdd_Click(object _, EventArgs e)
         {
             _blnAddAgain = true;
             await AcceptForm(_objGenericToken).ConfigureAwait(false);
         }
 
-        private async void txtSearch_TextChanged(object sender, EventArgs e)
+        private async void txtSearch_TextChanged(object _, EventArgs e)
         {
             try
             {
@@ -485,7 +485,7 @@ namespace Chummer
             }
         }
 
-        private async void chkFreeItem_CheckedChanged(object sender, EventArgs e)
+        private async void chkFreeItem_CheckedChanged(object _, EventArgs e)
         {
             try
             {
@@ -501,7 +501,7 @@ namespace Chummer
             }
         }
 
-        private async void chkBlackMarketDiscount_CheckedChanged(object sender, EventArgs e)
+        private async void chkBlackMarketDiscount_CheckedChanged(object _, EventArgs e)
         {
             try
             {
@@ -513,7 +513,7 @@ namespace Chummer
             }
         }
 
-        private async void nudRating_ValueChanged(object sender, EventArgs e)
+        private async void nudRating_ValueChanged(object _, EventArgs e)
         {
             try
             {
@@ -525,7 +525,7 @@ namespace Chummer
             }
         }
 
-        private async void nudMarkup_ValueChanged(object sender, EventArgs e)
+        private async void nudMarkup_ValueChanged(object _, EventArgs e)
         {
             try
             {
@@ -575,13 +575,13 @@ namespace Chummer
             }
         }
 
-        private void txtSearch_KeyUp(object sender, KeyEventArgs e)
+        private void txtSearch_KeyUp(object _, KeyEventArgs e)
         {
             if (e.KeyCode == Keys.Up)
                 txtSearch.Select(txtSearch.TextLength, 0);
         }
 
-        private async void dgvArmor_DoubleClick(object sender, EventArgs e)
+        private async void dgvArmor_DoubleClick(object _, EventArgs e)
         {
             await AcceptForm(_objGenericToken).ConfigureAwait(false);
         }
@@ -743,82 +743,90 @@ namespace Chummer
                     tabArmor.Columns.Add("Cost");
                     tabArmor.Columns["Cost"].DataType = typeof(NuyenString);
 
-                    IAsyncDisposable objLocker = await _objCharacter.LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
+                    CursorWait objCursorWait = await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
                     try
                     {
-                        token.ThrowIfCancellationRequested();
-                        // Populate the Armor list.
-                        foreach (XmlNode objXmlArmor in objXmlArmorList)
+                        IAsyncDisposable objLocker = await _objCharacter.LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
+                        try
                         {
-                            decimal decCostMultiplier = decBaseMarkup;
-                            if (_setBlackMarketMaps.Contains(objXmlArmor["category"]?.InnerTextViaPool(token)))
-                                decCostMultiplier *= 0.9m;
-                            if (!blnHideOverAvailLimit
-                                || await SelectionShared
-                                    .CheckAvailRestrictionAsync(objXmlArmor, _objCharacter, (await ImprovementManager.ValueOfAsync(_objCharacter, Improvement.ImprovementType.Availability, strImprovedName: objXmlArmor["id"]?.InnerTextViaPool(token), blnIncludeNonImproved: true, token: token).ConfigureAwait(false)).StandardRound(), token: token)
-                                    .ConfigureAwait(false) && (blnFreeItem
-                                                               || !blnShowOnlyAffordItems
-                                                               || await SelectionShared.CheckNuyenRestrictionAsync(
-                                                                   objXmlArmor, _objCharacter, decNuyen, decCostMultiplier,
-                                                                   token: token).ConfigureAwait(false)))
+                            token.ThrowIfCancellationRequested();
+                            // Populate the Armor list.
+                            foreach (XmlNode objXmlArmor in objXmlArmorList)
                             {
-                                Armor objArmor = new Armor(_objCharacter);
-                                try
+                                decimal decCostMultiplier = decBaseMarkup;
+                                if (_setBlackMarketMaps.Contains(objXmlArmor["category"]?.InnerTextViaPool(token)))
+                                    decCostMultiplier *= 0.9m;
+                                if (!blnHideOverAvailLimit
+                                    || await SelectionShared
+                                        .CheckAvailRestrictionAsync(objXmlArmor, _objCharacter, (await ImprovementManager.ValueOfAsync(_objCharacter, Improvement.ImprovementType.Availability, strImprovedName: objXmlArmor["id"]?.InnerTextViaPool(token), blnIncludeNonImproved: true, token: token).ConfigureAwait(false)).StandardRound(), token: token)
+                                        .ConfigureAwait(false) && (blnFreeItem
+                                                                   || !blnShowOnlyAffordItems
+                                                                   || await SelectionShared.CheckNuyenRestrictionAsync(
+                                                                       objXmlArmor, _objCharacter, decNuyen, decCostMultiplier,
+                                                                       token: token).ConfigureAwait(false)))
                                 {
-                                    List<Weapon> lstWeapons = new List<Weapon>(1);
-                                    await objArmor
-                                        .CreateAsync(objXmlArmor, 0, lstWeapons, true, true, true, true, token)
-                                        .ConfigureAwait(false);
-
-                                    string strArmorGuid = objArmor.SourceIDString;
-                                    string strArmorName = await objArmor.GetCurrentDisplayNameAsync(token)
-                                        .ConfigureAwait(false);
-                                    int intArmor = await objArmor.GetTotalArmorAsync(token: token).ConfigureAwait(false);
-                                    decimal.TryParse(await objArmor.CalculatedCapacityAsync(GlobalSettings.InvariantCultureInfo, token).ConfigureAwait(false),
-                                        System.Globalization.NumberStyles.Any, GlobalSettings.InvariantCultureInfo, out decimal decCapacity);
-                                    AvailabilityValue objAvail = await objArmor.TotalAvailTupleAsync(token: token)
-                                        .ConfigureAwait(false);
-                                    using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
-                                               out StringBuilder sbdAccessories))
+                                    Armor objArmor = new Armor(_objCharacter);
+                                    try
                                     {
-                                        foreach (ArmorMod objMod in objArmor.ArmorMods)
-                                        {
-                                            sbdAccessories.AppendLine(await objMod.GetCurrentDisplayNameAsync(token)
-                                                .ConfigureAwait(false));
-                                        }
-
-                                        foreach (Gear objGear in objArmor.GearChildren)
-                                        {
-                                            sbdAccessories.AppendLine(await objGear.GetCurrentDisplayNameAsync(token)
-                                                .ConfigureAwait(false));
-                                        }
-
-                                        if (sbdAccessories.Length > 0)
-                                            sbdAccessories.Length -= Environment.NewLine.Length;
-                                        SourceString strSource = await SourceString.GetSourceStringAsync(
-                                                objArmor.Source,
-                                                await objArmor.DisplayPageAsync(GlobalSettings.Language, token)
-                                                    .ConfigureAwait(false),
-                                                GlobalSettings.Language, GlobalSettings.CultureInfo, _objCharacter,
-                                                token)
+                                        List<Weapon> lstWeapons = new List<Weapon>(1);
+                                        await objArmor
+                                            .CreateAsync(objXmlArmor, 0, lstWeapons, true, true, true, true, token)
                                             .ConfigureAwait(false);
-                                        NuyenString strCost =
-                                            await NuyenString.GetNuyenStringAsync((await objArmor.DisplayCost(false, token: token).ConfigureAwait(false)).Item1, token: token).ConfigureAwait(false);
 
-                                        tabArmor.Rows.Add(strArmorGuid, strArmorName, intArmor, decCapacity, objAvail,
-                                            sbdAccessories.ToString(), strSource, strCost);
+                                        string strArmorGuid = objArmor.SourceIDString;
+                                        string strArmorName = await objArmor.GetCurrentDisplayNameAsync(token)
+                                            .ConfigureAwait(false);
+                                        int intArmor = await objArmor.GetTotalArmorAsync(token: token).ConfigureAwait(false);
+                                        decimal.TryParse(await objArmor.CalculatedCapacityAsync(GlobalSettings.InvariantCultureInfo, token).ConfigureAwait(false),
+                                            System.Globalization.NumberStyles.Any, GlobalSettings.InvariantCultureInfo, out decimal decCapacity);
+                                        AvailabilityValue objAvail = await objArmor.TotalAvailTupleAsync(token: token)
+                                            .ConfigureAwait(false);
+                                        using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
+                                                   out StringBuilder sbdAccessories))
+                                        {
+                                            foreach (ArmorMod objMod in objArmor.ArmorMods)
+                                            {
+                                                sbdAccessories.AppendLine(await objMod.GetCurrentDisplayNameAsync(token)
+                                                    .ConfigureAwait(false));
+                                            }
+
+                                            foreach (Gear objGear in objArmor.GearChildren)
+                                            {
+                                                sbdAccessories.AppendLine(await objGear.GetCurrentDisplayNameAsync(token)
+                                                    .ConfigureAwait(false));
+                                            }
+
+                                            if (sbdAccessories.Length > 0)
+                                                sbdAccessories.Length -= Environment.NewLine.Length;
+                                            SourceString strSource = await SourceString.GetSourceStringAsync(
+                                                    objArmor.Source,
+                                                    await objArmor.DisplayPageAsync(GlobalSettings.Language, token)
+                                                        .ConfigureAwait(false),
+                                                    GlobalSettings.Language, GlobalSettings.CultureInfo, _objCharacter,
+                                                    token)
+                                                .ConfigureAwait(false);
+                                            NuyenString strCost =
+                                                await NuyenString.GetNuyenStringAsync((await objArmor.DisplayCost(false, token: token).ConfigureAwait(false)).Item1, token: token).ConfigureAwait(false);
+
+                                            tabArmor.Rows.Add(strArmorGuid, strArmorName, intArmor, decCapacity, objAvail,
+                                                sbdAccessories.ToString(), strSource, strCost);
+                                        }
+                                    }
+                                    finally
+                                    {
+                                        await objArmor.DisposeAsync().ConfigureAwait(false);
                                     }
                                 }
-                                finally
-                                {
-                                    await objArmor.DisposeAsync().ConfigureAwait(false);
-                                }
                             }
+                        }
+                        finally
+                        {
+                            await objLocker.DisposeAsync().ConfigureAwait(false);
                         }
                     }
                     finally
                     {
-                        await objLocker.DisposeAsync().ConfigureAwait(false);
+                        await objCursorWait.DisposeAsync().ConfigureAwait(false);
                     }
 
                     DataSet set = new DataSet("armor");
@@ -874,7 +882,7 @@ namespace Chummer
                         {
                             // Add after sort so that it's always at the end
                             lstArmors.Add(new ListItem(string.Empty,
-                                                       string.Format(GlobalSettings.CultureInfo,
+                                                       StringExtensions.FastFormat(GlobalSettings.CultureInfo,
                                                                      await LanguageManager.GetStringAsync(
                                                                          "String_RestrictedItemsHidden", token: token).ConfigureAwait(false),
                                                                      intOverLimit)));
@@ -1065,7 +1073,7 @@ namespace Chummer
             }
         }
 
-        private async void OpenSourceFromLabel(object sender, EventArgs e)
+        private async void OpenSourceFromLabel(object sender, EventArgs _)
         {
             try
             {

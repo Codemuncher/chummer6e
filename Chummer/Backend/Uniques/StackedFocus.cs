@@ -248,7 +248,7 @@ namespace Chummer
             try
             {
                 token.ThrowIfCancellationRequested();
-                return await Gear.SumAsync(x => x.GetRatingAsync(token), token).ConfigureAwait(false);
+                return await Gear.SumAsync((x, t) => x.GetRatingAsync(t), token).ConfigureAwait(false);
             }
             finally
             {
@@ -399,7 +399,7 @@ namespace Chummer
             try
             {
                 token.ThrowIfCancellationRequested();
-                decCost += await Gear.SumAsync(async objFocus =>
+                decCost += await Gear.SumAsync(async (objFocus, t) =>
                 {
                     // Each Focus costs an amount of Karma equal to their Force x specific Karma cost.
                     string strFocusName = objFocus.Name;
@@ -423,84 +423,84 @@ namespace Chummer
                     }
 
                     decimal decKarmaMultiplier;
-                    CharacterSettings objSettings = await _objCharacter.GetSettingsAsync(token).ConfigureAwait(false);
+                    CharacterSettings objSettings = await _objCharacter.GetSettingsAsync(t).ConfigureAwait(false);
                     switch (strFocusName)
                     {
                         case "Qi Focus":
-                            decKarmaMultiplier = await objSettings.GetKarmaQiFocusAsync(token).ConfigureAwait(false);
+                            decKarmaMultiplier = await objSettings.GetKarmaQiFocusAsync(t).ConfigureAwait(false);
                             break;
 
                         case "Sustaining Focus":
                             decKarmaMultiplier
-                                = await objSettings.GetKarmaSustainingFocusAsync(token).ConfigureAwait(false);
+                                = await objSettings.GetKarmaSustainingFocusAsync(t).ConfigureAwait(false);
                             break;
 
                         case "Counterspelling Focus":
-                            decKarmaMultiplier = await objSettings.GetKarmaCounterspellingFocusAsync(token)
+                            decKarmaMultiplier = await objSettings.GetKarmaCounterspellingFocusAsync(t)
                                 .ConfigureAwait(false);
                             break;
 
                         case "Banishing Focus":
                             decKarmaMultiplier
-                                = await objSettings.GetKarmaBanishingFocusAsync(token).ConfigureAwait(false);
+                                = await objSettings.GetKarmaBanishingFocusAsync(t).ConfigureAwait(false);
                             break;
 
                         case "Binding Focus":
                             decKarmaMultiplier
-                                = await objSettings.GetKarmaBindingFocusAsync(token).ConfigureAwait(false);
+                                = await objSettings.GetKarmaBindingFocusAsync(t).ConfigureAwait(false);
                             break;
 
                         case "Weapon Focus":
                             decKarmaMultiplier
-                                = await objSettings.GetKarmaWeaponFocusAsync(token).ConfigureAwait(false);
+                                = await objSettings.GetKarmaWeaponFocusAsync(t).ConfigureAwait(false);
                             break;
 
                         case "Spellcasting Focus":
-                            decKarmaMultiplier = await objSettings.GetKarmaSpellcastingFocusAsync(token)
+                            decKarmaMultiplier = await objSettings.GetKarmaSpellcastingFocusAsync(t)
                                 .ConfigureAwait(false);
                             break;
 
                         case "Summoning Focus":
                             decKarmaMultiplier
-                                = await objSettings.GetKarmaSummoningFocusAsync(token).ConfigureAwait(false);
+                                = await objSettings.GetKarmaSummoningFocusAsync(t).ConfigureAwait(false);
                             break;
 
                         case "Alchemical Focus":
                             decKarmaMultiplier
-                                = await objSettings.GetKarmaAlchemicalFocusAsync(token).ConfigureAwait(false);
+                                = await objSettings.GetKarmaAlchemicalFocusAsync(t).ConfigureAwait(false);
                             break;
 
                         case "Centering Focus":
                             decKarmaMultiplier
-                                = await objSettings.GetKarmaCenteringFocusAsync(token).ConfigureAwait(false);
+                                = await objSettings.GetKarmaCenteringFocusAsync(t).ConfigureAwait(false);
                             break;
 
                         case "Masking Focus":
                             decKarmaMultiplier
-                                = await objSettings.GetKarmaMaskingFocusAsync(token).ConfigureAwait(false);
+                                = await objSettings.GetKarmaMaskingFocusAsync(t).ConfigureAwait(false);
                             break;
 
                         case "Disenchanting Focus":
-                            decKarmaMultiplier = await objSettings.GetKarmaDisenchantingFocusAsync(token)
+                            decKarmaMultiplier = await objSettings.GetKarmaDisenchantingFocusAsync(t)
                                 .ConfigureAwait(false);
                             break;
 
                         case "Power Focus":
-                            decKarmaMultiplier = await objSettings.GetKarmaPowerFocusAsync(token).ConfigureAwait(false);
+                            decKarmaMultiplier = await objSettings.GetKarmaPowerFocusAsync(t).ConfigureAwait(false);
                             break;
 
                         case "Flexible Signature Focus":
-                            decKarmaMultiplier = await objSettings.GetKarmaFlexibleSignatureFocusAsync(token)
+                            decKarmaMultiplier = await objSettings.GetKarmaFlexibleSignatureFocusAsync(t)
                                 .ConfigureAwait(false);
                             break;
 
                         case "Ritual Spellcasting Focus":
-                            decKarmaMultiplier = await objSettings.GetKarmaRitualSpellcastingFocusAsync(token)
+                            decKarmaMultiplier = await objSettings.GetKarmaRitualSpellcastingFocusAsync(t)
                                 .ConfigureAwait(false);
                             break;
 
                         case "Spell Shaping Focus":
-                            decKarmaMultiplier = await objSettings.GetKarmaSpellShapingFocusAsync(token)
+                            decKarmaMultiplier = await objSettings.GetKarmaSpellShapingFocusAsync(t)
                                 .ConfigureAwait(false);
                             break;
 
@@ -509,7 +509,7 @@ namespace Chummer
                             break;
                     }
 
-                    await (await _objCharacter.GetImprovementsAsync(token).ConfigureAwait(false)).ForEachAsync(
+                    await (await _objCharacter.GetImprovementsAsync(t).ConfigureAwait(false)).ForEachAsync(
                         objLoopImprovement =>
                         {
                             if (objLoopImprovement.ImprovedName != strFocusName
@@ -528,9 +528,9 @@ namespace Chummer
                                     decKarmaMultiplier += objLoopImprovement.Value;
                                     break;
                             }
-                        }, token: token).ConfigureAwait(false);
+                        }, token: t).ConfigureAwait(false);
 
-                    return await objFocus.GetRatingAsync(token).ConfigureAwait(false) * decKarmaMultiplier + decExtraKarmaCost;
+                    return await objFocus.GetRatingAsync(t).ConfigureAwait(false) * decKarmaMultiplier + decExtraKarmaCost;
                 }, token).ConfigureAwait(false);
             }
             finally
@@ -546,7 +546,7 @@ namespace Chummer
         /// </summary>
         public string Name(CultureInfo objCulture, string strLanguage)
         {
-            string strSpace = LanguageManager.GetString("String_Space", strLanguage);
+            string strSeparator = LanguageManager.GetString("String_Comma", strLanguage) + LanguageManager.GetString("String_Space", strLanguage);
             using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
                                                           out StringBuilder sbdReturn))
             {
@@ -554,13 +554,13 @@ namespace Chummer
                 {
                     foreach (Gear objGear in Gear)
                     {
-                        sbdReturn.Append(objGear.DisplayName(objCulture, strLanguage), ',', strSpace);
+                        sbdReturn.Append(objGear.DisplayName(objCulture, strLanguage), strSeparator);
                     }
                 }
 
                 // Remove the trailing comma.
                 if (sbdReturn.Length > 0)
-                    sbdReturn.Length -= 2;
+                    sbdReturn.Length -= strSeparator.Length;
 
                 return sbdReturn.ToString();
             }
@@ -571,7 +571,8 @@ namespace Chummer
         /// </summary>
         public async Task<string> NameAsync(CultureInfo objCulture, string strLanguage, CancellationToken token = default)
         {
-            string strSpace = await LanguageManager.GetStringAsync("String_Space", strLanguage, token: token).ConfigureAwait(false);
+            string strSeparator = await LanguageManager.GetStringAsync("String_Comma", strLanguage, token: token).ConfigureAwait(false)
+                + await LanguageManager.GetStringAsync("String_Space", strLanguage, token: token).ConfigureAwait(false);
             using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
                                                           out StringBuilder sbdReturn))
             {
@@ -579,10 +580,10 @@ namespace Chummer
                 try
                 {
                     token.ThrowIfCancellationRequested();
-                    await Gear.ForEachAsync(async objGear =>
+                    await Gear.ForEachAsync(async (objGear, t) =>
                     {
-                        sbdReturn.Append(await objGear.DisplayNameAsync(objCulture, strLanguage, token: token)
-                                                      .ConfigureAwait(false), ',', strSpace);
+                        sbdReturn.Append(await objGear.DisplayNameAsync(objCulture, strLanguage, token: t)
+                                                      .ConfigureAwait(false), strSeparator);
                     }, token).ConfigureAwait(false);
                 }
                 finally
@@ -592,7 +593,7 @@ namespace Chummer
 
                 // Remove the trailing comma.
                 if (sbdReturn.Length > 0)
-                    sbdReturn.Length -= 2;
+                    sbdReturn.Length -= strSeparator.Length;
 
                 return sbdReturn.ToString();
             }

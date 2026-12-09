@@ -65,19 +65,16 @@ namespace Chummer
             this.tlpFilterPanels = new System.Windows.Forms.TableLayoutPanel();
             this.gpbEssenceFilter = new System.Windows.Forms.GroupBox();
             this.tlpEssenceFilter = new System.Windows.Forms.TableLayoutPanel();
-            this.lblMinimumEssence = new System.Windows.Forms.Label();
-            this.lblMaximumEssence = new System.Windows.Forms.Label();
-            this.lblExactEssence = new System.Windows.Forms.Label();
-            this.nudMinimumEssence = new Chummer.NumericUpDownEx();
-            this.nudMaximumEssence = new Chummer.NumericUpDownEx();
-            this.nudExactEssence = new Chummer.NumericUpDownEx();
             this.chkUseCurrentEssence = new Chummer.ColorableCheckBox();
-            this.lblCapacityFilterMinimum = new System.Windows.Forms.Label();
-            this.lblCapacityFilterMaximum = new System.Windows.Forms.Label();
-            this.lblCapacityFilterExact = new System.Windows.Forms.Label();
-            this.nudCapacityFilterMinimum = new Chummer.NumericUpDownEx();
-            this.nudCapacityFilterMaximum = new Chummer.NumericUpDownEx();
+            this.lblEssCapFilterMinimum = new System.Windows.Forms.Label();
+            this.lblEssCapFilterMaximum = new System.Windows.Forms.Label();
+            this.lblEssCapFilterExact = new System.Windows.Forms.Label();
+            this.nudExactEssence = new Chummer.NumericUpDownEx();
             this.nudCapacityFilterExact = new Chummer.NumericUpDownEx();
+            this.nudCapacityFilterMaximum = new Chummer.NumericUpDownEx();
+            this.nudMaximumEssence = new Chummer.NumericUpDownEx();
+            this.nudCapacityFilterMinimum = new Chummer.NumericUpDownEx();
+            this.nudMinimumEssence = new Chummer.NumericUpDownEx();
             this.gpbCostFilter = new System.Windows.Forms.GroupBox();
             this.tlpCostFilter = new System.Windows.Forms.TableLayoutPanel();
             this.lblMinimumCost = new System.Windows.Forms.Label();
@@ -136,12 +133,12 @@ namespace Chummer
             this.tlpFilterPanels.SuspendLayout();
             this.gpbEssenceFilter.SuspendLayout();
             this.tlpEssenceFilter.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)(this.nudMinimumEssence)).BeginInit();
-            ((System.ComponentModel.ISupportInitialize)(this.nudMaximumEssence)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.nudExactEssence)).BeginInit();
-            ((System.ComponentModel.ISupportInitialize)(this.nudCapacityFilterMinimum)).BeginInit();
-            ((System.ComponentModel.ISupportInitialize)(this.nudCapacityFilterMaximum)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.nudCapacityFilterExact)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.nudCapacityFilterMaximum)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.nudMaximumEssence)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.nudCapacityFilterMinimum)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.nudMinimumEssence)).BeginInit();
             this.gpbCostFilter.SuspendLayout();
             this.tlpCostFilter.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.nudMinimumCost)).BeginInit();
@@ -214,7 +211,7 @@ namespace Chummer
             this.tlpMain.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
             this.tlpMain.RowStyles.Add(new System.Windows.Forms.RowStyle());
             this.tlpMain.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tlpMain.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 120F));
+            this.tlpMain.RowStyles.Add(new System.Windows.Forms.RowStyle());
             this.tlpMain.RowStyles.Add(new System.Windows.Forms.RowStyle());
             this.tlpMain.Size = new System.Drawing.Size(766, 543);
             this.tlpMain.TabIndex = 68;
@@ -224,7 +221,7 @@ namespace Chummer
             this.chkHideOverAvailLimit.Anchor = System.Windows.Forms.AnchorStyles.Left;
             this.chkHideOverAvailLimit.AutoSize = true;
             this.chkHideOverAvailLimit.DefaultColorScheme = true;
-            this.chkHideOverAvailLimit.Location = new System.Drawing.Point(309, 373);
+            this.chkHideOverAvailLimit.Location = new System.Drawing.Point(309, 390);
             this.chkHideOverAvailLimit.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
             this.chkHideOverAvailLimit.Name = "chkHideOverAvailLimit";
             this.chkHideOverAvailLimit.Size = new System.Drawing.Size(175, 17);
@@ -245,11 +242,12 @@ namespace Chummer
             this.tlpFilterPanels.Controls.Add(this.gpbEssenceFilter, 0, 0);
             this.tlpFilterPanels.Controls.Add(this.gpbCostFilter, 1, 0);
             this.tlpFilterPanels.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.tlpFilterPanels.Location = new System.Drawing.Point(309, 397);
+            this.tlpFilterPanels.Location = new System.Drawing.Point(306, 411);
+            this.tlpFilterPanels.Margin = new System.Windows.Forms.Padding(0);
             this.tlpFilterPanels.Name = "tlpFilterPanels";
             this.tlpFilterPanels.RowCount = 1;
             this.tlpFilterPanels.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tlpFilterPanels.Size = new System.Drawing.Size(454, 114);
+            this.tlpFilterPanels.Size = new System.Drawing.Size(460, 103);
             this.tlpFilterPanels.TabIndex = 73;
             // 
             // gpbEssenceFilter
@@ -257,10 +255,10 @@ namespace Chummer
             this.gpbEssenceFilter.AutoSize = true;
             this.gpbEssenceFilter.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             this.gpbEssenceFilter.Controls.Add(this.tlpEssenceFilter);
-            this.gpbEssenceFilter.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.gpbEssenceFilter.Dock = System.Windows.Forms.DockStyle.Top;
             this.gpbEssenceFilter.Location = new System.Drawing.Point(3, 3);
             this.gpbEssenceFilter.Name = "gpbEssenceFilter";
-            this.gpbEssenceFilter.Size = new System.Drawing.Size(221, 108);
+            this.gpbEssenceFilter.Size = new System.Drawing.Size(224, 97);
             this.gpbEssenceFilter.TabIndex = 73;
             this.gpbEssenceFilter.TabStop = false;
             this.gpbEssenceFilter.Tag = "Label_FilterByEssence";
@@ -270,118 +268,79 @@ namespace Chummer
             // 
             this.tlpEssenceFilter.AutoSize = true;
             this.tlpEssenceFilter.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.tlpEssenceFilter.ColumnCount = 3;
+            this.tlpEssenceFilter.ColumnCount = 4;
             this.tlpEssenceFilter.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
             this.tlpEssenceFilter.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
             this.tlpEssenceFilter.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
-            this.tlpEssenceFilter.Controls.Add(this.lblMinimumEssence, 0, 0);
-            this.tlpEssenceFilter.Controls.Add(this.lblMaximumEssence, 0, 1);
-            this.tlpEssenceFilter.Controls.Add(this.lblExactEssence, 0, 2);
-            this.tlpEssenceFilter.Controls.Add(this.nudMinimumEssence, 1, 0);
-            this.tlpEssenceFilter.Controls.Add(this.nudMaximumEssence, 1, 1);
-            this.tlpEssenceFilter.Controls.Add(this.nudExactEssence, 1, 2);
+            this.tlpEssenceFilter.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
             this.tlpEssenceFilter.Controls.Add(this.chkUseCurrentEssence, 2, 1);
-            // Capacity controls in same positions but hidden initially - will be shown/hidden based on radio button
-            this.tlpEssenceFilter.Controls.Add(this.lblCapacityFilterMinimum, 0, 0);
-            this.tlpEssenceFilter.Controls.Add(this.lblCapacityFilterMaximum, 0, 1);
-            this.tlpEssenceFilter.Controls.Add(this.lblCapacityFilterExact, 0, 2);
-            this.tlpEssenceFilter.Controls.Add(this.nudCapacityFilterMinimum, 1, 0);
-            this.tlpEssenceFilter.Controls.Add(this.nudCapacityFilterMaximum, 1, 1);
-            this.tlpEssenceFilter.Controls.Add(this.nudCapacityFilterExact, 1, 2);
+            this.tlpEssenceFilter.Controls.Add(this.lblEssCapFilterMinimum, 0, 0);
+            this.tlpEssenceFilter.Controls.Add(this.lblEssCapFilterMaximum, 0, 1);
+            this.tlpEssenceFilter.Controls.Add(this.lblEssCapFilterExact, 0, 2);
+            this.tlpEssenceFilter.Controls.Add(this.nudExactEssence, 1, 2);
+            this.tlpEssenceFilter.Controls.Add(this.nudCapacityFilterExact, 2, 2);
+            this.tlpEssenceFilter.Controls.Add(this.nudCapacityFilterMaximum, 2, 1);
+            this.tlpEssenceFilter.Controls.Add(this.nudMaximumEssence, 1, 1);
+            this.tlpEssenceFilter.Controls.Add(this.nudCapacityFilterMinimum, 2, 0);
+            this.tlpEssenceFilter.Controls.Add(this.nudMinimumEssence, 1, 0);
             this.tlpEssenceFilter.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tlpEssenceFilter.Location = new System.Drawing.Point(3, 16);
             this.tlpEssenceFilter.Name = "tlpEssenceFilter";
             this.tlpEssenceFilter.RowCount = 3;
             this.tlpEssenceFilter.RowStyles.Add(new System.Windows.Forms.RowStyle());
             this.tlpEssenceFilter.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tlpEssenceFilter.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tlpEssenceFilter.Size = new System.Drawing.Size(215, 89);
+            this.tlpEssenceFilter.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tlpEssenceFilter.Size = new System.Drawing.Size(218, 78);
             this.tlpEssenceFilter.TabIndex = 0;
             // 
-            // lblMinimumEssence
+            // chkUseCurrentEssence
             // 
-            this.lblMinimumEssence.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.lblMinimumEssence.AutoSize = true;
-            this.lblMinimumEssence.Location = new System.Drawing.Point(3, 6);
-            this.lblMinimumEssence.Name = "lblMinimumEssence";
-            this.lblMinimumEssence.Size = new System.Drawing.Size(51, 13);
-            this.lblMinimumEssence.TabIndex = 0;
-            this.lblMinimumEssence.Tag = "Label_Minimum";
-            this.lblMinimumEssence.Text = "Minimum:";
+            this.chkUseCurrentEssence.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.chkUseCurrentEssence.AutoSize = true;
+            this.chkUseCurrentEssence.DefaultColorScheme = true;
+            this.chkUseCurrentEssence.Location = new System.Drawing.Point(181, 30);
+            this.chkUseCurrentEssence.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
+            this.chkUseCurrentEssence.Name = "chkUseCurrentEssence";
+            this.chkUseCurrentEssence.Size = new System.Drawing.Size(34, 17);
+            this.chkUseCurrentEssence.TabIndex = 6;
+            this.chkUseCurrentEssence.Tag = "Checkbox_UseCurrentEssence";
+            this.chkUseCurrentEssence.Text = "Current Essence";
+            this.chkUseCurrentEssence.ToolTipText = "";
+            this.chkUseCurrentEssence.UseVisualStyleBackColor = true;
+            this.chkUseCurrentEssence.CheckedChanged += new System.EventHandler(this.chkUseCurrentEssence_CheckedChanged);
             // 
-            // lblMaximumEssence
+            // lblEssCapFilterMinimum
             // 
-            this.lblMaximumEssence.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.lblMaximumEssence.AutoSize = true;
-            this.lblMaximumEssence.Location = new System.Drawing.Point(3, 52);
-            this.lblMaximumEssence.Name = "lblMaximumEssence";
-            this.lblMaximumEssence.Size = new System.Drawing.Size(54, 13);
-            this.lblMaximumEssence.TabIndex = 1;
-            this.lblMaximumEssence.Tag = "Label_Maximum";
-            this.lblMaximumEssence.Text = "Maximum:";
+            this.lblEssCapFilterMinimum.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblEssCapFilterMinimum.AutoSize = true;
+            this.lblEssCapFilterMinimum.Location = new System.Drawing.Point(6, 6);
+            this.lblEssCapFilterMinimum.Name = "lblEssCapFilterMinimum";
+            this.lblEssCapFilterMinimum.Size = new System.Drawing.Size(51, 13);
+            this.lblEssCapFilterMinimum.TabIndex = 0;
+            this.lblEssCapFilterMinimum.Tag = "Label_Minimum";
+            this.lblEssCapFilterMinimum.Text = "Minimum:";
             // 
-            // lblExactEssence
+            // lblEssCapFilterMaximum
             // 
-            this.lblExactEssence.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.lblExactEssence.AutoSize = true;
-            this.lblExactEssence.Location = new System.Drawing.Point(3, 84);
-            this.lblExactEssence.Name = "lblExactEssence";
-            this.lblExactEssence.Size = new System.Drawing.Size(37, 13);
-            this.lblExactEssence.TabIndex = 2;
-            this.lblExactEssence.Tag = "Label_Exact";
-            this.lblExactEssence.Text = "Exact:";
+            this.lblEssCapFilterMaximum.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblEssCapFilterMaximum.AutoSize = true;
+            this.lblEssCapFilterMaximum.Location = new System.Drawing.Point(3, 32);
+            this.lblEssCapFilterMaximum.Name = "lblEssCapFilterMaximum";
+            this.lblEssCapFilterMaximum.Size = new System.Drawing.Size(54, 13);
+            this.lblEssCapFilterMaximum.TabIndex = 1;
+            this.lblEssCapFilterMaximum.Tag = "Label_Maximum";
+            this.lblEssCapFilterMaximum.Text = "Maximum:";
             // 
-            // nudMinimumEssence
+            // lblEssCapFilterExact
             // 
-            this.nudMinimumEssence.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.nudMinimumEssence.AutoSize = true;
-            this.nudMinimumEssence.DecimalPlaces = 2;
-            this.nudMinimumEssence.Increment = new decimal(new int[] {
-            1,
-            0,
-            0,
-            131072});
-            this.nudMinimumEssence.Location = new System.Drawing.Point(63, 23);
-            this.nudMinimumEssence.Maximum = new decimal(new int[] {
-            10,
-            0,
-            0,
-            0});
-            this.nudMinimumEssence.Minimum = new decimal(new int[] {
-            0,
-            0,
-            0,
-            0});
-            this.nudMinimumEssence.Name = "nudMinimumEssence";
-            this.nudMinimumEssence.Size = new System.Drawing.Size(50, 20);
-            this.nudMinimumEssence.TabIndex = 2;
-            this.nudMinimumEssence.ValueChanged += new System.EventHandler(this.EssenceCostFilter);
-            // 
-            // nudMaximumEssence
-            // 
-            this.nudMaximumEssence.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.nudMaximumEssence.AutoSize = true;
-            this.nudMaximumEssence.DecimalPlaces = 2;
-            this.nudMaximumEssence.Increment = new decimal(new int[] {
-            1,
-            0,
-            0,
-            131072});
-            this.nudMaximumEssence.Location = new System.Drawing.Point(63, 49);
-            this.nudMaximumEssence.Maximum = new decimal(new int[] {
-            10,
-            0,
-            0,
-            0});
-            this.nudMaximumEssence.Minimum = new decimal(new int[] {
-            0,
-            0,
-            0,
-            0});
-            this.nudMaximumEssence.Name = "nudMaximumEssence";
-            this.nudMaximumEssence.Size = new System.Drawing.Size(50, 20);
-            this.nudMaximumEssence.TabIndex = 3;
-            this.nudMaximumEssence.ValueChanged += new System.EventHandler(this.EssenceCostFilter);
+            this.lblEssCapFilterExact.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            this.lblEssCapFilterExact.AutoSize = true;
+            this.lblEssCapFilterExact.Location = new System.Drawing.Point(20, 58);
+            this.lblEssCapFilterExact.Name = "lblEssCapFilterExact";
+            this.lblEssCapFilterExact.Size = new System.Drawing.Size(37, 13);
+            this.lblEssCapFilterExact.TabIndex = 2;
+            this.lblEssCapFilterExact.Tag = "Label_Exact";
+            this.lblEssCapFilterExact.Text = "Exact:";
             // 
             // nudExactEssence
             // 
@@ -393,7 +352,7 @@ namespace Chummer
             0,
             0,
             131072});
-            this.nudExactEssence.Location = new System.Drawing.Point(63, 81);
+            this.nudExactEssence.Location = new System.Drawing.Point(63, 55);
             this.nudExactEssence.Maximum = new decimal(new int[] {
             10,
             0,
@@ -407,113 +366,12 @@ namespace Chummer
             this.nudExactEssence.Name = "nudExactEssence";
             this.nudExactEssence.Size = new System.Drawing.Size(50, 20);
             this.nudExactEssence.TabIndex = 5;
+            this.nudExactEssence.Value = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
             this.nudExactEssence.ValueChanged += new System.EventHandler(this.EssenceCostFilter);
-            // 
-            // chkUseCurrentEssence
-            // 
-            this.chkUseCurrentEssence.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.chkUseCurrentEssence.AutoSize = true;
-            this.chkUseCurrentEssence.DefaultColorScheme = true;
-            this.chkUseCurrentEssence.Location = new System.Drawing.Point(119, 50);
-            this.chkUseCurrentEssence.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
-            this.chkUseCurrentEssence.Name = "chkUseCurrentEssence";
-            this.chkUseCurrentEssence.Size = new System.Drawing.Size(104, 17);
-            this.chkUseCurrentEssence.TabIndex = 6;
-            this.chkUseCurrentEssence.Tag = "Checkbox_UseCurrentEssence";
-            this.chkUseCurrentEssence.Text = "Current Essence";
-            this.chkUseCurrentEssence.ToolTipText = "";
-            this.chkUseCurrentEssence.UseVisualStyleBackColor = true;
-            this.chkUseCurrentEssence.CheckedChanged += new System.EventHandler(this.chkUseCurrentEssence_CheckedChanged);
-            // 
-            // lblCapacityFilterMinimum
-            // 
-            this.lblCapacityFilterMinimum.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.lblCapacityFilterMinimum.AutoSize = true;
-            this.lblCapacityFilterMinimum.Location = new System.Drawing.Point(3, 6);
-            this.lblCapacityFilterMinimum.Name = "lblCapacityFilterMinimum";
-            this.lblCapacityFilterMinimum.Size = new System.Drawing.Size(51, 13);
-            this.lblCapacityFilterMinimum.TabIndex = 0;
-            this.lblCapacityFilterMinimum.Tag = "Label_Minimum";
-            this.lblCapacityFilterMinimum.Text = "Minimum:";
-            this.lblCapacityFilterMinimum.Visible = false;
-            // 
-            // lblCapacityFilterMaximum
-            // 
-            this.lblCapacityFilterMaximum.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.lblCapacityFilterMaximum.AutoSize = true;
-            this.lblCapacityFilterMaximum.Location = new System.Drawing.Point(3, 32);
-            this.lblCapacityFilterMaximum.Name = "lblCapacityFilterMaximum";
-            this.lblCapacityFilterMaximum.Size = new System.Drawing.Size(54, 13);
-            this.lblCapacityFilterMaximum.TabIndex = 1;
-            this.lblCapacityFilterMaximum.Tag = "Label_Maximum";
-            this.lblCapacityFilterMaximum.Text = "Maximum:";
-            this.lblCapacityFilterMaximum.Visible = false;
-            // 
-            // lblCapacityFilterExact
-            // 
-            this.lblCapacityFilterExact.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.lblCapacityFilterExact.AutoSize = true;
-            this.lblCapacityFilterExact.Location = new System.Drawing.Point(3, 64);
-            this.lblCapacityFilterExact.Name = "lblCapacityFilterExact";
-            this.lblCapacityFilterExact.Size = new System.Drawing.Size(37, 13);
-            this.lblCapacityFilterExact.TabIndex = 2;
-            this.lblCapacityFilterExact.Tag = "Label_Exact";
-            this.lblCapacityFilterExact.Text = "Exact:";
-            this.lblCapacityFilterExact.Visible = false;
-            // 
-            // nudCapacityFilterMinimum
-            // 
-            this.nudCapacityFilterMinimum.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.nudCapacityFilterMinimum.AutoSize = true;
-            this.nudCapacityFilterMinimum.DecimalPlaces = 2;
-            this.nudCapacityFilterMinimum.Increment = new decimal(new int[] {
-            1,
-            0,
-            0,
-            131072});
-            this.nudCapacityFilterMinimum.Location = new System.Drawing.Point(63, 3);
-            this.nudCapacityFilterMinimum.Maximum = new decimal(new int[] {
-            1000,
-            0,
-            0,
-            0});
-            this.nudCapacityFilterMinimum.Minimum = new decimal(new int[] {
-            0,
-            0,
-            0,
-            0});
-            this.nudCapacityFilterMinimum.Name = "nudCapacityFilterMinimum";
-            this.nudCapacityFilterMinimum.Size = new System.Drawing.Size(50, 20);
-            this.nudCapacityFilterMinimum.TabIndex = 3;
-            this.nudCapacityFilterMinimum.Visible = false;
-            this.nudCapacityFilterMinimum.ValueChanged += new System.EventHandler(this.CapacityCostFilter);
-            // 
-            // nudCapacityFilterMaximum
-            // 
-            this.nudCapacityFilterMaximum.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.nudCapacityFilterMaximum.AutoSize = true;
-            this.nudCapacityFilterMaximum.DecimalPlaces = 2;
-            this.nudCapacityFilterMaximum.Increment = new decimal(new int[] {
-            1,
-            0,
-            0,
-            131072});
-            this.nudCapacityFilterMaximum.Location = new System.Drawing.Point(63, 29);
-            this.nudCapacityFilterMaximum.Maximum = new decimal(new int[] {
-            1000,
-            0,
-            0,
-            0});
-            this.nudCapacityFilterMaximum.Minimum = new decimal(new int[] {
-            0,
-            0,
-            0,
-            0});
-            this.nudCapacityFilterMaximum.Name = "nudCapacityFilterMaximum";
-            this.nudCapacityFilterMaximum.Size = new System.Drawing.Size(50, 20);
-            this.nudCapacityFilterMaximum.TabIndex = 4;
-            this.nudCapacityFilterMaximum.Visible = false;
-            this.nudCapacityFilterMaximum.ValueChanged += new System.EventHandler(this.CapacityCostFilter);
             // 
             // nudCapacityFilterExact
             // 
@@ -525,7 +383,7 @@ namespace Chummer
             0,
             0,
             131072});
-            this.nudCapacityFilterExact.Location = new System.Drawing.Point(63, 60);
+            this.nudCapacityFilterExact.Location = new System.Drawing.Point(119, 55);
             this.nudCapacityFilterExact.Maximum = new decimal(new int[] {
             1000,
             0,
@@ -537,20 +395,151 @@ namespace Chummer
             0,
             0});
             this.nudCapacityFilterExact.Name = "nudCapacityFilterExact";
-            this.nudCapacityFilterExact.Size = new System.Drawing.Size(50, 20);
+            this.nudCapacityFilterExact.Size = new System.Drawing.Size(56, 20);
             this.nudCapacityFilterExact.TabIndex = 5;
+            this.nudCapacityFilterExact.Value = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
             this.nudCapacityFilterExact.Visible = false;
             this.nudCapacityFilterExact.ValueChanged += new System.EventHandler(this.CapacityCostFilter);
+            // 
+            // nudCapacityFilterMaximum
+            // 
+            this.nudCapacityFilterMaximum.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.nudCapacityFilterMaximum.AutoSize = true;
+            this.nudCapacityFilterMaximum.DecimalPlaces = 2;
+            this.nudCapacityFilterMaximum.Increment = new decimal(new int[] {
+            1,
+            0,
+            0,
+            131072});
+            this.nudCapacityFilterMaximum.Location = new System.Drawing.Point(119, 29);
+            this.nudCapacityFilterMaximum.Maximum = new decimal(new int[] {
+            1000,
+            0,
+            0,
+            0});
+            this.nudCapacityFilterMaximum.Minimum = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
+            this.nudCapacityFilterMaximum.Name = "nudCapacityFilterMaximum";
+            this.nudCapacityFilterMaximum.Size = new System.Drawing.Size(56, 20);
+            this.nudCapacityFilterMaximum.TabIndex = 4;
+            this.nudCapacityFilterMaximum.Value = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
+            this.nudCapacityFilterMaximum.Visible = false;
+            this.nudCapacityFilterMaximum.ValueChanged += new System.EventHandler(this.CapacityCostFilter);
+            // 
+            // nudMaximumEssence
+            // 
+            this.nudMaximumEssence.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.nudMaximumEssence.AutoSize = true;
+            this.nudMaximumEssence.DecimalPlaces = 2;
+            this.nudMaximumEssence.Increment = new decimal(new int[] {
+            1,
+            0,
+            0,
+            131072});
+            this.nudMaximumEssence.Location = new System.Drawing.Point(63, 29);
+            this.nudMaximumEssence.Maximum = new decimal(new int[] {
+            10,
+            0,
+            0,
+            0});
+            this.nudMaximumEssence.Minimum = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
+            this.nudMaximumEssence.Name = "nudMaximumEssence";
+            this.nudMaximumEssence.Size = new System.Drawing.Size(50, 20);
+            this.nudMaximumEssence.TabIndex = 3;
+            this.nudMaximumEssence.Value = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
+            this.nudMaximumEssence.ValueChanged += new System.EventHandler(this.EssenceCostFilter);
+            // 
+            // nudCapacityFilterMinimum
+            // 
+            this.nudCapacityFilterMinimum.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.nudCapacityFilterMinimum.AutoSize = true;
+            this.nudCapacityFilterMinimum.DecimalPlaces = 2;
+            this.nudCapacityFilterMinimum.Increment = new decimal(new int[] {
+            1,
+            0,
+            0,
+            131072});
+            this.nudCapacityFilterMinimum.Location = new System.Drawing.Point(119, 3);
+            this.nudCapacityFilterMinimum.Maximum = new decimal(new int[] {
+            1000,
+            0,
+            0,
+            0});
+            this.nudCapacityFilterMinimum.Minimum = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
+            this.nudCapacityFilterMinimum.Name = "nudCapacityFilterMinimum";
+            this.nudCapacityFilterMinimum.Size = new System.Drawing.Size(56, 20);
+            this.nudCapacityFilterMinimum.TabIndex = 3;
+            this.nudCapacityFilterMinimum.Value = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
+            this.nudCapacityFilterMinimum.Visible = false;
+            this.nudCapacityFilterMinimum.ValueChanged += new System.EventHandler(this.CapacityCostFilter);
+            // 
+            // nudMinimumEssence
+            // 
+            this.nudMinimumEssence.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.nudMinimumEssence.AutoSize = true;
+            this.nudMinimumEssence.DecimalPlaces = 2;
+            this.nudMinimumEssence.Increment = new decimal(new int[] {
+            1,
+            0,
+            0,
+            131072});
+            this.nudMinimumEssence.Location = new System.Drawing.Point(63, 3);
+            this.nudMinimumEssence.Maximum = new decimal(new int[] {
+            10,
+            0,
+            0,
+            0});
+            this.nudMinimumEssence.Minimum = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
+            this.nudMinimumEssence.Name = "nudMinimumEssence";
+            this.nudMinimumEssence.Size = new System.Drawing.Size(50, 20);
+            this.nudMinimumEssence.TabIndex = 2;
+            this.nudMinimumEssence.Value = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
+            this.nudMinimumEssence.ValueChanged += new System.EventHandler(this.EssenceCostFilter);
             // 
             // gpbCostFilter
             // 
             this.gpbCostFilter.AutoSize = true;
             this.gpbCostFilter.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             this.gpbCostFilter.Controls.Add(this.tlpCostFilter);
-            this.gpbCostFilter.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.gpbCostFilter.Location = new System.Drawing.Point(230, 3);
+            this.gpbCostFilter.Dock = System.Windows.Forms.DockStyle.Top;
+            this.gpbCostFilter.Location = new System.Drawing.Point(233, 3);
             this.gpbCostFilter.Name = "gpbCostFilter";
-            this.gpbCostFilter.Size = new System.Drawing.Size(221, 108);
+            this.gpbCostFilter.Size = new System.Drawing.Size(224, 97);
             this.gpbCostFilter.TabIndex = 74;
             this.gpbCostFilter.TabStop = false;
             this.gpbCostFilter.Tag = "Label_FilterByCost";
@@ -563,7 +552,7 @@ namespace Chummer
             this.tlpCostFilter.ColumnCount = 3;
             this.tlpCostFilter.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
             this.tlpCostFilter.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
-            this.tlpCostFilter.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tlpCostFilter.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
             this.tlpCostFilter.Controls.Add(this.lblMinimumCost, 0, 0);
             this.tlpCostFilter.Controls.Add(this.lblMaximumCost, 0, 1);
             this.tlpCostFilter.Controls.Add(this.lblExactCost, 0, 2);
@@ -577,15 +566,15 @@ namespace Chummer
             this.tlpCostFilter.RowCount = 3;
             this.tlpCostFilter.RowStyles.Add(new System.Windows.Forms.RowStyle());
             this.tlpCostFilter.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tlpCostFilter.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tlpCostFilter.Size = new System.Drawing.Size(215, 89);
+            this.tlpCostFilter.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tlpCostFilter.Size = new System.Drawing.Size(218, 78);
             this.tlpCostFilter.TabIndex = 0;
             // 
             // lblMinimumCost
             // 
-            this.lblMinimumCost.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.lblMinimumCost.Anchor = System.Windows.Forms.AnchorStyles.Right;
             this.lblMinimumCost.AutoSize = true;
-            this.lblMinimumCost.Location = new System.Drawing.Point(3, 6);
+            this.lblMinimumCost.Location = new System.Drawing.Point(6, 6);
             this.lblMinimumCost.Name = "lblMinimumCost";
             this.lblMinimumCost.Size = new System.Drawing.Size(51, 13);
             this.lblMinimumCost.TabIndex = 0;
@@ -594,7 +583,7 @@ namespace Chummer
             // 
             // lblMaximumCost
             // 
-            this.lblMaximumCost.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.lblMaximumCost.Anchor = System.Windows.Forms.AnchorStyles.Right;
             this.lblMaximumCost.AutoSize = true;
             this.lblMaximumCost.Location = new System.Drawing.Point(3, 32);
             this.lblMaximumCost.Name = "lblMaximumCost";
@@ -605,9 +594,9 @@ namespace Chummer
             // 
             // lblExactCost
             // 
-            this.lblExactCost.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            this.lblExactCost.Anchor = System.Windows.Forms.AnchorStyles.Right;
             this.lblExactCost.AutoSize = true;
-            this.lblExactCost.Location = new System.Drawing.Point(3, 64);
+            this.lblExactCost.Location = new System.Drawing.Point(20, 58);
             this.lblExactCost.Name = "lblExactCost";
             this.lblExactCost.Size = new System.Drawing.Size(37, 13);
             this.lblExactCost.TabIndex = 2;
@@ -632,6 +621,11 @@ namespace Chummer
             this.nudMinimumCost.Name = "nudMinimumCost";
             this.nudMinimumCost.Size = new System.Drawing.Size(59, 20);
             this.nudMinimumCost.TabIndex = 3;
+            this.nudMinimumCost.Value = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
             this.nudMinimumCost.ValueChanged += new System.EventHandler(this.EssenceCostFilter);
             // 
             // nudMaximumCost
@@ -652,13 +646,18 @@ namespace Chummer
             this.nudMaximumCost.Name = "nudMaximumCost";
             this.nudMaximumCost.Size = new System.Drawing.Size(59, 20);
             this.nudMaximumCost.TabIndex = 4;
+            this.nudMaximumCost.Value = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
             this.nudMaximumCost.ValueChanged += new System.EventHandler(this.EssenceCostFilter);
             // 
             // nudExactCost
             // 
             this.nudExactCost.Anchor = System.Windows.Forms.AnchorStyles.Left;
             this.nudExactCost.AutoSize = true;
-            this.nudExactCost.Location = new System.Drawing.Point(63, 60);
+            this.nudExactCost.Location = new System.Drawing.Point(63, 55);
             this.nudExactCost.Maximum = new decimal(new int[] {
             999999,
             0,
@@ -672,6 +671,11 @@ namespace Chummer
             this.nudExactCost.Name = "nudExactCost";
             this.nudExactCost.Size = new System.Drawing.Size(59, 20);
             this.nudExactCost.TabIndex = 5;
+            this.nudExactCost.Value = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
             this.nudExactCost.ValueChanged += new System.EventHandler(this.EssenceCostFilter);
             // 
             // chkUseCurrentNuyen
@@ -692,6 +696,8 @@ namespace Chummer
             // 
             // tlpLeft
             // 
+            this.tlpLeft.AutoSize = true;
+            this.tlpLeft.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             this.tlpLeft.ColumnCount = 2;
             this.tlpLeft.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
             this.tlpLeft.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
@@ -704,11 +710,11 @@ namespace Chummer
             this.tlpLeft.Location = new System.Drawing.Point(0, 0);
             this.tlpLeft.Margin = new System.Windows.Forms.Padding(0);
             this.tlpLeft.Name = "tlpLeft";
-            this.tlpLeft.RowCount = 5;
+            this.tlpLeft.RowCount = 3;
             this.tlpMain.SetRowSpan(this.tlpLeft, 5);
             this.tlpLeft.RowStyles.Add(new System.Windows.Forms.RowStyle());
             this.tlpLeft.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tlpLeft.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tlpLeft.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
             this.tlpLeft.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 20F));
             this.tlpLeft.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 20F));
             this.tlpLeft.Size = new System.Drawing.Size(306, 514);
@@ -767,8 +773,7 @@ namespace Chummer
             this.lstCyberware.FormattingEnabled = true;
             this.lstCyberware.Location = new System.Drawing.Point(3, 57);
             this.lstCyberware.Name = "lstCyberware";
-            this.tlpLeft.SetRowSpan(this.lstCyberware, 3);
-            this.lstCyberware.Size = new System.Drawing.Size(300, 483);
+            this.lstCyberware.Size = new System.Drawing.Size(300, 454);
             this.lstCyberware.TabIndex = 26;
             this.lstCyberware.SelectedIndexChanged += new System.EventHandler(this.lstCyberware_SelectedIndexChanged);
             this.lstCyberware.DoubleClick += new System.EventHandler(this.cmdOK_Click);
@@ -780,7 +785,7 @@ namespace Chummer
             this.chkHideBannedGrades.Checked = true;
             this.chkHideBannedGrades.CheckState = System.Windows.Forms.CheckState.Checked;
             this.chkHideBannedGrades.DefaultColorScheme = true;
-            this.chkHideBannedGrades.Location = new System.Drawing.Point(309, 348);
+            this.chkHideBannedGrades.Location = new System.Drawing.Point(309, 365);
             this.chkHideBannedGrades.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
             this.chkHideBannedGrades.Name = "chkHideBannedGrades";
             this.chkHideBannedGrades.Size = new System.Drawing.Size(178, 17);
@@ -872,7 +877,7 @@ namespace Chummer
             this.tlpRight.RowStyles.Add(new System.Windows.Forms.RowStyle());
             this.tlpRight.RowStyles.Add(new System.Windows.Forms.RowStyle());
             this.tlpRight.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tlpRight.Size = new System.Drawing.Size(460, 318);
+            this.tlpRight.Size = new System.Drawing.Size(460, 335);
             this.tlpRight.TabIndex = 79;
             // 
             // lblEssence
@@ -920,6 +925,11 @@ namespace Chummer
             this.nudMarkup.Name = "nudMarkup";
             this.nudMarkup.Size = new System.Drawing.Size(56, 20);
             this.nudMarkup.TabIndex = 41;
+            this.nudMarkup.Value = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
             this.nudMarkup.ValueChanged += new System.EventHandler(this.nudMarkup_ValueChanged);
             // 
             // lblMarkupPercentLabel
@@ -1161,6 +1171,11 @@ namespace Chummer
             this.nudRating.Name = "nudRating";
             this.nudRating.Size = new System.Drawing.Size(41, 20);
             this.nudRating.TabIndex = 3;
+            this.nudRating.Value = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
             this.nudRating.ValueChanged += new System.EventHandler(this.ProcessCyberwareInfoChanged);
             // 
             // lblRatingNALabel
@@ -1225,6 +1240,11 @@ namespace Chummer
             this.nudESSDiscount.Name = "nudESSDiscount";
             this.nudESSDiscount.Size = new System.Drawing.Size(56, 20);
             this.nudESSDiscount.TabIndex = 7;
+            this.nudESSDiscount.Value = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
             this.nudESSDiscount.ValueChanged += new System.EventHandler(this.ProcessCyberwareInfoChanged);
             // 
             // lblESSDiscountPercentLabel
@@ -1306,6 +1326,7 @@ namespace Chummer
             // 
             this.pnlNotes.AutoScroll = true;
             this.pnlNotes.AutoSize = true;
+            this.pnlNotes.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
             this.tlpRight.SetColumnSpan(this.pnlNotes, 3);
             this.pnlNotes.Controls.Add(this.lblCyberwareNotes);
             this.pnlNotes.Dock = System.Windows.Forms.DockStyle.Fill;
@@ -1313,7 +1334,7 @@ namespace Chummer
             this.pnlNotes.Margin = new System.Windows.Forms.Padding(0);
             this.pnlNotes.Name = "pnlNotes";
             this.pnlNotes.Padding = new System.Windows.Forms.Padding(3, 6, 13, 3);
-            this.pnlNotes.Size = new System.Drawing.Size(403, 115);
+            this.pnlNotes.Size = new System.Drawing.Size(403, 132);
             this.pnlNotes.TabIndex = 78;
             // 
             // lblCyberwareNotes
@@ -1397,12 +1418,12 @@ namespace Chummer
             this.gpbEssenceFilter.PerformLayout();
             this.tlpEssenceFilter.ResumeLayout(false);
             this.tlpEssenceFilter.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)(this.nudMinimumEssence)).EndInit();
-            ((System.ComponentModel.ISupportInitialize)(this.nudMaximumEssence)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.nudExactEssence)).EndInit();
-            ((System.ComponentModel.ISupportInitialize)(this.nudCapacityFilterMinimum)).EndInit();
-            ((System.ComponentModel.ISupportInitialize)(this.nudCapacityFilterMaximum)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.nudCapacityFilterExact)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.nudCapacityFilterMaximum)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.nudMaximumEssence)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.nudCapacityFilterMinimum)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.nudMinimumEssence)).EndInit();
             this.gpbCostFilter.ResumeLayout(false);
             this.gpbCostFilter.PerformLayout();
             this.tlpCostFilter.ResumeLayout(false);
@@ -1492,15 +1513,12 @@ namespace Chummer
         private System.Windows.Forms.TableLayoutPanel tlpFilterPanels;
         private System.Windows.Forms.GroupBox gpbEssenceFilter;
         private System.Windows.Forms.TableLayoutPanel tlpEssenceFilter;
-        private System.Windows.Forms.Label lblMinimumEssence;
-        private System.Windows.Forms.Label lblMaximumEssence;
-        private System.Windows.Forms.Label lblExactEssence;
         private Chummer.NumericUpDownEx nudMinimumEssence;
         private Chummer.NumericUpDownEx nudMaximumEssence;
         private Chummer.NumericUpDownEx nudExactEssence;
-        private System.Windows.Forms.Label lblCapacityFilterMinimum;
-        private System.Windows.Forms.Label lblCapacityFilterMaximum;
-        private System.Windows.Forms.Label lblCapacityFilterExact;
+        private System.Windows.Forms.Label lblEssCapFilterMinimum;
+        private System.Windows.Forms.Label lblEssCapFilterMaximum;
+        private System.Windows.Forms.Label lblEssCapFilterExact;
         private Chummer.NumericUpDownEx nudCapacityFilterMinimum;
         private Chummer.NumericUpDownEx nudCapacityFilterMaximum;
         private Chummer.NumericUpDownEx nudCapacityFilterExact;

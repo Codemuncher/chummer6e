@@ -33,7 +33,7 @@ using NLog;
 
 namespace Chummer.Backend.Equipment
 {
-    public sealed class Drug : IHasName, IHasSourceId, IHasXmlDataNode, ICanSort, IHasStolenProperty, ICanRemove, IDisposable, IAsyncDisposable, IHasCharacterObject, IHasNotes, IHasInternalId
+    public sealed class Drug : IHasName, IHasSourceId, IHasSource, IHasXmlDataNode, ICanSort, IHasStolenProperty, ICanBlackMarketDiscount, ICanRemove, IDisposable, IAsyncDisposable, IHasCharacterObject, IHasNotes, IHasInternalId
     {
         private static readonly Lazy<Logger> s_ObjLogger = new Lazy<Logger>(LogManager.GetCurrentClassLogger);
         private static Logger Log => s_ObjLogger.Value;
@@ -53,11 +53,15 @@ namespace Chummer.Backend.Equipment
         private decimal _decCost;
         private int _intAddictionThreshold;
         private int _intAddictionRating;
+        private string _strAddictionType = string.Empty;
+        private string _strVectors = string.Empty;
         private const int _intSpeed = 9;
+        private int _intCatalogSpeed = int.MinValue;
         private decimal _decQty;
         private int _intSortOrder;
         private readonly Character _objCharacter;
         private bool _blnStolen;
+        private bool _blnDiscountCost;
         private bool _blnCachedAttributeFlag;
         private XmlNode _objCachedMyXmlNode;
         private string _strCachedXmlNodeLanguage;
@@ -66,6 +70,7 @@ namespace Chummer.Backend.Equipment
         private int _intDurationDice;
         private string _strNotes = string.Empty;
         private Color _colNotes = ColorManager.HasNotesColor;
+        private Cyberware _objParentCyberware;
 
         #region Constructor, Create, Save, Load, and Print Methods
 
@@ -85,6 +90,8 @@ namespace Chummer.Backend.Equipment
             _intCachedInitiative = int.MinValue;
             _intCachedInitiativeDice = int.MinValue;
             _intCachedSpeed = int.MinValue;
+            _intCachedAddictionRating = int.MinValue;
+            _intCachedAddictionThreshold = int.MinValue;
             _blnCachedQualityFlag = false;
             _blnCachedLimitFlag = false;
             _blnCachedAttributeFlag = false;
@@ -98,6 +105,7 @@ namespace Chummer.Backend.Equipment
             _objCachedMyXmlNode = null;
             _objCachedMyXPathNode = null;
             objXmlData.TryGetStringFieldQuickly("category", ref _strCategory);
+            NormalizeCustomDrugsCategory(ref _strCategory);
             if (objXmlData["sourceid"] == null || !objXmlData.TryGetField("sourceid", Guid.TryParse, out _guiSourceID))
             {
                 this.GetNodeXPath()?.TryGetField("id", Guid.TryParse, out _guiSourceID);
@@ -107,9 +115,12 @@ namespace Chummer.Backend.Equipment
             objXmlData.TryGetDecFieldQuickly("quantity", ref _decQty);
             objXmlData.TryGetInt32FieldQuickly("rating", ref _intAddictionRating);
             objXmlData.TryGetInt32FieldQuickly("threshold", ref _intAddictionThreshold);
+            objXmlData.TryGetStringFieldQuickly("addictiontype", ref _strAddictionType);
+            objXmlData.TryGetStringFieldQuickly("vectors", ref _strVectors);
             objXmlData.TryGetStringFieldQuickly("grade", ref _strGrade);
             objXmlData.TryGetInt32FieldQuickly("sortorder", ref _intSortOrder);
             objXmlData.TryGetBoolFieldQuickly("stolen", ref _blnStolen);
+            objXmlData.TryGetBoolFieldQuickly("discountedcost", ref _blnDiscountCost);
             objXmlData.TryGetStringFieldQuickly("duration", ref _strDuration);
             objXmlData.TryGetInt32FieldQuickly("durationdice", ref _intDurationDice);
             DurationTimescale = CommonFunctions.ConvertStringToTimescale(objXmlData["timescale"]?.InnerTextViaPool());
@@ -124,9 +135,9 @@ namespace Chummer.Backend.Equipment
             _colNotes = ColorTranslator.FromHtml(sNotesColor);
         }
 
-        public void Load(XmlNode objXmlData)
+        public void Load(XmlNode objXmlData, CancellationToken token = default)
         {
-            Utils.SafelyRunSynchronously(() => LoadCoreAsync(true, objXmlData));
+            Utils.SafelyRunSynchronously(t => LoadCoreAsync(true, objXmlData, t), token);
         }
 
         public Task LoadAsync(XmlNode objXmlData, CancellationToken token = default)
@@ -137,6 +148,8 @@ namespace Chummer.Backend.Equipment
         private async Task LoadCoreAsync(bool blnSync, XmlNode objXmlData, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
+            if (!objXmlData.TryGetField("guid", Guid.TryParse, out _guiID))
+                _guiID = Guid.NewGuid();
             objXmlData.TryGetStringFieldQuickly("name", ref _strName);
             _objCachedMyXmlNode = null;
             _objCachedMyXPathNode = null;
@@ -146,6 +159,7 @@ namespace Chummer.Backend.Equipment
                 (blnSync ? this.GetNodeXPath(token) : await this.GetNodeXPathAsync(token).ConfigureAwait(false))?.TryGetGuidFieldQuickly("id", ref _guiSourceID);
             }
             objXmlData.TryGetStringFieldQuickly("category", ref _strCategory);
+            NormalizeCustomDrugsCategory(ref _strCategory);
             Grade = blnSync
                 // ReSharper disable once MethodHasAsyncOverload
                 ? Grade.ConvertToCyberwareGrade(objXmlData["grade"]?.InnerTextViaPool(token), Improvement.ImprovementSource.Drug, _objCharacter, token)
@@ -160,7 +174,7 @@ namespace Chummer.Backend.Equipment
                     {
                         DrugComponent c = new DrugComponent(_objCharacter);
                         // ReSharper disable once MethodHasAsyncOverloadWithCancellation
-                        c.Load(objXmlLevel);
+                        c.Load(objXmlLevel, token);
                         // ReSharper disable once MethodHasAsyncOverloadWithCancellation
                         Components.Add(c);
                     }
@@ -181,9 +195,25 @@ namespace Chummer.Backend.Equipment
             objXmlData.TryGetDecFieldQuickly("quantity", ref _decQty);
             objXmlData.TryGetInt32FieldQuickly("rating", ref _intAddictionRating);
             objXmlData.TryGetInt32FieldQuickly("threshold", ref _intAddictionThreshold);
+            objXmlData.TryGetStringFieldQuickly("addictiontype", ref _strAddictionType);
+            objXmlData.TryGetStringFieldQuickly("vectors", ref _strVectors);
+            // ReSharper disable once MethodHasAsyncOverload
+            XPathNavigator objCatalogNode = blnSync ? this.GetNodeXPath(token) : await this.GetNodeXPathAsync(token).ConfigureAwait(false);
+            if (objCatalogNode != null)
+            {
+                // Legacy shim: characters saved before drugs stored their addiction type and vectors get them from the catalog entry.
+                if (string.IsNullOrEmpty(_strAddictionType))
+                    objCatalogNode.TryGetStringFieldQuickly("addictiontype", ref _strAddictionType);
+                if (string.IsNullOrEmpty(_strVectors))
+                    objCatalogNode.TryGetStringFieldQuickly("vectors", ref _strVectors);
+                // Speed and duration are not saved, so they always come from the catalog entry.
+                objCatalogNode.TryGetInt32FieldQuickly("speed", ref _intCatalogSpeed);
+                objCatalogNode.TryGetStringFieldQuickly("duration", ref _strDuration);
+            }
             objXmlData.TryGetStringFieldQuickly("grade", ref _strGrade);
             objXmlData.TryGetInt32FieldQuickly("sortorder", ref _intSortOrder);
             objXmlData.TryGetBoolFieldQuickly("stolen", ref _blnStolen);
+            objXmlData.TryGetBoolFieldQuickly("discountedcost", ref _blnDiscountCost);
             objXmlData.TryGetField("source", out _strSource);
             objXmlData.TryGetField("page", out _strPage);
             objXmlData.TryGetMultiLineStringFieldQuickly("notes", ref _strNotes);
@@ -191,6 +221,74 @@ namespace Chummer.Backend.Equipment
             string sNotesColor = ColorTranslator.ToHtml(ColorManager.HasNotesColor);
             objXmlData.TryGetStringFieldQuickly("notesColor", ref sNotesColor);
             _colNotes = ColorTranslator.FromHtml(sNotesColor);
+        }
+
+        /// <summary>
+        /// Creates a character drug from a premade catalog entry in drugs.xml.
+        /// Catalog &lt;bonus&gt; is the source of effects. A matching drugcomponent is attached only when the catalog entry has no bonus.
+        /// </summary>
+        /// <param name="objCharacter">Character receiving the drug.</param>
+        /// <param name="strCatalogId">Catalog id from <c>/chummer/drugs/drug</c>.</param>
+        /// <param name="objGrade">Selected drug grade.</param>
+        /// <param name="intRating">Selected rating when applicable.</param>
+        /// <param name="token">Cancellation token to listen to.</param>
+        /// <returns>The new drug, or null when the catalog id is unknown.</returns>
+        public static async Task<Drug> CreateFromCatalogAsync(Character objCharacter, string strCatalogId,
+            Grade objGrade, int intRating = 0, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (objCharacter == null)
+                throw new ArgumentNullException(nameof(objCharacter));
+            if (string.IsNullOrEmpty(strCatalogId))
+                throw new ArgumentException("Catalog id is required.", nameof(strCatalogId));
+
+            XmlNode objCatalogNode =
+                await DrugsData.GetCatalogDrugNodeByNameOrIdAsync(objCharacter, strCatalogId, token)
+                    .ConfigureAwait(false);
+            if (objCatalogNode == null)
+                return null;
+
+            Drug objDrug = new Drug(objCharacter);
+            objCatalogNode.TryGetStringFieldQuickly("name", ref objDrug._strName);
+            objCatalogNode.TryGetStringFieldQuickly("category", ref objDrug._strCategory);
+            NormalizeCustomDrugsCategory(ref objDrug._strCategory);
+            if (!objCatalogNode.TryGetStringFieldQuickly("availability", ref objDrug._strAvailability))
+                objCatalogNode.TryGetStringFieldQuickly("avail", ref objDrug._strAvailability);
+            objCatalogNode.TryGetDecFieldQuickly("cost", ref objDrug._decCost);
+            objCatalogNode.TryGetInt32FieldQuickly("rating", ref objDrug._intAddictionRating);
+            objCatalogNode.TryGetInt32FieldQuickly("threshold", ref objDrug._intAddictionThreshold);
+            objCatalogNode.TryGetStringFieldQuickly("addictiontype", ref objDrug._strAddictionType);
+            objCatalogNode.TryGetStringFieldQuickly("vectors", ref objDrug._strVectors);
+            objCatalogNode.TryGetField("source", out objDrug._strSource);
+            objCatalogNode.TryGetField("page", out objDrug._strPage);
+            if (objCatalogNode.TryGetField("id", Guid.TryParse, out Guid guiCatalogId))
+                objDrug._guiSourceID = guiCatalogId;
+
+            if (objGrade != null)
+                objDrug.Grade = objGrade;
+
+            if (intRating > 0)
+                objDrug._intAddictionRating = intRating;
+
+            objCatalogNode.TryGetStringFieldQuickly("duration", ref objDrug._strDuration);
+            objCatalogNode.TryGetInt32FieldQuickly("speed", ref objDrug._intCatalogSpeed);
+
+            if (objDrug._guiSourceID != Guid.Empty)
+            {
+                XmlDocument objComponentDoc =
+                    await objCharacter.LoadDataAsync(DrugsData.ComponentsFileName, token: token).ConfigureAwait(false);
+                XmlNode objComponentNode =
+                    objComponentDoc.TryGetNodeById(DrugsData.ComponentXPath, objDrug._guiSourceID);
+                if (objComponentNode != null && objCatalogNode["bonus"] == null)
+                {
+                    DrugComponent objComponent = new DrugComponent(objCharacter);
+                    await objComponent.LoadAsync(objComponentNode, token).ConfigureAwait(false);
+                    await objDrug.Components.AddAsync(objComponent, token: token).ConfigureAwait(false);
+                }
+            }
+
+            objDrug._decQty = 1;
+            return objDrug;
         }
 
         public void Save(XmlWriter objXmlWriter)
@@ -218,10 +316,15 @@ namespace Chummer.Backend.Equipment
                 objXmlWriter.WriteElementString("rating", _intAddictionRating.ToString(GlobalSettings.InvariantCultureInfo));
             if (_intAddictionThreshold != 0)
                 objXmlWriter.WriteElementString("threshold", _intAddictionThreshold.ToString(GlobalSettings.InvariantCultureInfo));
+            if (!string.IsNullOrEmpty(_strAddictionType))
+                objXmlWriter.WriteElementString("addictiontype", _strAddictionType);
+            if (!string.IsNullOrEmpty(_strVectors))
+                objXmlWriter.WriteElementString("vectors", _strVectors);
             if (Grade != null)
                 objXmlWriter.WriteElementString("grade", Grade.Name);
             objXmlWriter.WriteElementString("sortorder", _intSortOrder.ToString(GlobalSettings.InvariantCultureInfo));
             objXmlWriter.WriteElementString("stolen", _blnStolen.ToString(GlobalSettings.InvariantCultureInfo));
+            objXmlWriter.WriteElementString("discountedcost", _blnDiscountCost.ToString(GlobalSettings.InvariantCultureInfo));
             objXmlWriter.WriteElementString("source", _strSource);
             objXmlWriter.WriteElementString("page", _strPage);
             objXmlWriter.WriteElementString("notes", _strNotes.CleanOfXmlInvalidUnicodeChars());
@@ -255,11 +358,18 @@ namespace Chummer.Backend.Equipment
                 await objWriter.WriteElementStringAsync("qty", Quantity.ToString("#,0.##", objCulture), token).ConfigureAwait(false);
                 await objWriter.WriteElementStringAsync("addictionthreshold", (await GetAddictionThresholdAsync(token).ConfigureAwait(false)).ToString(objCulture), token).ConfigureAwait(false);
                 await objWriter.WriteElementStringAsync("addictionrating", (await GetAddictionRatingAsync(token).ConfigureAwait(false)).ToString(objCulture), token).ConfigureAwait(false);
+                await objWriter.WriteElementStringAsync("addictiontype", await DisplayAddictionTypeAsync(strLanguageToPrint, token).ConfigureAwait(false), token).ConfigureAwait(false);
+                await objWriter.WriteElementStringAsync("addictiontype_english", AddictionType, token).ConfigureAwait(false);
+                await objWriter.WriteElementStringAsync("vectors", await DisplayVectorsAsync(strLanguageToPrint, token).ConfigureAwait(false), token).ConfigureAwait(false);
+                await objWriter.WriteElementStringAsync("vectors_english", Vectors, token).ConfigureAwait(false);
                 await objWriter.WriteElementStringAsync("initiative", (await GetInitiativeAsync(token).ConfigureAwait(false)).ToString(objCulture), token).ConfigureAwait(false);
                 await objWriter.WriteElementStringAsync("initiativedice", (await GetInitiativeDiceAsync(token).ConfigureAwait(false)).ToString(objCulture), token).ConfigureAwait(false);
-                await objWriter.WriteElementStringAsync("speed", (await GetSpeedAsync(token).ConfigureAwait(false)).ToString(objCulture), token).ConfigureAwait(false);
+                await objWriter.WriteElementStringAsync("speed", await GetDisplaySpeedAsync(objCulture, strLanguageToPrint, token).ConfigureAwait(false), token).ConfigureAwait(false);
+                await objWriter.WriteElementStringAsync("speed_english", await GetDisplaySpeedAsync(GlobalSettings.CultureInfo, GlobalSettings.DefaultLanguage, token).ConfigureAwait(false), token).ConfigureAwait(false);
+                await objWriter.WriteElementStringAsync("speed_raw", _intCatalogSpeed != int.MinValue ? _intCatalogSpeed.ToString(GlobalSettings.InvariantCultureInfo) : string.Empty, token).ConfigureAwait(false);
                 await objWriter.WriteElementStringAsync("duration", await GetDisplayDurationAsync(objCulture, strLanguageToPrint, token).ConfigureAwait(false), token).ConfigureAwait(false);
                 await objWriter.WriteElementStringAsync("duration_english", await GetDisplayDurationAsync(GlobalSettings.CultureInfo, GlobalSettings.DefaultLanguage, token).ConfigureAwait(false), token).ConfigureAwait(false);
+                await objWriter.WriteElementStringAsync("duration_raw", await Components.GetCountAsync(token).ConfigureAwait(false) == 0 ? _strDuration ?? string.Empty : string.Empty, token).ConfigureAwait(false);
                 await objWriter.WriteElementStringAsync("crashdamage", (await GetCrashDamageAsync(token).ConfigureAwait(false)).ToString(objCulture), token).ConfigureAwait(false);
                 await objWriter.WriteElementStringAsync(
                     "avail", await TotalAvailAsync(GlobalSettings.CultureInfo, strLanguageToPrint, token).ConfigureAwait(false), token).ConfigureAwait(false);
@@ -342,8 +452,9 @@ namespace Chummer.Backend.Equipment
                 XmlElementWriteHelper objQualitiesElement = await objWriter.StartElementAsync("qualities", token).ConfigureAwait(false);
                 try
                 {
-                    foreach (string strQualityText in (await GetQualitiesAsync(token).ConfigureAwait(false)).Select(x => x.InnerTextViaPool(token)))
+                    foreach (XmlNode xmlNode in await GetQualitiesAsync(token).ConfigureAwait(false))
                     {
+                        string strQualityText = xmlNode.InnerTextViaPool(token);
                         // <quality>
                         XmlElementWriteHelper objQualityElement = await objWriter.StartElementAsync("quality", token).ConfigureAwait(false);
                         try
@@ -517,7 +628,183 @@ namespace Chummer.Backend.Equipment
         public string Category
         {
             get => _strCategory;
-            set => _strCategory = value;
+            set
+            {
+                _strCategory = value;
+                NormalizeCustomDrugsCategory(ref _strCategory);
+            }
+        }
+
+        /// <summary>
+        /// Whether <paramref name="strCategory"/> is Custom Drugs, including the legacy singular name.
+        /// </summary>
+        /// <param name="strCategory">Category to test.</param>
+        /// <returns>True if the category is Custom Drugs or the legacy Custom Drug name.</returns>
+        public static bool IsCustomDrugsCategory(string strCategory) =>
+            string.Equals(strCategory, "Custom Drugs", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(strCategory, "Custom Drug", StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// Rewrites the legacy singular Custom Drug category to Custom Drugs.
+        /// </summary>
+        /// <param name="strCategory">Category string to normalize in place.</param>
+        private static void NormalizeCustomDrugsCategory(ref string strCategory)
+        {
+            if (string.Equals(strCategory, "Custom Drug", StringComparison.OrdinalIgnoreCase))
+                strCategory = "Custom Drugs";
+        }
+
+        /// <summary>
+        /// Drug category for improvements whose <see cref="Improvement.SourceName"/> is the granting drug's internal id.
+        /// </summary>
+        /// <param name="objCharacter">Character owning the drug.</param>
+        /// <param name="strDrugInternalId">Internal id stored on the drug improvement's <see cref="Improvement.SourceName"/>.</param>
+        /// <param name="dicDrugCategoryByInternalId">Optional lookup built from <see cref="Character.Drugs"/> and nested cyberware drugs.</param>
+        /// <returns>The drug's category, or an empty string if not found.</returns>
+        public static string GetCategoryForDrugSource(Character objCharacter, string strDrugInternalId,
+            IReadOnlyDictionary<string, string> dicDrugCategoryByInternalId = null)
+        {
+            if (string.IsNullOrEmpty(strDrugInternalId))
+                return string.Empty;
+            if (dicDrugCategoryByInternalId != null
+                && dicDrugCategoryByInternalId.TryGetValue(strDrugInternalId, out string strCachedCategory))
+                return strCachedCategory ?? string.Empty;
+            if (objCharacter == null)
+                return string.Empty;
+            Drug objDrug = objCharacter.Drugs.FirstOrDefault(x => x.InternalId == strDrugInternalId);
+            if (objDrug != null)
+                return objDrug.Category ?? string.Empty;
+            return FindNestedDrug(objCharacter, strDrugInternalId)?.Category ?? string.Empty;
+        }
+
+        /// <summary>
+        /// Finds a drug nested under cyberware/bioware <see cref="Cyberware.DrugChildren"/>.
+        /// </summary>
+        /// <param name="objCharacter">Character to search.</param>
+        /// <param name="strDrugInternalId">Internal id of the nested drug.</param>
+        /// <returns>The matching drug, or null if not found.</returns>
+        public static Drug FindNestedDrug(Character objCharacter, string strDrugInternalId)
+        {
+            if (objCharacter == null || string.IsNullOrEmpty(strDrugInternalId))
+                return null;
+            return FindNestedDrug(objCharacter.Cyberware, strDrugInternalId);
+        }
+
+        private static Drug FindNestedDrug(IEnumerable<Cyberware> lstWare, string strDrugInternalId)
+        {
+            foreach (Cyberware objWare in lstWare)
+            {
+                Drug objFound = objWare.DrugChildren.FirstOrDefault(x => x.InternalId == strDrugInternalId);
+                if (objFound != null)
+                    return objFound;
+                objFound = FindNestedDrug(objWare.Children, strDrugInternalId);
+                if (objFound != null)
+                    return objFound;
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Adds categories for all drugs nested under cyberware/bioware into a lookup dictionary.
+        /// </summary>
+        /// <param name="objCharacter">Character whose ware to scan.</param>
+        /// <param name="dicDrugCategoryByInternalId">Dictionary to populate.</param>
+        public static void AddNestedDrugCategoriesToLookup(Character objCharacter,
+            IDictionary<string, string> dicDrugCategoryByInternalId)
+        {
+            if (objCharacter == null || dicDrugCategoryByInternalId == null)
+                return;
+            AddNestedDrugCategoriesToLookup(objCharacter.Cyberware, dicDrugCategoryByInternalId);
+        }
+
+        private static void AddNestedDrugCategoriesToLookup(IEnumerable<Cyberware> lstWare,
+            IDictionary<string, string> dicDrugCategoryByInternalId)
+        {
+            foreach (Cyberware objWare in lstWare)
+            {
+                foreach (Drug objDrug in objWare.DrugChildren)
+                    dicDrugCategoryByInternalId[objDrug.InternalId] = objDrug.Category ?? string.Empty;
+                AddNestedDrugCategoriesToLookup(objWare.Children, dicDrugCategoryByInternalId);
+            }
+        }
+
+        /// <summary>
+        /// Adds categories for all drugs nested under cyberware/bioware into a lookup dictionary.
+        /// </summary>
+        /// <param name="objCharacter">Character whose ware to scan.</param>
+        /// <param name="dicDrugCategoryByInternalId">Dictionary to populate.</param>
+        /// <param name="token">Cancellation token to listen to.</param>
+        public static async Task AddNestedDrugCategoriesToLookupAsync(Character objCharacter,
+            IDictionary<string, string> dicDrugCategoryByInternalId, CancellationToken token = default)
+        {
+            if (objCharacter == null || dicDrugCategoryByInternalId == null)
+                return;
+            await AddNestedDrugCategoriesToLookupAsync(
+                await objCharacter.GetCyberwareAsync(token).ConfigureAwait(false),
+                dicDrugCategoryByInternalId, token).ConfigureAwait(false);
+        }
+
+        private static Task AddNestedDrugCategoriesToLookupAsync(
+            ThreadSafeObservableCollection<Cyberware> lstWare,
+            IDictionary<string, string> dicDrugCategoryByInternalId, CancellationToken token)
+        {
+            return lstWare.ForEachAsync(async (objWare, t) =>
+            {
+                await (await objWare.GetDrugChildrenAsync(t).ConfigureAwait(false))
+                    .ForEachAsync(x => dicDrugCategoryByInternalId[x.InternalId] = x.Category ?? string.Empty, t).ConfigureAwait(false);
+                await AddNestedDrugCategoriesToLookupAsync(
+                    await objWare.GetChildrenAsync(t).ConfigureAwait(false),
+                    dicDrugCategoryByInternalId, t).ConfigureAwait(false);
+            }, token);
+        }
+
+        /// <summary>
+        /// Whether a <see cref="Improvement.ImprovementType.DrugPositiveAttributeModifier"/> filter applies to a drug category.
+        /// "All" or "*" matches every category. An empty filter matches only drugs with no category. Otherwise the filter must equal the drug category.
+        /// Singular and plural Custom Drug(s) are treated as the same category for legacy saves.
+        /// </summary>
+        /// <param name="strFilter">
+        /// ImprovedName of the DrugPositiveAttributeModifier improvement.
+        /// </param>
+        /// <param name="strDrugCategory">
+        /// Category of the drug that granted the attribute bonus.
+        /// </param>
+        /// <returns>
+        /// True if the modifier should increase positive attribute bonuses from that category.
+        /// </returns>
+        public static bool PositiveAttributeModifierAppliesToCategory(string strFilter, string strDrugCategory)
+        {
+            if (strFilter == "*" || strFilter.Equals("All", StringComparison.OrdinalIgnoreCase))
+                return true;
+            if (string.IsNullOrEmpty(strFilter))
+                return string.IsNullOrEmpty(strDrugCategory);
+            if (string.Equals(strFilter, strDrugCategory, StringComparison.OrdinalIgnoreCase))
+                return true;
+            return IsCustomDrugsCategory(strFilter) && IsCustomDrugsCategory(strDrugCategory);
+        }
+
+        private bool IncludeDefaultDurationAndSpeed =>
+            IsCustomDrugsCategory(Category)
+            || string.Equals(Category, "BTLs", StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// Whether the Drug has a Speed to show: always for custom drugs and BTLs, otherwise one from its catalog entry (where 0 is Immediate) or from its components.
+        /// </summary>
+        public bool HasSpeed => IncludeDefaultDurationAndSpeed || _intCatalogSpeed != int.MinValue || Components.Count > 0;
+
+        /// <summary>
+        /// Whether the Drug has a Duration to show: always for custom drugs and BTLs, otherwise when it is not 0.
+        /// </summary>
+        public bool HasDuration => IncludeDefaultDurationAndSpeed || Duration != 0;
+
+        /// <summary>
+        /// Whether the Drug has a Duration to show: always for custom drugs and BTLs, otherwise when it is not 0.
+        /// </summary>
+        public async Task<bool> GetHasDurationAsync(CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            return IncludeDefaultDurationAndSpeed || await GetDurationAsync(token).ConfigureAwait(false) != 0;
         }
 
         private decimal _decCachedCost = decimal.MinValue;
@@ -529,9 +816,14 @@ namespace Chummer.Backend.Equipment
         {
             get
             {
-                return _decCachedCost != decimal.MinValue
-                    ? _decCachedCost
-                    : _decCachedCost = Components.Sum(d => d.ActiveDrugEffect != null, d => d.CostPerLevel);
+                if (_decCachedCost != decimal.MinValue)
+                    return _decCachedCost;
+                decimal decReturn = Components.Count > 0
+                    ? Components.Sum(d => d.ActiveDrugEffect != null, d => d.CostPerLevel)
+                    : _decCost;
+                if (DiscountCost)
+                    decReturn *= 0.9m;
+                return _decCachedCost = decReturn;
             }
         }
 
@@ -541,10 +833,15 @@ namespace Chummer.Backend.Equipment
         public async Task<decimal> GetCostAsync(CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
-            return _decCachedCost != decimal.MinValue
-                    ? _decCachedCost
-                    : _decCachedCost = await Components.SumAsync(d => d.ActiveDrugEffect != null,
-                                            d => d.GetCostPerLevelAsync(token), token).ConfigureAwait(false);
+            if (_decCachedCost != decimal.MinValue)
+                return _decCachedCost;
+            decimal decReturn = await Components.GetCountAsync(token).ConfigureAwait(false) > 0
+                ? await Components.SumAsync(d => d.ActiveDrugEffect != null,
+                    (d, t) => d.GetCostPerLevelAsync(t), token).ConfigureAwait(false)
+                : _decCost;
+            if (DiscountCost)
+                decReturn *= 0.9m;
+            return _decCachedCost = decReturn;
         }
 
         /// <summary>
@@ -575,6 +872,15 @@ namespace Chummer.Backend.Equipment
         {
             get => _decQty;
             set => _decQty = value;
+        }
+
+        /// <summary>
+        /// Cyberware that contains this drug (e.g. a Chemical Gland), if any.
+        /// </summary>
+        public Cyberware ParentCyberware
+        {
+            get => _objParentCyberware;
+            set => _objParentCyberware = value;
         }
 
         /// <summary>
@@ -626,7 +932,7 @@ namespace Chummer.Backend.Equipment
                 }
 
                 blnModifyParentAvail = strAvail.StartsWith('+', '-');
-                strAvail = strAvail.TrimStart('+');
+                strAvail = strAvail.TrimStartNoAlloc('+');
                 if (strAvail.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decValue))
                 {
                     strAvail = _objCharacter.ProcessAttributesInXPath(strAvail);
@@ -679,7 +985,7 @@ namespace Chummer.Backend.Equipment
                 }
 
                 blnModifyParentAvail = strAvail.StartsWith('+', '-');
-                strAvail = strAvail.TrimStart('+');
+                strAvail = strAvail.TrimStartNoAlloc('+');
                 if (strAvail.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decValue))
                 {
                     strAvail = await _objCharacter.ProcessAttributesInXPathAsync(strAvail, token: token).ConfigureAwait(false);
@@ -694,15 +1000,15 @@ namespace Chummer.Backend.Equipment
             if (blnCheckChildren)
             {
                 // Run through the Accessories and add in their availability.
-                intAvail += await Components.SumAsync(async objComponent =>
+                intAvail += await Components.SumAsync(async (objComponent, t) =>
                 {
                     AvailabilityValue objLoopAvail
-                        = await objComponent.GetTotalAvailTupleAsync(token).ConfigureAwait(false);
+                        = await objComponent.GetTotalAvailTupleAsync(t).ConfigureAwait(false);
                     if (objLoopAvail.Suffix == 'F')
                         chrLastAvailChar = 'F';
                     else if (chrLastAvailChar != 'F' && objLoopAvail.Suffix == 'R')
                         chrLastAvailChar = 'R';
-                    return objLoopAvail.AddToParent ? await objLoopAvail.GetValueAsync(token).ConfigureAwait(false) : 0;
+                    return objLoopAvail.AddToParent ? await objLoopAvail.GetValueAsync(t).ConfigureAwait(false) : 0;
                 }, token).ConfigureAwait(false);
             }
 
@@ -725,7 +1031,9 @@ namespace Chummer.Backend.Equipment
             {
                 return _intCachedAddictionThreshold != int.MinValue
                     ? _intCachedAddictionThreshold
-                    : _intCachedAddictionThreshold = Components.Sum(d => d.ActiveDrugEffect != null, d => d.AddictionThreshold);
+                    : _intCachedAddictionThreshold = Components.Count > 0
+                        ? Components.Sum(d => d.ActiveDrugEffect != null, d => d.AddictionThreshold)
+                        : _intAddictionThreshold;
             }
         }
 
@@ -737,7 +1045,9 @@ namespace Chummer.Backend.Equipment
             token.ThrowIfCancellationRequested();
             return _intCachedAddictionThreshold != int.MinValue
                     ? _intCachedAddictionThreshold
-                    : _intCachedAddictionThreshold = await Components.SumAsync(d => d.ActiveDrugEffect != null, d => d.AddictionThreshold, token).ConfigureAwait(false);
+                    : _intCachedAddictionThreshold = await Components.GetCountAsync(token).ConfigureAwait(false) > 0
+                        ? await Components.SumAsync(d => d.ActiveDrugEffect != null, d => d.AddictionThreshold, token).ConfigureAwait(false)
+                        : _intAddictionThreshold;
         }
 
         private int _intCachedAddictionRating = int.MinValue;
@@ -751,7 +1061,9 @@ namespace Chummer.Backend.Equipment
             {
                 return _intCachedAddictionRating != int.MinValue
                     ? _intCachedAddictionRating
-                    : _intCachedAddictionRating = Components.Sum(d => d.ActiveDrugEffect != null, d => d.AddictionRating);
+                    : _intCachedAddictionRating = Components.Count > 0
+                        ? Components.Sum(d => d.ActiveDrugEffect != null, d => d.AddictionRating)
+                        : _intAddictionRating;
             }
         }
 
@@ -763,7 +1075,87 @@ namespace Chummer.Backend.Equipment
             token.ThrowIfCancellationRequested();
             return _intCachedAddictionRating != int.MinValue
                     ? _intCachedAddictionRating
-                    : _intCachedAddictionRating = await Components.SumAsync(d => d.ActiveDrugEffect != null, d => d.AddictionRating, token).ConfigureAwait(false);
+                    : _intCachedAddictionRating = await Components.GetCountAsync(token).ConfigureAwait(false) > 0
+                        ? await Components.SumAsync(d => d.ActiveDrugEffect != null, d => d.AddictionRating, token).ConfigureAwait(false)
+                        : _intAddictionRating;
+        }
+
+        /// <summary>
+        /// Addiction Type of the Drug (Physiological, Psychological or Both).
+        /// </summary>
+        public string AddictionType => _strAddictionType;
+
+        /// <summary>
+        /// Translated Addiction Type.
+        /// </summary>
+        public string DisplayAddictionType(string strLanguage)
+        {
+            return string.IsNullOrEmpty(_strAddictionType)
+                ? string.Empty
+                : LanguageManager.GetString("String_AddictionType_" + _strAddictionType, strLanguage);
+        }
+
+        /// <summary>
+        /// Translated Addiction Type.
+        /// </summary>
+        public Task<string> DisplayAddictionTypeAsync(string strLanguage, CancellationToken token = default)
+        {
+            if (token.IsCancellationRequested)
+                return Task.FromCanceled<string>(token);
+            return string.IsNullOrEmpty(_strAddictionType)
+                ? Task.FromResult(string.Empty)
+                : LanguageManager.GetStringAsync("String_AddictionType_" + _strAddictionType, strLanguage, token: token);
+        }
+
+        /// <summary>
+        /// Comma-separated Vectors of the Drug (Contact, Ingestion, Inhalation, Injection).
+        /// </summary>
+        public string Vectors => _strVectors;
+
+        /// <summary>
+        /// Translated Vectors.
+        /// </summary>
+        public string DisplayVectors(string strLanguage)
+        {
+            if (string.IsNullOrEmpty(_strVectors))
+                return string.Empty;
+            string strSeparator = LanguageManager.GetString("String_Comma", strLanguage) + LanguageManager.GetString("String_Space", strLanguage);
+            using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
+                                                          out StringBuilder sbdVectors))
+            {
+                foreach (string strVector in _strVectors.SplitNoAlloc(',', StringSplitOptions.RemoveEmptyEntries))
+                {
+                    if (sbdVectors.Length > 0)
+                        sbdVectors.Append(strSeparator);
+                    sbdVectors.Append(LanguageManager.GetString("String_Vector_" + strVector.Trim(), strLanguage));
+                }
+
+                return sbdVectors.ToString();
+            }
+        }
+
+        /// <summary>
+        /// Translated Vectors.
+        /// </summary>
+        public async Task<string> DisplayVectorsAsync(string strLanguage, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (string.IsNullOrEmpty(_strVectors))
+                return string.Empty;
+            string strSeparator = await LanguageManager.GetStringAsync("String_Comma", strLanguage, token: token).ConfigureAwait(false)
+                + await LanguageManager.GetStringAsync("String_Space", strLanguage, token: token).ConfigureAwait(false);
+            using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
+                                                          out StringBuilder sbdVectors))
+            {
+                foreach (string strVector in _strVectors.SplitNoAlloc(',', StringSplitOptions.RemoveEmptyEntries))
+                {
+                    if (sbdVectors.Length > 0)
+                        sbdVectors.Append(strSeparator);
+                    sbdVectors.Append(await LanguageManager.GetStringAsync("String_Vector_" + strVector.Trim(), strLanguage, token: token).ConfigureAwait(false));
+                }
+
+                return sbdVectors.ToString();
+            }
         }
 
         private bool _blnCachedLimitFlag;
@@ -965,9 +1357,11 @@ namespace Chummer.Backend.Equipment
         {
             get
             {
-                return _intCachedSpeed != int.MinValue
-                    ? _intCachedSpeed
-                    : _intCachedSpeed = Components.Sum(d => d.ActiveDrugEffect != null, d => d.ActiveDrugEffect.Speed) + _intSpeed;
+                if (_intCachedSpeed != int.MinValue)
+                    return _intCachedSpeed;
+                return _intCachedSpeed = _intCatalogSpeed != int.MinValue
+                    ? _intCatalogSpeed
+                    : Components.Sum(d => d.ActiveDrugEffect != null, d => d.ActiveDrugEffect.Speed) + _intSpeed;
             }
         }
 
@@ -978,9 +1372,23 @@ namespace Chummer.Backend.Equipment
         public async Task<int> GetSpeedAsync(CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
-            return _intCachedSpeed != int.MinValue
-                    ? _intCachedSpeed
-                    : _intCachedSpeed = await Components.SumAsync(d => d.ActiveDrugEffect != null, d => d.ActiveDrugEffect.Speed, token).ConfigureAwait(false) + _intSpeed;
+            if (_intCachedSpeed != int.MinValue)
+                return _intCachedSpeed;
+            return _intCachedSpeed = _intCatalogSpeed != int.MinValue
+                ? _intCatalogSpeed
+                : await Components.SumAsync(d => d.ActiveDrugEffect != null, d => d.ActiveDrugEffect.Speed, token).ConfigureAwait(false) + _intSpeed;
+        }
+
+        public string CurrentDisplaySpeed => GetDisplaySpeed(GlobalSettings.CultureInfo, GlobalSettings.Language);
+
+        public Task<string> GetCurrentDisplaySpeedAsync(CancellationToken token = default) => GetDisplaySpeedAsync(GlobalSettings.CultureInfo, GlobalSettings.Language, token);
+
+        public string GetDisplaySpeed(CultureInfo objCulture, string strLanguage) => GetDisplaySeconds(Speed, objCulture, strLanguage);
+
+        public async Task<string> GetDisplaySpeedAsync(CultureInfo objCulture, string strLanguage, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            return await GetDisplaySecondsAsync(await GetSpeedAsync(token).ConfigureAwait(false), objCulture, strLanguage, token).ConfigureAwait(false);
         }
 
         private int _intCachedDuration = int.MinValue;
@@ -1066,6 +1474,12 @@ namespace Chummer.Backend.Equipment
             if (!string.IsNullOrWhiteSpace(_strCachedDisplayDuration) && blnDoCache)
                 return _strCachedDisplayDuration;
             int intDuration = Duration;
+            if (intDuration > 0 && IsDurationInSeconds)
+            {
+                if (blnDoCache)
+                    return _strCachedDisplayDuration = GetDisplaySeconds(intDuration, objCulture, strLanguage);
+                return GetDisplaySeconds(intDuration, objCulture, strLanguage);
+            }
             if (intDuration > 0)
             {
                 string strSpace = LanguageManager.GetString("String_Space", strLanguage);
@@ -1091,6 +1505,13 @@ namespace Chummer.Backend.Equipment
             if (!string.IsNullOrWhiteSpace(_strCachedDisplayDuration) && blnDoCache)
                 return _strCachedDisplayDuration;
             int intDuration = await GetDurationAsync(token).ConfigureAwait(false);
+            if (intDuration > 0 && IsDurationInSeconds)
+            {
+                string strReturn = await GetDisplaySecondsAsync(intDuration, objCulture, strLanguage, token).ConfigureAwait(false);
+                if (blnDoCache)
+                    _strCachedDisplayDuration = strReturn;
+                return strReturn;
+            }
             if (intDuration > 0)
             {
                 string strSpace = await LanguageManager.GetStringAsync("String_Space", strLanguage, token: token).ConfigureAwait(false);
@@ -1106,6 +1527,66 @@ namespace Chummer.Backend.Equipment
         }
 
         public int DurationDice { get => _intDurationDice; set => _intDurationDice = value; }
+
+        /// <summary>
+        /// Catalog drugs from drugs.xml give their duration as a plain number of seconds, with no timescale or dice.
+        /// </summary>
+        private bool IsDurationInSeconds =>
+            !string.IsNullOrEmpty(_strDuration) && DurationTimescale == CommonFunctions.Timescale.Instant && DurationDice == 0;
+
+        /// <summary>
+        /// Gets the largest unit (days, hours, minutes, Combat Turns or seconds) that divides a number of seconds evenly.
+        /// </summary>
+        private static CommonFunctions.Timescale GetSecondsTimescale(int intSeconds, out int intAmount)
+        {
+            if (intSeconds % 86400 == 0)
+            {
+                intAmount = intSeconds / 86400;
+                return CommonFunctions.Timescale.Days;
+            }
+            if (intSeconds % 3600 == 0)
+            {
+                intAmount = intSeconds / 3600;
+                return CommonFunctions.Timescale.Hours;
+            }
+            if (intSeconds % 60 == 0)
+            {
+                intAmount = intSeconds / 60;
+                return CommonFunctions.Timescale.Minutes;
+            }
+            if (intSeconds % 3 == 0)
+            {
+                intAmount = intSeconds / 3;
+                return CommonFunctions.Timescale.CombatTurns;
+            }
+            intAmount = intSeconds;
+            return CommonFunctions.Timescale.Seconds;
+        }
+
+        /// <summary>
+        /// Writes a number of seconds in the largest unit that divides it evenly, or Immediate when it is 0 or less.
+        /// </summary>
+        private static string GetDisplaySeconds(int intSeconds, CultureInfo objCulture, string strLanguage)
+        {
+            if (intSeconds <= 0)
+                return LanguageManager.GetString("String_Immediate", strLanguage);
+            CommonFunctions.Timescale eTimescale = GetSecondsTimescale(intSeconds, out int intAmount);
+            return intAmount.ToString(objCulture) + LanguageManager.GetString("String_Space", strLanguage)
+                   + CommonFunctions.GetTimescaleString(eTimescale, intAmount == 1, strLanguage);
+        }
+
+        /// <summary>
+        /// Writes a number of seconds in the largest unit that divides it evenly, or Immediate when it is 0 or less.
+        /// </summary>
+        private static async Task<string> GetDisplaySecondsAsync(int intSeconds, CultureInfo objCulture, string strLanguage, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (intSeconds <= 0)
+                return await LanguageManager.GetStringAsync("String_Immediate", strLanguage, token: token).ConfigureAwait(false);
+            CommonFunctions.Timescale eTimescale = GetSecondsTimescale(intSeconds, out int intAmount);
+            return intAmount.ToString(objCulture) + await LanguageManager.GetStringAsync("String_Space", strLanguage, token: token).ConfigureAwait(false)
+                   + await CommonFunctions.GetTimescaleStringAsync(eTimescale, intAmount == 1, strLanguage, token).ConfigureAwait(false);
+        }
 
         private int _intCachedCrashDamage = int.MinValue;
 
@@ -1285,6 +1766,50 @@ namespace Chummer.Backend.Equipment
             return _dicCachedAttributes;
         }
 
+        private decimal GetDisplayAttributeModifier(decimal decValue)
+        {
+            if (decValue <= 0)
+                return decValue;
+            return decValue + GetPositiveAttributeModifierBonus();
+        }
+
+        private async Task<decimal> GetDisplayAttributeModifierAsync(decimal decValue, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            if (decValue <= 0)
+                return decValue;
+            return decValue + await GetPositiveAttributeModifierBonusAsync(token).ConfigureAwait(false);
+        }
+
+        private decimal GetPositiveAttributeModifierBonus()
+        {
+            decimal decBonus = 0;
+            foreach (Improvement objBonus in ImprovementManager.GetCachedImprovementListForValueOf(
+                         _objCharacter, Improvement.ImprovementType.DrugPositiveAttributeModifier))
+            {
+                if (!PositiveAttributeModifierAppliesToCategory(objBonus.ImprovedName, Category))
+                    continue;
+                decBonus += (objBonus.Value != 0 ? objBonus.Value : objBonus.Augmented) * objBonus.Rating;
+            }
+            return decBonus;
+        }
+
+        private async Task<decimal> GetPositiveAttributeModifierBonusAsync(CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            decimal decBonus = 0;
+            foreach (Improvement objBonus in await ImprovementManager.GetCachedImprovementListForValueOfAsync(
+                         _objCharacter, Improvement.ImprovementType.DrugPositiveAttributeModifier, token: token)
+                         .ConfigureAwait(false))
+            {
+                token.ThrowIfCancellationRequested();
+                if (!PositiveAttributeModifierAppliesToCategory(objBonus.ImprovedName, Category))
+                    continue;
+                decBonus += (objBonus.Value != 0 ? objBonus.Value : objBonus.Augmented) * objBonus.Rating;
+            }
+            return decBonus;
+        }
+
         public Color PreferredColor =>
             !string.IsNullOrEmpty(Notes)
                 ? ColorManager.HasNotesColor
@@ -1296,6 +1821,91 @@ namespace Chummer.Backend.Equipment
             if (!string.IsNullOrEmpty(await GetNotesAsync(token).ConfigureAwait(false)))
                 return ColorManager.GenerateCurrentModeColor(await GetNotesColorAsync(token).ConfigureAwait(false));
             return ColorManager.WindowText;
+        }
+
+        /// <summary>
+        /// Sourcebook.
+        /// </summary>
+        public string Source
+        {
+            get => _strSource;
+            set => _strSource = value;
+        }
+
+        /// <summary>
+        /// Sourcebook Page Number.
+        /// </summary>
+        public string Page
+        {
+            get => _strPage;
+            set => _strPage = value;
+        }
+
+        /// <summary>
+        /// Sourcebook Page Number using a given language file.
+        /// Returns Page if not found or the string is empty.
+        /// </summary>
+        /// <param name="strLanguage">Language file keyword to use.</param>
+        /// <returns></returns>
+        public string DisplayPage(string strLanguage)
+        {
+            if (strLanguage.Equals(GlobalSettings.DefaultLanguage, StringComparison.OrdinalIgnoreCase))
+                return Page;
+            string s = this.GetNodeXPath(strLanguage)?.SelectSingleNodeAndCacheExpression("altpage")?.Value ?? Page;
+            return !string.IsNullOrWhiteSpace(s) ? s : Page;
+        }
+
+        /// <summary>
+        /// Sourcebook Page Number using a given language file.
+        /// Returns Page if not found or the string is empty.
+        /// </summary>
+        /// <param name="strLanguage">Language file keyword to use.</param>
+        /// <param name="token">Cancellation token to listen to.</param>
+        /// <returns></returns>
+        public async Task<string> DisplayPageAsync(string strLanguage, CancellationToken token = default)
+        {
+            if (strLanguage.Equals(GlobalSettings.DefaultLanguage, StringComparison.OrdinalIgnoreCase))
+                return Page;
+            XPathNavigator objNode = await this.GetNodeXPathAsync(strLanguage, token: token).ConfigureAwait(false);
+            string strReturn = objNode?.SelectSingleNodeAndCacheExpression("altpage", token: token)?.Value ?? Page;
+            return !string.IsNullOrWhiteSpace(strReturn) ? strReturn : Page;
+        }
+
+        private SourceString _objCachedSourceDetail;
+
+        public SourceString SourceDetail =>
+            _objCachedSourceDetail == default
+                ? _objCachedSourceDetail = SourceString.GetSourceString(Source,
+                    DisplayPage(GlobalSettings.Language),
+                    GlobalSettings.Language,
+                    GlobalSettings.CultureInfo,
+                    _objCharacter)
+                : _objCachedSourceDetail;
+
+        public async Task<SourceString> GetSourceDetailAsync(CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            return _objCachedSourceDetail == default
+                ? _objCachedSourceDetail = await SourceString.GetSourceStringAsync(Source,
+                    await DisplayPageAsync(GlobalSettings.Language, token).ConfigureAwait(false),
+                    GlobalSettings.Language,
+                    GlobalSettings.CultureInfo,
+                    _objCharacter, token).ConfigureAwait(false)
+                : _objCachedSourceDetail;
+        }
+
+        public void SetSourceDetail(Control sourceControl)
+        {
+            if (_objCachedSourceDetail.Language != GlobalSettings.Language)
+                _objCachedSourceDetail = default;
+            SourceDetail.SetControl(sourceControl);
+        }
+
+        public async Task SetSourceDetailAsync(Control sourceControl, CancellationToken token = default)
+        {
+            if (_objCachedSourceDetail.Language != GlobalSettings.Language)
+                _objCachedSourceDetail = default;
+            await (await GetSourceDetailAsync(token).ConfigureAwait(false)).SetControlAsync(sourceControl, token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -1312,6 +1922,21 @@ namespace Chummer.Backend.Equipment
         {
             get => _blnStolen;
             set => _blnStolen = value;
+        }
+
+        /// <summary>
+        /// Whether the Drug's cost should be discounted by 10% through the Black Market Pipeline Quality.
+        /// </summary>
+        public bool DiscountCost
+        {
+            get => _blnDiscountCost;
+            set
+            {
+                if (_blnDiscountCost == value)
+                    return;
+                _blnDiscountCost = value;
+                _decCachedCost = decimal.MinValue;
+            }
         }
 
         public Character CharacterObject => _objCharacter;
@@ -1338,9 +1963,7 @@ namespace Chummer.Backend.Equipment
                 ToolTipText = (await GetNotesAsync(token).ConfigureAwait(false)).WordWrap()
             };
 
-            TreeNodeCollection lstChildNodes = objNode.Nodes;
-
-            if (lstChildNodes.Count > 0)
+            if (objNode.GetNodeCount(false) > 0)
                 objNode.Expand();
 
             return objNode;
@@ -1360,6 +1983,7 @@ namespace Chummer.Backend.Equipment
                                                           out StringBuilder sbdDescription))
             {
                 string strSpace = LanguageManager.GetString("String_Space", strLanguage);
+                string strSeparator = LanguageManager.GetString("String_Comma", strLanguage) + strSpace;
                 if (!blnEffectsOnly)
                 {
                     string strName = DisplayNameShort(strLanguage);
@@ -1376,11 +2000,11 @@ namespace Chummer.Backend.Equipment
                         {
                             if (blnNewLineFlag)
                             {
-                                sbdDescription.Append(',', strSpace);
+                                sbdDescription.Append(strSeparator);
                             }
 
                             sbdDescription.Append(LanguageManager.GetString("String_Attribute" + objAttribute.Key + "Short", strLanguage),
-                                strSpace, objAttribute.Value.ToString("+#.#;-#.#", GlobalSettings.CultureInfo));
+                                strSpace, GetDisplayAttributeModifier(objAttribute.Value).ToString("+#.#;-#.#", GlobalSettings.CultureInfo));
                             blnNewLineFlag = true;
                         }
                     }
@@ -1397,7 +2021,7 @@ namespace Chummer.Backend.Equipment
                         {
                             if (blnNewLineFlag)
                             {
-                                sbdDescription.Append(',', strSpace);
+                                sbdDescription.Append(strSeparator);
                             }
 
                             sbdDescription.Append(LanguageManager.GetString("Node_" + objLimit.Key, strLanguage),
@@ -1440,23 +2064,23 @@ namespace Chummer.Backend.Equipment
                     foreach (string strInfo in Infos)
                         sbdDescription.AppendLine(_objCharacter.TranslateExtra(strInfo, strLanguage));
 
-                    if (Category == "Custom Drug" || Duration != 0)
-                        sbdDescription.Append(LanguageManager.GetString("Label_Duration", strLanguage))
-                                      .AppendLine(GetDisplayDuration(objCulture, strLanguage));
-
-                    if (Category == "Custom Drug" || Speed != 0)
+                    // Catalog drugs apply their bonus through improvements instead of components.
+                    if (Components.Count == 0)
                     {
-                        sbdDescription.Append(LanguageManager.GetString("Label_Speed"))
-                                      .Append(LanguageManager.GetString("String_Colon", strLanguage)).Append(strSpace);
-                        if (Speed <= 0)
-                            sbdDescription.AppendLine(LanguageManager.GetString("String_Immediate"));
-                        else if (Speed <= 60)
-                            sbdDescription.Append((Speed / 3).ToString(GlobalSettings.CultureInfo)).Append(strSpace)
-                                          .AppendLine(LanguageManager.GetString("String_CombatTurns"));
-                        else
-                            sbdDescription.Append(Speed.ToString(GlobalSettings.CultureInfo))
-                                          .AppendLine(LanguageManager.GetString("String_Seconds"));
+                        foreach (Improvement objImprovement in _objCharacter.Improvements)
+                        {
+                            if (objImprovement.SourceName == InternalId)
+                                sbdDescription.AppendLine(GetDrugImprovementDescription(objImprovement, strLanguage));
+                        }
                     }
+
+                    if (!blnEffectsOnly && HasSpeed)
+                        sbdDescription.Append(LanguageManager.GetString("Label_Speed", strLanguage)).Append(strSpace)
+                                      .AppendLine(GetDisplaySeconds(Speed, objCulture, strLanguage));
+
+                    if (!blnEffectsOnly && HasDuration)
+                        sbdDescription.Append(LanguageManager.GetString("Label_Duration", strLanguage)).Append(strSpace)
+                                      .AppendLine(GetDisplayDuration(objCulture, strLanguage));
 
                     if (CrashDamage != 0)
                         sbdDescription.Append(LanguageManager.GetString("Label_CrashEffect", strLanguage))
@@ -1512,6 +2136,7 @@ namespace Chummer.Backend.Equipment
                                                           out StringBuilder sbdDescription))
             {
                 string strSpace = await LanguageManager.GetStringAsync("String_Space", strLanguage, token: token).ConfigureAwait(false);
+                string strSeparator = await LanguageManager.GetStringAsync("String_Comma", strLanguage, token: token).ConfigureAwait(false) + strSpace;
                 if (!blnEffectsOnly)
                 {
                     string strName = await DisplayNameShortAsync(strLanguage, token).ConfigureAwait(false);
@@ -1528,11 +2153,11 @@ namespace Chummer.Backend.Equipment
                         {
                             if (blnNewLineFlag)
                             {
-                                sbdDescription.Append(',', strSpace);
+                                sbdDescription.Append(strSeparator);
                             }
 
                             sbdDescription.Append(await LanguageManager.GetStringAsync("String_Attribute" + objAttribute.Key + "Short", strLanguage, token: token).ConfigureAwait(false),
-                                strSpace, objAttribute.Value.ToString("+#.#;-#.#", GlobalSettings.CultureInfo));
+                                strSpace, (await GetDisplayAttributeModifierAsync(objAttribute.Value, token).ConfigureAwait(false)).ToString("+#.#;-#.#", GlobalSettings.CultureInfo));
                             blnNewLineFlag = true;
                         }
                     }
@@ -1549,7 +2174,7 @@ namespace Chummer.Backend.Equipment
                         {
                             if (blnNewLineFlag)
                             {
-                                sbdDescription.Append(',', strSpace);
+                                sbdDescription.Append(strSeparator);
                             }
 
                             sbdDescription.Append(await LanguageManager.GetStringAsync("Node_" + objLimit.Key, strLanguage, token: token).ConfigureAwait(false),
@@ -1594,24 +2219,23 @@ namespace Chummer.Backend.Equipment
                     foreach (string strInfo in await GetInfosAsync(token).ConfigureAwait(false))
                         sbdDescription.AppendLine(await _objCharacter.TranslateExtraAsync(strInfo, strLanguage, token: token).ConfigureAwait(false));
 
-                    if (Category == "Custom Drug" || await GetDurationAsync(token).ConfigureAwait(false) != 0)
-                        sbdDescription.Append(await LanguageManager.GetStringAsync("Label_Duration", strLanguage, token: token).ConfigureAwait(false))
-                                      .AppendLine(await GetDisplayDurationAsync(objCulture, strLanguage, token).ConfigureAwait(false));
+                    // Catalog drugs apply their bonus through improvements instead of components.
+                    if (await Components.GetCountAsync(token).ConfigureAwait(false) == 0)
+                    {
+                        List<Improvement> lstImprovements = await _objCharacter.Improvements
+                            .ToListAsync(x => x.SourceName == InternalId, token: token).ConfigureAwait(false);
+                        foreach (Improvement objImprovement in lstImprovements)
+                            sbdDescription.AppendLine(await GetDrugImprovementDescriptionAsync(objImprovement, strLanguage, token).ConfigureAwait(false));
+                    }
 
                     int intSpeed = await GetSpeedAsync(token).ConfigureAwait(false);
-                    if (Category == "Custom Drug" || intSpeed != 0)
-                    {
-                        sbdDescription.Append(await LanguageManager.GetStringAsync("Label_Speed", token: token).ConfigureAwait(false))
-                                      .Append(await LanguageManager.GetStringAsync("String_Colon", strLanguage, token: token).ConfigureAwait(false)).Append(strSpace);
-                        if (intSpeed <= 0)
-                            sbdDescription.AppendLine(await LanguageManager.GetStringAsync("String_Immediate", token: token).ConfigureAwait(false));
-                        else if (intSpeed <= 60)
-                            sbdDescription.Append((intSpeed / 3).ToString(GlobalSettings.CultureInfo)).Append(strSpace)
-                                          .AppendLine(await LanguageManager.GetStringAsync("String_CombatTurns", token: token).ConfigureAwait(false));
-                        else
-                            sbdDescription.Append(intSpeed.ToString(GlobalSettings.CultureInfo))
-                                          .AppendLine(await LanguageManager.GetStringAsync("String_Seconds", token: token).ConfigureAwait(false));
-                    }
+                    if (!blnEffectsOnly && HasSpeed)
+                        sbdDescription.Append(await LanguageManager.GetStringAsync("Label_Speed", strLanguage, token: token).ConfigureAwait(false)).Append(strSpace)
+                                      .AppendLine(await GetDisplaySecondsAsync(intSpeed, objCulture, strLanguage, token).ConfigureAwait(false));
+
+                    if (!blnEffectsOnly && await GetHasDurationAsync(token).ConfigureAwait(false))
+                        sbdDescription.Append(await LanguageManager.GetStringAsync("Label_Duration", strLanguage, token: token).ConfigureAwait(false)).Append(strSpace)
+                                      .AppendLine(await GetDisplayDurationAsync(objCulture, strLanguage, token).ConfigureAwait(false));
 
                     int intCrashDamage = await GetCrashDamageAsync(token).ConfigureAwait(false);
                     if (intCrashDamage != 0)
@@ -1661,194 +2285,470 @@ namespace Chummer.Backend.Equipment
         }
 
         /// <summary>
-        /// Creates the improvements necessary to 'activate' a given drug.
-        /// TODO: I'm really not happy with the lack of extensibility on this.
-        /// TODO: Refactor drug effects to just use XML nodes, which can then be passed to Improvement Manager?
-        /// TODO: Refactor Improvement Manager to automatically collapse improvements of the same type into a single improvement?
+        /// Improvement group name for this dose. Nested gland drugs append the parent ware name so they
+        /// do not share a CustomGroup with a Drugs-tab dose of the same catalog name.
         /// </summary>
-        public async Task GenerateImprovement(CancellationToken token = default)
+        /// <returns>The custom improvement group name for this drug instance.</returns>
+        public string GetImprovementGroupName(CancellationToken token = default)
         {
-            if (await _objCharacter.Improvements.AnyAsync(ig => ig.SourceName == InternalId, token: token)
-                    .ConfigureAwait(false))
-                return;
-            await (await _objCharacter.GetImprovementGroupsAsync(token).ConfigureAwait(false)).AddAsync(Name, token).ConfigureAwait(false);
-            string strSpace = await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false);
-            string strNamePrefix = await GetCurrentDisplayNameShortAsync(token).ConfigureAwait(false) + strSpace + "-" +
-                                   strSpace;
-            List<Improvement> lstImprovements = new List<Improvement>(16);
-            foreach (KeyValuePair<string, decimal> kvpAttribute in await GetAttributesAsync(token).ConfigureAwait(false))
+            token.ThrowIfCancellationRequested();
+            if (_objParentCyberware == null)
+                return Name;
+            string strParent = _objParentCyberware.CurrentDisplayNameShort;
+            if (string.IsNullOrEmpty(strParent))
+                strParent = _objParentCyberware.Name;
+            return string.IsNullOrEmpty(strParent) ? Name : Name
+                + LanguageManager.GetString("String_Space", token: token)
+                + LanguageManager.GetString("String_LeftPar", token: token)
+                + strParent + LanguageManager.GetString("String_RightPar", token: token);
+        }
+
+        /// <summary>
+        /// Improvement group name for this dose. Nested gland drugs append the parent ware name so they
+        /// do not share a CustomGroup with a Drugs-tab dose of the same catalog name.
+        /// </summary>
+        /// <param name="token">Cancellation token to listen to.</param>
+        /// <returns>The custom improvement group name for this drug instance.</returns>
+        public async Task<string> GetImprovementGroupNameAsync(CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (_objParentCyberware == null)
+                return Name;
+            string strParent = await _objParentCyberware.GetCurrentDisplayNameShortAsync(token).ConfigureAwait(false);
+            if (string.IsNullOrEmpty(strParent))
+                strParent = _objParentCyberware.Name;
+            return string.IsNullOrEmpty(strParent) ? Name : Name
+                + await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false)
+                + await LanguageManager.GetStringAsync("String_LeftPar", token: token).ConfigureAwait(false)
+                + strParent + await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Creates disabled improvements for this drug dose (improvement group is enabled when the dose is taken).
+        /// </summary>
+        public void GenerateImprovements(CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            using (_objCharacter.LockObject.EnterReadLock(token))
             {
-                if (kvpAttribute.Value != 0)
+                if (_objCharacter.Improvements.Any(ig => ig.SourceName == InternalId, token))
+                    return;
+            }
+
+            using (_objCharacter.LockObject.EnterUpgradeableReadLock(token))
+            {
+                if (_objCharacter.Improvements.Any(ig => ig.SourceName == InternalId, token))
+                    return;
+
+                string strGroupName = GetImprovementGroupName(token);
+                _objCharacter.ImprovementGroups.Add(strGroupName);
+
+                DrugBonusCompiler.CompileResult objCompileResult =
+                    DrugBonusCompiler.Compile(_objCharacter, this, token);
+                if (objCompileResult.BonusNode == null && objCompileResult.QualityNodes.Count == 0)
+                    return;
+
+                string strDisplayName = CurrentDisplayNameShort;
+
+                using (_objCharacter.LockObject.EnterWriteLock(token))
                 {
-                    lstImprovements.Add(new Improvement(_objCharacter)
+                    token.ThrowIfCancellationRequested();
+                    if (objCompileResult.BonusNode?.HasChildNodes == true
+                        && !ImprovementManager.CreateImprovements(
+                            _objCharacter,
+                            Improvement.ImprovementSource.Drug,
+                            InternalId,
+                            objCompileResult.BonusNode,
+                            intRating: 1,
+                            strDisplayName,
+                            token: token))
                     {
-                        ImproveSource = Improvement.ImprovementSource.Drug,
-                        ImproveType = Improvement.ImprovementType.Attribute,
-                        SourceName = InternalId,
-                        Augmented = kvpAttribute.Value,
-                        ImprovedName = kvpAttribute.Key,
-                        CustomName =
-                        strNamePrefix + await LanguageManager.GetStringAsync("String_Attribute" + kvpAttribute.Key + "Short", token: token).ConfigureAwait(false)
-                                      + strSpace +
-                                      kvpAttribute.Value.ToString("+#,0;-#,0;0", GlobalSettings.CultureInfo)
-                    });
-                }
-            }
-
-            foreach (KeyValuePair<string, int> objLimit in await GetLimitsAsync(token).ConfigureAwait(false))
-            {
-                if (objLimit.Value == 0) continue;
-                Improvement i = new Improvement(_objCharacter)
-                {
-                    ImproveSource = Improvement.ImprovementSource.Drug,
-                    SourceName = InternalId,
-                    CustomName = strNamePrefix + await LanguageManager
-                                                   .GetStringAsync("Node_" + objLimit.Key, token: token)
-                                                   .ConfigureAwait(false)
-                                               + strSpace + objLimit.Value.ToString("+#,0;-#,0;0",
-                                                   GlobalSettings.CultureInfo)
-                };
-                await i.SetValueAsync(objLimit.Value, token).ConfigureAwait(false);
-                switch (objLimit.Key.ToUpperInvariant())
-                {
-                    case "PHYSICAL":
-                        i.ImproveType = Improvement.ImprovementType.PhysicalLimit;
-                        break;
-
-                    case "MENTAL":
-                        i.ImproveType = Improvement.ImprovementType.MentalLimit;
-                        break;
-
-                    case "SOCIAL":
-                        i.ImproveType = Improvement.ImprovementType.SocialLimit;
-                        break;
-                }
-
-                lstImprovements.Add(i);
-            }
-
-            int intInitiative = await GetInitiativeAsync(token).ConfigureAwait(false);
-            if (intInitiative != 0)
-            {
-                Improvement i = new Improvement(_objCharacter)
-                {
-                    ImproveSource = Improvement.ImprovementSource.Drug,
-                    SourceName = InternalId,
-                    ImproveType = Improvement.ImprovementType.Initiative,
-                    CustomName = strNamePrefix + await LanguageManager.GetStringAsync("String_AttributeINILong", token: token)
-                                                   .ConfigureAwait(false)
-                                               + strSpace + intInitiative.ToString("+#,0;-#,0;0",
-                                                   GlobalSettings.CultureInfo)
-                };
-                await i.SetValueAsync(intInitiative, token).ConfigureAwait(false);
-                lstImprovements.Add(i);
-            }
-
-            int intInitiativeDice = await GetInitiativeDiceAsync(token).ConfigureAwait(false);
-            if (intInitiativeDice != 0)
-            {
-                Improvement i = new Improvement(_objCharacter)
-                {
-                    ImproveSource = Improvement.ImprovementSource.Drug,
-                    SourceName = InternalId,
-                    ImproveType = Improvement.ImprovementType.InitiativeDice,
-                    CustomName = strNamePrefix + await LanguageManager
-                                                   .GetStringAsync("String_InitiativeDice", token: token)
-                                                   .ConfigureAwait(false)
-                                               + strSpace + intInitiativeDice.ToString("+#,0;-#,0;0",
-                                                   GlobalSettings.CultureInfo)
-                };
-                await i.SetValueAsync(intInitiativeDice, token).ConfigureAwait(false);
-                lstImprovements.Add(i);
-            }
-
-            List<XmlNode> lstQualities = await GetQualitiesAsync(token).ConfigureAwait(false);
-            if (lstQualities.Count > 0)
-            {
-                XmlDocument objXmlDocument =
-                    await _objCharacter.LoadDataAsync("qualities.xml", token: token).ConfigureAwait(false);
-                foreach (XmlNode objXmlAddQuality in lstQualities)
-                {
-                    XmlNode objXmlSelectedQuality =
-                        objXmlDocument.TryGetNodeByNameOrId("/chummer/qualities/quality", objXmlAddQuality.InnerTextViaPool(token));
-                    if (objXmlSelectedQuality == null)
-                        continue;
-                    XPathNavigator xpnSelectedQuality = objXmlSelectedQuality.CreateNavigator();
-                    string strForceValue = objXmlAddQuality.Attributes?["select"]?.InnerTextViaPool(token) ?? string.Empty;
-
-                    string strRating = objXmlAddQuality.Attributes?["rating"]?.InnerTextViaPool(token);
-                    int intCount = string.IsNullOrEmpty(strRating)
-                        ? 1
-                        : await ImprovementManager.ValueToIntAsync(_objCharacter, strRating, 1, token)
-                            .ConfigureAwait(false);
-                    bool blnDoesNotContributeToBP =
-                        !string.Equals(objXmlAddQuality.Attributes?["contributetobp"]?.InnerTextViaPool(token), bool.TrueString,
-                            StringComparison.OrdinalIgnoreCase);
-
-                    for (int i = 0; i < intCount; ++i)
-                    {
-                        // Makes sure we aren't over our limits for this particular quality from this overall source
-                        if (objXmlAddQuality.Attributes?["forced"]?.InnerTextIsTrueString() == true ||
-                            await xpnSelectedQuality.RequirementsMetAsync(_objCharacter,
-                                strLocalName: await LanguageManager.GetStringAsync("String_Quality", token: token)
-                                    .ConfigureAwait(false), strIgnoreQuality: Name, token: token).ConfigureAwait(false))
-                        {
-                            List<Weapon> lstWeapons = new List<Weapon>(1);
-                            Quality objAddQuality = new Quality(_objCharacter);
-                            try
-                            {
-                                await objAddQuality.CreateAsync(objXmlSelectedQuality, QualitySource.Improvement,
-                                    lstWeapons,
-                                    strForceValue, Name, token).ConfigureAwait(false);
-
-                                if (blnDoesNotContributeToBP)
-                                {
-                                    await objAddQuality.SetBPAsync(0, token).ConfigureAwait(false);
-                                    await objAddQuality.SetContributeToLimitAsync(false, token).ConfigureAwait(false);
-                                }
-
-                                await _objCharacter.Qualities.AddAsync(objAddQuality, token).ConfigureAwait(false);
-                                foreach (Weapon objWeapon in lstWeapons)
-                                    await _objCharacter.Weapons.AddAsync(objWeapon, token).ConfigureAwait(false);
-                                Improvement objImprovement = new Improvement(_objCharacter)
-                                {
-                                    ImprovedName = objAddQuality.InternalId,
-                                    ImproveSource = Improvement.ImprovementSource.Drug,
-                                    SourceName = InternalId,
-                                    ImproveType = Improvement.ImprovementType.SpecificQuality,
-                                    CustomName =
-                                        strNamePrefix + await LanguageManager
-                                                          .GetStringAsync("String_Quality", token: token)
-                                                          .ConfigureAwait(false)
-                                                      + strSpace + await objAddQuality.GetNameAsync(token)
-                                                          .ConfigureAwait(false)
-                                };
-                                lstImprovements.Add(objImprovement);
-                            }
-                            catch
-                            {
-                                await objAddQuality.DeleteQualityAsync(token: CancellationToken.None).ConfigureAwait(false);
-                                throw;
-                            }
-                        }
-                        else
-                        {
-                            throw new AbortedException();
-                        }
+                        return;
                     }
+
+                    AddDrugQualityImprovements(objCompileResult.QualityNodes, strDisplayName, token);
+                    // Because improvements from the compile bonus node have already been added and processed before the quality ones, we need to have a separate finalizer that handles both groups
+                    FinalizeDrugImprovements(strGroupName, token);
+                    // The descriptions list catalog bonuses from these improvements, so rebuild them.
+                    _strDescription = string.Empty;
+                    _strEffectDescription = string.Empty;
                 }
             }
+        }
 
-            foreach (Improvement i in lstImprovements)
+        /// <summary>
+        /// Creates disabled improvements for this drug dose (improvement group is enabled when the dose is taken).
+        /// </summary>
+        public async Task GenerateImprovementsAsync(CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            IAsyncDisposable objLocker = await _objCharacter.LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
+            try
             {
-                i.CustomGroup = Name;
-                i.Custom = true;
-                await i.SetEnabledAsync(false, token).ConfigureAwait(false);
-                // This is initially set to false make sure no property changers are triggered
-                i.SetupComplete = true;
+                token.ThrowIfCancellationRequested();
+                if (await _objCharacter.Improvements.AnyAsync(ig => ig.SourceName == InternalId, token: token)
+                    .ConfigureAwait(false))
+                    return;
+            }
+            finally
+            {
+                await objLocker.DisposeAsync().ConfigureAwait(false);
+            }
+
+            objLocker = await _objCharacter.LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                if (await _objCharacter.Improvements.AnyAsync(ig => ig.SourceName == InternalId, token: token)
+                    .ConfigureAwait(false))
+                    return;
+
+                string strGroupName = await GetImprovementGroupNameAsync(token).ConfigureAwait(false);
+                await (await _objCharacter.GetImprovementGroupsAsync(token).ConfigureAwait(false))
+                    .AddAsync(strGroupName, token).ConfigureAwait(false);
+
+                DrugBonusCompiler.CompileResult objCompileResult =
+                    await DrugBonusCompiler.CompileAsync(_objCharacter, this, token).ConfigureAwait(false);
+                if (objCompileResult.BonusNode == null && objCompileResult.QualityNodes.Count == 0)
+                    return;
+
+                string strDisplayName = await GetCurrentDisplayNameShortAsync(token).ConfigureAwait(false);
+
+                IAsyncDisposable objLocker2 = await _objCharacter.LockObject.EnterWriteLockAsync(token).ConfigureAwait(false);
+                try
+                {
+                    token.ThrowIfCancellationRequested();
+                    if (objCompileResult.BonusNode?.HasChildNodes == true
+                        && !await ImprovementManager.CreateImprovementsAsync(
+                            _objCharacter,
+                            Improvement.ImprovementSource.Drug,
+                            InternalId,
+                            objCompileResult.BonusNode,
+                            intRating: 1,
+                            strDisplayName,
+                            token: token).ConfigureAwait(false))
+                    {
+                        return;
+                    }
+
+                    await AddDrugQualityImprovementsAsync(objCompileResult.QualityNodes, strDisplayName, token)
+                        .ConfigureAwait(false);
+                    // Because improvements from the compile bonus node have already been added and processed before the quality ones, we need to have a separate finalizer that handles both groups
+                    await FinalizeDrugImprovementsAsync(strGroupName, token).ConfigureAwait(false);
+                    // The descriptions list catalog bonuses from these improvements, so rebuild them.
+                    _strDescription = string.Empty;
+                    _strEffectDescription = string.Empty;
+                }
+                finally
+                {
+                    await objLocker2.DisposeAsync().ConfigureAwait(false);
+                }
+            }
+            finally
+            {
+                await objLocker.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
+        private void AddDrugQualityImprovements(IReadOnlyList<XmlNode> lstQualities, string strDisplayName,
+            CancellationToken token = default)
+        {
+            if (lstQualities == null || lstQualities.Count == 0)
+                return;
+
+            string strSpace = LanguageManager.GetString("String_Space", token: token);
+            string strNamePrefix = strDisplayName + strSpace + "-" + strSpace;
+            XmlDocument objXmlDocument = _objCharacter.LoadData("qualities.xml", token: token);
+            List<Improvement> lstImprovements = new List<Improvement>(lstQualities.Count);
+
+            foreach (XmlNode objXmlAddQuality in lstQualities)
+            {
+                XmlNode objXmlSelectedQuality =
+                    objXmlDocument.TryGetNodeByNameOrId("/chummer/qualities/quality",
+                        objXmlAddQuality.InnerTextViaPool(token));
+                if (objXmlSelectedQuality == null)
+                    continue;
+                XPathNavigator xpnSelectedQuality = objXmlSelectedQuality.CreateNavigator();
+                string strForceValue = objXmlAddQuality.Attributes?["select"]?.InnerTextViaPool(token) ?? string.Empty;
+
+                string strRating = objXmlAddQuality.Attributes?["rating"]?.InnerTextViaPool(token);
+                int intCount = string.IsNullOrEmpty(strRating)
+                    ? 1
+                    : ImprovementManager.ValueToInt(_objCharacter, strRating, 1, token);
+
+                string strQualityName = objXmlAddQuality.InnerTextViaPool(token);
+                string strQualityLabel =
+                    LanguageManager.GetString("String_Quality", token: token);
+                if (objXmlAddQuality.Attributes?["forced"]?.InnerTextIsTrueString() != true &&
+                    !xpnSelectedQuality.RequirementsMet(_objCharacter,
+                        strLocalName: strQualityLabel, strIgnoreQuality: Name, token: token))
+                {
+                    throw new AbortedException();
+                }
+
+                string strCustomName = strNamePrefix + strQualityLabel + strSpace + strQualityName;
+                if (intCount > 1)
+                    strCustomName += strSpace + intCount.ToString(GlobalSettings.CultureInfo);
+                Improvement objImprovement = new Improvement(_objCharacter)
+                {
+                    ImprovedName = strQualityName,
+                    UniqueName = strQualityName,
+                    Target = strForceValue,
+                    ImproveSource = Improvement.ImprovementSource.Drug,
+                    SourceName = InternalId,
+                    ImproveType = Improvement.ImprovementType.SpecificQuality,
+                    CustomName = strCustomName,
+                    Rating = Math.Max(1, intCount)
+                    // These improvements will get disabled anyway in the finalize method, so don't mark setup complete here because we don't want to process events for them
+                };
+                lstImprovements.Add(objImprovement);
             }
 
             _objCharacter.Improvements.AddRange(lstImprovements);
+        }
+
+        private async Task AddDrugQualityImprovementsAsync(IReadOnlyList<XmlNode> lstQualities, string strDisplayName,
+            CancellationToken token = default)
+        {
+            if (lstQualities == null || lstQualities.Count == 0)
+                return;
+
+            string strSpace = await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false);
+            string strNamePrefix = strDisplayName + strSpace + "-" + strSpace;
+            XmlDocument objXmlDocument =
+                await _objCharacter.LoadDataAsync("qualities.xml", token: token).ConfigureAwait(false);
+            List<Improvement> lstImprovements = new List<Improvement>(lstQualities.Count);
+
+            foreach (XmlNode objXmlAddQuality in lstQualities)
+            {
+                XmlNode objXmlSelectedQuality =
+                    objXmlDocument.TryGetNodeByNameOrId("/chummer/qualities/quality",
+                        objXmlAddQuality.InnerTextViaPool(token));
+                if (objXmlSelectedQuality == null)
+                    continue;
+                XPathNavigator xpnSelectedQuality = objXmlSelectedQuality.CreateNavigator();
+                string strForceValue = objXmlAddQuality.Attributes?["select"]?.InnerTextViaPool(token) ?? string.Empty;
+
+                string strRating = objXmlAddQuality.Attributes?["rating"]?.InnerTextViaPool(token);
+                int intCount = string.IsNullOrEmpty(strRating)
+                    ? 1
+                    : await ImprovementManager.ValueToIntAsync(_objCharacter, strRating, 1, token)
+                        .ConfigureAwait(false);
+
+                string strQualityName = objXmlAddQuality.InnerTextViaPool(token);
+                string strQualityLabel =
+                    await LanguageManager.GetStringAsync("String_Quality", token: token).ConfigureAwait(false);
+                if (objXmlAddQuality.Attributes?["forced"]?.InnerTextIsTrueString() != true &&
+                    !await xpnSelectedQuality.RequirementsMetAsync(_objCharacter,
+                        strLocalName: strQualityLabel, strIgnoreQuality: Name, token: token).ConfigureAwait(false))
+                {
+                    throw new AbortedException();
+                }
+
+                string strCustomName = strNamePrefix + strQualityLabel + strSpace + strQualityName;
+                if (intCount > 1)
+                    strCustomName += strSpace + intCount.ToString(GlobalSettings.CultureInfo);
+                Improvement objImprovement = new Improvement(_objCharacter)
+                {
+                    ImprovedName = strQualityName,
+                    UniqueName = strQualityName,
+                    Target = strForceValue,
+                    ImproveSource = Improvement.ImprovementSource.Drug,
+                    SourceName = InternalId,
+                    ImproveType = Improvement.ImprovementType.SpecificQuality,
+                    CustomName = strCustomName
+                };
+                await objImprovement.SetRatingAsync(Math.Max(1, intCount), token).ConfigureAwait(false);
+                // These improvements will get disabled anyway in the finalize method, so don't mark setup complete here because we don't want to process events for them
+                lstImprovements.Add(objImprovement);
+            }
+
+            await (await _objCharacter.GetImprovementsAsync(token).ConfigureAwait(false)).AddRangeAsync(lstImprovements, token).ConfigureAwait(false);
+        }
+
+        private void FinalizeDrugImprovements(string strGroupName, CancellationToken token = default)
+        {
+            ThreadSafeObservableCollection<Improvement> lstCharacterImprovements = _objCharacter.Improvements;
+            List<Improvement> lstImprovements = lstCharacterImprovements
+                .Where(x => x.SourceName == InternalId).ToList();
+            if (lstImprovements.Count == 0)
+                return;
+
+            string strDisplayName = CurrentDisplayNameShort;
+            string strSpace = LanguageManager.GetString("String_Space", token: token);
+
+            // CreateImprovements adds entries before CustomGroup/CustomName are set, so the Improvements
+            // tab nests them under Selected Improvements with blank labels. Remove and re-add after
+            // filling those fields so they land under the drug's group with readable names.
+            foreach (Improvement objImprovement in lstImprovements)
+            {
+                lstCharacterImprovements.Remove(objImprovement);
+            }
+
+            foreach (Improvement objImprovement in lstImprovements)
+            {
+                if (string.IsNullOrEmpty(objImprovement.CustomName))
+                {
+                    objImprovement.CustomName = BuildDrugImprovementCustomName(
+                        objImprovement, strDisplayName, strSpace, token);
+                }
+
+                objImprovement.CustomGroup = strGroupName;
+                objImprovement.Custom = true;
+                // This ordering will automatically catch cases where the improvement we're modifying has already had its events processed and so needs re-processing
+                objImprovement.Enabled = false;
+                objImprovement.SetupComplete = true;
+                lstCharacterImprovements.Add(objImprovement);
+            }
+        }
+
+        private async Task FinalizeDrugImprovementsAsync(string strGroupName, CancellationToken token = default)
+        {
+            ThreadSafeObservableCollection<Improvement> lstCharacterImprovements = await _objCharacter.GetImprovementsAsync(token).ConfigureAwait(false);
+            List<Improvement> lstImprovements = await lstCharacterImprovements
+                .ToListAsync(x => x.SourceName == InternalId, token: token).ConfigureAwait(false);
+            if (lstImprovements.Count == 0)
+                return;
+
+            string strDisplayName = await GetCurrentDisplayNameShortAsync(token).ConfigureAwait(false);
+            string strSpace = await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false);
+
+            // CreateImprovements adds entries before CustomGroup/CustomName are set, so the Improvements
+            // tab nests them under Selected Improvements with blank labels. Remove and re-add after
+            // filling those fields so they land under the drug's group with readable names.
+            foreach (Improvement objImprovement in lstImprovements)
+            {
+                await lstCharacterImprovements.RemoveAsync(objImprovement, token).ConfigureAwait(false);
+            }
+
+            foreach (Improvement objImprovement in lstImprovements)
+            {
+                if (string.IsNullOrEmpty(objImprovement.CustomName))
+                {
+                    objImprovement.CustomName = await BuildDrugImprovementCustomNameAsync(
+                        objImprovement, strDisplayName, strSpace, token).ConfigureAwait(false);
+                }
+
+                objImprovement.CustomGroup = strGroupName;
+                objImprovement.Custom = true;
+                // This ordering will automatically catch cases where the improvement we're modifying has already had its events processed and so needs re-processing
+                await objImprovement.SetEnabledAsync(false, token).ConfigureAwait(false);
+                objImprovement.SetupComplete = true;
+                await lstCharacterImprovements.AddAsync(objImprovement, token).ConfigureAwait(false);
+            }
+        }
+
+        private static string BuildDrugImprovementCustomName(Improvement objImprovement,
+            string strDisplayName, string strSpace, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            return strDisplayName + strSpace + "-" + strSpace
+                   + GetDrugImprovementDescription(objImprovement, GlobalSettings.Language, token);
+        }
+
+        private static async Task<string> BuildDrugImprovementCustomNameAsync(Improvement objImprovement,
+            string strDisplayName, string strSpace, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            return strDisplayName + strSpace + "-" + strSpace
+                   + await GetDrugImprovementDescriptionAsync(objImprovement, GlobalSettings.Language, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Short text for one of a drug's improvements, such as "AGI +1".
+        /// </summary>
+        /// <param name="objImprovement">Improvement created by the drug.</param>
+        /// <param name="strLanguage">Language in which to write the text.</param>
+        private static string GetDrugImprovementDescription(Improvement objImprovement, string strLanguage, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            string strSpace = LanguageManager.GetString("String_Space", strLanguage, token: token);
+            decimal decBonus = objImprovement.Augmented != 0 ? objImprovement.Augmented : objImprovement.Value;
+            string strBonus = decBonus.ToString("+0;-0;0", GlobalSettings.CultureInfo);
+
+            switch (objImprovement.ImproveType)
+            {
+                case Improvement.ImprovementType.Attribute:
+                {
+                    string strAttrKey = "String_Attribute" + objImprovement.ImprovedName + "Short";
+                    string strAttr = LanguageManager.GetString(strAttrKey, strLanguage, token: token);
+                    if (string.IsNullOrEmpty(strAttr) || string.Equals(strAttr, strAttrKey, StringComparison.Ordinal))
+                        strAttr = objImprovement.ImprovedName;
+                    return strAttr + strSpace + strBonus;
+                }
+                case Improvement.ImprovementType.PhysicalLimit:
+                    return LanguageManager.GetString("Node_Physical", strLanguage, token: token) + strSpace + strBonus;
+                case Improvement.ImprovementType.MentalLimit:
+                    return LanguageManager.GetString("Node_Mental", strLanguage, token: token) + strSpace + strBonus;
+                case Improvement.ImprovementType.SocialLimit:
+                    return LanguageManager.GetString("Node_Social", strLanguage, token: token) + strSpace + strBonus;
+                case Improvement.ImprovementType.Skill:
+                case Improvement.ImprovementType.SkillBase:
+                case Improvement.ImprovementType.SkillLevel:
+                    return objImprovement.ImprovedName + strSpace + strBonus;
+                case Improvement.ImprovementType.Initiative:
+                    return LanguageManager.GetString("String_Initiative", strLanguage, token: token) + strSpace + strBonus;
+                case Improvement.ImprovementType.InitiativeDice:
+                    return LanguageManager.GetString("String_InitiativeDice", strLanguage, token: token) + strSpace + strBonus;
+                case Improvement.ImprovementType.SpecificQuality:
+                    return LanguageManager.GetString("String_Quality", strLanguage, token: token) + strSpace + objImprovement.ImprovedName;
+                default:
+                    return objImprovement.ImproveType + strSpace + strBonus;
+            }
+        }
+
+        /// <summary>
+        /// Short text for one of a drug's improvements, such as "AGI +1".
+        /// </summary>
+        /// <param name="objImprovement">Improvement created by the drug.</param>
+        /// <param name="strLanguage">Language in which to write the text.</param>
+        /// <param name="token">Cancellation token to listen to.</param>
+        private static async Task<string> GetDrugImprovementDescriptionAsync(Improvement objImprovement, string strLanguage,
+            CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            string strSpace = await LanguageManager.GetStringAsync("String_Space", strLanguage, token: token).ConfigureAwait(false);
+            decimal decBonus = objImprovement.Augmented != 0 ? objImprovement.Augmented : objImprovement.Value;
+            string strBonus = decBonus.ToString("+0;-0;0", GlobalSettings.CultureInfo);
+
+            switch (objImprovement.ImproveType)
+            {
+                case Improvement.ImprovementType.Attribute:
+                {
+                    string strAttrKey = "String_Attribute" + objImprovement.ImprovedName + "Short";
+                    string strAttr = await LanguageManager.GetStringAsync(strAttrKey, strLanguage, token: token)
+                        .ConfigureAwait(false);
+                    if (string.IsNullOrEmpty(strAttr) || string.Equals(strAttr, strAttrKey, StringComparison.Ordinal))
+                        strAttr = objImprovement.ImprovedName;
+                    return strAttr + strSpace + strBonus;
+                }
+                case Improvement.ImprovementType.PhysicalLimit:
+                    return await LanguageManager.GetStringAsync("Node_Physical", strLanguage, token: token).ConfigureAwait(false)
+                           + strSpace + strBonus;
+                case Improvement.ImprovementType.MentalLimit:
+                    return await LanguageManager.GetStringAsync("Node_Mental", strLanguage, token: token).ConfigureAwait(false)
+                           + strSpace + strBonus;
+                case Improvement.ImprovementType.SocialLimit:
+                    return await LanguageManager.GetStringAsync("Node_Social", strLanguage, token: token).ConfigureAwait(false)
+                           + strSpace + strBonus;
+                case Improvement.ImprovementType.Skill:
+                case Improvement.ImprovementType.SkillBase:
+                case Improvement.ImprovementType.SkillLevel:
+                    return objImprovement.ImprovedName + strSpace + strBonus;
+                case Improvement.ImprovementType.Initiative:
+                    return await LanguageManager.GetStringAsync("String_Initiative", strLanguage, token: token)
+                               .ConfigureAwait(false)
+                           + strSpace + strBonus;
+                case Improvement.ImprovementType.InitiativeDice:
+                    return await LanguageManager.GetStringAsync("String_InitiativeDice", strLanguage, token: token)
+                               .ConfigureAwait(false)
+                           + strSpace + strBonus;
+                case Improvement.ImprovementType.SpecificQuality:
+                    return await LanguageManager.GetStringAsync("String_Quality", strLanguage, token: token).ConfigureAwait(false)
+                           + strSpace + objImprovement.ImprovedName;
+                default:
+                    return objImprovement.ImproveType + strSpace + strBonus;
+            }
         }
 
         public async Task<XmlNode> GetNodeCoreAsync(bool blnSync, string strLanguage, CancellationToken token = default)
@@ -1857,16 +2757,27 @@ namespace Chummer.Backend.Equipment
             if (objReturn != null && strLanguage == _strCachedXmlNodeLanguage
                                   && !GlobalSettings.LiveCustomData)
                 return objReturn;
-            XmlDocument objDoc = blnSync
-                // ReSharper disable once MethodHasAsyncOverload
-                ? _objCharacter.LoadData("drugcomponents.xml", strLanguage, token: token)
-                : await _objCharacter.LoadDataAsync("drugcomponents.xml", strLanguage, token: token).ConfigureAwait(false);
             if (SourceID != Guid.Empty)
-                objReturn = objDoc.TryGetNodeById("/chummer/drugcomponents/drugcomponent", SourceID);
+            {
+                objReturn = blnSync
+                    ? DrugsData.GetCatalogDrugNode(_objCharacter, SourceID, strLanguage, token)
+                    : await DrugsData.GetCatalogDrugNodeAsync(_objCharacter, SourceID, strLanguage, token)
+                        .ConfigureAwait(false);
+            }
             if (objReturn == null)
             {
-                objReturn = objDoc.TryGetNodeByNameOrId("/chummer/drugcomponents/drugcomponent", Name);
-                objReturn?.TryGetGuidFieldQuickly("id", ref _guiSourceID);
+                XmlDocument objDoc = blnSync
+                    // ReSharper disable once MethodHasAsyncOverload
+                    ? _objCharacter.LoadData(DrugsData.ComponentsFileName, strLanguage, token: token)
+                    : await _objCharacter.LoadDataAsync(DrugsData.ComponentsFileName, strLanguage, token: token)
+                        .ConfigureAwait(false);
+                if (SourceID != Guid.Empty)
+                    objReturn = objDoc.TryGetNodeById(DrugsData.ComponentXPath, SourceID);
+                if (objReturn == null)
+                {
+                    objReturn = objDoc.TryGetNodeByNameOrId(DrugsData.ComponentXPath, Name);
+                    objReturn?.TryGetGuidFieldQuickly("id", ref _guiSourceID);
+                }
             }
             _objCachedMyXmlNode = objReturn;
             _strCachedXmlNodeLanguage = strLanguage;
@@ -1883,16 +2794,36 @@ namespace Chummer.Backend.Equipment
             if (objReturn != null && strLanguage == _strCachedXPathNodeLanguage
                                   && !GlobalSettings.LiveCustomData)
                 return objReturn;
-            XPathNavigator objDoc = blnSync
-                // ReSharper disable once MethodHasAsyncOverload
-                ? _objCharacter.LoadDataXPath("drugcomponents.xml", strLanguage, token: token)
-                : await _objCharacter.LoadDataXPathAsync("drugcomponents.xml", strLanguage, token: token).ConfigureAwait(false);
             if (SourceID != Guid.Empty)
-                objReturn = objDoc.TryGetNodeById("/chummer/drugcomponents/drugcomponent", SourceID);
+            {
+                XPathNavigator objCatalogDoc = blnSync
+                    ? _objCharacter.LoadDataXPath(DrugsData.CatalogFileName, strLanguage, token: token)
+                    : await _objCharacter.LoadDataXPathAsync(DrugsData.CatalogFileName, strLanguage, token: token)
+                        .ConfigureAwait(false);
+                objReturn = objCatalogDoc.TryGetNodeById(DrugsData.CatalogDrugXPath, SourceID);
+                if (objReturn == null)
+                {
+                    XPathNavigator objLegacyDoc = blnSync
+                        ? _objCharacter.LoadDataXPath(DrugsData.ComponentsFileName, strLanguage, token: token)
+                        : await _objCharacter.LoadDataXPathAsync(DrugsData.ComponentsFileName, strLanguage, token: token)
+                            .ConfigureAwait(false);
+                    objReturn = objLegacyDoc.TryGetNodeById(DrugsData.CatalogDrugXPath, SourceID);
+                }
+            }
             if (objReturn == null)
             {
-                objReturn = objDoc.TryGetNodeByNameOrId("/chummer/drugcomponents/drugcomponent", Name);
-                objReturn?.TryGetGuidFieldQuickly("id", ref _guiSourceID);
+                XPathNavigator objDoc = blnSync
+                    // ReSharper disable once MethodHasAsyncOverload
+                    ? _objCharacter.LoadDataXPath(DrugsData.ComponentsFileName, strLanguage, token: token)
+                    : await _objCharacter.LoadDataXPathAsync(DrugsData.ComponentsFileName, strLanguage, token: token)
+                        .ConfigureAwait(false);
+                if (SourceID != Guid.Empty)
+                    objReturn = objDoc.TryGetNodeById(DrugsData.ComponentXPath, SourceID);
+                if (objReturn == null)
+                {
+                    objReturn = objDoc.TryGetNodeByNameOrId(DrugsData.ComponentXPath, Name);
+                    objReturn?.TryGetGuidFieldQuickly("id", ref _guiSourceID);
+                }
             }
             _objCachedMyXPathNode = objReturn;
             _strCachedXPathNodeLanguage = strLanguage;
@@ -1905,9 +2836,19 @@ namespace Chummer.Backend.Equipment
             {
                 return false;
             }
-            _objCharacter.Drugs.Remove(this);
-            ImprovementManager.RemoveImprovements(_objCharacter, Improvement.ImprovementSource.Drug, InternalId);
 
+            if (_objParentCyberware != null)
+            {
+                Cyberware objParent = _objParentCyberware;
+                _objParentCyberware = null;
+                objParent.DrugChildren.Remove(this);
+            }
+            else
+            {
+                _objCharacter.Drugs.Remove(this);
+            }
+
+            RemoveDrugImprovementsAndQualities();
             Dispose();
 
             return true;
@@ -1924,19 +2865,131 @@ namespace Chummer.Backend.Equipment
                 return false;
             }
 
-            await _objCharacter.Drugs.RemoveAsync(this, token).ConfigureAwait(false);
-            await ImprovementManager
-                .RemoveImprovementsAsync(_objCharacter, Improvement.ImprovementSource.Drug, InternalId, token)
-                .ConfigureAwait(false);
+            if (_objParentCyberware != null)
+            {
+                Cyberware objParent = _objParentCyberware;
+                _objParentCyberware = null;
+                await (await objParent.GetDrugChildrenAsync(token).ConfigureAwait(false))
+                    .RemoveAsync(this, token).ConfigureAwait(false);
+            }
+            else
+            {
+                await _objCharacter.Drugs.RemoveAsync(this, token).ConfigureAwait(false);
+            }
 
+            await RemoveDrugImprovementsAndQualitiesAsync(token).ConfigureAwait(false);
             await DisposeAsync().ConfigureAwait(false);
 
             return true;
         }
 
+        /// <summary>
+        /// Removes Drug-sourced improvements and any leftover qualities granted by this drug.
+        /// </summary>
+        private void RemoveDrugImprovementsAndQualities()
+        {
+            string strGroupName = GetImprovementGroupName();
+            ImprovementManager.RemoveImprovements(_objCharacter, Improvement.ImprovementSource.Drug, InternalId);
+            // Fallback for character files loaded before Drug.guid was restored on Load (mismatched SourceName).
+            // Scoped to this dose's group name so Drugs-tab and gland doses of the same drug do not wipe each other.
+            List<Improvement> lstByGroup = _objCharacter.Improvements
+                .Where(x => x.ImproveSource == Improvement.ImprovementSource.Drug && x.CustomGroup == strGroupName)
+                .ToList();
+            if (lstByGroup.Count > 0)
+                ImprovementManager.RemoveImprovements(_objCharacter, lstByGroup);
+            RemoveOrphanedDrugQualities();
+            if (_objCharacter.ImprovementGroups.Contains(strGroupName)
+                && !_objCharacter.Improvements.Any(x => x.CustomGroup == strGroupName))
+                _objCharacter.ImprovementGroups.Remove(strGroupName);
+        }
+
+        /// <summary>
+        /// Removes Drug-sourced improvements and any leftover qualities granted by this drug.
+        /// </summary>
+        private async Task RemoveDrugImprovementsAndQualitiesAsync(CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            string strGroupName = await GetImprovementGroupNameAsync(token).ConfigureAwait(false);
+            await ImprovementManager
+                .RemoveImprovementsAsync(_objCharacter, Improvement.ImprovementSource.Drug, InternalId, token)
+                .ConfigureAwait(false);
+            // Fallback for character files loaded before Drug.guid was restored on Load (mismatched SourceName).
+            // Scoped to this dose's group name so Drugs-tab and gland doses of the same drug do not wipe each other.
+            List<Improvement> lstByGroup = await _objCharacter.Improvements.ToListAsync(
+                x => x.ImproveSource == Improvement.ImprovementSource.Drug && x.CustomGroup == strGroupName,
+                token: token).ConfigureAwait(false);
+            if (lstByGroup.Count > 0)
+                await ImprovementManager.RemoveImprovementsAsync(_objCharacter, lstByGroup, token: token)
+                    .ConfigureAwait(false);
+            await RemoveOrphanedDrugQualitiesAsync(token).ConfigureAwait(false);
+            ThreadSafeObservableCollection<string> lstGroups =
+                await _objCharacter.GetImprovementGroupsAsync(token).ConfigureAwait(false);
+            if (await lstGroups.ContainsAsync(strGroupName, token).ConfigureAwait(false)
+                && !await _objCharacter.Improvements.AnyAsync(x => x.CustomGroup == strGroupName, token: token)
+                    .ConfigureAwait(false))
+                await lstGroups.RemoveAsync(strGroupName, token).ConfigureAwait(false);
+        }
+
+        private void RemoveOrphanedDrugQualities()
+        {
+            string strDrugName = Name;
+            using (_objCharacter.Qualities.LockObject.EnterUpgradeableReadLock())
+            {
+                for (int i = _objCharacter.Qualities.Count - 1; i >= 0; --i)
+                {
+                    if (i >= _objCharacter.Qualities.Count)
+                        continue;
+                    Quality objQuality = _objCharacter.Qualities[i];
+                    if (objQuality.OriginSource != QualitySource.Improvement
+                        || !string.Equals(objQuality.SourceName, strDrugName, StringComparison.Ordinal))
+                        continue;
+                    // Skip if another SpecificQuality improvement still references this quality (shared source name).
+                    if (_objCharacter.Improvements.Any(x =>
+                            x.ImproveType == Improvement.ImprovementType.SpecificQuality
+                            && x.ImprovedName == objQuality.InternalId))
+                        continue;
+                    objQuality.DeleteQuality();
+                }
+            }
+        }
+
+        private async Task RemoveOrphanedDrugQualitiesAsync(CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            string strDrugName = Name;
+            ThreadSafeObservableCollection<Quality> lstQualities =
+                await _objCharacter.GetQualitiesAsync(token).ConfigureAwait(false);
+            IAsyncDisposable objLocker = await lstQualities.LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                for (int i = await lstQualities.GetCountAsync(token).ConfigureAwait(false) - 1; i >= 0; --i)
+                {
+                    if (i >= await lstQualities.GetCountAsync(token).ConfigureAwait(false))
+                        continue;
+                    Quality objQuality = await lstQualities.GetValueAtAsync(i, token).ConfigureAwait(false);
+                    if (await objQuality.GetOriginSourceAsync(token).ConfigureAwait(false) != QualitySource.Improvement
+                        || !string.Equals(await objQuality.GetSourceNameAsync(token).ConfigureAwait(false), strDrugName,
+                            StringComparison.Ordinal))
+                        continue;
+                    string strQualityId = objQuality.InternalId;
+                    if (await _objCharacter.Improvements.AnyAsync(x =>
+                                x.ImproveType == Improvement.ImprovementType.SpecificQuality
+                                && x.ImprovedName == strQualityId, token)
+                            .ConfigureAwait(false))
+                        continue;
+                    await objQuality.DeleteQualityAsync(token: token).ConfigureAwait(false);
+                }
+            }
+            finally
+            {
+                await objLocker.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
         #endregion Methods
 
-        /// <inheritdoc />
+            /// <inheritdoc />
         public void Dispose()
         {
             _lstComponents.Dispose();
@@ -1980,11 +3033,36 @@ namespace Chummer.Backend.Equipment
 
         public Character CharacterObject => _objCharacter;
 
+        /// <summary>
+        /// Independent copy for a custom-drug recipe so Level changes do not leak across recipes.
+        /// </summary>
+        /// <returns>A new component with a new instance id and copied effects.</returns>
+        public DrugComponent Clone()
+        {
+            DrugComponent objCopy = new DrugComponent(_objCharacter)
+            {
+                _guiSourceID = _guiSourceID,
+                _strName = _strName,
+                _strCategory = _strCategory,
+                _strAvailability = _strAvailability,
+                _intLevel = _intLevel,
+                _intLimit = _intLimit,
+                _strSource = _strSource,
+                _strPage = _strPage,
+                _strCost = _strCost,
+                _intAddictionThreshold = _intAddictionThreshold,
+                _intAddictionRating = _intAddictionRating
+            };
+            foreach (DrugEffect objEffect in DrugEffects)
+                objCopy.DrugEffects.Add(objEffect.Clone());
+            return objCopy;
+        }
+
         #region Constructor, Create, Save, Load, and Print Methods
 
-        public void Load(XmlNode objXmlData)
+        public void Load(XmlNode objXmlData, CancellationToken token = default)
         {
-            Utils.SafelyRunSynchronously(() => LoadCoreAsync(true, objXmlData));
+            Utils.SafelyRunSynchronously(t => LoadCoreAsync(true, objXmlData, t), token);
         }
 
         public Task LoadAsync(XmlNode objXmlData, CancellationToken token = default)
@@ -2005,6 +3083,9 @@ namespace Chummer.Backend.Equipment
             }
             objXmlData.TryGetField("internalid", Guid.TryParse, out _guidId);
             objXmlData.TryGetStringFieldQuickly("category", ref _strCategory);
+            // Legacy saves used singular "Custom Drug"
+            if (string.Equals(_strCategory, "Custom Drug", StringComparison.OrdinalIgnoreCase))
+                _strCategory = "Custom Drugs";
             XmlNodeList xmlEffectsList = objXmlData.SelectNodes("effects/effect");
             if (xmlEffectsList?.Count > 0)
             {
@@ -2039,6 +3120,10 @@ namespace Chummer.Backend.Equipment
                                     }
                                 case "QUALITY":
                                     objDrugEffect.Qualities.Add(objXmlEffect);
+                                    break;
+
+                                case "SPECIFICSKILL":
+                                    objDrugEffect.SpecificSkills.Add(objXmlEffect);
                                     break;
 
                                 case "INFO":
@@ -2128,6 +3213,11 @@ namespace Chummer.Backend.Equipment
                     if (!nodQuality.IsNullOrInnerTextIsEmpty())
                         objXmlWriter.WriteRaw("<quality>" + nodQuality.InnerXmlViaPool() + "</quality>");
                 }
+                foreach (XmlNode nodSkill in objDrugEffect.SpecificSkills)
+                {
+                    if (nodSkill != null)
+                        objXmlWriter.WriteRaw(nodSkill.OuterXmlViaPool());
+                }
                 foreach (string strInfo in objDrugEffect.Infos)
                 {
                     objXmlWriter.WriteElementString("info", strInfo);
@@ -2197,7 +3287,9 @@ namespace Chummer.Backend.Equipment
             if (Level != 0)
             {
                 string strSpace = LanguageManager.GetString("String_Space", strLanguage);
-                strReturn += strSpace + "(" + LanguageManager.GetString("String_Level", strLanguage) + strSpace + Level.ToString(objCulture) + ")";
+                strReturn += strSpace + LanguageManager.GetString("String_LeftPar", strLanguage)
+                    + LanguageManager.GetString("String_Level", strLanguage) + strSpace + Level.ToString(objCulture)
+                    + LanguageManager.GetString("String_RightPar", strLanguage);
             }
             return strReturn;
         }
@@ -2232,7 +3324,7 @@ namespace Chummer.Backend.Equipment
             if (Level != 0)
             {
                 string strSpace = await LanguageManager.GetStringAsync("String_Space", strLanguage, token: token).ConfigureAwait(false);
-                strReturn += strSpace + "(" + await LanguageManager.GetStringAsync("String_Level", strLanguage, token: token).ConfigureAwait(false) + strSpace + Level.ToString(objCulture) + ")";
+                strReturn += strSpace + await LanguageManager.GetStringAsync("String_LeftPar", token: token).ConfigureAwait(false) + await LanguageManager.GetStringAsync("String_Level", strLanguage, token: token).ConfigureAwait(false) + strSpace + Level.ToString(objCulture) + await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false);
             }
             return strReturn;
         }
@@ -2249,7 +3341,7 @@ namespace Chummer.Backend.Equipment
             if (strLanguage.Equals(GlobalSettings.DefaultLanguage, StringComparison.OrdinalIgnoreCase))
                 return Category;
 
-            return _objCharacter.LoadDataXPath("drugcomponents.xml", strLanguage)
+            return _objCharacter.LoadDataXPath(DrugsData.ComponentsFileName, strLanguage)
                                 .SelectSingleNodeAndCacheExpression(
                                     "/chummer/categories/category[. = " + Category.CleanXPath() + "]/@translate")?.Value
                    ?? Category;
@@ -2261,8 +3353,17 @@ namespace Chummer.Backend.Equipment
         public string Category
         {
             get => _strCategory;
-            set => _strCategory = value;
+            set
+            {
+                _strCategory = value;
+                if (string.Equals(_strCategory, "Custom Drug", StringComparison.OrdinalIgnoreCase))
+                    _strCategory = "Custom Drugs";
+            }
         }
+
+        private bool IncludeDefaultDurationAndSpeed =>
+            Drug.IsCustomDrugsCategory(Category)
+            || string.Equals(Category, "BTLs", StringComparison.OrdinalIgnoreCase);
 
         /// <summary>
         /// Sourcebook.
@@ -2317,7 +3418,7 @@ namespace Chummer.Backend.Equipment
                 if (string.IsNullOrEmpty(strCostExpression))
                     return 0;
 
-                strCostExpression = strCostExpression.ProcessFixedValuesString(Level).TrimStart('+')
+                strCostExpression = strCostExpression.ProcessFixedValuesString(Level).TrimStartNoAlloc('+')
                     .Replace("{Level}", Level.ToString(GlobalSettings.InvariantCultureInfo))
                     .Replace("Level", Level.ToString(GlobalSettings.InvariantCultureInfo));
 
@@ -2344,7 +3445,7 @@ namespace Chummer.Backend.Equipment
             if (string.IsNullOrEmpty(strCostExpression))
                 return 0;
 
-            strCostExpression = strCostExpression.ProcessFixedValuesString(Level).TrimStart('+')
+            strCostExpression = strCostExpression.ProcessFixedValuesString(Level, token).TrimStartNoAlloc('+')
                 .Replace("{Level}", Level.ToString(GlobalSettings.InvariantCultureInfo))
                 .Replace("Level", Level.ToString(GlobalSettings.InvariantCultureInfo));
 
@@ -2412,7 +3513,7 @@ namespace Chummer.Backend.Equipment
                     }
 
                     blnModifyParentAvail = strAvail.StartsWith('+', '-');
-                    strAvail = strAvail.TrimStart('+');
+                    strAvail = strAvail.TrimStartNoAlloc('+');
                     if (strAvail.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decValue))
                     {
                         strAvail = _objCharacter.ProcessAttributesInXPath(strAvail);
@@ -2453,7 +3554,7 @@ namespace Chummer.Backend.Equipment
                 }
 
                 blnModifyParentAvail = strAvail.StartsWith('+', '-');
-                strAvail = strAvail.TrimStart('+');
+                strAvail = strAvail.TrimStartNoAlloc('+');
                 if (strAvail.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decValue))
                 {
                     strAvail = await _objCharacter.ProcessAttributesInXPathAsync(strAvail, token: token).ConfigureAwait(false);
@@ -2526,6 +3627,7 @@ namespace Chummer.Backend.Equipment
                                                           out StringBuilder sbdDescription))
             {
                 string strSpace = LanguageManager.GetString("String_Space");
+                string strSeparator = LanguageManager.GetString("String_Comma") + strSpace;
                 string strColon = LanguageManager.GetString("String_Colon");
                 sbdDescription.Append(DisplayCategory(GlobalSettings.Language)).Append(strColon).Append(strSpace)
                               .AppendLine(CurrentDisplayName);
@@ -2540,7 +3642,7 @@ namespace Chummer.Backend.Equipment
                         {
                             if (blnNewLineFlag)
                             {
-                                sbdDescription.Append(',', strSpace);
+                                sbdDescription.Append(strSeparator);
                             }
 
                             sbdDescription.Append(LanguageManager.GetString("String_Attribute" + objAttribute.Key + "Short"),
@@ -2561,7 +3663,7 @@ namespace Chummer.Backend.Equipment
                         {
                             if (blnNewLineFlag)
                             {
-                                sbdDescription.Append(',', strSpace);
+                                sbdDescription.Append(strSeparator);
                             }
 
                             sbdDescription.Append(LanguageManager.GetString("Node_" + objLimit.Key),
@@ -2602,17 +3704,17 @@ namespace Chummer.Backend.Equipment
                     foreach (string strInfo in objDrugEffect.Infos)
                         sbdDescription.AppendLine(_objCharacter.TranslateExtra(strInfo));
 
-                    if (Category == "Custom Drug" || objDrugEffect.Duration != 0)
-                        sbdDescription.Append(LanguageManager.GetString("Label_Duration")).Append(strColon)
-                                      .Append(strSpace)
-                                      .Append("10 ⨯ ")
+                    if (IncludeDefaultDurationAndSpeed || objDrugEffect.Duration != 0)
+                        sbdDescription.Append(LanguageManager.GetString("Label_Duration"))
+                                      .Append(strSpace, 10.ToString(GlobalSettings.CultureInfo), strSpace)
+                                      .Append('⨯', strSpace)
                                       .Append((objDrugEffect.Duration + 1).ToString(GlobalSettings.CultureInfo))
                                       .Append(LanguageManager.GetString("String_D6")).Append(strSpace)
                                       .AppendLine(LanguageManager.GetString("String_Minutes"));
 
-                    if (Category == "Custom Drug" || objDrugEffect.Speed != 0)
+                    if (IncludeDefaultDurationAndSpeed || objDrugEffect.Speed != 0)
                     {
-                        sbdDescription.Append(LanguageManager.GetString("Label_Speed")).Append(strColon)
+                        sbdDescription.Append(LanguageManager.GetString("Label_Speed"))
                                       .Append(strSpace);
                         if (objDrugEffect.Speed <= 0)
                             sbdDescription.AppendLine(LanguageManager.GetString("String_Immediate"));
@@ -2673,6 +3775,7 @@ namespace Chummer.Backend.Equipment
                                                           out StringBuilder sbdDescription))
             {
                 string strSpace = await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false);
+                string strSeparator = await LanguageManager.GetStringAsync("String_Comma", token: token).ConfigureAwait(false) + strSpace;
                 string strColon = await LanguageManager.GetStringAsync("String_Colon", token: token).ConfigureAwait(false);
                 sbdDescription.Append(DisplayCategory(GlobalSettings.Language)).Append(strColon).Append(strSpace)
                               .AppendLine(CurrentDisplayName);
@@ -2687,7 +3790,7 @@ namespace Chummer.Backend.Equipment
                         {
                             if (blnNewLineFlag)
                             {
-                                sbdDescription.Append(',', strSpace);
+                                sbdDescription.Append(strSeparator);
                             }
 
                             sbdDescription.Append(await LanguageManager.GetStringAsync("String_Attribute" + objAttribute.Key + "Short", token: token).ConfigureAwait(false),
@@ -2708,7 +3811,7 @@ namespace Chummer.Backend.Equipment
                         {
                             if (blnNewLineFlag)
                             {
-                                sbdDescription.Append(',', strSpace);
+                                sbdDescription.Append(strSeparator);
                             }
 
                             sbdDescription.Append(await LanguageManager.GetStringAsync("Node_" + objLimit.Key, token: token).ConfigureAwait(false),
@@ -2749,17 +3852,17 @@ namespace Chummer.Backend.Equipment
                     foreach (string strInfo in objDrugEffect.Infos)
                         sbdDescription.AppendLine(await _objCharacter.TranslateExtraAsync(strInfo, token: token).ConfigureAwait(false));
 
-                    if (Category == "Custom Drug" || objDrugEffect.Duration != 0)
-                        sbdDescription.Append(await LanguageManager.GetStringAsync("Label_Duration", token: token).ConfigureAwait(false)).Append(strColon)
-                                      .Append(strSpace)
-                                      .Append("10 ⨯ ")
+                    if (IncludeDefaultDurationAndSpeed || objDrugEffect.Duration != 0)
+                        sbdDescription.Append(await LanguageManager.GetStringAsync("Label_Duration", token: token).ConfigureAwait(false))
+                                      .Append(strSpace, 10.ToString(GlobalSettings.CultureInfo), strSpace)
+                                      .Append('⨯', strSpace)
                                       .Append((objDrugEffect.Duration + 1).ToString(GlobalSettings.CultureInfo))
                                       .Append(await LanguageManager.GetStringAsync("String_D6", token: token).ConfigureAwait(false)).Append(strSpace)
                                       .AppendLine(await LanguageManager.GetStringAsync("String_Minutes", token: token).ConfigureAwait(false));
 
-                    if (Category == "Custom Drug" || objDrugEffect.Speed != 0)
+                    if (IncludeDefaultDurationAndSpeed || objDrugEffect.Speed != 0)
                     {
-                        sbdDescription.Append(await LanguageManager.GetStringAsync("Label_Speed", token: token).ConfigureAwait(false)).Append(strColon)
+                        sbdDescription.Append(await LanguageManager.GetStringAsync("Label_Speed", token: token).ConfigureAwait(false))
                                       .Append(strSpace);
                         if (objDrugEffect.Speed <= 0)
                             sbdDescription.AppendLine(await LanguageManager.GetStringAsync("String_Immediate", token: token).ConfigureAwait(false));
@@ -2821,13 +3924,14 @@ namespace Chummer.Backend.Equipment
                 return objReturn;
             XmlDocument objDoc = blnSync
                 // ReSharper disable once MethodHasAsyncOverload
-                ? _objCharacter.LoadData("drugcomponents.xml", strLanguage, token: token)
-                : await _objCharacter.LoadDataAsync("drugcomponents.xml", strLanguage, token: token).ConfigureAwait(false);
+                ? _objCharacter.LoadData(DrugsData.ComponentsFileName, strLanguage, token: token)
+                : await _objCharacter.LoadDataAsync(DrugsData.ComponentsFileName, strLanguage, token: token)
+                    .ConfigureAwait(false);
             if (SourceID != Guid.Empty)
-                objReturn = objDoc.TryGetNodeById("/chummer/drugcomponents/drugcomponent", SourceID);
+                objReturn = objDoc.TryGetNodeById(DrugsData.ComponentXPath, SourceID);
             if (objReturn == null)
             {
-                objReturn = objDoc.TryGetNodeByNameOrId("/chummer/drugcomponents/drugcomponent", Name);
+                objReturn = objDoc.TryGetNodeByNameOrId(DrugsData.ComponentXPath, Name);
                 objReturn?.TryGetGuidFieldQuickly("id", ref _guiSourceID);
             }
             _objCachedMyXmlNode = objReturn;
@@ -2846,13 +3950,14 @@ namespace Chummer.Backend.Equipment
                 return objReturn;
             XPathNavigator objDoc = blnSync
                 // ReSharper disable once MethodHasAsyncOverload
-                ? _objCharacter.LoadDataXPath("drugcomponents.xml", strLanguage, token: token)
-                : await _objCharacter.LoadDataXPathAsync("drugcomponents.xml", strLanguage, token: token).ConfigureAwait(false);
+                ? _objCharacter.LoadDataXPath(DrugsData.ComponentsFileName, strLanguage, token: token)
+                : await _objCharacter.LoadDataXPathAsync(DrugsData.ComponentsFileName, strLanguage, token: token)
+                    .ConfigureAwait(false);
             if (SourceID != Guid.Empty)
-                objReturn = objDoc.TryGetNodeById("/chummer/drugcomponents/drugcomponent", SourceID);
+                objReturn = objDoc.TryGetNodeById(DrugsData.ComponentXPath, SourceID);
             if (objReturn == null)
             {
-                objReturn = objDoc.TryGetNodeByNameOrId("/chummer/drugcomponents/drugcomponent", Name);
+                objReturn = objDoc.TryGetNodeByNameOrId(DrugsData.ComponentXPath, Name);
                 objReturn?.TryGetGuidFieldQuickly("id", ref _guiSourceID);
             }
             _objCachedMyXPathNode = objReturn;
@@ -2874,6 +3979,11 @@ namespace Chummer.Backend.Equipment
 
         public List<XmlNode> Qualities { get; } = new List<XmlNode>();
 
+        /// <summary>
+        /// Skill bonus nodes from the component effect (name + bonus).
+        /// </summary>
+        public List<XmlNode> SpecificSkills { get; } = new List<XmlNode>();
+
         public List<string> Infos { get; } = new List<string>();
 
         public int Initiative { get; set; }
@@ -2887,5 +3997,30 @@ namespace Chummer.Backend.Equipment
         public int Duration { get; set; }
 
         public int Level { get; set; }
+
+        /// <summary>
+        /// Shallow copy of this effect (XML nodes are shared read-only catalog data).
+        /// </summary>
+        /// <returns>A new effect with copied numeric fields and the same quality/skill nodes.</returns>
+        public DrugEffect Clone()
+        {
+            DrugEffect objCopy = new DrugEffect
+            {
+                Initiative = Initiative,
+                InitiativeDice = InitiativeDice,
+                CrashDamage = CrashDamage,
+                Speed = Speed,
+                Duration = Duration,
+                Level = Level
+            };
+            foreach (KeyValuePair<string, decimal> kvp in Attributes)
+                objCopy.Attributes.Add(kvp.Key, kvp.Value);
+            foreach (KeyValuePair<string, int> kvp in Limits)
+                objCopy.Limits.Add(kvp.Key, kvp.Value);
+            objCopy.Qualities.AddRange(Qualities);
+            objCopy.SpecificSkills.AddRange(SpecificSkills);
+            objCopy.Infos.AddRange(Infos);
+            return objCopy;
+        }
     }
 }

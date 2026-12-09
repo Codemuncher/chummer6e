@@ -24,6 +24,7 @@ using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Runtime.Serialization;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -57,7 +58,8 @@ namespace Chummer
         private string _strBuildMethod;
         private string _strEssence;
         private Image _imgMugshot;
-        private int _intCreated;
+        private bool _blnCreated;
+        private bool _blnIsCritter;
         private string _strSettingsFile;
         private readonly ConcurrentDictionary<string, object> _dicMyPluginData = new ConcurrentDictionary<string, object>();
         private SafeAsyncEventHandler _onMyDoubleClick;
@@ -466,7 +468,7 @@ namespace Chummer
             get
             {
                 using (LockObject.EnterReadLock())
-                    return _intCreated > 0;
+                    return _blnCreated;
             }
         }
 
@@ -476,7 +478,30 @@ namespace Chummer
             try
             {
                 token.ThrowIfCancellationRequested();
-                return _intCreated > 0;
+                return _blnCreated;
+            }
+            finally
+            {
+                await objLocker.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
+        public bool IsCritter
+        {
+            get
+            {
+                using (LockObject.EnterReadLock())
+                    return _blnIsCritter;
+            }
+        }
+
+        public async Task<bool> GetIsCritterAsync(CancellationToken token = default)
+        {
+            IAsyncDisposable objLocker = await LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                return _blnIsCritter;
             }
             finally
             {
@@ -587,7 +612,8 @@ namespace Chummer
                 _strCharacterName = objExistingCache.CharacterName;
                 _strCharacterNotes = objExistingCache.CharacterNotes;
                 _strConcept = objExistingCache.Concept;
-                _intCreated = objExistingCache.Created.ToInt32();
+                _blnCreated = objExistingCache.Created;
+                _blnIsCritter = objExistingCache.IsCritter;
                 _strDescription = objExistingCache.Description;
                 _strEssence = objExistingCache.Essence;
                 _strGameNotes = objExistingCache.GameNotes;
@@ -617,7 +643,8 @@ namespace Chummer
                     _strCharacterName = await objExistingCache.GetCharacterNameAsync(token).ConfigureAwait(false);
                     _strCharacterNotes = await objExistingCache.GetCharacterNotesAsync(token).ConfigureAwait(false);
                     _strConcept = await objExistingCache.GetConceptAsync(token).ConfigureAwait(false);
-                    _intCreated = (await objExistingCache.GetCreatedAsync(token).ConfigureAwait(false)).ToInt32();
+                    _blnCreated = await objExistingCache.GetCreatedAsync(token).ConfigureAwait(false);
+                    _blnIsCritter = await objExistingCache.GetIsCritterAsync(token).ConfigureAwait(false);
                     _strDescription = await objExistingCache.GetDescriptionAsync(token).ConfigureAwait(false);
                     _strEssence = await objExistingCache.GetEssenceAsync(token).ConfigureAwait(false);
                     _strGameNotes = await objExistingCache.GetGameNotesAsync(token).ConfigureAwait(false);
@@ -710,7 +737,7 @@ namespace Chummer
                 token.ThrowIfCancellationRequested();
                 string strFileName = await GetFileNameAsync(token).ConfigureAwait(false);
                 objOpenCharacter = await Program.OpenCharacters
-                    .FirstOrDefaultAsync(x => string.Equals(x.FileName, strFileName, StringComparison.Ordinal), token)
+                    .FirstOrDefaultAsync(async (x, t) => string.Equals(await x.GetFileNameAsync(t).ConfigureAwait(false), strFileName, Utils.PathStringComparison), token)
                     .ConfigureAwait(false);
                 if (objOpenCharacter == null)
                 {
@@ -757,9 +784,9 @@ namespace Chummer
             }
         }
 
-        public bool LoadFromFile(string strFile)
+        public bool LoadFromFile(string strFile, CancellationToken token = default)
         {
-            return Utils.SafelyRunSynchronously(() => LoadFromFileCoreAsync(true, strFile));
+            return Utils.SafelyRunSynchronously(t => LoadFromFileCoreAsync(true, strFile, t), token);
         }
 
         public Task<bool> LoadFromFileAsync(string strFile, CancellationToken token = default)
@@ -800,9 +827,9 @@ namespace Chummer
 
                         XPathDocument LoadXPathDocument()
                         {
-                            if (strFile.EndsWith(".chum5", StringComparison.OrdinalIgnoreCase))
+                            if (strFile.EndsWith(".chum5", Utils.PathStringComparison))
                                 return XPathDocumentExtensions.LoadStandardFromFilePatient(strFile, token: token);
-                            if (strFile.EndsWith(".chum5lz", StringComparison.OrdinalIgnoreCase))
+                            if (strFile.EndsWith(".chum5lz", Utils.PathStringComparison))
                                 return XPathDocumentExtensions.LoadStandardFromLzmaCompressedFilePatient(strFile, token: token);
                             Utils.BreakIfDebug();
                             throw new InvalidOperationException();
@@ -810,9 +837,9 @@ namespace Chummer
 
                         Task<XPathDocument> LoadXPathDocumentAsync()
                         {
-                            if (strFile.EndsWith(".chum5", StringComparison.OrdinalIgnoreCase))
+                            if (strFile.EndsWith(".chum5", Utils.PathStringComparison))
                                 return XPathDocumentExtensions.LoadStandardFromFilePatientAsync(strFile, token: token);
-                            if (strFile.EndsWith(".chum5lz", StringComparison.OrdinalIgnoreCase))
+                            if (strFile.EndsWith(".chum5lz", Utils.PathStringComparison))
                                 return XPathDocumentExtensions.LoadStandardFromLzmaCompressedFilePatientAsync(
                                     strFile, token: token);
                             Utils.BreakIfDebug();
@@ -842,8 +869,10 @@ namespace Chummer
                     _strPlayerName = xmlSourceNode.SelectSingleNodeAndCacheExpression("playername", token)?.Value;
                     _strCharacterName = xmlSourceNode.SelectSingleNodeAndCacheExpression("name", token)?.Value;
                     _strCharacterAlias = xmlSourceNode.SelectSingleNodeAndCacheExpression("alias", token)?.Value;
-                    _intCreated = (xmlSourceNode.SelectSingleNodeAndCacheExpression("created", token)?.Value
-                                   == bool.TrueString).ToInt32();
+                    _blnCreated = xmlSourceNode.SelectSingleNodeAndCacheExpression("created", token)?.Value
+                                   == bool.TrueString;
+                    _blnIsCritter = xmlSourceNode.SelectSingleNodeAndCacheExpression("iscritter", token)?.Value
+                                   == bool.TrueString;
                     _strEssence = xmlSourceNode.SelectSingleNodeAndCacheExpression("totaless", token)?.Value;
 
                     string strSettings
@@ -937,7 +966,8 @@ namespace Chummer
                     _strPlayerName = string.Empty;
                     _strCharacterName = string.Empty;
                     _strCharacterAlias = string.Empty;
-                    _intCreated = 0;
+                    _blnCreated = false;
+                    _blnIsCritter = false;
                     _strEssence = string.Empty;
                     _strSettingsFile = string.Empty;
                     Interlocked.Exchange(ref _imgMugshot, null)?.Dispose();
@@ -970,54 +1000,55 @@ namespace Chummer
         public string CalculatedName(bool blnAddMarkerIfOpen = true)
         {
             string strSpace = LanguageManager.GetString("String_Space");
-            string strReturn;
-            using (LockObject.EnterReadLock())
+            string strLeftPar = LanguageManager.GetString("String_LeftPar");
+            string strRightPar = LanguageManager.GetString("String_RightPar");
+            using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdReturn))
             {
-                if (!string.IsNullOrEmpty(ErrorText))
+                using (LockObject.EnterReadLock())
                 {
-                    strReturn = Path.GetFileNameWithoutExtension(FileName) + strSpace + "(" +
-                                LanguageManager.GetString("String_Error") + ")";
-                }
-                else
-                {
-                    strReturn = CharacterAlias;
-                    if (string.IsNullOrEmpty(strReturn))
+                    if (!string.IsNullOrEmpty(ErrorText))
                     {
-                        strReturn = CharacterName;
-                        if (string.IsNullOrEmpty(strReturn))
-                            strReturn = LanguageManager.GetString("String_UnnamedCharacter");
+                        sbdReturn.Append(Path.GetFileNameWithoutExtension(FileName), strSpace, strLeftPar, LanguageManager.GetString("String_Error"), strRightPar);
+                    }
+                    else
+                    {
+                        sbdReturn.Append(CharacterAlias);
+                        if (sbdReturn.Length == 0)
+                        {
+                            sbdReturn.Append(CharacterName);
+                            if (sbdReturn.Length == 0)
+                                sbdReturn.Append(LanguageManager.GetString("String_UnnamedCharacter"));
+                        }
+
+                        sbdReturn.Append(strSpace, strLeftPar, LanguageManager.GetString(Created ? "Title_CareerMode" : "Title_CreateMode"), strRightPar);
                     }
 
-                    string strBuildMethod = LanguageManager.GetString("String_" + BuildMethod, false);
-                    if (string.IsNullOrEmpty(strBuildMethod))
-                        strBuildMethod = LanguageManager.GetString("String_Unknown");
-                    strReturn += strSpace + "(" + strBuildMethod + strSpace + "-" + strSpace
-                                 + LanguageManager.GetString(Created ? "Title_CareerMode" : "Title_CreateMode") + ")";
+                    if (blnAddMarkerIfOpen && Program.MainForm != null)
+                    {
+                        string strFilePath = FilePath;
+                        using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdMarker))
+                        {
+                            if (Program.MainForm.OpenCharacterEditorForms?.Any(
+                                x => !x.CharacterObject.IsDisposed && string.Equals(x.CharacterObject.FileName, strFilePath,
+                                    Utils.PathStringComparison)) == true)
+                                sbdMarker.Append('*');
+                            if (Program.MainForm.OpenCharacterSheetViewers?.Any(
+                                    x => x.CharacterObjects.Any(y =>
+                                        !y.IsDisposed && string.Equals(y.FileName, strFilePath,
+                                            Utils.PathStringComparison))) == true)
+                                sbdMarker.Append('^');
+                            if (Program.MainForm.OpenCharacterExportForms?.Any(
+                                    x => !x.CharacterObject.IsDisposed && string.Equals(x.CharacterObject.FileName, strFilePath,
+                                        Utils.PathStringComparison)) == true)
+                                sbdMarker.Append('\'');
+                            if (sbdMarker.Length > 0)
+                                sbdReturn.Insert(0, sbdMarker.Append(strSpace).ToString());
+                        }
+                    }
                 }
 
-                if (blnAddMarkerIfOpen && Program.MainForm != null)
-                {
-                    string strMarker = string.Empty;
-                    string strFilePath = FilePath;
-                    if (Program.MainForm.OpenCharacterEditorForms?.Any(
-                            x => !x.CharacterObject.IsDisposed && string.Equals(x.CharacterObject.FileName, strFilePath,
-                                StringComparison.Ordinal)) == true)
-                        strMarker += "*";
-                    if (Program.MainForm.OpenCharacterSheetViewers?.Any(
-                            x => x.CharacterObjects.Any(y =>
-                                !y.IsDisposed && string.Equals(y.FileName, strFilePath,
-                                    StringComparison.Ordinal))) == true)
-                        strMarker += "^";
-                    if (Program.MainForm.OpenCharacterExportForms?.Any(
-                            x => !x.CharacterObject.IsDisposed && string.Equals(x.CharacterObject.FileName, strFilePath,
-                                StringComparison.Ordinal)) == true)
-                        strMarker += "\'";
-                    if (!string.IsNullOrEmpty(strMarker))
-                        strReturn = strMarker + strSpace + strReturn;
-                }
+                return sbdReturn.ToTrimmedString();
             }
-
-            return strReturn;
         }
 
         /// <summary>
@@ -1030,84 +1061,87 @@ namespace Chummer
         {
             token.ThrowIfCancellationRequested();
             string strSpace = await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false);
-            string strReturn;
-            IAsyncDisposable objLocker = await LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
-            try
+            string strLeftPar = await LanguageManager.GetStringAsync("String_LeftPar", token: token).ConfigureAwait(false);
+            string strRightPar = await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false);
+            using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdReturn))
             {
-                token.ThrowIfCancellationRequested();
-                string strErrorText = await GetErrorTextAsync(token).ConfigureAwait(false);
-                if (!string.IsNullOrEmpty(strErrorText))
+                IAsyncDisposable objLocker = await LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
+                try
                 {
-                    strReturn = Path.GetFileNameWithoutExtension(await GetFileNameAsync(token).ConfigureAwait(false))
-                        + strSpace + "(" + await LanguageManager.GetStringAsync("String_Error", token: token).ConfigureAwait(false) + ")";
-                }
-                else
-                {
-                    strReturn = await GetCharacterAliasAsync(token).ConfigureAwait(false);
-                    if (string.IsNullOrEmpty(strReturn))
+                    token.ThrowIfCancellationRequested();
+                    string strErrorText = await GetErrorTextAsync(token).ConfigureAwait(false);
+                    if (!string.IsNullOrEmpty(strErrorText))
                     {
-                        strReturn = await GetCharacterNameAsync(token).ConfigureAwait(false);
-                        if (string.IsNullOrEmpty(strReturn))
-                            strReturn = await LanguageManager.GetStringAsync("String_UnnamedCharacter", token: token)
-                                .ConfigureAwait(false);
+                        sbdReturn.Append(Path.GetFileNameWithoutExtension(await GetFileNameAsync(token).ConfigureAwait(false)),
+                            strSpace, strLeftPar, await LanguageManager.GetStringAsync("String_Error", token: token).ConfigureAwait(false), strRightPar);
+                    }
+                    else
+                    {
+                        sbdReturn.Append(await GetCharacterAliasAsync(token).ConfigureAwait(false));
+                        if (sbdReturn.Length == 0)
+                        {
+                            sbdReturn.Append(await GetCharacterNameAsync(token).ConfigureAwait(false));
+                            if (sbdReturn.Length == 0)
+                                sbdReturn.Append(await LanguageManager.GetStringAsync("String_UnnamedCharacter", token: token)
+                                    .ConfigureAwait(false));
+                        }
+
+                        sbdReturn.Append(strSpace, strLeftPar, await LanguageManager
+                                         .GetStringAsync(await GetCreatedAsync(token).ConfigureAwait(false)
+                                            ? "Title_CareerMode"
+                                            : "Title_CreateMode", token: token)
+                                         .ConfigureAwait(false), strRightPar);
                     }
 
-                    string strBuildMethod = await LanguageManager.GetStringAsync("String_" + await GetBuildMethodAsync(token).ConfigureAwait(false), false, token)
-                        .ConfigureAwait(false);
-                    if (string.IsNullOrEmpty(strBuildMethod))
-                        strBuildMethod = await LanguageManager.GetStringAsync("String_Unknown", token: token)
-                            .ConfigureAwait(false);
-                    strReturn += strSpace + "(" + strBuildMethod + strSpace + "-" + strSpace
-                                 + await LanguageManager
-                                     .GetStringAsync(await GetCreatedAsync(token).ConfigureAwait(false)
-                                        ? "Title_CareerMode"
-                                        : "Title_CreateMode", token: token)
-                                     .ConfigureAwait(false) + ")";
+                    if (blnAddMarkerIfOpen && Program.MainForm != null)
+                    {
+                        string strFilePath = await GetFilePathAsync(token).ConfigureAwait(false);
+                        using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdMarker))
+                        {
+                            ThreadSafeObservableCollection<CharacterShared> lstToProcess1
+                                = Program.MainForm.OpenCharacterEditorForms;
+                            if (lstToProcess1 != null && await lstToProcess1.GetCountAsync(token).ConfigureAwait(false) > 0
+                                && await lstToProcess1
+                                    .AnyAsync(
+                                        async (x, t) => !x.CharacterObject.IsDisposed &&
+                                                   string.Equals(
+                                                       await x.CharacterObject.GetFileNameAsync(t).ConfigureAwait(false),
+                                                       strFilePath, Utils.PathStringComparison), token)
+                                    .ConfigureAwait(false))
+                                sbdMarker.Append('*');
+                            ThreadSafeObservableCollection<CharacterSheetViewer> lstToProcess2
+                                = Program.MainForm.OpenCharacterSheetViewers;
+                            if (lstToProcess2 != null && await lstToProcess2.GetCountAsync(token).ConfigureAwait(false) > 0
+                                && await lstToProcess2
+                                    .AnyAsync(
+                                        (x, t1) => x.CharacterObjects.AnyAsync(
+                                            async (y, t2) => !y.IsDisposed && string.Equals(
+                                                await y.GetFileNameAsync(t2).ConfigureAwait(false), strFilePath,
+                                                Utils.PathStringComparison), t1), token).ConfigureAwait(false))
+                                sbdMarker.Append('^');
+                            ThreadSafeObservableCollection<ExportCharacter> lstToProcess3
+                                = Program.MainForm.OpenCharacterExportForms;
+                            if (lstToProcess3 != null && await lstToProcess3.GetCountAsync(token).ConfigureAwait(false) > 0
+                                && await lstToProcess3
+                                    .AnyAsync(
+                                        async (x, t) => !x.CharacterObject.IsDisposed &&
+                                                   string.Equals(
+                                                       await x.CharacterObject.GetFileNameAsync(t).ConfigureAwait(false),
+                                                       strFilePath, Utils.PathStringComparison), token)
+                                    .ConfigureAwait(false))
+                                sbdMarker.Append('\'');
+                            if (sbdMarker.Length > 0)
+                                sbdReturn.Insert(0, sbdMarker.Append(strSpace).ToString());
+                        }
+                    }
                 }
-
-                if (blnAddMarkerIfOpen && Program.MainForm != null)
+                finally
                 {
-                    string strMarker = string.Empty;
-                    string strFilePath = await GetFilePathAsync(token).ConfigureAwait(false);
-                    ThreadSafeObservableCollection<CharacterShared> lstToProcess1
-                        = Program.MainForm.OpenCharacterEditorForms;
-                    if (lstToProcess1 != null && await lstToProcess1
-                            .AnyAsync(
-                                async x => !x.CharacterObject.IsDisposed &&
-                                           string.Equals(
-                                               await x.CharacterObject.GetFileNameAsync(token).ConfigureAwait(false),
-                                               strFilePath, StringComparison.Ordinal), token)
-                            .ConfigureAwait(false))
-                        strMarker += "*";
-                    ThreadSafeObservableCollection<CharacterSheetViewer> lstToProcess2
-                        = Program.MainForm.OpenCharacterSheetViewers;
-                    if (lstToProcess2 != null && await lstToProcess2
-                            .AnyAsync(
-                                x => x.CharacterObjects.AnyAsync(
-                                    async y => !y.IsDisposed && string.Equals(
-                                        await y.GetFileNameAsync(token).ConfigureAwait(false), strFilePath,
-                                        StringComparison.Ordinal), token), token).ConfigureAwait(false))
-                        strMarker += "^";
-                    ThreadSafeObservableCollection<ExportCharacter> lstToProcess3
-                        = Program.MainForm.OpenCharacterExportForms;
-                    if (lstToProcess3 != null && await lstToProcess3
-                            .AnyAsync(
-                                async x => !x.CharacterObject.IsDisposed &&
-                                           string.Equals(
-                                               await x.CharacterObject.GetFileNameAsync(token).ConfigureAwait(false),
-                                               strFilePath, StringComparison.Ordinal), token)
-                            .ConfigureAwait(false))
-                        strMarker += "\'";
-                    if (!string.IsNullOrEmpty(strMarker))
-                        strReturn = strMarker + strSpace + strReturn;
+                    await objLocker.DisposeAsync().ConfigureAwait(false);
                 }
-            }
-            finally
-            {
-                await objLocker.DisposeAsync().ConfigureAwait(false);
-            }
 
-            return strReturn;
+                return sbdReturn.ToTrimmedString();
+            }
         }
 
         public async Task OnDefaultKeyDown(object sender, ValueTuple<KeyEventArgs, TreeNode> args, CancellationToken token = default)

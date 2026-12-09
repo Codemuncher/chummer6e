@@ -51,20 +51,20 @@ namespace Chummer
             _xmlBasePowerDataNode = _objCharacter.LoadDataXPath("powers.xml").SelectSingleNodeAndCacheExpression("/chummer");
         }
 
-        private async void SelectPower_Load(object sender, EventArgs e)
+        private async void SelectPower_Load(object _, EventArgs e)
         {
             await cmdOKAdd.DoThreadSafeAsync(x => x.Visible = !ForBonus).ConfigureAwait(false);
             _blnLoading = false;
             await BuildPowerList().ConfigureAwait(false);
         }
 
-        private async void cmdOK_Click(object sender, EventArgs e)
+        private async void cmdOK_Click(object _, EventArgs e)
         {
             AddAgain = false;
             await AcceptForm().ConfigureAwait(false);
         }
 
-        private async void lstPowers_SelectedIndexChanged(object sender, EventArgs e)
+        private async void lstPowers_SelectedIndexChanged(object _, EventArgs e)
         {
             if (_blnLoading)
                 return;
@@ -105,24 +105,24 @@ namespace Chummer
             }
         }
 
-        private void cmdCancel_Click(object sender, EventArgs e)
+        private void cmdCancel_Click(object _, EventArgs e)
         {
             DialogResult = DialogResult.Cancel;
             Close();
         }
 
-        private async void cmdOKAdd_Click(object sender, EventArgs e)
+        private async void cmdOKAdd_Click(object _, EventArgs e)
         {
             AddAgain = true;
             await AcceptForm().ConfigureAwait(false);
         }
 
-        private async void txtSearch_TextChanged(object sender, EventArgs e)
+        private async void txtSearch_TextChanged(object _, EventArgs e)
         {
             await BuildPowerList().ConfigureAwait(false);
         }
 
-        private void txtSearch_KeyDown(object sender, KeyEventArgs e)
+        private void txtSearch_KeyDown(object _, KeyEventArgs e)
         {
             switch (e.KeyCode)
             {
@@ -155,7 +155,7 @@ namespace Chummer
             }
         }
 
-        private void txtSearch_KeyUp(object sender, KeyEventArgs e)
+        private void txtSearch_KeyUp(object _, KeyEventArgs e)
         {
             if (e.KeyCode == Keys.Up)
                 txtSearch.Select(txtSearch.TextLength, 0);
@@ -224,25 +224,25 @@ namespace Chummer
             if (_blnLoading)
                 return;
 
-            string strFilter = await (await _objCharacter.GetSettingsAsync(token).ConfigureAwait(false)).BookXPathAsync(token: token).ConfigureAwait(false);
-            if (_lstLimitToPowers.Count > 0)
+            string strFilter = string.Empty;
+            using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdFilter))
             {
-                using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdFilter))
+                sbdFilter.Append(await (await _objCharacter.GetSettingsAsync(token).ConfigureAwait(false)).BookXPathAsync(token: token).ConfigureAwait(false));
+                if (_lstLimitToPowers.Count > 0)
                 {
-                    sbdFilter.Append(strFilter).Append(" and (");
+                    sbdFilter.Append(" and (");
                     foreach (string strPower in _lstLimitToPowers)
                         sbdFilter.Append("name = ", strPower.CleanXPath(), " or ");
-                    if (sbdFilter.Length > 0)
-                        sbdFilter.Length -= 4;
-                    strFilter = sbdFilter.Append(')').ToString();
+                    sbdFilter.Length -= 4;
+                    sbdFilter.Append(')');
                 }
-            }
 
-            string strSearch = await txtSearch.DoThreadSafeFuncAsync(x => x.Text, token: token).ConfigureAwait(false);
-            if (!string.IsNullOrEmpty(strSearch))
-                strFilter += " and " + CommonFunctions.GenerateSearchXPath(strSearch);
-            if (!string.IsNullOrEmpty(strFilter))
-                strFilter = "[" + strFilter + "]";
+                string strSearch = await txtSearch.DoThreadSafeFuncAsync(x => x.Text, token: token).ConfigureAwait(false);
+                if (!string.IsNullOrEmpty(strSearch))
+                    sbdFilter.Append(" and ", CommonFunctions.GenerateSearchXPath(strSearch));
+                if (sbdFilter.Length > 0)
+                    strFilter = string.Concat('[', sbdFilter.Append(']').ToString());
+            }
 
             using (new FetchSafelyFromSafeObjectPool<List<ListItem>>(Utils.ListItemListPool, out List<ListItem> lstPower))
             {
@@ -253,9 +253,9 @@ namespace Chummer
                     string strName = objXmlPower.SelectSingleNodeAndCacheExpression("name", token: token)?.Value
                                      ?? await LanguageManager.GetStringAsync("String_Unknown", token: token).ConfigureAwait(false);
                     if (!string.IsNullOrEmpty(strExtraPointCost)
-                        && !await _objCharacter.Powers.AnyAsync(
-                                async x => x.Name == strName
-                                    && await x.GetTotalRatingAsync(token).ConfigureAwait(false) > 0, token).ConfigureAwait(false)
+                        && !await (await _objCharacter.GetPowersAsync(token).ConfigureAwait(false)).AnyAsync(
+                                async (x, t) => await x.GetNameAsync(t).ConfigureAwait(false) == strName
+                                    && await x.GetTotalRatingAsync(t).ConfigureAwait(false) > 0, token).ConfigureAwait(false)
                         //If this power has already had its rating paid for with PP, we don't care about the extrapoints cost.
                         && decimal.TryParse(strExtraPointCost, NumberStyles.Any, GlobalSettings.InvariantCultureInfo, out decimal decExtraCost))
                     {
@@ -315,7 +315,7 @@ namespace Chummer
             }
         }
 
-        private async void OpenSourceFromLabel(object sender, EventArgs e)
+        private async void OpenSourceFromLabel(object sender, EventArgs _)
         {
             await CommonFunctions.OpenPdfFromControl(sender).ConfigureAwait(false);
         }

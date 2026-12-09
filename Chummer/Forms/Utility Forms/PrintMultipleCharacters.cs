@@ -50,7 +50,7 @@ namespace Chummer
             this.UpdateParentForToolTipControls();
         }
 
-        private async void PrintMultipleCharacters_Load(object sender, EventArgs e)
+        private async void PrintMultipleCharacters_Load(object _, EventArgs e)
         {
             try
             {
@@ -79,7 +79,7 @@ namespace Chummer
             await CleanUpOldCharacters(Interlocked.Exchange(ref _aobjCharacters, null), CancellationToken.None).ConfigureAwait(false);
         }
 
-        private async void cmdSelectCharacter_Click(object sender, EventArgs e)
+        private async void cmdSelectCharacter_Click(object _, EventArgs e)
         {
             // Add the selected Files to the list of characters to print.
             if (await this.DoThreadSafeFuncAsync(x => dlgOpenFile.ShowDialog(x), token: _objGenericToken).ConfigureAwait(false) != DialogResult.OK)
@@ -157,7 +157,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdDelete_Click(object sender, EventArgs e)
+        private async void cmdDelete_Click(object _, EventArgs e)
         {
             try
             {
@@ -242,7 +242,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdPrint_Click(object sender, EventArgs e)
+        private async void cmdPrint_Click(object _, EventArgs e)
         {
             CancellationTokenSource objNewSource = new CancellationTokenSource();
             CancellationToken objToken = objNewSource.Token;
@@ -313,7 +313,7 @@ namespace Chummer
                 try
                 {
                     token.ThrowIfCancellationRequested();
-                    int intNodesCount = await treCharacters.DoThreadSafeFuncAsync(x => x.Nodes.Count, token).ConfigureAwait(false);
+                    int intNodesCount = await treCharacters.DoThreadSafeFuncAsync(x => x.GetNodeCount(false), token).ConfigureAwait(false);
                     await cmdPrint.DoThreadSafeAsync(x => x.Enabled = false, token).ConfigureAwait(false);
                     await prgProgress.DoThreadSafeAsync(objBar =>
                     {
@@ -323,11 +323,11 @@ namespace Chummer
                     token.ThrowIfCancellationRequested();
                     // Parallelized load because this is one major bottleneck.
                     Character[] lstCharacters = new Character[intNodesCount];
-                    await ParallelExtensions.ForAsync(0, intNodesCount, async i =>
+                    await ParallelExtensions.ForAsync(0, intNodesCount, async (i, t) =>
                     {
                         string strLoopFile
-                            = await treCharacters.DoThreadSafeFuncAsync(x => x.Nodes[i].Tag.ToString(), token).ConfigureAwait(false);
-                        lstCharacters[i] = await InnerLoad(strLoopFile, token).ConfigureAwait(false);
+                            = await treCharacters.DoThreadSafeFuncAsync(x => x.Nodes[i].Tag.ToString(), t).ConfigureAwait(false);
+                        lstCharacters[i] = await InnerLoad(strLoopFile, t).ConfigureAwait(false);
                     }, token).ConfigureAwait(false);
                     
                     async Task<Character> InnerLoad(string strLoopFile, CancellationToken innerToken = default)
@@ -399,7 +399,7 @@ namespace Chummer
                 foreach (Character objCharacter in aobjCharacters)
                 {
                     if (!await Program.OpenCharacters.ContainsAsync(objCharacter, token: token).ConfigureAwait(false)
-                        || await Program.OpenCharacters.AnyAsync(async x => (await x.GetLinkedCharactersAsync(token).ConfigureAwait(false)).Contains(objCharacter), token).ConfigureAwait(false)
+                        || await Program.OpenCharacters.AnyAsync(async (x, t) => (await x.GetLinkedCharactersAsync(t).ConfigureAwait(false)).Contains(objCharacter), token).ConfigureAwait(false)
                         || await Program.MainForm.AnyOpenFormContainsCharacter(objCharacter, this, token).ConfigureAwait(false))
                         continue;
                     blnAnyChanges = true;

@@ -80,7 +80,7 @@ namespace Chummer
         {
             using (LockObject.EnterUpgradeableReadLock())
             {
-                if (_setMultiplePropertiesChangedAsync.Count > 0)
+                if (!_setMultiplePropertiesChangedAsync.IsEmpty)
                 {
                     MultiplePropertiesChangedEventArgs objArgs =
                         new MultiplePropertiesChangedEventArgs(lstPropertyNames);
@@ -111,7 +111,7 @@ namespace Chummer
                     });
                 }
 
-                if (_setPropertyChangedAsync.Count > 0)
+                if (!_setPropertyChangedAsync.IsEmpty)
                 {
                     List<PropertyChangedEventArgs> lstArgsList = lstPropertyNames.Select(x => new PropertyChangedEventArgs(x)).ToList();
                     List<Func<Task>> lstFuncs = new List<Func<Task>>(lstArgsList.Count * _setPropertyChangedAsync.Count);
@@ -160,11 +160,11 @@ namespace Chummer
             try
             {
                 token.ThrowIfCancellationRequested();
-                if (_setMultiplePropertiesChangedAsync.Count > 0)
+                if (!_setMultiplePropertiesChangedAsync.IsEmpty)
                 {
                     MultiplePropertiesChangedEventArgs objArgs =
                         new MultiplePropertiesChangedEventArgs(lstPropertyNames);
-                    await ParallelExtensions.ForEachAsync(_setMultiplePropertiesChangedAsync, objEvent => objEvent.Invoke(this, objArgs, token), token).ConfigureAwait(false);
+                    await ParallelExtensions.ForEachAsync(_setMultiplePropertiesChangedAsync, (objEvent, t) => objEvent.Invoke(this, objArgs, t), token).ConfigureAwait(false);
                     if (MultiplePropertiesChanged != null)
                     {
                         await Utils.RunOnMainThreadAsync(() =>
@@ -185,7 +185,7 @@ namespace Chummer
                     }, token: token).ConfigureAwait(false);
                 }
 
-                if (_setPropertyChangedAsync.Count > 0)
+                if (!_setPropertyChangedAsync.IsEmpty)
                 {
                     List<PropertyChangedEventArgs> lstArgsList =
                         lstPropertyNames.Select(x => new PropertyChangedEventArgs(x)).ToList();
@@ -198,18 +198,18 @@ namespace Chummer
                             lstAsyncEventsList.Add(new ValueTuple<PropertyChangedAsyncEventHandler, PropertyChangedEventArgs>(objEvent, objArg));
                         }
                     }
-                    await ParallelExtensions.ForEachAsync(lstAsyncEventsList, tupEvent => tupEvent.Item1.Invoke(this, tupEvent.Item2, token), token).ConfigureAwait(false);
+                    await ParallelExtensions.ForEachAsync(lstAsyncEventsList, (tupEvent, t) => tupEvent.Item1.Invoke(this, tupEvent.Item2, t), token).ConfigureAwait(false);
 
                     if (PropertyChanged != null)
                     {
-                        await Utils.RunOnMainThreadAsync(() =>
+                        await Utils.RunOnMainThreadAsync(t =>
                         {
                             if (PropertyChanged != null)
                             {
                                 // ReSharper disable once AccessToModifiedClosure
                                 foreach (PropertyChangedEventArgs objArgs in lstArgsList)
                                 {
-                                    token.ThrowIfCancellationRequested();
+                                    t.ThrowIfCancellationRequested();
                                     PropertyChanged.Invoke(this, objArgs);
                                 }
                             }
@@ -218,14 +218,14 @@ namespace Chummer
                 }
                 else if (PropertyChanged != null)
                 {
-                    await Utils.RunOnMainThreadAsync(() =>
+                    await Utils.RunOnMainThreadAsync(t =>
                     {
                         if (PropertyChanged != null)
                         {
                             // ReSharper disable once AccessToModifiedClosure
                             foreach (string strPropertyToChange in lstPropertyNames)
                             {
-                                token.ThrowIfCancellationRequested();
+                                t.ThrowIfCancellationRequested();
                                 PropertyChanged.Invoke(this, new PropertyChangedEventArgs(strPropertyToChange));
                             }
                         }
@@ -519,19 +519,19 @@ namespace Chummer
                             {
                                 --_intWeek;
                                 if (blnOldIsLeapYear != _blnIsLeapYear)
-                                    this.OnMultiplePropertyChanged(nameof(Year), nameof(IsLongYear), nameof(IsLeapYear), nameof(Week));
+                                    await this.OnMultiplePropertyChangedAsync(token, nameof(Year), nameof(IsLongYear), nameof(IsLeapYear), nameof(Week)).ConfigureAwait(false);
                                 else
-                                    this.OnMultiplePropertyChanged(nameof(Year), nameof(IsLongYear), nameof(Week));
+                                    await this.OnMultiplePropertyChangedAsync(token, nameof(Year), nameof(IsLongYear), nameof(Week)).ConfigureAwait(false);
                             }
                             else if (blnOldIsLeapYear != _blnIsLeapYear)
-                                this.OnMultiplePropertyChanged(nameof(Year), nameof(IsLongYear), nameof(IsLeapYear));
+                                await this.OnMultiplePropertyChangedAsync(token, nameof(Year), nameof(IsLongYear), nameof(IsLeapYear)).ConfigureAwait(false);
                             else
-                                this.OnMultiplePropertyChanged(nameof(Year), nameof(IsLongYear));
+                                await this.OnMultiplePropertyChangedAsync(token, nameof(Year), nameof(IsLongYear)).ConfigureAwait(false);
                         }
                         else if (blnOldIsLeapYear != _blnIsLeapYear)
-                            this.OnMultiplePropertyChanged(nameof(Year), nameof(IsLeapYear));
+                            await this.OnMultiplePropertyChangedAsync(token, nameof(Year), nameof(IsLeapYear)).ConfigureAwait(false);
                         else
-                            OnPropertyChanged();
+                            await OnPropertyChangedAsync(nameof(Year), token).ConfigureAwait(false);
                     }
                 }
                 finally
@@ -556,7 +556,7 @@ namespace Chummer
             {
                 if (objCulture == null)
                     objCulture = GlobalSettings.CultureInfo;
-                string strReturn = string.Format(
+                string strReturn = StringExtensions.FastFormat(
                     objCulture, LanguageManager.GetString("String_WeekDisplay", strLanguage)
                     , Year
                     , Week);
@@ -577,7 +577,7 @@ namespace Chummer
                 token.ThrowIfCancellationRequested();
                 if (objCulture == null)
                     objCulture = GlobalSettings.CultureInfo;
-                string strReturn = string.Format(
+                string strReturn = StringExtensions.FastFormat(
                     objCulture, await LanguageManager.GetStringAsync("String_WeekDisplay", strLanguage, token: token)
                                                      .ConfigureAwait(false)
                     , await GetYearAsync(token).ConfigureAwait(false)
@@ -758,7 +758,7 @@ namespace Chummer
                                     await this.OnMultiplePropertyChangedAsync(token, nameof(Year), nameof(IsLongYear)).ConfigureAwait(false);
                             }
                             else if (blnOldIsLeapYear != _blnIsLeapYear)
-                                await this.OnMultiplePropertyChangedAsync(token, nameof(Year), nameof(IsLeapYear));
+                                await this.OnMultiplePropertyChangedAsync(token, nameof(Year), nameof(IsLeapYear)).ConfigureAwait(false);
                             else
                                 await OnPropertyChangedAsync(nameof(Year), token).ConfigureAwait(false);
                         }
@@ -1012,11 +1012,13 @@ namespace Chummer
         {
             if (obj is CalendarWeek objWeek)
                 return CompareTo(objWeek);
-            return -string.Compare(CurrentDisplayName, obj?.ToString() ?? string.Empty, false, GlobalSettings.CultureInfo);
+            return -string.Compare(CurrentDisplayName, obj?.ToString() ?? string.Empty, GlobalSettings.CultureInfo, CompareOptions.StringSort);
         }
 
         public int CompareTo(CalendarWeek other)
         {
+            if (other == null)
+                return -1;
             using (LockObject.EnterReadLock())
             using (other.LockObject.EnterReadLock())
             {
@@ -1048,7 +1050,7 @@ namespace Chummer
         public override int GetHashCode()
         {
             using (LockObject.EnterReadLock())
-                return (InternalId, Year, Week).GetHashCode();
+                return HashCode.Combine(InternalId, Year, Week);
         }
 
         /// <inheritdoc />

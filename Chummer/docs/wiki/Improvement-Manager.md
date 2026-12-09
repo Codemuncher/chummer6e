@@ -32,6 +32,13 @@ Contents
 -   [Limitations](#Limitations_2)
 -   [Example](#Example_2)
 
+[addspirit](#addspirit)
+
+-   [Attributes](#Attributes_addspirit)
+-   [Elements](#Elements_addspirit)
+-   [Limitations](#Limitations_addspirit)
+-   [Example](#Example_addspirit)
+
 [addspell](#addspell)
 
 -   [Attributes](#Attributes_2)
@@ -151,6 +158,13 @@ Contents
 -   [Limitations](#Limitations_17)
 -   [Example](#Example_17)
 
+[drugpositiveattributemodifier](#drugpositiveattributemodifier)
+
+-   [Attributes](#Attributes_drugpositiveattributemodifier)
+-   [Elements](#Elements_drugpositiveattributemodifier)
+-   [Limitations](#Limitations_drugpositiveattributemodifier)
+-   [Example](#Example_drugpositiveattributemodifier)
+
 [enabletab](#enabletab)
 
 -   [Attributes](#Attributes_18)
@@ -206,6 +220,13 @@ Contents
 -   [Elements](#Elements_25)
 -   [Limitations](#Limitations_25)
 -   [Example](#Example_25)
+
+[hardwires](#hardwires)
+
+-   [Attributes](#Attributes_hardwires)
+-   [Elements](#Elements_hardwires)
+-   [Limitations](#Limitations_hardwires)
+-   [Example](#Example_hardwires)
 
 [ignorecmpenaltyphysical](#ignorecmpenaltyphysical)
 
@@ -774,6 +795,60 @@ The following example adds the Magic Special Attribute to a character with a min
 </bonus>
 ```
 
+### addspirit
+
+Grants the character access to one or more additional spirit types they can summon (shown in spirit type dropdowns alongside their tradition's spirits). Each use typically opens a selection dialog. When selection(s) succeed, matching `AddSpirit` improvements are created.
+
+Also used by ritual spell bonuses (e.g. Watcher, Homunculus) and qualities such as Chain Breaker and Dedicated Conjurer.
+
+##### Attributes
+
+**skill** (optional): Name of an active skill. When set, Chummer grants one spirit type pick for every `ratingdivisor` full ranks in that skill (using `TotalBaseRating`). An `AddSpiritSkill` tracker improvement is also created so that raising the skill later prompts for newly earned picks.
+
+**ratingdivisor** (optional): Number of full skill ranks required per pick when `skill` is set. Defaults to `1`. Dedicated Conjurer uses `2` (one extra type per two Summoning ranks).
+
+##### Elements
+
+**spirit** (optional): Restricts the selectable list to these spirit names (from traditions.xml and/or critter category Spirits). May appear multiple times. If omitted, the character may choose from the general spirit list.
+
+**addtoselected** (optional): When `False`, the chosen spirit name(s) are not written into the improvement source's Extra/selected text (for example, so a quality does not display as "Dedicated Conjurer (Spirit of Fire)"). Defaults to `True`. Reapply Improvements still restores prior picks from existing `AddSpirit` improvements when Extra is empty.
+
+##### Limitations
+
+Without `skill`, each `<addspirit />` node grants a single pick (use multiple nodes for multiple fixed picks). With `skill`, the number of picks is based on the skill rating at creation and increases when the skill rises.
+
+##### Example
+
+Chain Breaker grants two unrestricted extra spirit types:
+
+```XML
+<bonus>
+  <addspirit />
+  <addspirit />
+</bonus>
+```
+
+Dedicated Conjurer grants one extra spirit type per two full Summoning ranks, without storing the choice on the quality Extra:
+
+```XML
+<bonus>
+  <skilldisable>Spellcasting</skilldisable>
+  <addspirit skill="Summoning" ratingdivisor="2">
+    <addtoselected>False</addtoselected>
+  </addspirit>
+</bonus>
+```
+
+Spirit Expansion: Shedim grants a fixed spirit type:
+
+```XML
+<bonus>
+  <addspirit>
+    <spirit>Shedim</spirit>
+  </addspirit>
+</bonus>
+```
+
 ### addspell
 
 Adds a Spell to the character. The character will still need to be magic-enabled in some way to allow access to the Spells and Spirits tab.
@@ -1235,6 +1310,32 @@ bonus>
 </bonus>
 ```
 
+### drugpositiveattributemodifier
+
+Adds the specified amount to each positive attribute modifier granted by an active drug.
+
+##### Attributes
+
+None.
+
+##### Elements
+
+None. The inner text is the amount added to each positive drug attribute modifier. It may contain the `Rating` keyword.
+
+##### Limitations
+
+None.
+
+##### Example
+
+The following example is Narco: each positive drug attribute modifier is increased by 1.
+
+```XML
+<bonus>
+  <drugpositiveattributemodifier>1</drugpositiveattributemodifier>
+</bonus>
+```
+
 ### enabletab
 
 Gives the character access to one of the special ability tabs: Adept Powers (Adept), Spells and Spirits (Magician), and Sprites and Complex Forms (Technomancers). This can also grant characters built with BP access to the Initiation tab while in Create Mode.
@@ -1441,6 +1542,70 @@ The following example reduces the Nuyen cost of Genetech for the character to 50
 ```XML
 <bonus>
 <genetechcostmultiplier>50</genetechcostmultiplier>
+</bonus>
+```
+
+### hardwires
+
+Grants the character a Hardwire rating in one skill. Hardwires work like skillwires for a single skill: the character's effective rating for that skill is the hardwire rating, and it does not stack with the character's own ranks or with skillwires affecting the same skill. Used by Active Hardwires and Knowledge Hardwires cyberware. Unless a skill is pre-selected, the user is prompted to choose one when the bonus is applied. The chosen skill is stored on the source item's Extra.
+
+##### Attributes
+
+**select** Pre-selects the skill and skips the picker. Use the English skill name (for exotic skills, include the specialization in parentheses, e.g. `Heavy Weapons (Grenade Launchers)`). If the parent item already has a ForcedValue/Extra (for example from a cyberware suite `name/@select`, a PACKS kit, or a previous selection when reapplying improvements), that value takes precedence over this attribute.
+
+**knowledgeskill** / **knowledgeskills** When `True`, the picker lists knowledge skills instead of active skills. Both attribute names are accepted; Knowledge Hardwires uses `knowledgeskill="True"`.
+
+**skillgroup** Limit the list to skills in the specified Skill Group (example: Influence). Comma-separated.
+
+**skillcategory** Limit the list to skills in the specified Category (example: Combat Active). Comma-separated.
+
+**excludecategory** Exclude skills in the specified Category (example: Magical Active,Resonance Active). Comma-separated.
+
+**excludeskill** Exclude the listed skill names. Comma-separated.
+
+**excludeskillgroup** Exclude skills in the specified Skill Group. Comma-separated.
+
+**limittoskill** Limit the list to only the listed skill names. Comma-separated.
+
+**limittoattribute** Limit the list to skills linked to the specified Attribute abbreviations (example: AGI). Comma-separated.
+
+**minimumrating** Minimum current rating a skill must have to appear in the list.
+
+**maximumrating** Maximum current rating a skill may have to appear in the list.
+
+**prompt** For knowledge skills, a suggested name that can be selected even if the character does not already have that skill.
+
+##### Elements
+
+None. The inner text is the Hardwire rating. It may contain the `Rating` keyword (for example `Rating`) or any other Improvement Manager value expression.
+
+##### Limitations
+
+This item can only be used once per bonus element. Multiple Hardwire items on a character are allowed as long as they affect different skills.
+
+##### Example
+
+The following example is Active Hardwires: the user chooses a non-magical, non-resonance active skill, and the hardwire rating equals the cyberware Rating.
+
+```XML
+<bonus>
+  <hardwires excludecategory="Magical Active,Resonance Active">Rating</hardwires>
+</bonus>
+```
+
+The following example is Knowledge Hardwires: the user chooses a knowledge skill.
+
+```XML
+<bonus>
+  <hardwires knowledgeskill="True">Rating</hardwires>
+</bonus>
+```
+
+The following example pre-selects Pistols and does not prompt.
+
+```XML
+<bonus>
+  <hardwires select="Pistols">Rating</hardwires>
 </bonus>
 ```
 
@@ -2971,6 +3136,8 @@ None.
 **val** Improves the value of the Attribute by the specified amount.
 
 **affectbase** Whether or not the Improvement should affect the Attribute's base value. The application treats the character's actual Attribute as being a number of points higher which increases the Karma cost of improving the Attribute and the cost of Adept Powers.
+
+**condition** Optional. Restricts when the bonus applies. `career` or `/character/created` apply in Career mode; `create` or `/character/created = false` apply in Create mode.
 
 ##### Limitations
 

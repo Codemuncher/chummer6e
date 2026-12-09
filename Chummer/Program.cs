@@ -103,9 +103,9 @@ namespace Chummer
         [ThreadStatic]
         // ReSharper disable once ThreadStaticFieldHasInitializer
         // ReSharper disable once ConvertToConstant.Global
-#pragma warning disable CA2019
+#pragma warning disable CA2019, VSTHRD117 // Avoid initialization of ThreadStatic fields in a type initializer
         public static readonly bool IsMainThread = true;
-#pragma warning restore CA2019
+#pragma warning restore CA2019, VSTHRD117 // Avoid initialization of ThreadStatic fields in a type initializer
 
         /// <summary>
         /// The main entry point for the application.
@@ -234,9 +234,9 @@ namespace Chummer
                             sw.TaskEnd("appdomain 2");
 
                             strInfo =
-                                string.Format(GlobalSettings.InvariantCultureInfo,
+                                StringExtensions.FastFormat(
                                     "Application Chummer5a build {0} started at {1} with command line arguments {2}",
-                                    Utils.CurrentChummerVersion, DateTime.UtcNow,
+                                    Utils.CurrentChummerVersion.ToString(), DateTime.UtcNow.ToString(GlobalSettings.InvariantCultureInfo),
                                     Environment.CommandLine);
                             sw.TaskEnd("infogen");
 
@@ -290,7 +290,7 @@ namespace Chummer
                                             {
                                                 CancellationToken objTimeoutToken = objTimeout.Token;
                                                 Utils.SafelyRunSynchronously(
-                                                    () => objLocalTelemetryClient.FlushAsync(objTimeoutToken),
+                                                    t => objLocalTelemetryClient.FlushAsync(t),
                                                     objTimeoutToken);
                                             }
                                         }
@@ -324,7 +324,7 @@ namespace Chummer
                         foreach (string strProfileFile in Directory.EnumerateFiles(Utils.GetStartupPath, "*.profile"))
                         {
                             if (!string.Equals(strProfileFile, strProfileOptimizationName,
-                                               StringComparison.OrdinalIgnoreCase))
+                                               Utils.PathStringComparison))
                                 lstToDelete.Add(strProfileFile);
                         }
                         foreach (string strProfileFile in lstToDelete)
@@ -534,7 +534,7 @@ namespace Chummer
                                         string strWhatPlugin =
                                             strArg.Substring(strArg.IndexOf("/plugin", StringComparison.Ordinal) + 8);
                                         //some external apps choose to add a '/' before a ':' even in the middle of an url...
-                                        strWhatPlugin = strWhatPlugin.TrimStart(':');
+                                        strWhatPlugin = strWhatPlugin.TrimStartNoAlloc(':');
                                         int intEndPlugin = strWhatPlugin.IndexOf(':');
                                         string strParameter = strWhatPlugin.Substring(intEndPlugin + 1);
                                         strWhatPlugin = strWhatPlugin.Substring(0, intEndPlugin);
@@ -600,7 +600,7 @@ namespace Chummer
                                     }
 
                                     await XmlManager.LoadXPathAsync(strFile).ConfigureAwait(false);
-                                    if (strFile == "settings.xml")
+                                    if (string.Equals(strFile, "settings.xml", Utils.PathStringComparison))
                                     {
                                         _ = await SettingsManager.GetLoadedCharacterSettingsAsync().ConfigureAwait(false);
                                     }
@@ -630,7 +630,7 @@ namespace Chummer
                                        = new CancellationTokenSource(TimeSpan.FromSeconds(30)))
                                 {
                                     CancellationToken objTimeoutToken = objTimeout.Token;
-                                    Utils.SafelyRunSynchronously(() => objTelemetryClient.FlushAsync(objTimeoutToken),
+                                    Utils.SafelyRunSynchronously(t => objTelemetryClient.FlushAsync(t),
                                                                  objTimeoutToken);
                                 }
                             }
@@ -939,7 +939,66 @@ namespace Chummer
 
                 return frmOwnerForm.DoThreadSafeFunc(x => ScrollableMessageBox.Show(x, message, caption, buttons, icon, defaultButton));
             }
-            MainFormOnAssignActions.Add(x => ShowScrollableMessageBox(owner, message, caption, buttons, icon, defaultButton));
+
+            if (buttons == MessageBoxButtons.OK)
+            {
+                MainFormOnAssignActions.Add(_ =>
+                    ShowScrollableMessageBox(owner, message, caption, MessageBoxButtons.OK, icon, defaultButton));
+                return DialogResult.OK;
+            }
+
+            // We cannot properly process any messages that prompt for specific actions right now, so return the default button.
+            // Make sure we catch this in debug builds because it can be a sign of something going wrong
+            Utils.BreakIfDebug();
+
+            switch (buttons)
+            {
+                case MessageBoxButtons.OKCancel:
+                    switch (defaultButton)
+                    {
+                        case MessageBoxDefaultButton.Button1:
+                            return DialogResult.OK;
+                        default:
+                            return DialogResult.Cancel;
+                    }
+                case MessageBoxButtons.AbortRetryIgnore:
+                    switch (defaultButton)
+                    {
+                        case MessageBoxDefaultButton.Button1:
+                            return DialogResult.Abort;
+                        case MessageBoxDefaultButton.Button2:
+                            return DialogResult.Retry;
+                        default:
+                            return DialogResult.Ignore;
+                    }
+                case MessageBoxButtons.YesNoCancel:
+                    switch (defaultButton)
+                    {
+                        case MessageBoxDefaultButton.Button1:
+                            return DialogResult.Yes;
+                        case MessageBoxDefaultButton.Button2:
+                            return DialogResult.No;
+                        default:
+                            return DialogResult.Cancel;
+                    }
+                case MessageBoxButtons.YesNo:
+                    switch (defaultButton)
+                    {
+                        case MessageBoxDefaultButton.Button1:
+                            return DialogResult.Yes;
+                        default:
+                            return DialogResult.No;
+                    }
+                case MessageBoxButtons.RetryCancel:
+                    switch (defaultButton)
+                    {
+                        case MessageBoxDefaultButton.Button1:
+                            return DialogResult.Retry;
+                        default:
+                            return DialogResult.Cancel;
+                    }
+            }
+
             return DialogResult.Cancel;
         }
 
@@ -1007,8 +1066,65 @@ namespace Chummer
                             token: token), token: token).Unwrap().ConfigureAwait(false);
             }
 
-            MainFormOnAssignAsyncActions.Add(x =>
-                ShowScrollableMessageBoxAsync(owner, message, caption, buttons, icon, defaultButton, token));
+            if (buttons == MessageBoxButtons.OK)
+            {
+                MainFormOnAssignAsyncActions.Add(_ =>
+                    ShowScrollableMessageBoxAsync(owner, message, caption, MessageBoxButtons.OK, icon, defaultButton, token));
+                return DialogResult.OK;
+            }
+
+            // We cannot properly process any messages that prompt for specific actions right now, so return the default button.
+            // Make sure we catch this in debug builds because it can be a sign of something going wrong
+            Utils.BreakIfDebug();
+
+            switch (buttons)
+            {
+                case MessageBoxButtons.OKCancel:
+                    switch (defaultButton)
+                    {
+                        case MessageBoxDefaultButton.Button1:
+                            return DialogResult.OK;
+                        default:
+                            return DialogResult.Cancel;
+                    }
+                case MessageBoxButtons.AbortRetryIgnore:
+                    switch (defaultButton)
+                    {
+                        case MessageBoxDefaultButton.Button1:
+                            return DialogResult.Abort;
+                        case MessageBoxDefaultButton.Button2:
+                            return DialogResult.Retry;
+                        default:
+                            return DialogResult.Ignore;
+                    }
+                case MessageBoxButtons.YesNoCancel:
+                    switch (defaultButton)
+                    {
+                        case MessageBoxDefaultButton.Button1:
+                            return DialogResult.Yes;
+                        case MessageBoxDefaultButton.Button2:
+                            return DialogResult.No;
+                        default:
+                            return DialogResult.Cancel;
+                    }
+                case MessageBoxButtons.YesNo:
+                    switch (defaultButton)
+                    {
+                        case MessageBoxDefaultButton.Button1:
+                            return DialogResult.Yes;
+                        default:
+                            return DialogResult.No;
+                    }
+                case MessageBoxButtons.RetryCancel:
+                    switch (defaultButton)
+                    {
+                        case MessageBoxDefaultButton.Button1:
+                            return DialogResult.Retry;
+                        default:
+                            return DialogResult.Cancel;
+                    }
+            }
+
             return DialogResult.Cancel;
         }
 
@@ -1067,7 +1183,65 @@ namespace Chummer
 
                 return frmOwnerForm.DoThreadSafeFunc(x => CenterableMessageBox.Show(x, message, caption, buttons, icon, defaultButton));
             }
-            MainFormOnAssignActions.Add(x => ShowMessageBox(owner, message, caption, buttons, icon, defaultButton));
+
+            if (buttons == MessageBoxButtons.OK)
+            {
+                MainFormOnAssignActions.Add(_ => ShowMessageBox(owner, message, caption, MessageBoxButtons.OK, icon, defaultButton));
+                return DialogResult.OK;
+            }
+
+            // We cannot properly process any messages that prompt for specific actions right now, so return the default button.
+            // Make sure we catch this in debug builds because it can be a sign of something going wrong
+            Utils.BreakIfDebug();
+
+            switch (buttons)
+            {
+                case MessageBoxButtons.OKCancel:
+                    switch (defaultButton)
+                    {
+                        case MessageBoxDefaultButton.Button1:
+                            return DialogResult.OK;
+                        default:
+                            return DialogResult.Cancel;
+                    }
+                case MessageBoxButtons.AbortRetryIgnore:
+                    switch (defaultButton)
+                    {
+                        case MessageBoxDefaultButton.Button1:
+                            return DialogResult.Abort;
+                        case MessageBoxDefaultButton.Button2:
+                            return DialogResult.Retry;
+                        default:
+                            return DialogResult.Ignore;
+                    }
+                case MessageBoxButtons.YesNoCancel:
+                    switch (defaultButton)
+                    {
+                        case MessageBoxDefaultButton.Button1:
+                            return DialogResult.Yes;
+                        case MessageBoxDefaultButton.Button2:
+                            return DialogResult.No;
+                        default:
+                            return DialogResult.Cancel;
+                    }
+                case MessageBoxButtons.YesNo:
+                    switch (defaultButton)
+                    {
+                        case MessageBoxDefaultButton.Button1:
+                            return DialogResult.Yes;
+                        default:
+                            return DialogResult.No;
+                    }
+                case MessageBoxButtons.RetryCancel:
+                    switch (defaultButton)
+                    {
+                        case MessageBoxDefaultButton.Button1:
+                            return DialogResult.Retry;
+                        default:
+                            return DialogResult.Cancel;
+                    }
+            }
+
             return DialogResult.Cancel;
         }
 
@@ -1134,8 +1308,65 @@ namespace Chummer
                     .ConfigureAwait(false);
             }
 
-            MainFormOnAssignAsyncActions.Add(x =>
-                ShowMessageBoxAsync(owner, message, caption, buttons, icon, defaultButton, token));
+            if (buttons == MessageBoxButtons.OK)
+            {
+                MainFormOnAssignAsyncActions.Add(_ =>
+                    ShowMessageBoxAsync(owner, message, caption, MessageBoxButtons.OK, icon, defaultButton, token));
+                return DialogResult.OK;
+            }
+
+            // We cannot properly process any messages that prompt for specific actions right now, so return the default button.
+            // Make sure we catch this in debug builds because it can be a sign of something going wrong
+            Utils.BreakIfDebug();
+
+            switch (buttons)
+            {
+                case MessageBoxButtons.OKCancel:
+                    switch (defaultButton)
+                    {
+                        case MessageBoxDefaultButton.Button1:
+                            return DialogResult.OK;
+                        default:
+                            return DialogResult.Cancel;
+                    }
+                case MessageBoxButtons.AbortRetryIgnore:
+                    switch (defaultButton)
+                    {
+                        case MessageBoxDefaultButton.Button1:
+                            return DialogResult.Abort;
+                        case MessageBoxDefaultButton.Button2:
+                            return DialogResult.Retry;
+                        default:
+                            return DialogResult.Ignore;
+                    }
+                case MessageBoxButtons.YesNoCancel:
+                    switch (defaultButton)
+                    {
+                        case MessageBoxDefaultButton.Button1:
+                            return DialogResult.Yes;
+                        case MessageBoxDefaultButton.Button2:
+                            return DialogResult.No;
+                        default:
+                            return DialogResult.Cancel;
+                    }
+                case MessageBoxButtons.YesNo:
+                    switch (defaultButton)
+                    {
+                        case MessageBoxDefaultButton.Button1:
+                            return DialogResult.Yes;
+                        default:
+                            return DialogResult.No;
+                    }
+                case MessageBoxButtons.RetryCancel:
+                    switch (defaultButton)
+                    {
+                        case MessageBoxDefaultButton.Button1:
+                            return DialogResult.Retry;
+                        default:
+                            return DialogResult.Cancel;
+                    }
+            }
+
             return DialogResult.Cancel;
         }
 
@@ -1179,31 +1410,31 @@ namespace Chummer
         {
             if (MainForm == null)
                 return Task.FromResult<Form>(null);
-            return objCharacter == null ? Task.FromResult<Form>(MainForm) : InnerMethod();
-            async Task<Form> InnerMethod()
+            return objCharacter == null ? Task.FromResult<Form>(MainForm) : InnerMethod(token);
+            async Task<Form> InnerMethod(CancellationToken innerToken)
             {
                 Form frmReturn;
                 ThreadSafeObservableCollection<CharacterShared> lstForms1 = MainForm.OpenCharacterEditorForms;
-                if (lstForms1 != null)
+                if (lstForms1 != null && await lstForms1.GetCountAsync(token).ConfigureAwait(false) > 0)
                 {
                     frmReturn = await lstForms1.FirstOrDefaultAsync(
-                        x => ReferenceEquals(x.CharacterObject, objCharacter), token: token).ConfigureAwait(false);
+                        x => ReferenceEquals(x.CharacterObject, objCharacter), token: innerToken).ConfigureAwait(false);
                     if (frmReturn != null)
                         return frmReturn;
                 }
                 ThreadSafeObservableCollection<CharacterSheetViewer> lstForms2 = MainForm.OpenCharacterSheetViewers;
-                if (lstForms2 != null)
+                if (lstForms2 != null && await lstForms2.GetCountAsync(token).ConfigureAwait(false) > 0)
                 {
                     frmReturn = await lstForms2.FirstOrDefaultAsync(
-                        x => x.CharacterObjects.Contains(objCharacter), token: token).ConfigureAwait(false);
+                        x => x.CharacterObjects.Contains(objCharacter), token: innerToken).ConfigureAwait(false);
                     if (frmReturn != null)
                         return frmReturn;
                 }
                 ThreadSafeObservableCollection<ExportCharacter> lstForms3 = MainForm.OpenCharacterExportForms;
-                if (lstForms3 != null)
+                if (lstForms3 != null && await lstForms3.GetCountAsync(token).ConfigureAwait(false) > 0)
                 {
                     frmReturn = await lstForms1.FirstOrDefaultAsync(
-                        x => ReferenceEquals(x.CharacterObject, objCharacter), token: token).ConfigureAwait(false);
+                        x => ReferenceEquals(x.CharacterObject, objCharacter), token: innerToken).ConfigureAwait(false);
                     if (frmReturn != null)
                         return frmReturn;
                 }
@@ -1262,8 +1493,8 @@ namespace Chummer
         public static Character LoadCharacter(string strFileName, string strNewName = "", bool blnClearFileName = false, bool blnShowErrors = true, LoadingBar frmLoadingBar = null, CancellationToken token = default)
         {
             return Utils.SafelyRunSynchronously(
-                () => LoadCharacterCoreAsync(true, strFileName, strNewName, blnClearFileName, blnShowErrors,
-                                             frmLoadingBar, token), token);
+                t => LoadCharacterCoreAsync(true, strFileName, strNewName, blnClearFileName, blnShowErrors,
+                                             frmLoadingBar, t), token);
         }
 
         /// <summary>
@@ -1302,15 +1533,15 @@ namespace Chummer
             if (string.IsNullOrEmpty(strFileName))
                 return null;
             Character objCharacter = null;
-            if (File.Exists(strFileName) && (strFileName.EndsWith(".chum5", StringComparison.OrdinalIgnoreCase)
-                                             || strFileName.EndsWith(".chum5lz", StringComparison.OrdinalIgnoreCase)))
+            if (File.Exists(strFileName) && (strFileName.EndsWith(".chum5", Utils.PathStringComparison)
+                                             || strFileName.EndsWith(".chum5lz", Utils.PathStringComparison)))
             {
                 //Timekeeper.Start("loading");
                 if (string.IsNullOrEmpty(strNewName) && !blnClearFileName)
                 {
                     objCharacter = blnSync
                         ? OpenCharacters.FirstOrDefault(x => x.FileName == strFileName)
-                        : await OpenCharacters.FirstOrDefaultAsync(async x => await x.GetFileNameAsync(token).ConfigureAwait(false) == strFileName, token)
+                        : await OpenCharacters.FirstOrDefaultAsync(async (x, t) => await x.GetFileNameAsync(t).ConfigureAwait(false) == strFileName, token)
                                               .ConfigureAwait(false);
                     if (objCharacter != null)
                         return objCharacter;
@@ -1328,7 +1559,7 @@ namespace Chummer
                     string strAutosaveName = string.Empty;
                     if (blnShowErrors) // Only do the autosave prompt if we will show prompts
                     {
-                        if (!strFileName.StartsWith(strAutosavesPath, StringComparison.OrdinalIgnoreCase))
+                        if (!strFileName.StartsWith(strAutosavesPath, Utils.PathStringComparison))
                         {
                             string strBaseFileName = Path.GetFileNameWithoutExtension(strFileName);
                             if (!string.IsNullOrEmpty(strBaseFileName))
@@ -1398,12 +1629,12 @@ namespace Chummer
                             {
                                 // ReSharper disable once MethodHasAsyncOverloadWithCancellation
                                 if (ShowScrollableMessageBox(
-                                        string.Format(GlobalSettings.CultureInfo,
+                                        StringExtensions.FastFormat(
                                             // ReSharper disable once MethodHasAsyncOverload
                                             LanguageManager.GetString("Message_AutosaveFound", token: token),
                                             Path.GetFileName(strFileName),
-                                            File.GetLastWriteTimeUtc(strAutosaveName).ToLocalTime(),
-                                            File.GetLastWriteTimeUtc(strFileName).ToLocalTime()),
+                                            File.GetLastWriteTimeUtc(strAutosaveName).ToLocalTime().ToString(GlobalSettings.CultureInfo),
+                                            File.GetLastWriteTimeUtc(strFileName).ToLocalTime().ToString(GlobalSettings.CultureInfo)),
                                         // ReSharper disable once MethodHasAsyncOverload
                                         LanguageManager.GetString("MessageTitle_AutosaveFound", token: token),
                                         MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
@@ -1412,13 +1643,13 @@ namespace Chummer
                                 }
                             }
                             else if (await ShowScrollableMessageBoxAsync(
-                                         string.Format(GlobalSettings.CultureInfo,
+                                         StringExtensions.FastFormat(
                                              await LanguageManager
                                                  .GetStringAsync("Message_AutosaveFound", token: token)
                                                  .ConfigureAwait(false),
                                              Path.GetFileName(strFileName),
-                                             File.GetLastWriteTimeUtc(strAutosaveName).ToLocalTime(),
-                                             File.GetLastWriteTimeUtc(strFileName).ToLocalTime()),
+                                             File.GetLastWriteTimeUtc(strAutosaveName).ToLocalTime().ToString(GlobalSettings.CultureInfo),
+                                             File.GetLastWriteTimeUtc(strFileName).ToLocalTime().ToString(GlobalSettings.CultureInfo)),
                                          await LanguageManager
                                              .GetStringAsync("MessageTitle_AutosaveFound", token: token)
                                              .ConfigureAwait(false),
@@ -1445,14 +1676,28 @@ namespace Chummer
                     if (!blnLoaded)
                         return null;
 
-                    // If a new name is given, set the character's name to match (used in cloning).
-                    if (!string.IsNullOrEmpty(strNewName))
-                        objCharacter.Name = strNewName;
-                    // Clear the File Name field so that this does not accidentally overwrite the original save file (used in cloning).
-                    if (blnClearFileName
-                        // Clear out file name if the character's file is in the autosaves folder because we do not want them to be manually saving there.
-                        || objCharacter.FileName.StartsWith(strAutosavesPath, StringComparison.OrdinalIgnoreCase))
-                        objCharacter.FileName = string.Empty;
+                    if (blnSync)
+                    {
+                        // If a new name is given, set the character's name to match (used in cloning).
+                        if (!string.IsNullOrEmpty(strNewName))
+                            objCharacter.Name = strNewName;
+                        // Clear the File Name field so that this does not accidentally overwrite the original save file (used in cloning).
+                        if (blnClearFileName
+                            // Clear out file name if the character's file is in the autosaves folder because we do not want them to be manually saving there.
+                            || objCharacter.FileName.StartsWith(strAutosavesPath, Utils.PathStringComparison))
+                            objCharacter.FileName = string.Empty;
+                    }
+                    else
+                    {
+                        // If a new name is given, set the character's name to match (used in cloning).
+                        if (!string.IsNullOrEmpty(strNewName))
+                            await objCharacter.SetNameAsync(strNewName, token).ConfigureAwait(false);
+                        // Clear the File Name field so that this does not accidentally overwrite the original save file (used in cloning).
+                        if (blnClearFileName
+                            // Clear out file name if the character's file is in the autosaves folder because we do not want them to be manually saving there.
+                            || (await objCharacter.GetFileNameAsync(token).ConfigureAwait(false)).StartsWith(strAutosavesPath, Utils.PathStringComparison))
+                            await objCharacter.SetFileNameAsync(string.Empty, token).ConfigureAwait(false);
+                    }
                 }
                 catch
                 {
@@ -1487,7 +1732,7 @@ namespace Chummer
                 if (blnSync)
                 {
                     // ReSharper disable once MethodHasAsyncOverloadWithCancellation
-                    ShowScrollableMessageBox(string.Format(GlobalSettings.CultureInfo,
+                    ShowScrollableMessageBox(StringExtensions.FastFormat(
                             // ReSharper disable once MethodHasAsyncOverload
                             LanguageManager.GetString("Message_FileNotFound", token: token),
                             strFileName),
@@ -1497,7 +1742,7 @@ namespace Chummer
                 }
                 else
                 {
-                    await ShowScrollableMessageBoxAsync(string.Format(GlobalSettings.CultureInfo,
+                    await ShowScrollableMessageBoxAsync(StringExtensions.FastFormat(
                             await LanguageManager
                                 .GetStringAsync("Message_FileNotFound", token: token)
                                 .ConfigureAwait(false),
@@ -1513,7 +1758,8 @@ namespace Chummer
 
         public static Task<bool> SwitchToOpenCharacter(Character objCharacter, CancellationToken token = default)
         {
-            token.ThrowIfCancellationRequested();
+            if (token.IsCancellationRequested)
+                return Task.FromCanceled<bool>(token);
             if (objCharacter == null || MainForm == null)
                 return Task.FromResult(false);
             return MainForm.SwitchToOpenCharacter(objCharacter, token);
@@ -1528,7 +1774,10 @@ namespace Chummer
                 return Task.FromCanceled(token);
             if (objCharacter == null)
                 return Task.CompletedTask;
-            return OpenCharacterList(objCharacter.Yield(), blnIncludeInMru, token);
+            if (MainForm != null)
+                return MainForm.OpenCharacter(objCharacter, blnIncludeInMru, token);
+            return TaskExtensions.RunWithoutEC(t => MainFormOnAssignAsyncActions.Add(
+                                x => x.OpenCharacter(objCharacter, blnIncludeInMru, t)), token);
         }
 
         /// <summary>
@@ -1539,12 +1788,14 @@ namespace Chummer
         /// <param name="token">Cancellation token to listen to.</param>
         public static Task OpenCharacterList(IEnumerable<Character> lstCharacters, bool blnIncludeInMru = true, CancellationToken token = default)
         {
+            if (token.IsCancellationRequested)
+                return Task.FromCanceled(token);
             if (lstCharacters == null)
                 return Task.CompletedTask;
             if (MainForm != null)
                 return MainForm.OpenCharacterList(lstCharacters, blnIncludeInMru, token);
-            return TaskExtensions.RunWithoutEC(() => MainFormOnAssignAsyncActions.Add(
-                                x => x.OpenCharacterList(lstCharacters, blnIncludeInMru, token)), token);
+            return TaskExtensions.RunWithoutEC(t => MainFormOnAssignAsyncActions.Add(
+                                x => x.OpenCharacterList(lstCharacters, blnIncludeInMru, t)), token);
         }
 
         public static Task<bool> SwitchToOpenPrintCharacter(Character objCharacter, CancellationToken token = default)
@@ -1564,7 +1815,10 @@ namespace Chummer
                 return Task.FromCanceled(token);
             if (objCharacter == null)
                 return Task.CompletedTask;
-            return OpenCharacterListForPrinting(objCharacter.Yield(), blnIncludeInMru, token);
+            if (MainForm != null)
+                return MainForm.OpenCharacterForPrinting(objCharacter, blnIncludeInMru, token);
+            return TaskExtensions.RunWithoutEC(t => MainFormOnAssignAsyncActions.Add(
+                                x => x.OpenCharacterForPrinting(objCharacter, blnIncludeInMru, t)), token);
         }
 
         /// <summary>
@@ -1575,17 +1829,20 @@ namespace Chummer
         /// <param name="token">Cancellation token to listen to.</param>
         public static Task OpenCharacterListForPrinting(IEnumerable<Character> lstCharacters, bool blnIncludeInMru = false, CancellationToken token = default)
         {
+            if (token.IsCancellationRequested)
+                return Task.FromCanceled(token);
             if (lstCharacters == null)
                 return Task.CompletedTask;
             if (MainForm != null)
                 return MainForm.OpenCharacterListForPrinting(lstCharacters, blnIncludeInMru, token);
-            return TaskExtensions.RunWithoutEC(() => MainFormOnAssignAsyncActions.Add(
-                                x => x.OpenCharacterListForPrinting(lstCharacters, blnIncludeInMru, token)), token);
+            return TaskExtensions.RunWithoutEC(t => MainFormOnAssignAsyncActions.Add(
+                                x => x.OpenCharacterListForPrinting(lstCharacters, blnIncludeInMru, t)), token);
         }
 
         public static Task<bool> SwitchToOpenExportCharacter(Character objCharacter, CancellationToken token = default)
         {
-            token.ThrowIfCancellationRequested();
+            if (token.IsCancellationRequested)
+                return Task.FromCanceled<bool>(token);
             if (objCharacter == null || MainForm == null)
                 return Task.FromResult(false);
             return MainForm.SwitchToOpenExportCharacter(objCharacter, token);
@@ -1600,7 +1857,10 @@ namespace Chummer
                 return Task.FromCanceled(token);
             if (objCharacter == null)
                 return Task.CompletedTask;
-            return OpenCharacterListForExport(objCharacter.Yield(), blnIncludeInMru, token);
+            if (MainForm != null)
+                return MainForm.OpenCharacterForExport(objCharacter, blnIncludeInMru, token);
+            return TaskExtensions.RunWithoutEC(t => MainFormOnAssignAsyncActions.Add(
+                                x => x.OpenCharacterForExport(objCharacter, blnIncludeInMru, t)), token);
         }
 
         /// <summary>
@@ -1611,19 +1871,19 @@ namespace Chummer
         /// <param name="token">Cancellation token to listen to.</param>
         public static Task OpenCharacterListForExport(IEnumerable<Character> lstCharacters, bool blnIncludeInMru = false, CancellationToken token = default)
         {
+            if (token.IsCancellationRequested)
+                return Task.FromCanceled(token);
             if (lstCharacters == null)
                 return Task.CompletedTask;
             if (MainForm != null)
                 return MainForm.OpenCharacterListForExport(lstCharacters, blnIncludeInMru, token);
-            return TaskExtensions.RunWithoutEC(() => MainFormOnAssignAsyncActions.Add(
-                                x => x.OpenCharacterListForExport(lstCharacters, blnIncludeInMru, token)), token);
+            return TaskExtensions.RunWithoutEC(t => MainFormOnAssignAsyncActions.Add(
+                                x => x.OpenCharacterListForExport(lstCharacters, blnIncludeInMru, t)), token);
         }
 
         public static LoadingBar TopMostLoadingBar => s_frmTopMostLoadingBar;
 
         private static LoadingBar s_frmTopMostLoadingBar;
-
-        private static readonly ConcurrentHashSet<LoadingBar> s_setLoadingBars = new ConcurrentHashSet<LoadingBar>();
 
         /// <summary>
         /// Syntactic sugar for creating and displaying a LoadingBar screen with specific text and progress bar size.
@@ -1639,16 +1899,10 @@ namespace Chummer
                 frmReturn.MyForm.Reset(intCount);
             frmReturn.MyForm.DoThreadSafe(x =>
             {
-                x.Closed += (sender, args) =>
-                {
-                    s_setLoadingBars.Remove(x);
-                    Interlocked.CompareExchange(ref s_frmTopMostLoadingBar, null, x);
-                };
+                x.Disposed += (_, args) => Interlocked.CompareExchange(ref s_frmTopMostLoadingBar, null, x);
                 x.Show();
             });
             Interlocked.CompareExchange(ref s_frmTopMostLoadingBar, frmReturn.MyForm, null);
-            if (!s_setLoadingBars.TryAdd(frmReturn.MyForm))
-                throw new InvalidOperationException();
             return frmReturn;
         }
 
@@ -1668,16 +1922,10 @@ namespace Chummer
                 await frmReturn.MyForm.ResetAsync(intCount, token).ConfigureAwait(false);
             await frmReturn.MyForm.DoThreadSafeAsync(x =>
             {
-                x.Closed += (sender, args) =>
-                {
-                    s_setLoadingBars.Remove(x);
-                    Interlocked.CompareExchange(ref s_frmTopMostLoadingBar, null, x);
-                };
+                x.Disposed += (_, args) => Interlocked.CompareExchange(ref s_frmTopMostLoadingBar, null, x);
                 x.Show();
             }, token).ConfigureAwait(false);
             Interlocked.CompareExchange(ref s_frmTopMostLoadingBar, frmReturn.MyForm, null);
-            if (!s_setLoadingBars.TryAdd(frmReturn.MyForm))
-                throw new InvalidOperationException();
             return frmReturn;
         }
 

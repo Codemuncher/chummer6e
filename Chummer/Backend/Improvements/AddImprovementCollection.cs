@@ -58,6 +58,28 @@ namespace Chummer
         public string SelectedValue { get; set; }
         public string SelectedTarget { get; set; } = string.Empty;
 
+        /// <summary>
+        /// Comma-separated ForcedValue entries peeled one at a time by multi-select bonuses (e.g. addspirit).
+        /// </summary>
+        private readonly Lazy<Queue<string>> _quePendingForcedValues = new Lazy<Queue<string>>(() => new Queue<string>());
+        private string _strLastQueuedPendingForcedValue = string.Empty;
+
+        private string TakeNextForcedValue()
+        {
+            Queue<string> quePendingForcedValues = _quePendingForcedValues.Value;
+            string strForcedValue = ForcedValue; // Ensures that we keep behaving properly even if ForcedValue changes between calls
+            if (!string.IsNullOrEmpty(strForcedValue) && !string.Equals(_strLastQueuedPendingForcedValue, strForcedValue, StringComparison.Ordinal))
+            {
+                _strLastQueuedPendingForcedValue = strForcedValue;
+                foreach (string strPart in strForcedValue.SplitNoAlloc(',', StringSplitOptions.RemoveEmptyEntries))
+                {
+                    if (!string.IsNullOrWhiteSpace(strPart))
+                        quePendingForcedValues.Enqueue(strPart.Trim());
+                }
+            }
+            return quePendingForcedValues.Count > 0 ? quePendingForcedValues.Dequeue() : string.Empty;
+        }
+
         private readonly Improvement.ImprovementSource _objImprovementSource;
         private readonly string _strUnique;
         private readonly string _strFriendlyName;
@@ -546,6 +568,19 @@ namespace Chummer
             CreateImprovement(strAttribute, _objImprovementSource, SourceName, Improvement.ImprovementType.CyberlimbAttributeBonus, _strUnique, decValue, 0);
         }
 
+        /// <summary>
+        /// Extra bonus applied to each positive drug attribute modifier.
+        /// </summary>
+        public void drugpositiveattributemodifier(XmlNode bonusNode)
+        {
+            if (bonusNode == null)
+                throw new ArgumentNullException(nameof(bonusNode));
+            decimal decBonus = ImprovementManager.ValueToDec(_objCharacter, bonusNode.InnerTextViaPool(), _intRating);
+            string strCategory = bonusNode.Attributes?["category"]?.InnerTextViaPool() ?? string.Empty;
+            CreateImprovement(strCategory, _objImprovementSource, SourceName,
+                Improvement.ImprovementType.DrugPositiveAttributeModifier, _strUnique, decBonus, 1, 0, 0, decBonus);
+        }
+
         public void blockskillcategorydefaulting(XmlNode bonusNode)
         {
             if (bonusNode == null)
@@ -568,7 +603,7 @@ namespace Chummer
                            () => new SelectSkillGroup(_objCharacter)
                            {
                                Description = !string.IsNullOrEmpty(_strFriendlyName)
-                                   ? string.Format(GlobalSettings.CultureInfo,
+                                   ? StringExtensions.FastFormat(
                                                    LanguageManager.GetString("String_Improvement_SelectSkillGroupName"),
                                                    _strFriendlyName)
                                    : LanguageManager.GetString("String_Improvement_SelectSkillGroup")
@@ -804,7 +839,7 @@ namespace Chummer
             using (ThreadSafeForm<SelectSkillGroup> frmPickSkillGroup = ThreadSafeForm<SelectSkillGroup>.Get(() => new SelectSkillGroup(_objCharacter)
             {
                 Description = !string.IsNullOrEmpty(_strFriendlyName)
-                           ? string.Format(GlobalSettings.CultureInfo,
+                           ? StringExtensions.FastFormat(
                                LanguageManager.GetString("String_Improvement_SelectSkillGroupName"), _strFriendlyName)
                            : LanguageManager.GetString("String_Improvement_SelectSkillGroup")
             }))
@@ -918,7 +953,7 @@ namespace Chummer
                                            () => new SelectAttribute(lstAbbrevs.ToArray())
                                            {
                                                Description = !string.IsNullOrEmpty(_strFriendlyName)
-                                                   ? string.Format(GlobalSettings.CultureInfo,
+                                                   ? StringExtensions.FastFormat(
                                                                    LanguageManager.GetString(
                                                                        "String_Improvement_SelectAttributeNamed"),
                                                                    _strFriendlyName)
@@ -986,23 +1021,26 @@ namespace Chummer
             else
             {
                 string strSpace = LanguageManager.GetString("String_Space");
+                string strSeparator = LanguageManager.GetString("String_Comma") + strSpace;
+                string strLeftPar = LanguageManager.GetString("String_LeftPar");
+                string strRightPar = LanguageManager.GetString("String_RightPar");
                 using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
-                                                              out StringBuilder sdbValue))
+                                                              out StringBuilder sbdValue))
                 {
                     foreach (string s in AttributeSection.AttributeStrings)
                     {
                         int i = selectedValues.Count(c => c == s);
                         if (i <= 0)
                             continue;
-                        if (sdbValue.Length > 0)
+                        if (sbdValue.Length > 0)
                         {
-                            sdbValue.Append(',', strSpace);
+                            sbdValue.Append(strSeparator);
                         }
 
-                        sdbValue.AppendFormat(GlobalSettings.CultureInfo, "{0}{1}({2})", s, strSpace, i);
+                        sbdValue.Append(s, strSpace, strLeftPar, i.ToString(GlobalSettings.CultureInfo), strRightPar);
                     }
 
-                    SelectedValue = sdbValue.ToString();
+                    SelectedValue = sbdValue.ToString();
                 }
             }
         }
@@ -1074,7 +1112,7 @@ namespace Chummer
                                () => new SelectAttribute(lstAbbrevs.ToArray())
                                {
                                    Description = !string.IsNullOrEmpty(_strFriendlyName)
-                                       ? string.Format(GlobalSettings.CultureInfo,
+                                       ? StringExtensions.FastFormat(
                                                        LanguageManager.GetString("String_Improvement_SelectAttributeNamed"),
                                                        _strFriendlyName)
                                        : LanguageManager.GetString("String_Improvement_SelectAttribute")
@@ -1171,7 +1209,7 @@ namespace Chummer
             using (ThreadSafeForm<SelectLimit> frmPickLimit = ThreadSafeForm<SelectLimit>.Get(() => new SelectLimit(strLimits.ToArray())
             {
                 Description = !string.IsNullOrEmpty(_strFriendlyName)
-                    ? string.Format(GlobalSettings.CultureInfo, LanguageManager.GetString("String_Improvement_SelectLimitNamed"), _strFriendlyName)
+                    ? StringExtensions.FastFormat(LanguageManager.GetString("String_Improvement_SelectLimitNamed"), _strFriendlyName)
                     : LanguageManager.GetString("String_Improvement_SelectLimit")
             }))
             {
@@ -1297,7 +1335,7 @@ namespace Chummer
                 using (ThreadSafeForm<SelectAttribute> frmPickAttribute = ThreadSafeForm<SelectAttribute>.Get(() => new SelectAttribute(lstAbbrevs.ToArray())
                 {
                     Description = !string.IsNullOrEmpty(_strFriendlyName)
-                        ? string.Format(GlobalSettings.CultureInfo, LanguageManager.GetString("String_Improvement_SelectAttributeNamed"), _strFriendlyName)
+                        ? StringExtensions.FastFormat(LanguageManager.GetString("String_Improvement_SelectAttributeNamed"), _strFriendlyName)
                         : LanguageManager.GetString("String_Improvement_SelectAttribute")
                 }))
                 {
@@ -1323,7 +1361,7 @@ namespace Chummer
                            new SelectSkill(_objCharacter)
                            {
                                Description = !string.IsNullOrEmpty(_strFriendlyName)
-                                   ? string.Format(GlobalSettings.CultureInfo,
+                                   ? StringExtensions.FastFormat(
                                        LanguageManager.GetString("String_Improvement_SelectSkillNamed"),
                                        _strFriendlyName)
                                    : LanguageManager.GetString("String_Improvement_SelectSkill")
@@ -1431,7 +1469,7 @@ namespace Chummer
                            new SelectAttribute(lstAbbrevs.ToArray())
                            {
                                Description = !string.IsNullOrEmpty(_strFriendlyName)
-                                   ? string.Format(GlobalSettings.CultureInfo,
+                                   ? StringExtensions.FastFormat(
                                        LanguageManager.GetString("String_Improvement_SelectAttributeNamed"),
                                        _strFriendlyName)
                                    : LanguageManager.GetString("String_Improvement_SelectAttribute")
@@ -1459,7 +1497,7 @@ namespace Chummer
                            new SelectSkill(_objCharacter)
                            {
                                Description = !string.IsNullOrEmpty(_strFriendlyName)
-                                   ? string.Format(GlobalSettings.CultureInfo,
+                                   ? StringExtensions.FastFormat(
                                        LanguageManager.GetString("String_Improvement_SelectSkillNamed"),
                                        _strFriendlyName)
                                    : LanguageManager.GetString("String_Improvement_SelectSkill")
@@ -1557,7 +1595,7 @@ namespace Chummer
             {
                 using (ThreadSafeForm<SelectText> frmPickText = ThreadSafeForm<SelectText>.Get(() => new SelectText
                        {
-                           Description = string.Format(GlobalSettings.CultureInfo,
+                           Description = StringExtensions.FastFormat(
                                LanguageManager.GetString("String_Improvement_SelectText"),
                                node["translate"]?.InnerTextViaPool() ?? node["name"]?.InnerTextViaPool())
                        }))
@@ -1606,7 +1644,7 @@ namespace Chummer
             {
                 using (ThreadSafeForm<SelectText> frmPickText = ThreadSafeForm<SelectText>.Get(() => new SelectText
                        {
-                           Description = string.Format(GlobalSettings.CultureInfo,
+                           Description = StringExtensions.FastFormat(
                                LanguageManager.GetString("String_Improvement_SelectText"),
                                node["translate"]?.InnerTextViaPool() ?? node["name"]?.InnerTextViaPool())
                        }))
@@ -1780,7 +1818,7 @@ namespace Chummer
                 Gear objNewGearToCreate = new Gear(_objCharacter);
                 try
                 {
-                    objNewGearToCreate.Create(xmlGearDataNode, intRating, lstWeapons, ForcedValue);
+                    objNewGearToCreate.Create(xmlGearDataNode, intRating, lstWeapons, ForcedValue, objParent: objParent);
 
                     if (objNewGearToCreate.InternalId.IsEmptyGuid())
                         throw new AbortedException();
@@ -1803,7 +1841,6 @@ namespace Chummer
                     if (objParent != null)
                     {
                         objParent.Children.Add(objNewGearToCreate);
-                        objNewGearToCreate.Parent = objParent;
                     }
                     else
                     {
@@ -1949,7 +1986,7 @@ namespace Chummer
             {
                 using (ThreadSafeForm<SelectText> frmPickText = ThreadSafeForm<SelectText>.Get(() => new SelectText
                        {
-                           Description = string.Format(GlobalSettings.CultureInfo,
+                           Description = StringExtensions.FastFormat(
                                LanguageManager.GetString("String_Improvement_SelectText"),
                                xmlProgram["translate"]?.InnerTextViaPool() ?? xmlProgram["name"]?.InnerTextViaPool())
                        }))
@@ -2015,7 +2052,7 @@ namespace Chummer
             {
                 using (ThreadSafeForm<SelectText> frmPickText = ThreadSafeForm<SelectText>.Get(() => new SelectText
                        {
-                           Description = string.Format(GlobalSettings.CultureInfo,
+                           Description = StringExtensions.FastFormat(
                                LanguageManager.GetString("String_Improvement_SelectText"),
                                xmlProgram["translate"]?.InnerTextViaPool() ?? xmlProgram["name"]?.InnerTextViaPool())
                        }))
@@ -2115,7 +2152,7 @@ namespace Chummer
                 }
                 else
                 {
-                    SelectedValue += "," + LanguageManager.GetString("String_Space") + objSelectedContact.Name;
+                    SelectedValue += LanguageManager.GetString("String_Comma") + LanguageManager.GetString("String_Space") + objSelectedContact.Name;
                 }
             }
         }
@@ -2179,7 +2216,7 @@ namespace Chummer
             decimal decAug = 0;
             int intMax = 0;
             int intAugMax = 0;
-            string strAttribute = bonusNode["name"]?.InnerTextViaPool();
+            string strAttribute = bonusNode["name"]?.InnerTextViaPool() ?? string.Empty;
 
             // Extract the modifiers.
             string strTemp = bonusNode["min"]?.InnerTextViaPool();
@@ -2208,11 +2245,12 @@ namespace Chummer
             if (xmlPrecedenceNode != null)
                 strUseUnique = "precedence" + xmlPrecedenceNode.Value;
 
-            if (bonusNode["affectbase"] != null)
+            if (bonusNode["affectbase"] != null && !string.IsNullOrEmpty(strAttribute))
                 strAttribute += "Base";
 
+            string strCondition = bonusNode["condition"]?.InnerTextViaPool() ?? string.Empty;
             CreateImprovement(strAttribute, _objImprovementSource, SourceName, Improvement.ImprovementType.Attribute,
-                strUseUnique, 0, 1, intMin, intMax, decAug, intAugMax);
+                strUseUnique, 0, 1, intMin, intMax, decAug, intAugMax, strCondition: strCondition);
         }
 
         // Add a paid increase to an attribute
@@ -2221,12 +2259,12 @@ namespace Chummer
             if (bonusNode == null)
                 throw new ArgumentNullException(nameof(bonusNode));
             string strAttrib = string.Empty;
-            int value = 1;
-            bonusNode.TryGetInt32FieldQuickly("val", ref value);
+            decimal decValue = 1;
+            bonusNode.TryGetDecFieldQuickly("val", ref decValue);
             if (bonusNode.TryGetStringFieldQuickly("name", ref strAttrib))
             {
                 CreateImprovement(strAttrib, _objImprovementSource, SourceName,
-                    Improvement.ImprovementType.Attributelevel, _strUnique, value);
+                    Improvement.ImprovementType.Attributelevel, _strUnique, decValue);
             }
             else if (bonusNode["options"] != null)
             {
@@ -2273,7 +2311,7 @@ namespace Chummer
                                        new SelectAttribute(lstAbbrevs.ToArray())
                                        {
                                            Description = !string.IsNullOrEmpty(_strFriendlyName)
-                                               ? string.Format(GlobalSettings.CultureInfo,
+                                               ? StringExtensions.FastFormat(
                                                                LanguageManager.GetString(
                                                                    "String_Improvement_SelectAttributeNamed"),
                                                                _strFriendlyName)
@@ -2296,7 +2334,7 @@ namespace Chummer
                 SelectedValue = strSelected;
 
                 CreateImprovement(SelectedValue, _objImprovementSource, SourceName,
-                                  Improvement.ImprovementType.Attributelevel, _strUnique, value);
+                                  Improvement.ImprovementType.Attributelevel, _strUnique, decValue);
             }
             else
             {
@@ -2309,17 +2347,17 @@ namespace Chummer
             if (bonusNode == null)
                 throw new ArgumentNullException(nameof(bonusNode));
             string strSkill = string.Empty;
-            int intValue = 1;
-            bonusNode.TryGetInt32FieldQuickly("val", ref intValue);
+            decimal decValue = 1;
+            bonusNode.TryGetDecFieldQuickly("val", ref decValue);
             if (bonusNode.TryGetStringFieldQuickly("name", ref strSkill))
             {
-                CreateImprovement(strSkill, _objImprovementSource, SourceName, Improvement.ImprovementType.SkillLevel, _strUnique, intValue);
+                CreateImprovement(strSkill, _objImprovementSource, SourceName, Improvement.ImprovementType.SkillLevel, _strUnique, decValue);
             }
             else if (bonusNode["selectskill"] != null)
             {
                 strSkill = ImprovementManager.DoSelectSkill(bonusNode["selectskill"], _objCharacter, _intRating, _strFriendlyName).Item1;
                 SelectedValue = strSkill;
-                CreateImprovement(strSkill, _objImprovementSource, SourceName, Improvement.ImprovementType.SkillLevel, _strUnique, intValue);
+                CreateImprovement(strSkill, _objImprovementSource, SourceName, Improvement.ImprovementType.SkillLevel, _strUnique, decValue);
             }
             else
             {
@@ -2458,7 +2496,7 @@ namespace Chummer
             {
                 string strSkill = ImprovementManager.DoSelectSkill(bonusNode["selectskill"], _objCharacter, _intRating, _strFriendlyName, true).Item1;
                 SelectedValue = strSkill;
-                CreateImprovement(strSkill, _objImprovementSource, SourceName, Improvement.ImprovementType.SkillLevel, _strUnique, (int)decVal.StandardRound());
+                CreateImprovement(strSkill, _objImprovementSource, SourceName, Improvement.ImprovementType.SkillLevel, _strUnique, decVal);
             }
             else
             {
@@ -2479,19 +2517,19 @@ namespace Chummer
             if (bonusNode == null)
                 throw new ArgumentNullException(nameof(bonusNode));
             string strSkillGroup = string.Empty;
-            int value = 1;
-            bonusNode.TryGetInt32FieldQuickly("val", ref value);
+            decimal decValue = 1;
+            bonusNode.TryGetDecFieldQuickly("val", ref decValue);
             if (bonusNode.TryGetStringFieldQuickly("name", ref strSkillGroup))
             {
                 CreateImprovement(strSkillGroup, _objImprovementSource, SourceName,
-                    Improvement.ImprovementType.SkillGroupLevel, _strUnique, value);
+                    Improvement.ImprovementType.SkillGroupLevel, _strUnique, decValue);
             }
             else if (bonusNode["selectskillgroup"] != null)
             {
                 strSkillGroup = ImprovementManager.DoSelectSkillGroup(bonusNode["selectskillgroup"], _objCharacter, _strFriendlyName);
                 SelectedValue = strSkillGroup;
                 CreateImprovement(strSkillGroup, _objImprovementSource, SourceName,
-                    Improvement.ImprovementType.SkillGroupLevel, _strUnique, value);
+                    Improvement.ImprovementType.SkillGroupLevel, _strUnique, decValue);
             }
             else
             {
@@ -3534,7 +3572,7 @@ namespace Chummer
                                 new SelectItem
                                 {
                                     Description = !string.IsNullOrEmpty(_strFriendlyName)
-                                        ? string.Format(GlobalSettings.CultureInfo,
+                                        ? StringExtensions.FastFormat(
                                             LanguageManager.GetString("String_Improvement_SelectSkillNamed"), _strFriendlyName)
                                         : LanguageManager.GetString("Title_SelectWeaponCategory")
                                 }))
@@ -3632,7 +3670,7 @@ namespace Chummer
                 using (ThreadSafeForm<SelectItem> frmPickWeapon = ThreadSafeForm<SelectItem>.Get(() => new SelectItem
                        {
                            Description = !string.IsNullOrEmpty(_strFriendlyName)
-                               ? string.Format(GlobalSettings.CultureInfo,
+                               ? StringExtensions.FastFormat(
                                    LanguageManager.GetString("String_Improvement_SelectSkillNamed"),
                                    _strFriendlyName)
                                : LanguageManager.GetString("Title_SelectWeapon")
@@ -3654,11 +3692,7 @@ namespace Chummer
 
                     string strSelected = frmPickWeapon.MyForm.SelectedItem;
 
-                    objSelectedWeapon = _objCharacter.Weapons.FirstOrDefault(x => x.InternalId == strSelected);
-                    if (objSelectedWeapon == null)
-                    {
-                        throw new AbortedException();
-                    }
+                    objSelectedWeapon = _objCharacter.Weapons.FirstOrDefault(x => x.InternalId == strSelected) ?? throw new AbortedException();
                 }
 
                 SelectedValue = objSelectedWeapon.Name;
@@ -3928,7 +3962,7 @@ namespace Chummer
                 throw new ArgumentNullException(nameof(bonusNode));
             using (ThreadSafeForm<SelectSide> frmPickSide = ThreadSafeForm<SelectSide>.Get(() => new SelectSide
             {
-                Description = string.Format(GlobalSettings.CultureInfo, LanguageManager.GetString("Label_SelectSide"), _strFriendlyName)
+                Description = StringExtensions.FastFormat(LanguageManager.GetString("Label_SelectSide"), _strFriendlyName)
             }))
             {
                 if (!string.IsNullOrEmpty(ForcedValue))
@@ -4164,7 +4198,7 @@ namespace Chummer
 
                         if (lstArts.Count == 0)
                         {
-                            Program.ShowScrollableMessageBox(string.Format(GlobalSettings.CultureInfo,
+                            Program.ShowScrollableMessageBox(StringExtensions.FastFormat(
                                 LanguageManager.GetString(
                                     "Message_Improvement_EmptySelectionListNamed"),
                                 SourceName));
@@ -4268,7 +4302,7 @@ namespace Chummer
 
                         if (lstMetamagics.Count == 0)
                         {
-                            Program.ShowScrollableMessageBox(string.Format(GlobalSettings.CultureInfo,
+                            Program.ShowScrollableMessageBox(StringExtensions.FastFormat(
                                 LanguageManager.GetString(
                                     "Message_Improvement_EmptySelectionListNamed"),
                                 SourceName));
@@ -4382,7 +4416,7 @@ namespace Chummer
 
                         if (lstEchoes.Count == 0)
                         {
-                            Program.ShowScrollableMessageBox(string.Format(GlobalSettings.CultureInfo,
+                            Program.ShowScrollableMessageBox(StringExtensions.FastFormat(
                                 LanguageManager.GetString(
                                     "Message_Improvement_EmptySelectionListNamed"),
                                 SourceName));
@@ -4461,6 +4495,8 @@ namespace Chummer
                 throw new ArgumentNullException(nameof(bonusNode));
 
             string strSelectedValue = ForcedValue;
+            if (string.IsNullOrEmpty(strSelectedValue))
+                strSelectedValue = bonusNode.Attributes?["select"]?.InnerTextViaPool() ?? string.Empty;
             if (string.IsNullOrEmpty(strSelectedValue))
                 strSelectedValue = ImprovementManager.DoSelectSkill(bonusNode, _objCharacter, _intRating, _strFriendlyName).Item1;
             SelectedValue = strSelectedValue;
@@ -4930,8 +4966,9 @@ namespace Chummer
         {
             if (bonusNode == null)
                 throw new ArgumentNullException(nameof(bonusNode));
+            string strCondition = bonusNode["condition"]?.InnerTextViaPool() ?? string.Empty;
             CreateImprovement(bonusNode["name"]?.InnerTextViaPool(), _objImprovementSource, SourceName,
-                Improvement.ImprovementType.SpellCategory, _strUnique, ImprovementManager.ValueToDec(_objCharacter, bonusNode["val"]?.InnerTextViaPool(), _intRating));
+                Improvement.ImprovementType.SpellCategory, _strUnique, ImprovementManager.ValueToDec(_objCharacter, bonusNode["val"]?.InnerTextViaPool(), _intRating), strCondition: strCondition);
         }
 
         // Check for dicepool bonuses for a specific Spell.
@@ -5178,7 +5215,7 @@ namespace Chummer
             {
                 using (ThreadSafeForm<SelectItem> frmPickItem = ThreadSafeForm<SelectItem>.Get(() => new SelectItem
                 {
-                    Description = string.Format(GlobalSettings.CultureInfo, LanguageManager.GetString("String_Improvement_SelectText"), _strFriendlyName)
+                    Description = StringExtensions.FastFormat(LanguageManager.GetString("String_Improvement_SelectText"), _strFriendlyName)
                 }))
                 {
                     frmPickItem.MyForm.SetGeneralItemsMode(nodeList.OfType<XPathNavigator>().Select(objNode =>
@@ -5250,7 +5287,7 @@ namespace Chummer
                 {
                     using (ThreadSafeForm<SelectItem> frmPickItem = ThreadSafeForm<SelectItem>.Get(() => new SelectItem
                     {
-                        Description = string.Format(GlobalSettings.CultureInfo,
+                        Description = StringExtensions.FastFormat(
                                                            LanguageManager.GetString("String_Improvement_SelectText"),
                                                            _strFriendlyName)
                     }))
@@ -5310,7 +5347,7 @@ namespace Chummer
                     throw new AbortedException();
                 using (ThreadSafeForm<SelectItem> frmPickItem = ThreadSafeForm<SelectItem>.Get(() => new SelectItem
                 {
-                    Description = string.Format(GlobalSettings.CultureInfo,
+                    Description = StringExtensions.FastFormat(
                                                        LanguageManager.GetString("String_Improvement_SelectText"),
                                                        _strFriendlyName)
                 }))
@@ -5351,7 +5388,7 @@ namespace Chummer
                 // Display the Select Item window and record the value that was entered.
                 using (ThreadSafeForm<SelectText> frmPickText = ThreadSafeForm<SelectText>.Get(() => new SelectText
                 {
-                    Description = string.Format(GlobalSettings.CultureInfo, LanguageManager.GetString("String_Improvement_SelectText"), _strFriendlyName)
+                    Description = StringExtensions.FastFormat(LanguageManager.GetString("String_Improvement_SelectText"), _strFriendlyName)
                 }))
                 {
                     if (!string.IsNullOrEmpty(LimitSelection))
@@ -5394,7 +5431,7 @@ namespace Chummer
                     {
                         if (lstWeapons.Count == 0)
                         {
-                            Program.ShowScrollableMessageBox(string.Format(GlobalSettings.CultureInfo,
+                            Program.ShowScrollableMessageBox(StringExtensions.FastFormat(
                                                                  LanguageManager.GetString(
                                                                      "Message_Improvement_EmptySelectionListNamed"),
                                                                  SourceName));
@@ -5403,7 +5440,7 @@ namespace Chummer
 
                         using (ThreadSafeForm<SelectItem> frmPickItem = ThreadSafeForm<SelectItem>.Get(() => new SelectItem
                         {
-                            Description = string.Format(GlobalSettings.CultureInfo,
+                            Description = StringExtensions.FastFormat(
                                                                LanguageManager.GetString(
                                                                    "String_Improvement_SelectText"), _strFriendlyName)
                         }))
@@ -5596,7 +5633,7 @@ namespace Chummer
 
                 if (lstItems.Count == 0)
                 {
-                    Program.ShowScrollableMessageBox(string.Format(GlobalSettings.CultureInfo,
+                    Program.ShowScrollableMessageBox(StringExtensions.FastFormat(
                                                                   LanguageManager.GetString(
                                                                       "Message_Improvement_EmptySelectionListNamed"),
                                                                   SourceName));
@@ -5736,7 +5773,7 @@ namespace Chummer
 
                 if (lstQualities.Count == 0)
                 {
-                    Program.ShowScrollableMessageBox(string.Format(GlobalSettings.CultureInfo,
+                    Program.ShowScrollableMessageBox(StringExtensions.FastFormat(
                                                                   LanguageManager.GetString(
                                                                       "Message_Improvement_EmptySelectionListNamed"),
                                                                   SourceName));
@@ -5769,6 +5806,9 @@ namespace Chummer
                     {
                         if (xmlQualityNodeList?.Count > 0)
                         {
+                            string strSpace = LanguageManager.GetString("String_Space");
+                            string strLeftPar = LanguageManager.GetString("String_LeftPar");
+                            string strRightPar = LanguageManager.GetString("String_RightPar");
                             foreach (XmlNode objXmlAddQuality in xmlQualityNodeList)
                             {
                                 strForceDiscountValue = objXmlAddQuality.SelectSingleNodeAndCacheExpressionAsNavigator("@select")?.Value ?? string.Empty;
@@ -5780,7 +5820,7 @@ namespace Chummer
                                 {
                                     string strDisplayName = objXmlQuality["translate"]?.InnerTextViaPool() ?? strName;
                                     if (!string.IsNullOrWhiteSpace(strForceDiscountValue))
-                                        strDisplayName += " (" + strForceDiscountValue + ")";
+                                        strDisplayName += strSpace + strLeftPar + strForceDiscountValue + strRightPar;
                                     lstQualities.Add(new ListItem(strName, strDisplayName));
                                 }
                             }
@@ -5789,7 +5829,7 @@ namespace Chummer
 
                     if (lstQualities.Count == 0)
                     {
-                        Program.ShowScrollableMessageBox(string.Format(GlobalSettings.CultureInfo,
+                        Program.ShowScrollableMessageBox(StringExtensions.FastFormat(
                                                              LanguageManager.GetString(
                                                                  "Message_Improvement_EmptySelectionListNamed"),
                                                              SourceName));
@@ -5839,7 +5879,7 @@ namespace Chummer
                     }
                 }
                 string strForceValue = objXmlBonusQuality?.SelectSingleNodeAndCacheExpressionAsNavigator("@select")?.Value;
-                bool blnDoesNotContributeToBP = !string.Equals(objXmlSelectedQuality?.SelectSingleNodeAndCacheExpressionAsNavigator("@contributetobp")?.Value, bool.TrueString, StringComparison.OrdinalIgnoreCase);
+                bool blnDoesNotContributeToBP = !string.Equals(objXmlBonusQuality?.SelectSingleNodeAndCacheExpressionAsNavigator("@contributetobp")?.Value, bool.TrueString, StringComparison.OrdinalIgnoreCase);
                 bool blnForced = objXmlBonusQuality?.SelectSingleNodeAndCacheExpressionAsNavigator("@forced")?.Value == bool.TrueString;
                 string strRating = objXmlBonusQuality?.SelectSingleNodeAndCacheExpressionAsNavigator("@rating")?.Value;
                 int intCount = string.IsNullOrEmpty(strRating) ? 1 : ImprovementManager.ValueToInt(_objCharacter, strRating, _intRating);
@@ -6073,6 +6113,8 @@ namespace Chummer
 
         /// <summary>
         /// Improvement type that adds to the available spirit types a character can summon.
+        /// Optional attributes: skill (skill name) and ratingdivisor (integer, default 1) —
+        /// prompts once per (skill TotalBaseRating / ratingdivisor) full increments (e.g. Dedicated Conjurer).
         /// </summary>
         /// <param name="bonusNode"></param>
         public void addspirit(XmlNode bonusNode)
@@ -6086,7 +6128,32 @@ namespace Chummer
             {
                 blnAddToSelected = Convert.ToBoolean(strAddToSelected, GlobalSettings.InvariantCultureInfo);
             }
-            AddSpiritOrSprite("traditions.xml", xmlAllowedSpirits, Improvement.ImprovementType.AddSpirit, blnAddToSelected, "Spirits");
+            int intSelections = 1;
+            string strSkill = bonusNode.Attributes?["skill"]?.InnerTextViaPool();
+            if (!string.IsNullOrEmpty(strSkill))
+            {
+                int intDivisor = GetSpiritOrSpriteRatingDivisor(bonusNode);
+                CreateImprovement(strSkill, _objImprovementSource, SourceName,
+                    Improvement.ImprovementType.AddSpiritSkill, _strUnique, intRating: intDivisor);
+                int intSkillRating = _objCharacter.SkillsSection.GetActiveSkill(strSkill)?.TotalBaseRating ?? 0;
+                intSelections = intSkillRating / intDivisor;
+            }
+            for (int i = 0; i < intSelections; ++i)
+            {
+                AddSpiritOrSprite("traditions.xml", xmlAllowedSpirits, Improvement.ImprovementType.AddSpirit, blnAddToSelected, "Spirits");
+            }
+        }
+
+        private static int GetSpiritOrSpriteRatingDivisor(XmlNode bonusNode)
+        {
+            string strDivisor = bonusNode.Attributes?["ratingdivisor"]?.InnerTextViaPool();
+            if (!string.IsNullOrEmpty(strDivisor)
+                && int.TryParse(strDivisor, NumberStyles.Integer, GlobalSettings.InvariantCultureInfo, out int intParsedDivisor)
+                && intParsedDivisor > 0)
+            {
+                return intParsedDivisor;
+            }
+            return 1;
         }
 
         /// <summary>
@@ -6152,7 +6219,12 @@ namespace Chummer
                     using (ThreadSafeForm<SelectItem> frmSelect = ThreadSafeForm<SelectItem>.Get(() => new SelectItem()))
                     {
                         frmSelect.MyForm.SetGeneralItemsMode(lstSpirits);
-                        frmSelect.MyForm.ForceItem(ForcedValue);
+                        frmSelect.MyForm.ForceItem(TakeNextForcedValue());
+                        frmSelect.MyForm.Description = !string.IsNullOrEmpty(_strFriendlyName)
+                            ? StringExtensions.FastFormat(
+                                LanguageManager.GetString("String_Improvement_SelectSpiritType"),
+                                _strFriendlyName)
+                            : LanguageManager.GetString("String_Improvement_SelectSpiritTypeGeneric");
                         if (frmSelect.ShowDialogSafe(_objCharacter) == DialogResult.Cancel)
                         {
                             throw new AbortedException();
@@ -7031,7 +7103,7 @@ namespace Chummer
                 string strLimitToSpecialization = bonusNode.Attributes?["limittospecialization"]?.InnerTextViaPool();
                 if (!string.IsNullOrEmpty(strLimitToSpecialization))
                     frmPickItem.MyForm.SetDropdownItemsMode(strLimitToSpecialization.SplitNoAlloc(',', StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim())
-                        .Where(x => objSkill.Specializations.All(y => y.Name != x)).Select(x => new ListItem(x, _objCharacter.TranslateExtra(x, GlobalSettings.Language, "skills.xml"))));
+                        .Where(x => !objSkill.HasSpecialization(x)).Select(x => new ListItem(x, _objCharacter.TranslateExtra(x, GlobalSettings.Language, "skills.xml"))));
                 else
                     frmPickItem.MyForm.SetGeneralItemsMode(objSkill.CGLSpecializations);
                 if (!string.IsNullOrEmpty(ForcedValue))

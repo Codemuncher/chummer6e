@@ -158,8 +158,8 @@ namespace Chummer.Backend.Equipment
         public void Create(XmlNode objXmlMod, int intRating, Vehicle objParent,
             string strForcedValue = "", bool blnSkipSelectForms = false, CancellationToken token = default)
         {
-            Utils.SafelyRunSynchronously(() => CreateCoreAsync(true, objXmlMod, intRating, objParent,
-                strForcedValue, blnSkipSelectForms, token), token);
+            Utils.SafelyRunSynchronously(t => CreateCoreAsync(true, objXmlMod, intRating, objParent,
+                strForcedValue, blnSkipSelectForms, t), token);
         }
 
         /// <summary>
@@ -291,16 +291,16 @@ namespace Chummer.Backend.Equipment
                         decMax = 1000000;
                     if (blnSync)
                     {
+                        string strDescription = StringExtensions.FastFormat(
+                                       LanguageManager.GetString("String_SelectVariableCost", token: token),
+                                       CurrentDisplayNameShort);
                         using (ThreadSafeForm<SelectNumber> frmPickNumber
                                // ReSharper disable once MethodHasAsyncOverloadWithCancellation
                                = ThreadSafeForm<SelectNumber>.Get(() => new SelectNumber(_objCharacter.Settings.MaxNuyenDecimals)
                                {
                                    Minimum = decMin,
                                    Maximum = decMax,
-                                   Description = string.Format(
-                                       GlobalSettings.CultureInfo,
-                                       LanguageManager.GetString("String_SelectVariableCost", token: token),
-                                       CurrentDisplayNameShort),
+                                   Description = strDescription,
                                    AllowCancel = false
                                }))
                         {
@@ -315,8 +315,7 @@ namespace Chummer.Backend.Equipment
                     }
                     else
                     {
-                        string strDescription = string.Format(
-                            GlobalSettings.CultureInfo,
+                        string strDescription = StringExtensions.FastFormat(
                             await LanguageManager.GetStringAsync("String_SelectVariableCost", token: token).ConfigureAwait(false),
                             await GetCurrentDisplayNameShortAsync(token).ConfigureAwait(false));
                         int intDecimalPlaces = await (await _objCharacter.GetSettingsAsync(token).ConfigureAwait(false)).GetMaxNuyenDecimalsAsync(token).ConfigureAwait(false);
@@ -472,9 +471,9 @@ namespace Chummer.Backend.Equipment
         /// </summary>
         /// <param name="objNode">XmlNode to load.</param>
         /// <param name="blnCopy">Are we loading a copy of an existing Vehicle Mod?</param>
-        public void Load(XmlNode objNode, bool blnCopy = false)
+        public void Load(XmlNode objNode, bool blnCopy = false, CancellationToken token = default)
         {
-            Utils.SafelyRunSynchronously(() => LoadCoreAsync(true, objNode, blnCopy));
+            Utils.SafelyRunSynchronously(t => LoadCoreAsync(true, objNode, blnCopy, t), token);
         }
 
         /// <summary>
@@ -572,8 +571,8 @@ namespace Chummer.Backend.Equipment
                             {
                                 objWeapon.ParentVehicle = Parent;
                                 objWeapon.ParentVehicleMod = this;
-                                // ReSharper disable once MethodHasAsyncOverloadWithCancellation
-                                objWeapon.Load(nodChild, blnCopy);
+                                // ReSharper disable once MethodHasAsyncOverload
+                                objWeapon.Load(nodChild, blnCopy, token);
                                 // ReSharper disable once MethodHasAsyncOverloadWithCancellation
                                 _lstVehicleWeapons.Add(objWeapon);
                             }
@@ -704,10 +703,10 @@ namespace Chummer.Backend.Equipment
             await objWriter.WriteElementStringAsync("page", await DisplayPageAsync(strLanguageToPrint, token).ConfigureAwait(false), token).ConfigureAwait(false);
             await objWriter.WriteElementStringAsync("included", IncludedInVehicle.ToString(GlobalSettings.InvariantCultureInfo), token).ConfigureAwait(false);
             await objWriter.WriteStartElementAsync("weapons", token).ConfigureAwait(false);
-            await Weapons.ForEachAsync(x => x.Print(objWriter, objCulture, strLanguageToPrint, token), token).ConfigureAwait(false);
+            await Weapons.ForEachAsync((x, t) => x.Print(objWriter, objCulture, strLanguageToPrint, t), token).ConfigureAwait(false);
             await objWriter.WriteEndElementAsync().ConfigureAwait(false);
             await objWriter.WriteStartElementAsync("cyberwares", token).ConfigureAwait(false);
-            await Cyberware.ForEachAsync(x => x.Print(objWriter, objCulture, strLanguageToPrint, token), token).ConfigureAwait(false);
+            await Cyberware.ForEachAsync((x, t) => x.Print(objWriter, objCulture, strLanguageToPrint, t), token).ConfigureAwait(false);
             await objWriter.WriteEndElementAsync().ConfigureAwait(false);
             if (GlobalSettings.PrintNotes)
                 await objWriter.WriteElementStringAsync("notes", await GetNotesAsync(token).ConfigureAwait(false), token).ConfigureAwait(false);
@@ -788,7 +787,7 @@ namespace Chummer.Backend.Equipment
 
             return _objCharacter.LoadDataXPath("vehicles.xml", strLanguage)
                                 .SelectSingleNodeAndCacheExpression(
-                                    "/chummer/categories/category[. = " + Category.CleanXPath() + "]/@translate")?.Value
+                                    "/chummer/modcategories/category[. = " + Category.CleanXPath() + "]/@translate")?.Value
                    ?? Category;
         }
 
@@ -803,7 +802,7 @@ namespace Chummer.Backend.Equipment
             return (await _objCharacter.LoadDataXPathAsync("vehicles.xml", strLanguage, token: token)
                     .ConfigureAwait(false))
                 .SelectSingleNodeAndCacheExpression(
-                    "/chummer/categories/category[. = " + Category.CleanXPath() + "]/@translate",
+                    "/chummer/modcategories/category[. = " + Category.CleanXPath() + "]/@translate",
                     token: token)?.Value ?? Category;
         }
 
@@ -855,12 +854,17 @@ namespace Chummer.Backend.Equipment
         /// <summary>
         /// Processes a string into an int based on logical processing.
         /// </summary>
-        public int ProcessRatingString(string strExpression, int intRating) => ProcessRatingStringAsDec(strExpression, () => intRating).StandardRound();
+        public int ProcessRatingString(string strExpression, int intRating, CancellationToken token = default) => ProcessRatingStringAsDec(strExpression, () => intRating, token).StandardRound();
 
         /// <summary>
         /// Processes a string into an int based on logical processing.
         /// </summary>
-        public int ProcessRatingString(string strExpression, Func<int> funcRating) => ProcessRatingStringAsDec(strExpression, funcRating).StandardRound();
+        public int ProcessRatingString(string strExpression, Func<int> funcRating, CancellationToken token = default) => ProcessRatingStringAsDec(strExpression, funcRating, token).StandardRound();
+
+        /// <summary>
+        /// Processes a string into an int based on logical processing.
+        /// </summary>
+        public int ProcessRatingString(string strExpression, Func<CancellationToken, int> funcRating, CancellationToken token = default) => ProcessRatingStringAsDec(strExpression, funcRating, token).StandardRound();
 
         /// <summary>
         /// Processes a string into an int based on logical processing.
@@ -881,24 +885,39 @@ namespace Chummer.Backend.Equipment
         }
 
         /// <summary>
-        /// Processes a string into a decimal based on logical processing.
+        /// Processes a string into an int based on logical processing.
         /// </summary>
-        public decimal ProcessRatingStringAsDec(string strExpression, int intRating) => ProcessRatingStringAsDec(strExpression, () => intRating, out bool _);
-
-        /// <summary>
-        /// Processes a string into a decimal based on logical processing.
-        /// </summary>
-        public decimal ProcessRatingStringAsDec(string strExpression, Func<int> funcRating) => ProcessRatingStringAsDec(strExpression, funcRating, out bool _);
-
-        /// <summary>
-        /// Processes a string into a decimal based on logical processing.
-        /// </summary>
-        public decimal ProcessRatingStringAsDec(string strExpression, Func<int> funcRating, out bool blnIsSuccess)
+        public async Task<int> ProcessRatingStringAsync(string strExpression, Func<CancellationToken, Task<int>> funcRating, CancellationToken token = default)
         {
+            token.ThrowIfCancellationRequested();
+            return (await ProcessRatingStringAsDecAsync(strExpression, funcRating, token).ConfigureAwait(false)).Item1.StandardRound();
+        }
+
+        /// <summary>
+        /// Processes a string into a decimal based on logical processing.
+        /// </summary>
+        public decimal ProcessRatingStringAsDec(string strExpression, int intRating, CancellationToken token = default) => ProcessRatingStringAsDec(strExpression, () => intRating, out bool _, token);
+
+        /// <summary>
+        /// Processes a string into a decimal based on logical processing.
+        /// </summary>
+        public decimal ProcessRatingStringAsDec(string strExpression, Func<CancellationToken, int> funcRating, CancellationToken token = default) => ProcessRatingStringAsDec(strExpression, funcRating, out bool _, token);
+
+        /// <summary>
+        /// Processes a string into a decimal based on logical processing.
+        /// </summary>
+        public decimal ProcessRatingStringAsDec(string strExpression, Func<int> funcRating, CancellationToken token = default) => ProcessRatingStringAsDec(strExpression, funcRating, out bool _, token);
+
+        /// <summary>
+        /// Processes a string into a decimal based on logical processing.
+        /// </summary>
+        public decimal ProcessRatingStringAsDec(string strExpression, Func<int> funcRating, out bool blnIsSuccess, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
             blnIsSuccess = true;
             if (string.IsNullOrEmpty(strExpression))
                 return 0;
-            strExpression = strExpression.ProcessFixedValuesString(funcRating).TrimStart('+');
+            strExpression = strExpression.ProcessFixedValuesString(funcRating, token).TrimStartNoAlloc('+');
             if (strExpression.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decValue))
             {
                 blnIsSuccess = false;
@@ -906,6 +925,7 @@ namespace Chummer.Backend.Equipment
                 {
                     using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdValue))
                     {
+                        token.ThrowIfCancellationRequested();
                         sbdValue.Append(strExpression);
                         if (strExpression.Contains("Rating"))
                         {
@@ -933,12 +953,12 @@ namespace Chummer.Backend.Equipment
                         Vehicle objVehicle = Parent;
                         if (objVehicle != null)
                         {
-                            objVehicle.ProcessAttributesInXPath(sbdValue, strExpression, this);
+                            objVehicle.ProcessAttributesInXPath(sbdValue, strExpression, this, token: token);
                         }
                         else
                         {
                             Vehicle.FillAttributesInXPathWithDummies(sbdValue);
-                            _objCharacter.ProcessAttributesInXPath(sbdValue, strExpression);
+                            _objCharacter.ProcessAttributesInXPath(sbdValue, strExpression, token: token);
                         }
                         strExpression = sbdValue.ToString();
                     }
@@ -946,7 +966,73 @@ namespace Chummer.Backend.Equipment
                 // This is first converted to a decimal and rounded up since some items have a multiplier that is not a whole number, such as 2.5.
                 object objProcess;
                 (blnIsSuccess, objProcess)
-                    = CommonFunctions.EvaluateInvariantXPath(strExpression);
+                    = CommonFunctions.EvaluateInvariantXPath(strExpression, token);
+                if (blnIsSuccess)
+                    return Convert.ToDecimal((double)objProcess);
+            }
+
+            return decValue;
+        }
+
+        /// <summary>
+        /// Processes a string into a decimal based on logical processing.
+        /// </summary>
+        public decimal ProcessRatingStringAsDec(string strExpression, Func<CancellationToken, int> funcRating, out bool blnIsSuccess, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            blnIsSuccess = true;
+            if (string.IsNullOrEmpty(strExpression))
+                return 0;
+            strExpression = strExpression.ProcessFixedValuesString(funcRating, token).TrimStartNoAlloc('+');
+            if (strExpression.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decValue))
+            {
+                blnIsSuccess = false;
+                if (strExpression.HasValuesNeedingReplacementForXPathProcessing())
+                {
+                    using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdValue))
+                    {
+                        token.ThrowIfCancellationRequested();
+                        sbdValue.Append(strExpression);
+                        if (strExpression.Contains("Rating"))
+                        {
+                            string strRating = funcRating(token).ToString(GlobalSettings.InvariantCultureInfo);
+                            sbdValue.Replace("{Rating}", strRating);
+                            sbdValue.Replace("Rating", strRating);
+                        }
+                        if (strExpression.Contains("Parent Cost") || strExpression.Contains("Parent Slots"))
+                        {
+                            WeaponMount objMount = WeaponMountParent;
+                            if (objMount != null)
+                            {
+                                if (strExpression.Contains("Parent Cost"))
+                                {
+                                    string strMountCost = objMount.OwnCost.ToString(GlobalSettings.InvariantCultureInfo);
+                                    sbdValue.Replace("{Parent Cost}", strMountCost).Replace("Parent Cost", strMountCost);
+                                }
+                                if (strExpression.Contains("Parent Slots"))
+                                {
+                                    string strMountCost = objMount.CalculatedSlots.ToString(GlobalSettings.InvariantCultureInfo);
+                                    sbdValue.Replace("{Parent Slots}", strMountCost).Replace("Parent Slots", strMountCost);
+                                }
+                            }
+                        }
+                        Vehicle objVehicle = Parent;
+                        if (objVehicle != null)
+                        {
+                            objVehicle.ProcessAttributesInXPath(sbdValue, strExpression, this, token: token);
+                        }
+                        else
+                        {
+                            Vehicle.FillAttributesInXPathWithDummies(sbdValue);
+                            _objCharacter.ProcessAttributesInXPath(sbdValue, strExpression, token: token);
+                        }
+                        strExpression = sbdValue.ToString();
+                    }
+                }
+                // This is first converted to a decimal and rounded up since some items have a multiplier that is not a whole number, such as 2.5.
+                object objProcess;
+                (blnIsSuccess, objProcess)
+                    = CommonFunctions.EvaluateInvariantXPath(strExpression, token);
                 if (blnIsSuccess)
                     return Convert.ToDecimal((double)objProcess);
             }
@@ -968,7 +1054,7 @@ namespace Chummer.Backend.Equipment
             if (string.IsNullOrEmpty(strExpression))
                 return new ValueTuple<decimal, bool>(0, true);
             bool blnIsSuccess = true;
-            strExpression = (await strExpression.ProcessFixedValuesStringAsync(funcRating, token).ConfigureAwait(false)).TrimStart('+');
+            strExpression = (await strExpression.ProcessFixedValuesStringAsync(funcRating, token).ConfigureAwait(false)).TrimStartNoAlloc('+');
             if (strExpression.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decValue))
             {
                 if (strExpression.HasValuesNeedingReplacementForXPathProcessing())
@@ -979,6 +1065,70 @@ namespace Chummer.Backend.Equipment
                         if (strExpression.Contains("Rating"))
                         {
                             string strRating = (await funcRating().ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo);
+                            sbdValue.Replace("{Rating}", strRating);
+                            sbdValue.Replace("Rating", strRating);
+                        }
+                        if (strExpression.Contains("Parent Cost") || strExpression.Contains("Parent Slots"))
+                        {
+                            WeaponMount objMount = WeaponMountParent;
+                            if (objMount != null)
+                            {
+                                if (strExpression.Contains("Parent Cost"))
+                                {
+                                    string strMountCost = (await objMount.GetOwnCostAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo);
+                                    sbdValue.Replace("{Parent Cost}", strMountCost).Replace("Parent Cost", strMountCost);
+                                }
+                                if (strExpression.Contains("Parent Slots"))
+                                {
+                                    string strMountSlots = (await objMount.GetCalculatedSlotsAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo);
+                                    sbdValue.Replace("{Parent Slots}", strMountSlots).Replace("Parent Slots", strMountSlots);
+                                }
+                            }
+                        }
+                        Vehicle objVehicle = Parent;
+                        if (objVehicle != null)
+                        {
+                            await objVehicle.ProcessAttributesInXPathAsync(sbdValue, strExpression, this, token: token).ConfigureAwait(false);
+                        }
+                        else
+                        {
+                            Vehicle.FillAttributesInXPathWithDummies(sbdValue);
+                            await _objCharacter
+                                .ProcessAttributesInXPathAsync(sbdValue, strExpression, token: token).ConfigureAwait(false);
+                        }
+                        strExpression = sbdValue.ToString();
+                    }
+                }
+                object objProcess;
+                (blnIsSuccess, objProcess)
+                    = await CommonFunctions.EvaluateInvariantXPathAsync(strExpression, token).ConfigureAwait(false);
+                if (blnIsSuccess)
+                    return new ValueTuple<decimal, bool>(Convert.ToDecimal((double)objProcess), true);
+            }
+
+            return new ValueTuple<decimal, bool>(decValue, blnIsSuccess);
+        }
+
+        /// <summary>
+        /// Processes a string into an int based on logical processing.
+        /// </summary>
+        public async Task<ValueTuple<decimal, bool>> ProcessRatingStringAsDecAsync(string strExpression, Func<CancellationToken, Task<int>> funcRating, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (string.IsNullOrEmpty(strExpression))
+                return new ValueTuple<decimal, bool>(0, true);
+            bool blnIsSuccess = true;
+            strExpression = (await strExpression.ProcessFixedValuesStringAsync(funcRating, token).ConfigureAwait(false)).TrimStartNoAlloc('+');
+            if (strExpression.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decValue))
+            {
+                if (strExpression.HasValuesNeedingReplacementForXPathProcessing())
+                {
+                    using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdValue))
+                    {
+                        sbdValue.Append(strExpression);
+                        if (strExpression.Contains("Rating"))
+                        {
+                            string strRating = (await funcRating(token).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo);
                             sbdValue.Replace("{Rating}", strRating);
                             sbdValue.Replace("Rating", strRating);
                         }
@@ -1570,8 +1720,8 @@ namespace Chummer.Backend.Equipment
                 return;
             if (WeaponMountParent?.Parent != value)
                 await SetWeaponMountParentAsync(null, token).ConfigureAwait(false);
-            await Weapons.ForEachWithSideEffectsAsync(x => x.SetParentVehicleAsync(value, token), token).ConfigureAwait(false);
-            await Cyberware.ForEachWithSideEffectsAsync(x => x.SetParentVehicleAsync(value, token), token).ConfigureAwait(false);
+            await Weapons.ForEachWithSideEffectsAsync((x, t) => x.SetParentVehicleAsync(value, t), token).ConfigureAwait(false);
+            await Cyberware.ForEachWithSideEffectsAsync((x, t) => x.SetParentVehicleAsync(value, t), token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -1671,7 +1821,7 @@ namespace Chummer.Backend.Equipment
                         string[] astrValue = strValue.SplitFixedSizePooledArray('[', 2);
                         try
                         {
-                            string strAvailCode = astrValue[1].Trim('[', ']');
+                            string strAvailCode = astrValue[1].TrimNoAlloc('[', ']');
                             int.TryParse(astrValue[0], NumberStyles.Any, GlobalSettings.InvariantCultureInfo,
                                 out int intMax);
                             int intRating = Rating;
@@ -1750,20 +1900,20 @@ namespace Chummer.Backend.Equipment
             if (strAvail.Length > 0)
             {
                 // Reordered to process fixed value strings
-                strAvail = await strAvail.ProcessFixedValuesStringAsync(() => GetRatingAsync(token), token).ConfigureAwait(false);
+                strAvail = await strAvail.ProcessFixedValuesStringAsync(GetRatingAsync, token).ConfigureAwait(false);
 
                 if (strAvail.StartsWith("Range(", StringComparison.Ordinal))
                 {
                     // If the Availability code is based on the current Rating of the item, separate the Availability string into an array and find the first bracket that the Rating is lower than or equal to.
                     foreach (string strValue in (await strAvail.CheapReplaceAsync("MaxRating",
-                            async () => (await GetMaxRatingAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo),
+                            async t => (await GetMaxRatingAsync(t).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo),
                             token: token).ConfigureAwait(false)).TrimStartOnce("Range(", true).TrimEndOnce(')')
                         .SplitNoAlloc(',', StringSplitOptions.RemoveEmptyEntries))
                     {
                         string[] astrValue = strValue.SplitFixedSizePooledArray('[', 2);
                         try
                         {
-                            string strAvailCode = astrValue[1].Trim('[', ']');
+                            string strAvailCode = astrValue[1].TrimNoAlloc('[', ']');
                             int.TryParse(astrValue[0], NumberStyles.Any, GlobalSettings.InvariantCultureInfo,
                                 out int intMax);
                             int intRating = await GetRatingAsync(token).ConfigureAwait(false);
@@ -1786,30 +1936,30 @@ namespace Chummer.Backend.Equipment
                 }
 
                 blnModifyParentAvail = strAvail.StartsWith('+', '-');
-                intAvail += await ProcessRatingStringAsync(strAvail, () => GetRatingAsync(token), token).ConfigureAwait(false);
+                intAvail += await ProcessRatingStringAsync(strAvail, GetRatingAsync, token).ConfigureAwait(false);
             }
 
             if (blnCheckChildren)
             {
                 // Run through cyberware children and increase the Avail by any Mod whose Avail starts with "+" or "-".
-                intAvail += await Cyberware.SumAsync(x => x.ParentID != InternalId, async objChild =>
+                intAvail += await Cyberware.SumAsync(x => x.ParentID != InternalId, async (objChild, t) =>
                 {
                     AvailabilityValue objLoopAvailTuple
-                        = await objChild.TotalAvailTupleAsync(token: token).ConfigureAwait(false);
+                        = await objChild.TotalAvailTupleAsync(token: t).ConfigureAwait(false);
                     if (objLoopAvailTuple.Suffix == 'F')
                         chrLastAvailChar = 'F';
                     else if (chrLastAvailChar != 'F' && objLoopAvailTuple.Suffix == 'R')
                         chrLastAvailChar = 'R';
-                    return objLoopAvailTuple.AddToParent ? await objLoopAvailTuple.GetValueAsync(token).ConfigureAwait(false) : 0;
-                }, token).ConfigureAwait(false) + await Weapons.SumAsync(x => x.ParentID != InternalId, async objChild =>
+                    return objLoopAvailTuple.AddToParent ? await objLoopAvailTuple.GetValueAsync(t).ConfigureAwait(false) : 0;
+                }, token).ConfigureAwait(false) + await Weapons.SumAsync(x => x.ParentID != InternalId, async (objChild, t) =>
                 {
                     AvailabilityValue objLoopAvailTuple
-                        = await objChild.TotalAvailTupleAsync(token: token).ConfigureAwait(false);
+                        = await objChild.TotalAvailTupleAsync(token: t).ConfigureAwait(false);
                     if (objLoopAvailTuple.Suffix == 'F')
                         chrLastAvailChar = 'F';
                     else if (chrLastAvailChar != 'F' && objLoopAvailTuple.Suffix == 'R')
                         chrLastAvailChar = 'R';
-                    return objLoopAvailTuple.AddToParent ? await objLoopAvailTuple.GetValueAsync(token).ConfigureAwait(false) : 0;
+                    return objLoopAvailTuple.AddToParent ? await objLoopAvailTuple.GetValueAsync(t).ConfigureAwait(false) : 0;
                 }, token).ConfigureAwait(false);
             }
 
@@ -1868,7 +2018,7 @@ namespace Chummer.Backend.Equipment
 
                 if (strSecondHalf.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decValue))
                 {
-                    strSecondHalf = strSecondHalf.Trim('[', ']');
+                    strSecondHalf = strSecondHalf.TrimNoAlloc('[', ']');
                     decValue = ProcessRatingStringAsDec(strFirstHalf, () => Rating, out bool blnIsSuccess);
                     strSecondHalf = "[" + (blnIsSuccess ? decValue.ToString("#,0.##", objCulture) : strSecondHalf) + "]";
                 }
@@ -1914,7 +2064,7 @@ namespace Chummer.Backend.Equipment
             if (string.IsNullOrEmpty(strReturn))
                 return 0.0m.ToString("#,0.##", objCulture);
 
-            strReturn = await strReturn.ProcessFixedValuesStringAsync(() => GetRatingAsync(token), token).ConfigureAwait(false);
+            strReturn = await strReturn.ProcessFixedValuesStringAsync(GetRatingAsync, token).ConfigureAwait(false);
 
             int intPos = strReturn.IndexOf("/[", StringComparison.Ordinal);
             if (intPos != -1)
@@ -1930,12 +2080,12 @@ namespace Chummer.Backend.Equipment
                     strReturn = "*";
                 else
                 {
-                    strFirstHalf = await strFirstHalf.ProcessFixedValuesStringAsync(() => GetRatingAsync(token), token).ConfigureAwait(false);
+                    strFirstHalf = await strFirstHalf.ProcessFixedValuesStringAsync(GetRatingAsync, token).ConfigureAwait(false);
 
                     if (strFirstHalf.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decValue2))
                     {
                         bool blnIsSuccess;
-                        (decValue2, blnIsSuccess) = await ProcessRatingStringAsDecAsync(strFirstHalf, () => GetRatingAsync(token), token).ConfigureAwait(false);
+                        (decValue2, blnIsSuccess) = await ProcessRatingStringAsDecAsync(strFirstHalf, GetRatingAsync, token).ConfigureAwait(false);
                         strReturn = blnIsSuccess ? decValue2.ToString("#,0.##", objCulture) : strFirstHalf;
                     }
                     else
@@ -1947,9 +2097,9 @@ namespace Chummer.Backend.Equipment
 
                 if (strSecondHalf.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decValue))
                 {
-                    strSecondHalf = strSecondHalf.Trim('[', ']');
+                    strSecondHalf = strSecondHalf.TrimNoAlloc('[', ']');
                     bool blnIsSuccess;
-                    (decValue, blnIsSuccess) = await ProcessRatingStringAsDecAsync(strSecondHalf, () => GetRatingAsync(token), token).ConfigureAwait(false);
+                    (decValue, blnIsSuccess) = await ProcessRatingStringAsDecAsync(strSecondHalf, GetRatingAsync, token).ConfigureAwait(false);
                     strSecondHalf = "[" + (blnIsSuccess ? decValue.ToString("#,0.##", objCulture) : strSecondHalf) + "]";
                 }
                 else
@@ -1966,7 +2116,7 @@ namespace Chummer.Backend.Equipment
                 if (blnSquareBrackets)
                     strCapacity = strCapacity.Substring(1, strCapacity.Length - 2);
                 bool blnIsSuccess;
-                (decReturn, blnIsSuccess) = await ProcessRatingStringAsDecAsync(strCapacity, () => GetRatingAsync(token), token).ConfigureAwait(false);
+                (decReturn, blnIsSuccess) = await ProcessRatingStringAsDecAsync(strCapacity, GetRatingAsync, token).ConfigureAwait(false);
                 strReturn = blnIsSuccess ? decReturn.ToString("#,0.##", objCulture) : strCapacity;
                 if (blnSquareBrackets)
                     strReturn = "[" + strReturn + "]";
@@ -2051,9 +2201,9 @@ namespace Chummer.Backend.Equipment
                 decimal.TryParse(strBaseCapacity, NumberStyles.Any, GlobalSettings.InvariantCultureInfo, out decimal decReturn);
                 return decReturn
                               // Run through its Children and deduct the Capacity costs.
-                              - await Cyberware.SumAsync(async objCyberware =>
+                              - await Cyberware.SumAsync(async (objCyberware, t) =>
                               {
-                                  string strCapacity = await objCyberware.GetCalculatedCapacityAsync(GlobalSettings.InvariantCultureInfo, token).ConfigureAwait(false);
+                                  string strCapacity = await objCyberware.GetCalculatedCapacityAsync(GlobalSettings.InvariantCultureInfo, t).ConfigureAwait(false);
                                   int intPos = strCapacity.IndexOf("/[", StringComparison.Ordinal);
                                   if (intPos != -1)
                                       strCapacity = strCapacity.Substring(intPos + 2,
@@ -2073,9 +2223,9 @@ namespace Chummer.Backend.Equipment
                 decimal.TryParse(await GetCalculatedCapacityAsync(GlobalSettings.InvariantCultureInfo, token).ConfigureAwait(false), NumberStyles.Any, GlobalSettings.InvariantCultureInfo, out decimal decReturn);
                 return decReturn
                        // Run through its Children and deduct the Capacity costs.
-                       - await Cyberware.SumAsync(async objCyberware =>
+                       - await Cyberware.SumAsync(async (objCyberware, t) =>
                        {
-                           string strCapacity = await objCyberware.GetCalculatedCapacityAsync(GlobalSettings.InvariantCultureInfo, token).ConfigureAwait(false);
+                           string strCapacity = await objCyberware.GetCalculatedCapacityAsync(GlobalSettings.InvariantCultureInfo, t).ConfigureAwait(false);
                            int intPos = strCapacity.IndexOf("/[", StringComparison.Ordinal);
                            if (intPos != -1)
                                strCapacity = strCapacity.Substring(intPos + 2,
@@ -2098,7 +2248,7 @@ namespace Chummer.Backend.Equipment
             {
                 if (Capacity.Contains('[') && !Capacity.Contains("/["))
                     return CalculatedCapacity;
-                return string.Format(GlobalSettings.CultureInfo, LanguageManager.GetString("String_CapacityRemaining"),
+                return StringExtensions.FastFormat(LanguageManager.GetString("String_CapacityRemaining"),
                     CalculatedCapacity, CapacityRemaining.ToString("#,0.##", GlobalSettings.CultureInfo));
             }
         }
@@ -2108,7 +2258,7 @@ namespace Chummer.Backend.Equipment
             token.ThrowIfCancellationRequested();
             if (Capacity.Contains('[') && !Capacity.Contains("/["))
                 return await GetCalculatedCapacityAsync(token).ConfigureAwait(false);
-            return string.Format(GlobalSettings.CultureInfo, await LanguageManager.GetStringAsync("String_CapacityRemaining", token: token).ConfigureAwait(false),
+            return StringExtensions.FastFormat(await LanguageManager.GetStringAsync("String_CapacityRemaining", token: token).ConfigureAwait(false),
                 await GetCalculatedCapacityAsync(token).ConfigureAwait(false), (await GetCapacityRemainingAsync(token).ConfigureAwait(false)).ToString("#,0.##", GlobalSettings.CultureInfo));
         }
 
@@ -2131,14 +2281,14 @@ namespace Chummer.Backend.Equipment
                         .Replace("{Parent Slots}", strValue).Replace("Parent Slots", strValue)
                         .Replace("{Slots}", strValue).Replace("Slots", strValue);
                 }
-                decReturn = (await ProcessRatingStringAsDecAsync(strCostExpr, () => GetRatingAsync(token), token).ConfigureAwait(false)).Item1;
+                decReturn = (await ProcessRatingStringAsDecAsync(strCostExpr, GetRatingAsync, token).ConfigureAwait(false)).Item1;
                 
                 if (DiscountCost)
                     decReturn *= 0.9m;
             }
 
-            return decReturn + await Weapons.SumAsync(x => x.ParentID != InternalId, x => x.GetTotalCostAsync(token), token).ConfigureAwait(false)
-                             + await Cyberware.SumAsync(x => x.ParentID != InternalId, x => x.GetTotalCostAsync(token), token).ConfigureAwait(false);
+            return decReturn + await Weapons.SumAsync(x => x.ParentID != InternalId, (x, t) => x.GetTotalCostAsync(t), token).ConfigureAwait(false)
+                             + await Cyberware.SumAsync(x => x.ParentID != InternalId, (x, t) => x.GetTotalCostAsync(t), token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -2149,8 +2299,8 @@ namespace Chummer.Backend.Equipment
         public async Task<decimal> GetTotalCostAsync(CancellationToken token = default)
         {
             return (IncludedInVehicle ? 0 : await GetOwnCostAsync(token).ConfigureAwait(false))
-                   + await Weapons.SumAsync(x => x.GetTotalCostAsync(token), token).ConfigureAwait(false)
-                   + await Cyberware.SumAsync(x => x.GetTotalCostAsync(token), token).ConfigureAwait(false);
+                   + await Weapons.SumAsync((x, t) => x.GetTotalCostAsync(t), token).ConfigureAwait(false)
+                   + await Cyberware.SumAsync((x, t) => x.GetTotalCostAsync(t), token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -2183,7 +2333,7 @@ namespace Chummer.Backend.Equipment
             if (string.IsNullOrEmpty(strCostExpr))
                 return 0;
 
-            decimal decReturn = (await ProcessRatingStringAsDecAsync(strCostExpr, () => GetRatingAsync(token), token).ConfigureAwait(false)).Item1;
+            decimal decReturn = (await ProcessRatingStringAsDecAsync(strCostExpr, GetRatingAsync, token).ConfigureAwait(false)).Item1;
             
             if (DiscountCost)
                 decReturn *= 0.9m;
@@ -2199,7 +2349,7 @@ namespace Chummer.Backend.Equipment
         /// <summary>
         /// The number of Slots the Mod consumes.
         /// </summary>
-        public Task<int> GetCalculatedSlotsAsync(CancellationToken token = default) => ProcessRatingStringAsync(Slots, () => GetRatingAsync(token), token);
+        public Task<int> GetCalculatedSlotsAsync(CancellationToken token = default) => ProcessRatingStringAsync(Slots, GetRatingAsync, token);
 
         /// <summary>
         /// The name of the object as it should be displayed on printouts (translated name only).
@@ -2236,14 +2386,16 @@ namespace Chummer.Backend.Equipment
         {
             string strReturn = DisplayNameShort(strLanguage);
             string strSpace = LanguageManager.GetString("String_Space", strLanguage);
+            string strLeftPar = LanguageManager.GetString("String_LeftPar", strLanguage);
+            string strRightPar = LanguageManager.GetString("String_RightPar", strLanguage);
             if (!string.IsNullOrEmpty(Extra))
-                strReturn += strSpace + "(" + _objCharacter.TranslateExtra(Extra, strLanguage) + ")";
+                strReturn += string.Concat(strSpace, strLeftPar, _objCharacter.TranslateExtra(Extra, strLanguage), strRightPar);
             int intRating = Rating;
             if (intRating > 0)
             {
                 if (objCulture == null)
                     objCulture = GlobalSettings.CultureInfo;
-                strReturn += strSpace + "(" + LanguageManager.GetString(RatingLabel, strLanguage) + strSpace + intRating.ToString(objCulture) + ")";
+                strReturn += strSpace.ConcatFast(strLeftPar, LanguageManager.GetString(RatingLabel, strLanguage), strSpace, intRating.ToString(objCulture), strRightPar);
             }
             return strReturn;
         }
@@ -2255,14 +2407,16 @@ namespace Chummer.Backend.Equipment
         {
             string strReturn = await DisplayNameShortAsync(strLanguage, token).ConfigureAwait(false);
             string strSpace = await LanguageManager.GetStringAsync("String_Space", strLanguage, token: token).ConfigureAwait(false);
+            string strLeftPar = await LanguageManager.GetStringAsync("String_LeftPar", strLanguage, token: token).ConfigureAwait(false);
+            string strRightPar = await LanguageManager.GetStringAsync("String_RightPar", strLanguage, token: token).ConfigureAwait(false);
             if (!string.IsNullOrEmpty(Extra))
-                strReturn += strSpace + "(" + await _objCharacter.TranslateExtraAsync(Extra, strLanguage, token: token).ConfigureAwait(false) + ")";
+                strReturn += strSpace + strLeftPar + await _objCharacter.TranslateExtraAsync(Extra, strLanguage, token: token).ConfigureAwait(false) + strRightPar;
             int intRating = await GetRatingAsync(token).ConfigureAwait(false);
             if (intRating > 0)
             {
                 if (objCulture == null)
                     objCulture = GlobalSettings.CultureInfo;
-                strReturn += strSpace + "(" + await LanguageManager.GetStringAsync(RatingLabel, strLanguage, token: token).ConfigureAwait(false) + strSpace + intRating.ToString(objCulture) + ")";
+                strReturn += strSpace.ConcatFast(strLeftPar, await LanguageManager.GetStringAsync(RatingLabel, strLanguage, token: token).ConfigureAwait(false), strSpace, intRating.ToString(objCulture), strRightPar);
             }
             return strReturn;
         }
@@ -2366,17 +2520,17 @@ namespace Chummer.Backend.Equipment
 
             int intBonus = 0;
 
-            await Cyberware.ForEachAsync(async objChild =>
+            await Cyberware.ForEachAsync(async (objChild, t) =>
             {
                 switch (objChild.Name)
                 {
                     // If the limb has Customized Strength, this is its new base value.
                     case "Customized Strength":
-                        intAttribute = await objChild.GetRatingAsync(true, token).ConfigureAwait(false);
+                        intAttribute = await objChild.GetRatingAsync(true, t).ConfigureAwait(false);
                         break;
                     // If the limb has Enhanced Strength, this adds to the limb's value.
                     case "Enhanced Strength":
-                        intBonus = await objChild.GetRatingAsync(true, token).ConfigureAwait(false);
+                        intBonus = await objChild.GetRatingAsync(true, t).ConfigureAwait(false);
                         break;
                 }
             }, token: token).ConfigureAwait(false);
@@ -2403,17 +2557,17 @@ namespace Chummer.Backend.Equipment
 
             int intBonus = 0;
 
-            await Cyberware.ForEachAsync(async objChild =>
+            await Cyberware.ForEachAsync(async (objChild, t) =>
             {
                 switch (objChild.Name)
                 {
                     // If the limb has Customized Strength, this is its new base value.
                     case "Customized Agility":
-                        intAttribute = await objChild.GetRatingAsync(true, token).ConfigureAwait(false);
+                        intAttribute = await objChild.GetRatingAsync(true, t).ConfigureAwait(false);
                         break;
                     // If the limb has Enhanced Strength, this adds to the limb's value.
                     case "Enhanced Agility":
-                        intBonus = await objChild.GetRatingAsync(true, token).ConfigureAwait(false);
+                        intBonus = await objChild.GetRatingAsync(true, t).ConfigureAwait(false);
                         break;
                 }
             }, token: token).ConfigureAwait(false);
@@ -2516,9 +2670,9 @@ namespace Chummer.Backend.Equipment
                     await Parent.Mods.RemoveAsync(this, token).ConfigureAwait(false);
             }
 
-            decimal decReturn = await Weapons.SumWithSideEffectsAsync(x => x.DeleteWeaponAsync(false, token), token)
+            decimal decReturn = await Weapons.SumWithSideEffectsAsync((x, t) => x.DeleteWeaponAsync(false, t), token)
                                              .ConfigureAwait(false)
-                                + await Cyberware.SumWithSideEffectsAsync(x => x.DeleteCyberwareAsync(false, token: token),
+                                + await Cyberware.SumWithSideEffectsAsync((x, t) => x.DeleteCyberwareAsync(false, token: t),
                                                            token).ConfigureAwait(false);
 
             await DisposeSelfAsync().ConfigureAwait(false);
@@ -2554,7 +2708,10 @@ namespace Chummer.Backend.Equipment
 
                         string strNameToUse = await GetCurrentDisplayNameAsync(token).ConfigureAwait(false);
                         if (Parent != null)
-                            strNameToUse += await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false) + "(" + await Parent.GetCurrentDisplayNameAsync(token).ConfigureAwait(false) + ")";
+                            strNameToUse += await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false)
+                                + await LanguageManager.GetStringAsync("String_LeftPar", token: token).ConfigureAwait(false)
+                                + await Parent.GetCurrentDisplayNameAsync(token).ConfigureAwait(false)
+                                + await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false);
 
                         if (intLowestValidRestrictedGearAvail >= 0
                             && dicRestrictedGearLimits[intLowestValidRestrictedGearAvail] > 0)
@@ -2573,21 +2730,21 @@ namespace Chummer.Backend.Equipment
             }
 
             intRestrictedCount += await Weapons
-                                        .SumAsync(objChild =>
+                                        .SumAsync((objChild, t) =>
                                                 objChild
                                                     .CheckRestrictedGear(
                                                         dicRestrictedGearLimits, sbdAvailItems,
                                                         sbdRestrictedItems,
-                                                        token), token: token)
+                                                        t), token: token)
                                         .ConfigureAwait(false)
                                   + await Cyberware
-                                          .SumAsync(objChild =>
+                                          .SumAsync((objChild, t) =>
                                                   objChild
                                                       .CheckRestrictedGear(
                                                           dicRestrictedGearLimits,
                                                           sbdAvailItems,
                                                           sbdRestrictedItems,
-                                                          token),
+                                                          t),
                                               token: token)
                                           .ConfigureAwait(false);
 
@@ -2595,6 +2752,196 @@ namespace Chummer.Backend.Equipment
         }
 
         #region UI Methods
+
+        /// <summary>
+        /// Tag prefix used for synthetic tree nodes that group vehicle mods by category.
+        /// </summary>
+        public const string CategoryGroupTagPrefix = "VehicleModCategory|";
+
+        /// <summary>
+        /// English category key used for general / uncategorized vehicle mods (data category "All").
+        /// </summary>
+        public const string GeneralCategoryKey = "All";
+
+        /// <summary>
+        /// English category key for weapons vehicle mods (and optional weapon-mount nesting).
+        /// </summary>
+        public const string WeaponsCategoryKey = "Weapons";
+
+        /// <summary>
+        /// Whether weapon mounts should nest under the Weapons category group.
+        /// </summary>
+        public static bool ShouldNestWeaponMountsUnderWeaponsCategory =>
+            GlobalSettings.NestWeaponMountsUnderWeaponsCategory && GlobalSettings.GroupVehicleModsByCategory;
+
+        /// <summary>
+        /// Preferred display order for vehicle mod category groups, matching vehicles.xml modcategories then General.
+        /// </summary>
+        private static readonly string[] s_CategoryGroupOrder =
+        {
+            "Body",
+            "Cosmetic",
+            "Electromagnetic",
+            "Model-Specific",
+            "Powertrain",
+            "Protection",
+            "Weapons",
+            GeneralCategoryKey
+        };
+
+        /// <summary>
+        /// Gets the stable category key used for tree grouping.
+        /// Empty categories and the data category "All" share the General group.
+        /// </summary>
+        /// <param name="strCategory">English category name from the mod.</param>
+        /// <returns>Category key used in group tags.</returns>
+        public static string GetCategoryGroupKey(string strCategory)
+        {
+            if (string.IsNullOrEmpty(strCategory)
+                || strCategory.Equals(GeneralCategoryKey, StringComparison.OrdinalIgnoreCase))
+                return GeneralCategoryKey;
+            return strCategory;
+        }
+
+        /// <summary>
+        /// Gets the tree node Tag used for a vehicle mod category group.
+        /// </summary>
+        /// <param name="strCategory">English category name.</param>
+        /// <returns>Stable tag string for the category group node.</returns>
+        public static string GetCategoryGroupTag(string strCategory) =>
+            CategoryGroupTagPrefix + GetCategoryGroupKey(strCategory);
+
+        /// <summary>
+        /// Determines whether a tree node Tag represents a vehicle mod category group.
+        /// </summary>
+        /// <param name="objTag">Tree node Tag to check.</param>
+        /// <returns><c>true</c> if the tag is a category group tag; otherwise <c>false</c>.</returns>
+        public static bool IsCategoryGroupTag(object objTag) =>
+            objTag is string strTag && strTag.StartsWith(CategoryGroupTagPrefix, StringComparison.Ordinal);
+
+        /// <summary>
+        /// Gets the display name for a vehicle mod category group node.
+        /// </summary>
+        /// <param name="strCategory">English category name.</param>
+        /// <param name="objCharacter">Character used to load translated category names.</param>
+        /// <param name="token">Cancellation token to listen to.</param>
+        /// <returns>Localized group header text.</returns>
+        public static async Task<string> GetCategoryGroupDisplayNameAsync(
+            string strCategory, Character objCharacter, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            string strKey = GetCategoryGroupKey(strCategory);
+            if (strKey.Equals(GeneralCategoryKey, StringComparison.OrdinalIgnoreCase))
+            {
+                return await LanguageManager.GetStringAsync("String_VehicleModCategory_General", token: token)
+                    .ConfigureAwait(false);
+            }
+
+            if (GlobalSettings.Language.Equals(GlobalSettings.DefaultLanguage, StringComparison.OrdinalIgnoreCase)
+                || objCharacter == null)
+                return strKey;
+
+            return (await objCharacter.LoadDataXPathAsync("vehicles.xml", GlobalSettings.Language, token: token)
+                    .ConfigureAwait(false))
+                .SelectSingleNodeAndCacheExpression(
+                    "/chummer/modcategories/category[. = " + strKey.CleanXPath() + "]/@translate",
+                    token: token)?.Value ?? strKey;
+        }
+
+        /// <summary>
+        /// Gets the sort rank for a category group key (lower sorts earlier).
+        /// </summary>
+        /// <param name="strCategoryKey">Category group key.</param>
+        /// <returns>Sort rank.</returns>
+        public static int GetCategoryGroupSortOrder(string strCategoryKey)
+        {
+            string strKey = GetCategoryGroupKey(strCategoryKey);
+            int intIndex = Array.FindIndex(
+                s_CategoryGroupOrder,
+                x => x.Equals(strKey, StringComparison.OrdinalIgnoreCase));
+            return intIndex >= 0 ? intIndex : s_CategoryGroupOrder.Length;
+        }
+
+        /// <summary>
+        /// Creates a synthetic tree node that groups vehicle mods of this mod's category.
+        /// </summary>
+        /// <param name="token">Cancellation token to listen to.</param>
+        /// <returns>A tree node whose Tag is the category group key.</returns>
+        public async Task<TreeNode> CreateCategoryGroupTreeNode(CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            return new TreeNode
+            {
+                Tag = GetCategoryGroupTag(Category),
+                Text = await GetCategoryGroupDisplayNameAsync(Category, _objCharacter, token).ConfigureAwait(false)
+            };
+        }
+
+        /// <summary>
+        /// Adds vehicle mod tree nodes to a parent collection, optionally grouping by category.
+        /// </summary>
+        /// <param name="lstMods">Mods to add.</param>
+        /// <param name="lstChildNodes">Parent node collection to populate.</param>
+        /// <param name="cmsVehicleMod">ContextMenuStrip for Vehicle Mods.</param>
+        /// <param name="cmsCyberware">ContextMenuStrip for Cyberware.</param>
+        /// <param name="cmsCyberwareGear">ContextMenuStrip for Gear in Cyberware.</param>
+        /// <param name="cmsVehicleWeapon">ContextMenuStrip for Vehicle Weapons.</param>
+        /// <param name="cmsVehicleWeaponAccessory">ContextMenuStrip for Vehicle Weapon Accessories.</param>
+        /// <param name="cmsVehicleWeaponAccessoryGear">ContextMenuStrip for Gear in Vehicle Weapon Accessories.</param>
+        /// <param name="token">Cancellation token to listen to.</param>
+        public static async Task AddModsToTreeNodeCollection(
+            TaggedObservableCollection<VehicleMod> lstMods,
+            TreeNodeCollection lstChildNodes,
+            ContextMenuStrip cmsVehicleMod,
+            ContextMenuStrip cmsCyberware,
+            ContextMenuStrip cmsCyberwareGear,
+            ContextMenuStrip cmsVehicleWeapon,
+            ContextMenuStrip cmsVehicleWeaponAccessory,
+            ContextMenuStrip cmsVehicleWeaponAccessoryGear,
+            CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (lstMods == null || lstChildNodes == null)
+                return;
+
+            if (!GlobalSettings.GroupVehicleModsByCategory)
+            {
+                await lstMods.ForEachAsync(async (objMod, t) =>
+                {
+                    TreeNode objLoopNode = await objMod.CreateTreeNode(cmsVehicleMod, cmsCyberware, cmsCyberwareGear,
+                        cmsVehicleWeapon, cmsVehicleWeaponAccessory, cmsVehicleWeaponAccessoryGear, t).ConfigureAwait(false);
+                    if (objLoopNode != null)
+                        lstChildNodes.Add(objLoopNode);
+                }, token).ConfigureAwait(false);
+                return;
+            }
+
+            Dictionary<string, TreeNode> dicCategories = new Dictionary<string, TreeNode>(StringComparer.OrdinalIgnoreCase);
+            await lstMods.ForEachAsync(async (objMod, t) =>
+            {
+                TreeNode objLoopNode = await objMod.CreateTreeNode(cmsVehicleMod, cmsCyberware, cmsCyberwareGear,
+                    cmsVehicleWeapon, cmsVehicleWeaponAccessory, cmsVehicleWeaponAccessoryGear, t).ConfigureAwait(false);
+                if (objLoopNode == null)
+                    return;
+
+                string strCategoryKey = GetCategoryGroupKey(objMod.Category);
+                if (!dicCategories.TryGetValue(strCategoryKey, out TreeNode nodCategory))
+                {
+                    nodCategory = await objMod.CreateCategoryGroupTreeNode(t).ConfigureAwait(false);
+                    dicCategories.Add(strCategoryKey, nodCategory);
+                }
+
+                nodCategory.Nodes.Add(objLoopNode);
+                nodCategory.Expand();
+            }, token).ConfigureAwait(false);
+
+            foreach (string strCategoryKey in dicCategories.Keys
+                         .OrderBy(GetCategoryGroupSortOrder)
+                         .ThenBy(x => x, StringComparer.OrdinalIgnoreCase))
+            {
+                lstChildNodes.Add(dicCategories[strCategoryKey]);
+            }
+        }
 
         /// <summary>
         /// Add a piece of Armor to the Armor TreeView.
@@ -2617,23 +2964,23 @@ namespace Chummer.Backend.Equipment
 
             TreeNodeCollection lstChildNodes = objNode.Nodes;
             // Cyberware.
-            await Cyberware.ForEachAsync(async objCyberware =>
+            await Cyberware.ForEachAsync(async (objCyberware, t) =>
             {
-                TreeNode objLoopNode = await objCyberware.CreateTreeNode(cmsCyberware, cmsCyberwareGear, token).ConfigureAwait(false);
+                TreeNode objLoopNode = await objCyberware.CreateTreeNode(cmsCyberware, cmsCyberwareGear, t).ConfigureAwait(false);
                 if (objLoopNode != null)
                     lstChildNodes.Add(objLoopNode);
             }, token).ConfigureAwait(false);
 
             // VehicleWeapons.
-            await Weapons.ForEachAsync(async objWeapon =>
+            await Weapons.ForEachAsync(async (objWeapon, t) =>
             {
                 TreeNode objLoopNode = await objWeapon.CreateTreeNode(cmsVehicleWeapon, cmsVehicleWeaponAccessory,
-                    cmsVehicleWeaponAccessoryGear, token).ConfigureAwait(false);
+                    cmsVehicleWeaponAccessoryGear, t).ConfigureAwait(false);
                 if (objLoopNode != null)
                     lstChildNodes.Add(objLoopNode);
             }, token).ConfigureAwait(false);
 
-            if (lstChildNodes.Count > 0)
+            if (objNode.GetNodeCount(false) > 0)
                 objNode.Expand();
 
             return objNode;
@@ -2687,12 +3034,22 @@ namespace Chummer.Backend.Equipment
         public async Task<decimal> CalculatedStolenTotalCostAsync(bool blnStolen, CancellationToken token = default)
         {
             decimal decReturn = !IncludedInVehicle && Stolen == blnStolen ? await GetOwnCostAsync(token).ConfigureAwait(false) : 0;
-            return decReturn
+            if (blnStolen) // Looks weird, but helps reduce heap allocations from closures below
+            {
+                return decReturn
                    + await Weapons
-                       .SumAsync(objWeapon => objWeapon.CalculatedStolenTotalCostAsync(blnStolen, token), token)
+                       .SumAsync((objWeapon, t) => objWeapon.CalculatedStolenTotalCostAsync(true, t), token)
                        .ConfigureAwait(false)
                    + await Cyberware
-                       .SumAsync(objCyberware => objCyberware.CalculatedStolenTotalCostAsync(blnStolen, token), token)
+                       .SumAsync((objCyberware, t) => objCyberware.CalculatedStolenTotalCostAsync(true, t), token)
+                       .ConfigureAwait(false);
+            }
+            return decReturn
+                   + await Weapons
+                       .SumAsync((objWeapon, t) => objWeapon.CalculatedStolenTotalCostAsync(false, t), token)
+                       .ConfigureAwait(false)
+                   + await Cyberware
+                       .SumAsync((objCyberware, t) => objCyberware.CalculatedStolenTotalCostAsync(false, t), token)
                        .ConfigureAwait(false);
         }
 
@@ -2781,7 +3138,7 @@ namespace Chummer.Backend.Equipment
             }
             // Create the Expense Log Entry for the sale.
             ExpenseLogEntry objExpense = new ExpenseLogEntry(_objCharacter);
-            objExpense.Create(decAmount, LanguageManager.GetString("String_ExpenseSoldVehicleMod") + " " + CurrentDisplayNameShort, ExpenseType.Nuyen, DateTime.Now);
+            objExpense.Create(decAmount, LanguageManager.GetString("String_ExpenseSoldVehicleMod") + LanguageManager.GetString("String_Space") + CurrentDisplayNameShort, ExpenseType.Nuyen, DateTime.Now);
             _objCharacter.ExpenseEntries.AddWithSort(objExpense);
             _objCharacter.Nuyen += decAmount;
             return true;
@@ -2818,7 +3175,8 @@ namespace Chummer.Backend.Equipment
             ExpenseLogEntry objExpense = new ExpenseLogEntry(_objCharacter);
             objExpense.Create(decAmount,
                 await LanguageManager.GetStringAsync("String_ExpenseSoldVehicleMod", token: token).ConfigureAwait(false) +
-                " " + await GetCurrentDisplayNameShortAsync(token).ConfigureAwait(false), ExpenseType.Nuyen,
+                await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false) +
+                await GetCurrentDisplayNameShortAsync(token).ConfigureAwait(false), ExpenseType.Nuyen,
                 DateTime.Now);
             await _objCharacter.ExpenseEntries.AddWithSortAsync(objExpense, token: token).ConfigureAwait(false);
             await _objCharacter.ModifyNuyenAsync(decAmount, token).ConfigureAwait(false);

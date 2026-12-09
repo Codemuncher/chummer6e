@@ -77,26 +77,26 @@ namespace Chummer
                     {
                         ManagerErrorMessage = "Language strings for the default language ("
                                               + GlobalSettings.DefaultLanguage + ") could not be loaded:"
-                                              + Environment.NewLine + Environment.NewLine + "No strings found in file.";
+                                              + Utils.DoubleNewLine + "No strings found in file.";
                     }
                 }
                 catch (IOException ex)
                 {
                     ManagerErrorMessage = "Language strings for the default language (" + GlobalSettings.DefaultLanguage
                         + ") could not be loaded:"
-                        + Environment.NewLine + Environment.NewLine + ex.Demystify().ToString();
+                        + Utils.DoubleNewLine + ex.Demystify().ToString();
                 }
                 catch (XmlException ex)
                 {
                     ManagerErrorMessage = "Language strings for the default language (" + GlobalSettings.DefaultLanguage
                         + ") could not be loaded:"
-                        + Environment.NewLine + Environment.NewLine + ex.Demystify().ToString();
+                        + Utils.DoubleNewLine + ex.Demystify().ToString();
                 }
             }
             else
                 ManagerErrorMessage = "Language strings for the default language (" + GlobalSettings.DefaultLanguage
                     + ") could not be loaded:"
-                    + Environment.NewLine + Environment.NewLine + "File " + strFilePath
+                    + Utils.DoubleNewLine + "File " + strFilePath
                     + " does not exist or cannot be found.";
         }
 
@@ -116,7 +116,7 @@ namespace Chummer
                                             bool blnDoResumeLayout = true, CancellationToken token = default)
         {
             // Use RunOnMainThread here because we don't want redraws while we translate a form
-            Utils.RunOnMainThread(() => TranslateWinFormCoreAsync(true, objObject, strIntoLanguage, blnDoResumeLayout, token), token: token);
+            Utils.RunOnMainThread(t => TranslateWinFormCoreAsync(true, objObject, strIntoLanguage, blnDoResumeLayout, t), token: token);
         }
 
         /// <summary>
@@ -146,6 +146,7 @@ namespace Chummer
         private static async Task TranslateWinFormCoreAsync(bool blnSync, Control objObject, string strIntoLanguage,
                                                             bool blnDoResumeLayout, CancellationToken token = default)
         {
+            token.ThrowIfCancellationRequested();
             if (Utils.IsDesignerMode || Utils.IsRunningInVisualStudio)
                 return;
             if (blnDoResumeLayout)
@@ -153,7 +154,7 @@ namespace Chummer
                 if (blnSync)
                     // ReSharper disable once MethodHasAsyncOverload
                     // ReSharper disable once MethodHasAsyncOverloadWithCancellation
-                    objObject.DoThreadSafe((x, y) => x.SuspendLayout(), token);
+                    objObject.DoThreadSafe(x => x.SuspendLayout(), token);
                 else
                     await objObject.DoThreadSafeAsync(x => x.SuspendLayout(), token).ConfigureAwait(false);
             }
@@ -191,7 +192,7 @@ namespace Chummer
                 if (blnSync)
                     // ReSharper disable once MethodHasAsyncOverload
                     // ReSharper disable once MethodHasAsyncOverloadWithCancellation
-                    objObject.DoThreadSafe((x, y) => x.ResumeLayout(), CancellationToken.None);
+                    objObject.DoThreadSafe(x => x.ResumeLayout(), CancellationToken.None);
                 else
                     await objObject.DoThreadSafeAsync(x => x.ResumeLayout(), CancellationToken.None).ConfigureAwait(false);
             }
@@ -206,8 +207,9 @@ namespace Chummer
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool LoadLanguage(string strLanguage, CancellationToken token = default)
         {
+            token.ThrowIfCancellationRequested();
             return strLanguage.Equals(GlobalSettings.DefaultLanguage, StringComparison.OrdinalIgnoreCase)
-                   || Utils.SafelyRunSynchronously(() => LoadLanguageCoreAsync(true, strLanguage, token), token);
+                   || Utils.SafelyRunSynchronously(t => LoadLanguageCoreAsync(true, strLanguage, t), token);
         }
 
         /// <summary>
@@ -243,13 +245,13 @@ namespace Chummer
             if (blnSync)
             {
                 // ReSharper disable once MethodHasAsyncOverload
-                objNewLanguage = s_DicLanguageData.GetOrAdd(strKey, x => new LanguageData(strLanguage));
+                objNewLanguage = s_DicLanguageData.GetOrAdd(strKey, _ => new LanguageData(strLanguage));
             }
             else
             {
                 objNewLanguage = await s_DicLanguageData
                     .GetOrAddAsync(
-                        strKey, x => LanguageData.CreateAsync(strLanguage, token), token)
+                        strKey, (_, t) => LanguageData.CreateAsync(strLanguage, t), token)
                     .ConfigureAwait(false);
             }
 
@@ -259,7 +261,7 @@ namespace Chummer
                 {
                     string strMessage = "Language with code " + strLanguage +
                                         " could not be loaded for the following reasons:" +
-                                        Environment.NewLine + Environment.NewLine + objNewLanguage.ErrorMessage;
+                                        Utils.DoubleNewLine + objNewLanguage.ErrorMessage;
                     if (blnSync)
                         // ReSharper disable once MethodHasAsyncOverloadWithCancellation
                         Program.ShowScrollableMessageBox(strMessage, "Cannot Load Language", MessageBoxButtons.OK, MessageBoxIcon.Error);
@@ -275,6 +277,22 @@ namespace Chummer
         }
 
         /// <summary>
+        /// Version of <see cref="LoadLanguage(string, CancellationToken)"/> or <see cref="LoadLanguageAsync(string, CancellationToken)"/> that only checks to see if the language has been successfully loaded, not loading the language if it isn't.
+        /// Potentially useful especially for the async case to help avoid creating an async state machine unless absolutely necessary.
+        /// </summary>
+        /// <param name="strLanguage">Language whose data should be checked.</param>
+        /// <param name="token">Cancellation token to use.</param>
+        /// <returns>True if the language has been loaded successfully, false otherwise.</returns>
+        private static bool IsLanguageLoaded(string strLanguage, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (strLanguage.Equals(GlobalSettings.DefaultLanguage, StringComparison.OrdinalIgnoreCase))
+                return true;
+            return s_DicLanguageData.TryGetValue(strLanguage.ToUpperInvariant(), out LanguageData objLanguageData)
+                && string.IsNullOrEmpty(objLanguageData.ErrorMessage);
+        }
+
+        /// <summary>
         /// Recursive method to translate all of the controls in a Form or UserControl.
         /// </summary>
         /// <param name="objParent">Control container to translate.</param>
@@ -287,7 +305,7 @@ namespace Chummer
             if (objParent == null)
                 return;
 
-            objParent.DoThreadSafe((x, y) =>
+            objParent.DoThreadSafe(x =>
             {
                 try
                 {
@@ -321,9 +339,9 @@ namespace Chummer
             }
 
             // Translatable items are identified by having a value in their Tag attribute. The contents of Tag is the string to lookup in the language list.
-            foreach (Control objChild in objParent.DoThreadSafeFunc((x, y) => x.Controls, token))
+            foreach (Control objChild in objParent.DoThreadSafeFunc(x => x.Controls, token))
             {
-                objChild.DoThreadSafe((x, y) =>
+                objChild.DoThreadSafe(x =>
                 {
                     try
                     {
@@ -384,7 +402,7 @@ namespace Chummer
                     }
                     case TabControl objTabControl:
                     {
-                        foreach (TabPage tabPage in objTabControl.DoThreadSafeFunc((x, y) => x.TabPages, token))
+                        foreach (TabPage tabPage in objTabControl.DoThreadSafeFunc(x => x.TabPages, token))
                         {
                             tabPage.DoThreadSafe((x, y) =>
                             {
@@ -402,21 +420,21 @@ namespace Chummer
                         break;
                     }
                     case SplitContainer objSplitControl:
-                        UpdateControls(objSplitControl.DoThreadSafeFunc((x, y) => x.Panel1, token), strIntoLanguage,
+                        UpdateControls(objSplitControl.DoThreadSafeFunc(x => x.Panel1, token), strIntoLanguage,
                                        eIntoRightToLeft, token);
-                        UpdateControls(objSplitControl.DoThreadSafeFunc((x, y) => x.Panel2, token), strIntoLanguage,
+                        UpdateControls(objSplitControl.DoThreadSafeFunc(x => x.Panel2, token), strIntoLanguage,
                                        eIntoRightToLeft, token);
                         break;
 
                     case GroupBox _:
                     {
-                        objChild.DoThreadSafe((x, y) =>
+                        objChild.DoThreadSafe((x, t) =>
                         {
                             string strControlTag = x.Tag?.ToString();
                             if (!string.IsNullOrEmpty(strControlTag) && !int.TryParse(strControlTag, out int _)
                                                                      && !strControlTag.IsGuid()
                                                                      && !File.Exists(strControlTag))
-                                x.Text = GetString(strControlTag, strIntoLanguage, token: y);
+                                x.Text = GetString(strControlTag, strIntoLanguage, token: t);
                             else if (x.Text.StartsWith('['))
                                 x.Text = string.Empty;
                         }, token);
@@ -489,7 +507,7 @@ namespace Chummer
             if (objParent == null)
                 return;
 
-            await objParent.DoThreadSafeAsync((x, y) =>
+            await objParent.DoThreadSafeAsync(x =>
             {
                 try
                 {
@@ -519,13 +537,13 @@ namespace Chummer
                 if (!string.IsNullOrEmpty(strTagToUse))
                 {
                     string strText = await GetStringAsync(strTagToUse, strIntoLanguage, false, token).ConfigureAwait(false);
-                    await frmForm.DoThreadSafeAsync((x, y) => x.Text = strText, token).ConfigureAwait(false);
+                    await frmForm.DoThreadSafeAsync(x => x.Text = strText, token).ConfigureAwait(false);
                 }
                 // update any menu strip items that have tags
-                MenuStrip objMenuStrip = await frmForm.DoThreadSafeFuncAsync((x, y) => x.MainMenuStrip, token).ConfigureAwait(false);
+                MenuStrip objMenuStrip = await frmForm.DoThreadSafeFuncAsync(x => x.MainMenuStrip, token).ConfigureAwait(false);
                 if (objMenuStrip != null)
                 {
-                    ToolStripItemCollection lstItems = await objMenuStrip.DoThreadSafeFuncAsync((x, y) => x.Items, token).ConfigureAwait(false);
+                    ToolStripItemCollection lstItems = await objMenuStrip.DoThreadSafeFuncAsync(x => x.Items, token).ConfigureAwait(false);
                     List<ValueTuple<ToolStripItem, string>> lstTagsToUse = new List<ValueTuple<ToolStripItem, string>>(lstItems.Count);
                     foreach (ToolStripItem tssItem in lstItems)
                         lstTagsToUse.AddRange(await TranslateToolStripItemsRecursivelyPrepAsync(objMenuStrip, tssItem, strIntoLanguage, eIntoRightToLeft, token).ConfigureAwait(false));
@@ -538,9 +556,9 @@ namespace Chummer
             }
 
             // Translatable items are identified by having a value in their Tag attribute. The contents of Tag is the string to lookup in the language list.
-            foreach (Control objChild in await objParent.DoThreadSafeFuncAsync((x, y) => x.Controls, token).ConfigureAwait(false))
+            foreach (Control objChild in await objParent.DoThreadSafeFuncAsync(x => x.Controls, token).ConfigureAwait(false))
             {
-                await objChild.DoThreadSafeAsync((x, y) =>
+                await objChild.DoThreadSafeAsync(x =>
                 {
                     try
                     {
@@ -573,13 +591,13 @@ namespace Chummer
                             if (!string.IsNullOrEmpty(strTagToUse))
                             {
                                 string strText = await GetStringAsync(strTagToUse, strIntoLanguage, false, token).ConfigureAwait(false);
-                                await objChild.DoThreadSafeAsync((x, y) => x.Text = strText, token).ConfigureAwait(false);
+                                await objChild.DoThreadSafeAsync(x => x.Text = strText, token).ConfigureAwait(false);
                             }
                             break;
                         }
                     case ToolStrip tssStrip:
                         {
-                            ToolStripItemCollection lstItems = await tssStrip.DoThreadSafeFuncAsync((x, y) => x.Items, token).ConfigureAwait(false);
+                            ToolStripItemCollection lstItems = await tssStrip.DoThreadSafeFuncAsync(x => x.Items, token).ConfigureAwait(false);
                             List<ValueTuple<ToolStripItem, string>> lstTagsToUse = new List<ValueTuple<ToolStripItem, string>>(lstItems.Count);
                             foreach (ToolStripItem tssItem in lstItems)
                                 lstTagsToUse.AddRange(await TranslateToolStripItemsRecursivelyPrepAsync(tssStrip, tssItem, strIntoLanguage, eIntoRightToLeft, token).ConfigureAwait(false));
@@ -593,10 +611,11 @@ namespace Chummer
                     case ListView lstList:
                         {
                             List<ValueTuple<ColumnHeader, string>> lstTagsToUse = new List<ValueTuple<ColumnHeader, string>>(await lstList.DoThreadSafeFuncAsync(x => x.Columns.Count, token).ConfigureAwait(false));
-                            await lstList.DoThreadSafeAsync((x, y) =>
+                            await lstList.DoThreadSafeAsync((x, t) =>
                             {
                                 foreach (ColumnHeader objHeader in x.Columns)
                                 {
+                                    t.ThrowIfCancellationRequested();
                                     string strControlTag = objHeader.Tag?.ToString();
                                     if (!string.IsNullOrEmpty(strControlTag) && !int.TryParse(strControlTag, out int _)
                                                                              && !strControlTag.IsGuid()
@@ -616,10 +635,10 @@ namespace Chummer
                         }
                     case TabControl objTabControl:
                         {
-                            List<ValueTuple<TabPage, string>> lstTagsToUse = new List<ValueTuple<TabPage, string>>(await objTabControl.DoThreadSafeFuncAsync((x, y) => x.TabCount, token).ConfigureAwait(false));
-                            foreach (TabPage tabPage in await objTabControl.DoThreadSafeFuncAsync((x, y) => x.TabPages, token).ConfigureAwait(false))
+                            List<ValueTuple<TabPage, string>> lstTagsToUse = new List<ValueTuple<TabPage, string>>(await objTabControl.DoThreadSafeFuncAsync(x => x.TabCount, token).ConfigureAwait(false));
+                            foreach (TabPage tabPage in await objTabControl.DoThreadSafeFuncAsync(x => x.TabPages, token).ConfigureAwait(false))
                             {
-                                await tabPage.DoThreadSafeAsync((x, y) =>
+                                await tabPage.DoThreadSafeAsync(x =>
                                 {
                                     string strControlTag = x.Tag?.ToString();
                                     if (!string.IsNullOrEmpty(strControlTag) && !int.TryParse(strControlTag, out int _)
@@ -636,15 +655,15 @@ namespace Chummer
                             foreach ((TabPage objControl, string strTag) in lstTagsToUse)
                             {
                                 string strText = await GetStringAsync(strTag, strIntoLanguage, false, token).ConfigureAwait(false);
-                                await objControl.DoThreadSafeAsync((x, y) => x.Text = strText, token).ConfigureAwait(false);
+                                await objControl.DoThreadSafeAsync(x => x.Text = strText, token).ConfigureAwait(false);
                             }
 
                             break;
                         }
                     case SplitContainer objSplitControl:
-                        await UpdateControlsAsync(await objSplitControl.DoThreadSafeFuncAsync((x, y) => x.Panel1, token).ConfigureAwait(false), strIntoLanguage,
+                        await UpdateControlsAsync(await objSplitControl.DoThreadSafeFuncAsync(x => x.Panel1, token).ConfigureAwait(false), strIntoLanguage,
                                                   eIntoRightToLeft, token).ConfigureAwait(false);
-                        await UpdateControlsAsync(await objSplitControl.DoThreadSafeFuncAsync((x, y) => x.Panel2, token).ConfigureAwait(false), strIntoLanguage,
+                        await UpdateControlsAsync(await objSplitControl.DoThreadSafeFuncAsync(x => x.Panel2, token).ConfigureAwait(false), strIntoLanguage,
                                                   eIntoRightToLeft, token).ConfigureAwait(false);
                         break;
 
@@ -664,7 +683,7 @@ namespace Chummer
                             if (!string.IsNullOrEmpty(strTagToUse))
                             {
                                 string strText = await GetStringAsync(strTagToUse, strIntoLanguage, false, token).ConfigureAwait(false);
-                                await objChild.DoThreadSafeAsync((x, y) => x.Text = strText, token).ConfigureAwait(false);
+                                await objChild.DoThreadSafeAsync(x => x.Text = strText, token).ConfigureAwait(false);
                             }
                             await UpdateControlsAsync(objChild, strIntoLanguage, eIntoRightToLeft, token).ConfigureAwait(false);
                             break;
@@ -675,11 +694,12 @@ namespace Chummer
 
                     case TreeView treTree:
                         {
-                            List<ValueTuple<TreeNode, string>> lstTagsToUse = new List<ValueTuple<TreeNode, string>>(await treTree.DoThreadSafeFuncAsync(x => x.Nodes.Count, token).ConfigureAwait(false));
-                            await treTree.DoThreadSafeAsync((x, y) =>
+                            List<ValueTuple<TreeNode, string>> lstTagsToUse = new List<ValueTuple<TreeNode, string>>(await treTree.DoThreadSafeFuncAsync(x => x.GetNodeCount(false), token).ConfigureAwait(false));
+                            await treTree.DoThreadSafeAsync((x, t) =>
                             {
                                 foreach (TreeNode objNode in x.Nodes)
                                 {
+                                    t.ThrowIfCancellationRequested();
                                     if (objNode.Level == 0)
                                     {
                                         string strControlTag = objNode.Tag?.ToString();
@@ -706,10 +726,11 @@ namespace Chummer
                     case DataGridView objDataGridView:
                         {
                             List<ValueTuple<DataGridViewTextBoxColumn, string>> lstTagsToUse = new List<ValueTuple<DataGridViewTextBoxColumn, string>>(await objDataGridView.DoThreadSafeFuncAsync(x => x.ColumnCount, token).ConfigureAwait(false));
-                            await objDataGridView.DoThreadSafeAsync((x, y) =>
+                            await objDataGridView.DoThreadSafeAsync((x, t) =>
                             {
                                 foreach (DataGridViewTextBoxColumn objColumn in x.Columns)
                                 {
+                                    t.ThrowIfCancellationRequested();
                                     if (objColumn is DataGridViewTextBoxColumnTranslated objTranslatedColumn
                                         && !string.IsNullOrWhiteSpace(objTranslatedColumn.TranslationTag))
                                     {
@@ -841,8 +862,23 @@ namespace Chummer
         public static string GetString(string strKey, string strLanguage = "", bool blnReturnError = true,
                                        CancellationToken token = default)
         {
-            return Utils.SafelyRunSynchronously(
-                () => GetStringCoreAsync(true, strKey, strLanguage, blnReturnError, token), token);
+            if (Utils.IsDesignerMode || Utils.IsRunningInVisualStudio)
+                return strKey;
+            token.ThrowIfCancellationRequested();
+            if (string.IsNullOrEmpty(strLanguage))
+                strLanguage = GlobalSettings.Language;
+            if (!string.Equals(strLanguage, GlobalSettings.DefaultLanguage, StringComparison.OrdinalIgnoreCase)
+                && LoadLanguage(strLanguage, token)
+                && LoadedLanguageData.TryGetValue(strLanguage.ToUpperInvariant(), out LanguageData objLanguageData)
+                && objLanguageData.TranslatedStrings.TryGetValue(strKey, out string strInnerReturn))
+            {
+                return strInnerReturn;
+            }
+            token.ThrowIfCancellationRequested();
+            if (s_DicEnglishStrings.TryGetValue(strKey, out string strReturn))
+                return strReturn;
+            token.ThrowIfCancellationRequested();
+            return !blnReturnError ? string.Empty : strKey + " not found; check language file for string";
         }
 
         /// <summary>
@@ -869,7 +905,52 @@ namespace Chummer
         public static Task<string> GetStringAsync(string strKey, string strLanguage = "", bool blnReturnError = true,
                                                   CancellationToken token = default)
         {
-            return GetStringCoreAsync(false, strKey, strLanguage, blnReturnError, token);
+            if (Utils.IsDesignerMode || Utils.IsRunningInVisualStudio)
+                return Task.FromResult(strKey);
+            if (token.IsCancellationRequested)
+                return Task.FromCanceled<string>(token);
+            if (string.IsNullOrEmpty(strLanguage))
+                strLanguage = GlobalSettings.Language;
+            if (string.Equals(strLanguage, GlobalSettings.DefaultLanguage, StringComparison.OrdinalIgnoreCase))
+            {
+                if (s_DicEnglishStrings.TryGetValue(strKey, out string strReturn))
+                    return Task.FromResult(strReturn);
+                if (token.IsCancellationRequested)
+                    return Task.FromCanceled<string>(token);
+                return Task.FromResult(!blnReturnError ? string.Empty : strKey + " not found; check language file for string");
+            }
+            // Set up this way so that we avoid having to create an async state machine unless absolutely necessary
+            if (IsLanguageLoaded(strLanguage, token))
+            {
+                if (LoadedLanguageData.TryGetValue(strLanguage.ToUpperInvariant(), out LanguageData objLanguageData)
+                    && objLanguageData.TranslatedStrings.TryGetValue(strKey, out string strInnerReturn))
+                {
+                    return Task.FromResult(strInnerReturn);
+                }
+                if (token.IsCancellationRequested)
+                    return Task.FromCanceled<string>(token);
+                if (s_DicEnglishStrings.TryGetValue(strKey, out string strReturn))
+                    return Task.FromResult(strReturn);
+                if (token.IsCancellationRequested)
+                    return Task.FromCanceled<string>(token);
+                return Task.FromResult(!blnReturnError ? string.Empty : strKey + " not found; check language file for string");
+            }
+            return InnerReturn(strKey, strLanguage, blnReturnError, token);
+            async Task<string> InnerReturn(string strInnerKey, string strInnerLanguage, bool blnInnerReturnError, CancellationToken innerToken)
+            {
+                if (await LoadLanguageAsync(strInnerLanguage, innerToken).ConfigureAwait(false)
+                    && LoadedLanguageData.TryGetValue(strInnerLanguage.ToUpperInvariant(), out LanguageData objLanguageData)
+                    && objLanguageData.TranslatedStrings.TryGetValue(strInnerKey, out string strInnerReturn))
+                {
+                    return strInnerReturn;
+                }
+
+                innerToken.ThrowIfCancellationRequested();
+                if (s_DicEnglishStrings.TryGetValue(strInnerKey, out string strReturn))
+                    return strReturn;
+                innerToken.ThrowIfCancellationRequested();
+                return !blnInnerReturnError ? string.Empty : strInnerKey + " not found; check language file for string";
+            }
         }
 
         /// <summary>
@@ -893,8 +974,7 @@ namespace Chummer
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static char GetChar(string strKey, string strLanguage, CancellationToken token = default)
         {
-            string strReturn
-                = Utils.SafelyRunSynchronously(() => GetStringCoreAsync(true, strKey, strLanguage, false, token), token);
+            string strReturn = GetString(strKey, strLanguage, false, token);
             return string.IsNullOrWhiteSpace(strReturn) ? default : strReturn[0];
         }
 
@@ -920,46 +1000,8 @@ namespace Chummer
         public static async Task<char> GetCharAsync(string strKey, string strLanguage,
                                                     CancellationToken token = default)
         {
-            string strResult = await GetStringCoreAsync(false, strKey, strLanguage, false, token).ConfigureAwait(false);
+            string strResult = await GetStringAsync(strKey, strLanguage, false, token).ConfigureAwait(false);
             return string.IsNullOrWhiteSpace(strResult) ? default : strResult[0];
-        }
-
-        /// <summary>
-        /// Retrieve a string from the language file.
-        /// Uses flag hack method design outlined here to avoid locking:
-        /// https://docs.microsoft.com/en-us/archive/msdn-magazine/2015/july/async-programming-brownfield-async-development
-        /// </summary>
-        /// <param name="blnSync">Flag for whether method should always use synchronous code or not.</param>
-        /// <param name="strKey">Key to retrieve.</param>
-        /// <param name="strLanguage">Language from which the string should be retrieved.</param>
-        /// <param name="blnReturnError">Should an error string be returned if the key isn't found?</param>
-        /// <param name="token">CancellationToken to listen to.</param>
-        private static async Task<string> GetStringCoreAsync(bool blnSync, string strKey, string strLanguage,
-                                                             bool blnReturnError, CancellationToken token = default)
-        {
-            if (Utils.IsDesignerMode || Utils.IsRunningInVisualStudio)
-                return strKey;
-            if (string.IsNullOrEmpty(strLanguage))
-                strLanguage = GlobalSettings.Language;
-            string strReturn;
-            bool blnLanguageLoaded = blnSync
-                // ReSharper disable once MethodHasAsyncOverload
-                ? LoadLanguage(strLanguage, token)
-                : await LoadLanguageAsync(strLanguage, token).ConfigureAwait(false);
-            if (blnLanguageLoaded)
-            {
-                string strLanguageKey = strLanguage.ToUpperInvariant();
-                if (LoadedLanguageData.TryGetValue(strLanguageKey, out LanguageData objLanguageData)
-                    && objLanguageData.TranslatedStrings.TryGetValue(strKey, out strReturn))
-                {
-                    return strReturn;
-                }
-            }
-
-            if (s_DicEnglishStrings.TryGetValue(strKey, out strReturn))
-                return strReturn;
-
-            return !blnReturnError ? string.Empty : strKey + " not found; check language file for string";
         }
 
         // Treat as ReadOnlyCollection please, it's only not that because key string methods cannot use a ReadOnlyCollection as their argument
@@ -1093,7 +1135,7 @@ namespace Chummer
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static XPathDocument GetDataDocument(string strLanguage, CancellationToken token = default)
         {
-            return Utils.SafelyRunSynchronously(() => GetDataDocumentCoreAsync(true, strLanguage, token), token);
+            return Utils.SafelyRunSynchronously(t => GetDataDocumentCoreAsync(true, strLanguage, t), token);
         }
 
         /// <summary>
@@ -1150,9 +1192,9 @@ namespace Chummer
                                                             out HashSet<string> setLanguageKeys))
             {
                 // Potentially expensive checks that can (and therefore should) be parallelized.
-                await Task.WhenAll(LoadEnglishStrings(), LoadAltLanguageStrings()).ConfigureAwait(false);
+                await Task.WhenAll(LoadEnglishStrings(token), LoadAltLanguageStrings(token)).ConfigureAwait(false);
 
-                async Task LoadEnglishStrings()
+                async Task LoadEnglishStrings(CancellationToken innerToken)
                 {
                     // Load the English version.
                     string strFilePath
@@ -1161,12 +1203,12 @@ namespace Chummer
                     {
                         XPathDocument objEnglishDocument = await XPathDocumentExtensions
                                                                  .LoadStandardFromFileAsync(
-                                                                     strFilePath, token: token)
+                                                                     strFilePath, token: innerToken)
                                                                  .ConfigureAwait(false);
                         foreach (XPathNavigator objNode in objEnglishDocument.CreateNavigator()
-                                     .SelectAndCacheExpression("/chummer/strings/string", token))
+                                     .SelectAndCacheExpression("/chummer/strings/string", innerToken))
                         {
-                            string strKey = objNode.SelectSingleNodeAndCacheExpression("key", token)?.Value;
+                            string strKey = objNode.SelectSingleNodeAndCacheExpression("key", innerToken)?.Value;
                             if (!string.IsNullOrEmpty(strKey))
                                 setEnglishKeys.Add(strKey);
                         }
@@ -1181,7 +1223,7 @@ namespace Chummer
                     }
                 }
 
-                async Task LoadAltLanguageStrings()
+                async Task LoadAltLanguageStrings(CancellationToken innerToken)
                 {
                     // Load the selected language version.
                     string strLangPath = Path.Combine(Utils.GetLanguageFolderPath, "lang", strLanguage + ".xml");
@@ -1189,12 +1231,12 @@ namespace Chummer
                     {
                         XPathDocument objLanguageDocument = await XPathDocumentExtensions
                                                                   .LoadStandardFromFileAsync(
-                                                                      strLangPath, token: token)
+                                                                      strLangPath, token: innerToken)
                                                                   .ConfigureAwait(false);
                         foreach (XPathNavigator objNode in objLanguageDocument.CreateNavigator()
-                                     .SelectAndCacheExpression("/chummer/strings/string", token))
+                                     .SelectAndCacheExpression("/chummer/strings/string", innerToken))
                         {
-                            string strKey = objNode.SelectSingleNodeAndCacheExpression("key", token)?.Value;
+                            string strKey = objNode.SelectSingleNodeAndCacheExpression("key", innerToken)?.Value;
                             if (!string.IsNullOrEmpty(strKey))
                                 setLanguageKeys.Add(strKey);
                         }
@@ -1216,26 +1258,28 @@ namespace Chummer
                 {
                     // Potentially expensive checks that can (and therefore should) be parallelized.
                     await Task.WhenAll(
-                        TaskExtensions.RunWithoutEC(() =>
+                        TaskExtensions.RunWithoutEC(t =>
                         {
                             // Check for strings that are in the English file but not in the selected language file.
                             foreach (string strKey in setEnglishKeys)
                             {
+                                t.ThrowIfCancellationRequested();
                                 if (!setLanguageKeys.Contains(strKey))
                                     sbdMissingMessage.Append("Missing String: ").AppendLine(strKey);
                             }
                         }, token),
-                        TaskExtensions.RunWithoutEC(() =>
+                        TaskExtensions.RunWithoutEC(t =>
                         {
                             // Check for strings that are not in the English file but are in the selected language file (someone has put in Keys that they shouldn't have which are ignored).
                             foreach (string strKey in setLanguageKeys)
                             {
+                                t.ThrowIfCancellationRequested();
                                 if (!setEnglishKeys.Contains(strKey))
                                     sbdUnusedMessage.Append("Unused String: ").AppendLine(strKey);
                             }
                         }, token)).ConfigureAwait(false);
 
-                    strMessage = sbdMissingMessage.Append(sbdUnusedMessage).ToString().TrimEndOnce(Environment.NewLine);
+                    strMessage = sbdMissingMessage.Append(sbdUnusedMessage).ToTrimmedString();
                 }
             }
 
@@ -1408,8 +1452,10 @@ namespace Chummer
             if (string.IsNullOrEmpty(strLanguage))
                 strLanguage = GlobalSettings.Language;
             return GetString(blnLong ? "String_AttributeMAGLong" : "String_AttributeMAGShort", strLanguage,
-                             token: token) + GetString("String_Space", strLanguage, token: token)
-                                           + "(" + GetString("String_DescAdept", strLanguage, token: token) + ")";
+                             token: token).ConcatFast(GetString("String_Space", strLanguage, token: token),
+                                           GetString("String_LeftPar", strLanguage, token: token),
+                                           GetString("String_DescAdept", strLanguage, token: token),
+                                           GetString("String_RightPar", strLanguage, token: token));
         }
 
         public static async Task<string> MAGAdeptStringAsync(string strLanguage = "", bool blnLong = false,
@@ -1417,11 +1463,12 @@ namespace Chummer
         {
             if (string.IsNullOrEmpty(strLanguage))
                 strLanguage = GlobalSettings.Language;
-            return await GetStringAsync(blnLong ? "String_AttributeMAGLong" : "String_AttributeMAGShort", strLanguage,
-                                        token: token).ConfigureAwait(false)
-                   + await GetStringAsync("String_Space", strLanguage, token: token).ConfigureAwait(false)
-                   + "(" + await GetStringAsync(
-                       "String_DescAdept", strLanguage, token: token).ConfigureAwait(false) + ")";
+            return (await GetStringAsync(blnLong ? "String_AttributeMAGLong" : "String_AttributeMAGShort", strLanguage,
+                                        token: token).ConfigureAwait(false)).ConcatFast(
+                   await GetStringAsync("String_Space", strLanguage, token: token).ConfigureAwait(false),
+                   await GetStringAsync("String_LeftPar", strLanguage, token: token).ConfigureAwait(false),
+                   await GetStringAsync("String_DescAdept", strLanguage, token: token).ConfigureAwait(false),
+                   await GetStringAsync("String_RightPar", strLanguage, token: token).ConfigureAwait(false));
         }
 
         /// <summary>
@@ -1439,7 +1486,7 @@ namespace Chummer
             return string.IsNullOrWhiteSpace(strExtra)
                 ? string.Empty
                 : Utils.SafelyRunSynchronously(
-                    () => TranslateExtraCoreAsync(true, strExtra, strIntoLanguage, objCharacter, strPreferFile, token),
+                    t => TranslateExtraCoreAsync(true, strExtra, strIntoLanguage, objCharacter, strPreferFile, t),
                     token);
         }
 
@@ -1476,6 +1523,7 @@ namespace Chummer
                                                                   Character objCharacter, string strPreferFile,
                                                                   CancellationToken token = default)
         {
+            token.ThrowIfCancellationRequested();
             if (string.IsNullOrEmpty(strExtra))
                 return string.Empty;
             if (string.IsNullOrEmpty(strIntoLanguage))
@@ -1654,7 +1702,7 @@ namespace Chummer
                                 string strSnippet = strReturn.Substring(0, intFileSpecifierIndex + 5);
                                 if (!string.IsNullOrEmpty(strSnippet) && strSnippet.IndexOfAny(Path.GetInvalidFileNameChars()) == -1)
                                 {
-                                    strPreferFile = strSnippet.Trim('[', ']');
+                                    strPreferFile = strSnippet.TrimNoAlloc('[', ']');
                                     strReturn = strReturn.Substring(intFileSpecifierIndex + 5);
                                 }
                             }
@@ -1673,52 +1721,34 @@ namespace Chummer
                         }
                         using (CancellationTokenSource objFoundItemSource = new CancellationTokenSource())
                         {
-                            bool blnEnglishLanguageLoaded;
                             CancellationToken objFoundItemToken = objFoundItemSource.Token;
                             if (!string.IsNullOrEmpty(strPreferFile))
                             {
                                 if (string.Equals(strPreferFile, "lang", StringComparison.OrdinalIgnoreCase))
                                 {
-                                    blnEnglishLanguageLoaded = blnSync
-                                        // ReSharper disable once MethodHasAsyncOverload
-                                        ? LoadLanguage(GlobalSettings.DefaultLanguage, token)
-                                        : await LoadLanguageAsync(GlobalSettings.DefaultLanguage, token)
-                                            .ConfigureAwait(false);
-                                    if (blnEnglishLanguageLoaded)
+                                    string strPreferFoundKey = string.Empty;
+                                    foreach (KeyValuePair<string, string> kvpLoop in s_DicEnglishStrings) // Queried this way to make sure the dictionary is locked from writes while we're checking it
                                     {
-                                        bool blnSuccess = LoadedLanguageData.TryGetValue(
-                                            GlobalSettings.DefaultLanguage.ToUpperInvariant(),
-                                            out LanguageData objEnglishLanguageData);
-
                                         token.ThrowIfCancellationRequested();
-                                        if (blnSuccess)
+                                        if (kvpLoop.Value == strExtraNoQuotes)
                                         {
-                                            string strFoundKey = string.Empty;
-                                            foreach (KeyValuePair<string, string> kvpLoop in objEnglishLanguageData
-                                                         .TranslatedStrings)
-                                            {
-                                                token.ThrowIfCancellationRequested();
-                                                if (kvpLoop.Value == strExtraNoQuotes)
-                                                {
-                                                    strFoundKey = kvpLoop.Key;
-                                                    break;
-                                                }
-                                            }
+                                            strPreferFoundKey = kvpLoop.Key;
+                                            break;
+                                        }
+                                    }
 
-                                            if (!string.IsNullOrEmpty(strFoundKey))
-                                            {
-                                                strTemp = blnSync
-                                                    // ReSharper disable once MethodHasAsyncOverload
-                                                    ? GetString(strFoundKey, strIntoLanguage, false, token: token)
-                                                    : await GetStringAsync(
-                                                            strFoundKey, strIntoLanguage, false, token: token)
-                                                        .ConfigureAwait(false);
-                                                if (!string.IsNullOrEmpty(strTemp))
-                                                {
-                                                    strReturn = strTemp;
-                                                    break;
-                                                }
-                                            }
+                                    if (!string.IsNullOrEmpty(strPreferFoundKey))
+                                    {
+                                        strTemp = blnSync
+                                            // ReSharper disable once MethodHasAsyncOverload
+                                            ? GetString(strPreferFoundKey, strIntoLanguage, false, token: token)
+                                            : await GetStringAsync(
+                                                    strPreferFoundKey, strIntoLanguage, false, token: token)
+                                                .ConfigureAwait(false);
+                                        if (!string.IsNullOrEmpty(strTemp))
+                                        {
+                                            strReturn = strTemp;
+                                            break;
                                         }
                                     }
                                 }
@@ -1751,44 +1781,28 @@ namespace Chummer
                                 break;
 
                             // Look through loaded strings first because that's faster than trawling through the XML data
-                            blnEnglishLanguageLoaded = blnSync
-                                // ReSharper disable once MethodHasAsyncOverload
-                                ? LoadLanguage(GlobalSettings.DefaultLanguage, token)
-                                : await LoadLanguageAsync(GlobalSettings.DefaultLanguage, token).ConfigureAwait(false);
-                            if (blnEnglishLanguageLoaded)
+                            string strFoundKey = string.Empty;
+                            foreach (KeyValuePair<string, string> kvpLoop in s_DicEnglishStrings) // Queried this way to make sure the dictionary is locked from writes while we're checking it
                             {
-                                bool blnSuccess = LoadedLanguageData.TryGetValue(
-                                    GlobalSettings.DefaultLanguage.ToUpperInvariant(),
-                                    out LanguageData objEnglishLanguageData);
-
                                 token.ThrowIfCancellationRequested();
-                                if (blnSuccess)
+                                if (kvpLoop.Value == strExtraNoQuotes)
                                 {
-                                    string strFoundKey = string.Empty;
-                                    foreach (KeyValuePair<string, string> kvpLoop in objEnglishLanguageData
-                                                 .TranslatedStrings)
-                                    {
-                                        token.ThrowIfCancellationRequested();
-                                        if (kvpLoop.Value == strExtraNoQuotes)
-                                        {
-                                            strFoundKey = kvpLoop.Key;
-                                            break;
-                                        }
-                                    }
+                                    strFoundKey = kvpLoop.Key;
+                                    break;
+                                }
+                            }
 
-                                    if (!string.IsNullOrEmpty(strFoundKey))
-                                    {
-                                        strTemp = blnSync
-                                            // ReSharper disable once MethodHasAsyncOverload
-                                            ? GetString(strFoundKey, strIntoLanguage, false, token: token)
-                                            : await GetStringAsync(strFoundKey, strIntoLanguage, false, token: token)
-                                                .ConfigureAwait(false);
-                                        if (!string.IsNullOrEmpty(strTemp))
-                                        {
-                                            strReturn = strTemp;
-                                            break;
-                                        }
-                                    }
+                            if (!string.IsNullOrEmpty(strFoundKey))
+                            {
+                                strTemp = blnSync
+                                    // ReSharper disable once MethodHasAsyncOverload
+                                    ? GetString(strFoundKey, strIntoLanguage, false, token: token)
+                                    : await GetStringAsync(strFoundKey, strIntoLanguage, false, token: token)
+                                        .ConfigureAwait(false);
+                                if (!string.IsNullOrEmpty(strTemp))
+                                {
+                                    strReturn = strTemp;
+                                    break;
                                 }
                             }
 
@@ -1823,9 +1837,13 @@ namespace Chummer
                                         Func<XPathNavigator, string>>> lstToSearch
                                         = !string.IsNullOrEmpty(strPreferredFileName)
                                             ? aobjPaths.Where(x => string.Equals(x.Item1, strPreferredFileName,
-                                                StringComparison.OrdinalIgnoreCase))
+                                                Utils.PathStringComparison))
                                             : aobjPaths;
-                                    Parallel.ForEach(lstToSearch, () => string.Empty, (objXPathPair, objState, x) =>
+                                    ParallelOptions objOptions = new ParallelOptions
+                                    {
+                                        CancellationToken = innerToken
+                                    };
+                                    Parallel.ForEach(lstToSearch, objOptions, () => string.Empty, (objXPathPair, objState, x) =>
                                     {
                                         if (objState.ShouldExitCurrentIteration)
                                             return x;
@@ -1916,15 +1934,15 @@ namespace Chummer
                                         Func<XPathNavigator, string>>> lstToSearch
                                         = !string.IsNullOrEmpty(strPreferredFileName)
                                             ? aobjPaths.Where(x => string.Equals(x.Item1, strPreferredFileName,
-                                                StringComparison.OrdinalIgnoreCase))
+                                                Utils.PathStringComparison))
                                             : aobjPaths;
                                     string strInnerReturn = string.Empty;
-                                    await ParallelExtensions.ForEachAsync(lstToSearch, async (tupLoop, objSource) =>
+                                    await ParallelExtensions.ForEachAsync(lstToSearch, async (tupLoop, objSource, t) =>
                                     {
                                         if (objSource.IsCancellationRequested)
                                             return;
                                         string strLoop = await FetchAndReturnString(tupLoop.Item1, lstInnerCustomDataPaths, tupLoop.Item2, tupLoop.Item3,
-                                                    tupLoop.Item4, innerToken).ConfigureAwait(false);
+                                                    tupLoop.Item4, t).ConfigureAwait(false);
                                         if (!string.IsNullOrEmpty(strLoop))
                                         {
                                             objSource.Cancel(false);
@@ -2001,8 +2019,8 @@ namespace Chummer
             return string.IsNullOrWhiteSpace(strExtra)
                 ? string.Empty
                 : Utils.SafelyRunSynchronously(
-                    () => ReverseTranslateExtraCoreAsync(true, strExtra, strFromLanguage, objCharacter, strPreferFile,
-                                                         token), token);
+                    t => ReverseTranslateExtraCoreAsync(true, strExtra, strFromLanguage, objCharacter, strPreferFile,
+                                                         t), token);
         }
 
         /// <summary>
@@ -2040,6 +2058,7 @@ namespace Chummer
                                                                         Character objCharacter, string strPreferFile,
                                                                         CancellationToken token = default)
         {
+            token.ThrowIfCancellationRequested();
             if (string.IsNullOrEmpty(strFromLanguage))
                 strFromLanguage = GlobalSettings.Language;
             // Only attempt to translate if we're not using English. Don't attempt to translate an empty string either.
@@ -2171,7 +2190,7 @@ namespace Chummer
                     string strSnippet = strReturn.Substring(0, intFileSpecifierIndex + 5);
                     if (!string.IsNullOrEmpty(strSnippet) && strSnippet.IndexOfAny(Path.GetInvalidFileNameChars()) == -1)
                     {
-                        strPreferFile = strSnippet.Trim('[', ']');
+                        strPreferFile = strSnippet.TrimNoAlloc('[', ']');
                         strReturn = strReturn.Substring(intFileSpecifierIndex + 5);
                     }
                 }
@@ -2327,9 +2346,13 @@ namespace Chummer
                             Func<XPathNavigator, string>>> lstToSearch
                             = !string.IsNullOrEmpty(strPreferredFileName)
                                 ? aobjPaths.Where(x => string.Equals(x.Item1, strPreferredFileName,
-                                                                     StringComparison.OrdinalIgnoreCase))
+                                                                     Utils.PathStringComparison))
                                 : aobjPaths;
-                        Parallel.ForEach(lstToSearch, () => string.Empty, (objXPathPair, objState, x) =>
+                        ParallelOptions objOptions = new ParallelOptions
+                        {
+                            CancellationToken = innerToken
+                        };
+                        Parallel.ForEach(lstToSearch, objOptions, () => string.Empty, (objXPathPair, objState, x) =>
                         {
                             if (objState.ShouldExitCurrentIteration)
                                 return x;
@@ -2419,15 +2442,15 @@ namespace Chummer
                             Func<XPathNavigator, string>>> lstToSearch
                             = !string.IsNullOrEmpty(strPreferredFileName)
                                 ? aobjPaths.Where(x => string.Equals(x.Item1, strPreferredFileName,
-                                    StringComparison.OrdinalIgnoreCase))
+                                    Utils.PathStringComparison))
                                 : aobjPaths;
                         string strInnerReturn = string.Empty;
-                        await ParallelExtensions.ForEachAsync(lstToSearch, async (tupLoop, objSource) =>
+                        await ParallelExtensions.ForEachAsync(lstToSearch, async (tupLoop, objSource, t) =>
                         {
                             if (objSource.IsCancellationRequested)
                                 return;
                             string strLoop = await FetchAndReturnString(tupLoop.Item1, lstInnerCustomDataPaths, tupLoop.Item2, tupLoop.Item3,
-                                        tupLoop.Item4, innerToken).ConfigureAwait(false);
+                                        tupLoop.Item4, t).ConfigureAwait(false);
                             if (!string.IsNullOrEmpty(strLoop))
                             {
                                 objSource.Cancel(false);
@@ -2479,7 +2502,42 @@ namespace Chummer
         }
 
         public static void PopulateSheetLanguageList(ElasticComboBox cboLanguage, string strSelectedSheet,
-                                                     IEnumerable<Character> lstCharacters = null,
+                                                     Character objCharacter,
+                                                     CultureInfo defaultCulture = null,
+                                                     CancellationToken token = default)
+        {
+            if (cboLanguage == null)
+                throw new ArgumentNullException(nameof(cboLanguage));
+            string strDefaultSheetLanguage = defaultCulture?.Name.ToLowerInvariant() ?? GlobalSettings.Language;
+            int? intLastIndexDirectorySeparator = strSelectedSheet?.LastIndexOf(Path.DirectorySeparatorChar);
+            if (intLastIndexDirectorySeparator.HasValue && intLastIndexDirectorySeparator != -1)
+            {
+                string strSheetLanguage = strSelectedSheet.Substring(0, intLastIndexDirectorySeparator.Value);
+                if (strSheetLanguage.Length == 5)
+                    strDefaultSheetLanguage = strSheetLanguage;
+            }
+
+            List<ListItem> lstSheetLanguageList = GetSheetLanguageList(objCharacter, true, token);
+            try
+            {
+                cboLanguage.PopulateWithListItems(lstSheetLanguageList, token: token);
+                cboLanguage.DoThreadSafe(x =>
+                {
+                    if (!string.IsNullOrEmpty(strDefaultSheetLanguage))
+                        x.SelectedValue = strDefaultSheetLanguage;
+                    if (x.SelectedIndex == -1)
+                        x.SelectedValue
+                            = defaultCulture?.Name.ToLowerInvariant() ?? GlobalSettings.DefaultLanguage;
+                }, token);
+            }
+            finally
+            {
+                Utils.ListItemListPool.Return(ref lstSheetLanguageList);
+            }
+        }
+
+        public static void PopulateSheetLanguageList(ElasticComboBox cboLanguage, string strSelectedSheet,
+                                                     IEnumerable<Character> lstCharacters,
                                                      CultureInfo defaultCulture = null,
                                                      CancellationToken token = default)
         {
@@ -2498,7 +2556,7 @@ namespace Chummer
             try
             {
                 cboLanguage.PopulateWithListItems(lstSheetLanguageList, token: token);
-                cboLanguage.DoThreadSafe((x, y) =>
+                cboLanguage.DoThreadSafe(x =>
                 {
                     if (!string.IsNullOrEmpty(strDefaultSheetLanguage))
                         x.SelectedValue = strDefaultSheetLanguage;
@@ -2514,15 +2572,15 @@ namespace Chummer
         }
 
         public static Task PopulateSheetLanguageListAsync(ElasticComboBox cboLanguage, string strSelectedSheet,
-                                                          IEnumerable<Character> lstCharacters = null,
+                                                          Character objCharacter = null,
                                                           CultureInfo defaultCulture = null,
                                                           CancellationToken token = default)
         {
             return cboLanguage == null
                 ? Task.FromException(new ArgumentNullException(nameof(cboLanguage)))
-                : PopulateSheetLanguageListAsyncInner();
+                : PopulateSheetLanguageListAsyncInner(token);
 
-            async Task PopulateSheetLanguageListAsyncInner()
+            async Task PopulateSheetLanguageListAsyncInner(CancellationToken innerToken)
             {
                 string strDefaultSheetLanguage = defaultCulture?.Name.ToLowerInvariant() ?? GlobalSettings.Language;
                 int? intLastIndexDirectorySeparator = strSelectedSheet?.LastIndexOf(Path.DirectorySeparatorChar);
@@ -2534,10 +2592,10 @@ namespace Chummer
                 }
 
                 List<ListItem> lstSheetLanguageList
-                    = await GetSheetLanguageListAsync(lstCharacters, true, token).ConfigureAwait(false);
+                    = await GetSheetLanguageListAsync(objCharacter, true, innerToken).ConfigureAwait(false);
                 try
                 {
-                    await cboLanguage.PopulateWithListItemsAsync(lstSheetLanguageList, token: token)
+                    await cboLanguage.PopulateWithListItemsAsync(lstSheetLanguageList, token: innerToken)
                                      .ConfigureAwait(false);
                     await cboLanguage.DoThreadSafeAsync(x =>
                     {
@@ -2546,7 +2604,7 @@ namespace Chummer
                         if (x.SelectedIndex == -1)
                             x.SelectedValue
                                 = defaultCulture?.Name.ToLowerInvariant() ?? GlobalSettings.DefaultLanguage;
-                    }, token: token).ConfigureAwait(false);
+                    }, token: innerToken).ConfigureAwait(false);
                 }
                 finally
                 {
@@ -2555,7 +2613,74 @@ namespace Chummer
             }
         }
 
-        public static List<ListItem> GetSheetLanguageList(IEnumerable<Character> lstCharacters = null,
+        public static Task PopulateSheetLanguageListAsync(ElasticComboBox cboLanguage, string strSelectedSheet,
+                                                          IEnumerable<Character> lstCharacters,
+                                                          CultureInfo defaultCulture = null,
+                                                          CancellationToken token = default)
+        {
+            return cboLanguage == null
+                ? Task.FromException(new ArgumentNullException(nameof(cboLanguage)))
+                : PopulateSheetLanguageListAsyncInner(token);
+
+            async Task PopulateSheetLanguageListAsyncInner(CancellationToken innerToken)
+            {
+                string strDefaultSheetLanguage = defaultCulture?.Name.ToLowerInvariant() ?? GlobalSettings.Language;
+                int? intLastIndexDirectorySeparator = strSelectedSheet?.LastIndexOf(Path.DirectorySeparatorChar);
+                if (intLastIndexDirectorySeparator.HasValue && intLastIndexDirectorySeparator != -1)
+                {
+                    string strSheetLanguage = strSelectedSheet.Substring(0, intLastIndexDirectorySeparator.Value);
+                    if (strSheetLanguage.Length == 5)
+                        strDefaultSheetLanguage = strSheetLanguage;
+                }
+
+                List<ListItem> lstSheetLanguageList
+                    = await GetSheetLanguageListAsync(lstCharacters, true, innerToken).ConfigureAwait(false);
+                try
+                {
+                    await cboLanguage.PopulateWithListItemsAsync(lstSheetLanguageList, token: innerToken)
+                                     .ConfigureAwait(false);
+                    await cboLanguage.DoThreadSafeAsync(x =>
+                    {
+                        if (!string.IsNullOrEmpty(strDefaultSheetLanguage))
+                            x.SelectedValue = strDefaultSheetLanguage;
+                        if (x.SelectedIndex == -1)
+                            x.SelectedValue
+                                = defaultCulture?.Name.ToLowerInvariant() ?? GlobalSettings.DefaultLanguage;
+                    }, token: innerToken).ConfigureAwait(false);
+                }
+                finally
+                {
+                    Utils.ListItemListPool.Return(ref lstSheetLanguageList);
+                }
+            }
+        }
+
+        public static List<ListItem> GetSheetLanguageList(Character objCharacter = null,
+                                                          bool blnUsePool = false, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            List<ListItem> lstLanguages = blnUsePool ? Utils.ListItemListPool.Get() : new List<ListItem>(5);
+            foreach (string strFilePath in Directory.EnumerateFiles(Utils.GetLanguageFolderPath, "*.xml"))
+            {
+                token.ThrowIfCancellationRequested();
+                if (strFilePath.EndsWith("_data.xml", Utils.PathStringComparison))
+                    continue;
+                string strLanguageName = GetLanguageNameFromFileName(strFilePath, token: token);
+                if (string.IsNullOrEmpty(strLanguageName))
+                    continue;
+                token.ThrowIfCancellationRequested();
+                string strLanguageCode = Path.GetFileNameWithoutExtension(strFilePath);
+                if (!XmlManager.AnyXslFiles(strLanguageCode, objCharacter, token))
+                    continue;
+                lstLanguages.Add(new ListItem(strLanguageCode, strLanguageName));
+            }
+
+            token.ThrowIfCancellationRequested();
+            lstLanguages.Sort(CompareListItems.CompareNames);
+            return lstLanguages;
+        }
+
+        public static List<ListItem> GetSheetLanguageList(IEnumerable<Character> lstCharacters,
                                                           bool blnUsePool = false, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
@@ -2564,7 +2689,7 @@ namespace Chummer
             foreach (string strFilePath in Directory.EnumerateFiles(Utils.GetLanguageFolderPath, "*.xml"))
             {
                 token.ThrowIfCancellationRequested();
-                if (strFilePath.EndsWith("_data.xml"))
+                if (strFilePath.EndsWith("_data.xml", Utils.PathStringComparison))
                     continue;
                 string strLanguageName = GetLanguageNameFromFileName(strFilePath, token: token);
                 if (string.IsNullOrEmpty(strLanguageName))
@@ -2582,7 +2707,32 @@ namespace Chummer
         }
 
         public static async Task<List<ListItem>> GetSheetLanguageListAsync(
-            IEnumerable<Character> lstCharacters = null, bool blnUsePool = false, CancellationToken token = default)
+            Character objCharacter = null, bool blnUsePool = false, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            List<ListItem> lstLanguages = blnUsePool ? Utils.ListItemListPool.Get() : new List<ListItem>(5);
+            foreach (string strFilePath in Directory.EnumerateFiles(Utils.GetLanguageFolderPath, "*.xml"))
+            {
+                token.ThrowIfCancellationRequested();
+                if (strFilePath.EndsWith("_data.xml", Utils.PathStringComparison))
+                    continue;
+                string strLanguageName = await GetLanguageNameFromFileNameAsync(strFilePath, token: token).ConfigureAwait(false);
+                if (string.IsNullOrEmpty(strLanguageName))
+                    continue;
+                token.ThrowIfCancellationRequested();
+                string strLanguageCode = Path.GetFileNameWithoutExtension(strFilePath);
+                if (!await XmlManager.AnyXslFilesAsync(strLanguageCode, objCharacter, token).ConfigureAwait(false))
+                    continue;
+                lstLanguages.Add(new ListItem(strLanguageCode, strLanguageName));
+            }
+
+            token.ThrowIfCancellationRequested();
+            lstLanguages.Sort(CompareListItems.CompareNames);
+            return lstLanguages;
+        }
+
+        public static async Task<List<ListItem>> GetSheetLanguageListAsync(
+            IEnumerable<Character> lstCharacters, bool blnUsePool = false, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
             List<Character> lstCharacterToUse = lstCharacters?.ToList();
@@ -2590,7 +2740,7 @@ namespace Chummer
             foreach (string strFilePath in Directory.EnumerateFiles(Utils.GetLanguageFolderPath, "*.xml"))
             {
                 token.ThrowIfCancellationRequested();
-                if (strFilePath.EndsWith("_data.xml"))
+                if (strFilePath.EndsWith("_data.xml", Utils.PathStringComparison))
                     continue;
                 string strLanguageName = await GetLanguageNameFromFileNameAsync(strFilePath, token:token).ConfigureAwait(false);
                 if (string.IsNullOrEmpty(strLanguageName))

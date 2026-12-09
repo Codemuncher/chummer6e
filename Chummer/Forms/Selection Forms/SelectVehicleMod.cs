@@ -75,7 +75,7 @@ namespace Chummer
             }
         }
 
-        private async void SelectVehicleMod_Load(object sender, EventArgs e)
+        private async void SelectVehicleMod_Load(object _, EventArgs e)
         {
             bool blnBlackMarketDiscount = await _objCharacter.GetBlackMarketDiscountAsync().ConfigureAwait(false);
             await chkBlackMarketDiscount.DoThreadSafeAsync(x => x.Visible = blnBlackMarketDiscount).ConfigureAwait(false);
@@ -98,7 +98,7 @@ namespace Chummer
                 int intMaxAvail = await (await _objCharacter.GetSettingsAsync().ConfigureAwait(false)).GetMaximumAvailabilityAsync().ConfigureAwait(false);
                 await chkHideOverAvailLimit.DoThreadSafeAsync(x =>
                 {
-                    x.Text = string.Format( GlobalSettings.CultureInfo, x.Text, intMaxAvail);
+                    x.Text = StringExtensions.FastFormat(GlobalSettings.CultureInfo, x.Text, intMaxAvail);
                     x.Visible = true;
                     x.Checked = GlobalSettings.HideItemsOverAvailLimit;
                 }).ConfigureAwait(false);
@@ -144,17 +144,17 @@ namespace Chummer
             await UpdateGearInfo().ConfigureAwait(false);
         }
 
-        private async void lstMod_SelectedIndexChanged(object sender, EventArgs e)
+        private async void lstMod_SelectedIndexChanged(object _, EventArgs e)
         {
             await UpdateGearInfo().ConfigureAwait(false);
         }
 
-        private async void RefreshCurrentList(object sender, EventArgs e)
+        private async void RefreshCurrentList(object _, EventArgs e)
         {
             await RefreshList().ConfigureAwait(false);
         }
 
-        private async void CostFilter(object sender, EventArgs e)
+        private async void CostFilter(object _, EventArgs e)
         {
             if (_blnLoading)
                 return;
@@ -171,50 +171,50 @@ namespace Chummer
             }
         }
 
-        private async void nudRating_ValueChanged(object sender, EventArgs e)
+        private async void nudRating_ValueChanged(object _, EventArgs e)
         {
             await UpdateGearInfo().ConfigureAwait(false);
         }
 
-        private void cmdOK_Click(object sender, EventArgs e)
+        private void cmdOK_Click(object _, EventArgs e)
         {
             _blnAddAgain = false;
             AcceptForm();
         }
 
-        private async void chkBlackMarketDiscount_CheckedChanged(object sender, EventArgs e)
+        private async void chkBlackMarketDiscount_CheckedChanged(object _, EventArgs e)
         {
             await UpdateGearInfo().ConfigureAwait(false);
         }
 
-        private void cmdCancel_Click(object sender, EventArgs e)
+        private void cmdCancel_Click(object _, EventArgs e)
         {
             _strSelectCategory = string.Empty;
             DialogResult = DialogResult.Cancel;
             Close();
         }
 
-        private void cmdOKAdd_Click(object sender, EventArgs e)
+        private void cmdOKAdd_Click(object _, EventArgs e)
         {
             _blnAddAgain = true;
             AcceptForm();
         }
 
-        private async void chkFreeItem_CheckedChanged(object sender, EventArgs e)
+        private async void chkFreeItem_CheckedChanged(object _, EventArgs e)
         {
             if (await chkShowOnlyAffordItems.DoThreadSafeFuncAsync(x => x.Checked).ConfigureAwait(false))
                 await RefreshList().ConfigureAwait(false);
             await UpdateGearInfo().ConfigureAwait(false);
         }
 
-        private async void nudMarkup_ValueChanged(object sender, EventArgs e)
+        private async void nudMarkup_ValueChanged(object _, EventArgs e)
         {
             if (await chkShowOnlyAffordItems.DoThreadSafeFuncAsync(x => x.Checked).ConfigureAwait(false) && !await chkFreeItem.DoThreadSafeFuncAsync(x => x.Checked).ConfigureAwait(false))
                 await RefreshList().ConfigureAwait(false);
             await UpdateGearInfo().ConfigureAwait(false);
         }
 
-        private void txtSearch_KeyDown(object sender, KeyEventArgs e)
+        private void txtSearch_KeyDown(object _, KeyEventArgs e)
         {
             switch (e.KeyCode)
             {
@@ -445,7 +445,7 @@ namespace Chummer
                 {
                     // Add after sort so that it's always at the end
                     lstMods.Add(new ListItem(string.Empty,
-                                             string.Format(GlobalSettings.CultureInfo,
+                                             StringExtensions.FastFormat(GlobalSettings.CultureInfo,
                                                            await LanguageManager.GetStringAsync("String_RestrictedItemsHidden", token: token).ConfigureAwait(false),
                                                            intOverLimit)));
                 }
@@ -749,7 +749,7 @@ namespace Chummer
                     {
                         string strCost
                             = xmlVehicleMod.SelectSingleNodeAndCacheExpression("cost", token)?.Value ?? string.Empty;
-                        strCost = strCost.ProcessFixedValuesString(intRating);
+                        strCost = strCost.ProcessFixedValuesString(intRating, token);
                         if (strCost.StartsWith("Variable(", StringComparison.Ordinal))
                         {
                             string strFirstHalf = strCost.TrimStartOnce("Variable(", true).TrimEndOnce(')');
@@ -904,14 +904,17 @@ namespace Chummer
                             XPathNavigator objXmlLimit
                                 = _xmlBaseVehicleDataNode.SelectSingleNode(
                                     "limits/limit[. = " + strLimit.CleanXPath() + "]/@translate");
-                            strLimit = await LanguageManager.GetStringAsync("String_Space", token: token)
-                                                            .ConfigureAwait(false) + "(" + objXmlLimit?.Value
-                                       ?? strLimit + ")";
+                            strLimit = await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false)
+                                + await LanguageManager.GetStringAsync("String_LeftPar", token: token).ConfigureAwait(false)
+                                + (objXmlLimit?.Value ?? strLimit)
+                                + await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false);
                         }
                         else
                         {
-                            strLimit = await LanguageManager.GetStringAsync("String_Space", token: token)
-                                                            .ConfigureAwait(false) + "(" + strLimit + ")";
+                            strLimit = await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false)
+                                + await LanguageManager.GetStringAsync("String_LeftPar", token: token).ConfigureAwait(false)
+                                + strLimit
+                                + await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false);
                         }
 
                         await lblLimit.DoThreadSafeAsync(x => x.Text = strLimit, token: token).ConfigureAwait(false);
@@ -924,7 +927,7 @@ namespace Chummer
 
                     if (xmlVehicleMod.SelectSingleNodeAndCacheExpression("ratinglabel", token) != null)
                     {
-                        string strRatingLabel = string.Format(GlobalSettings.CultureInfo,
+                        string strRatingLabel = StringExtensions.FastFormat(
                                                               await LanguageManager
                                                                     .GetStringAsync("Label_RatingFormat", token: token)
                                                                     .ConfigureAwait(false),
@@ -996,7 +999,7 @@ namespace Chummer
             }
         }
 
-        private async void OpenSourceFromLabel(object sender, EventArgs e)
+        private async void OpenSourceFromLabel(object sender, EventArgs _)
         {
             await CommonFunctions.OpenPdfFromControl(sender).ConfigureAwait(false);
         }
@@ -1005,7 +1008,7 @@ namespace Chummer
         {
             token.ThrowIfCancellationRequested();
             bool blnSuccess = true;
-            strExpression = strExpression.ProcessFixedValuesString(intRating);
+            strExpression = strExpression.ProcessFixedValuesString(intRating, token);
             if (strExpression.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decValue))
             {
                 blnSuccess = false;

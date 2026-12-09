@@ -20,6 +20,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Globalization;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -43,8 +44,8 @@ namespace Chummer
         {
             return s_DicCachedStrings.GetOrAddAsync(
                 strLanguage,
-                async x => new ValueTuple<string, string>(await LanguageManager.GetStringAsync("String_Space", x, token: token).ConfigureAwait(false),
-                    await LanguageManager.GetStringAsync("String_Page", x, token: token).ConfigureAwait(false)), token);
+                async (x, t) => new ValueTuple<string, string>(await LanguageManager.GetStringAsync("String_Space", x, token: t).ConfigureAwait(false),
+                    await LanguageManager.GetStringAsync("String_Page", x, token: t).ConfigureAwait(false)), token);
         }
 
         private readonly int _intHashCode;
@@ -53,75 +54,57 @@ namespace Chummer
 
         public static SourceString GetSourceString(string strSourceString, string strLanguage, CultureInfo objCultureInfo, Character objCharacter)
         {
-            return GetSourceString(strSourceString, strLanguage, objCultureInfo, objCharacter.Settings);
+            return GetSourceString(strSourceString, strLanguage, objCultureInfo, objCharacter?.Settings);
         }
 
         public static SourceString GetSourceString(string strSourceString, string strLanguage = "",
                                                    CultureInfo objCultureInfo = null, CharacterSettings objSettings = null)
         {
-            string strCode = strSourceString ?? string.Empty;
-            int intPage = 0;
-            int intWhitespaceIndex = strCode.IndexOf(' ');
-            if (intWhitespaceIndex != -1)
-            {
-                strCode = strCode.Substring(0, intWhitespaceIndex);
-                if (intWhitespaceIndex + 1 < strCode.Length)
-                {
-                    int.TryParse(strCode.Substring(intWhitespaceIndex + 1), NumberStyles.Integer, GlobalSettings.InvariantCultureInfo, out intPage);
-                }
-            }
+            (string strCode, int intPage) = CommonFunctions.SourceStringToBookPagePair(strSourceString, objSettings: objSettings, objCultureInfo: objCultureInfo);
             return GetSourceString(strCode, intPage, strLanguage, objCultureInfo, objSettings);
         }
 
         public static async Task<SourceString> GetSourceStringAsync(string strSourceString, string strLanguage, CultureInfo objCultureInfo, Character objCharacter, CancellationToken token = default)
         {
-            return await GetSourceStringAsync(strSourceString, strLanguage, objCultureInfo, await objCharacter.GetSettingsAsync(token).ConfigureAwait(false), token).ConfigureAwait(false);
+            return await GetSourceStringAsync(strSourceString, strLanguage, objCultureInfo, objCharacter != null ? await objCharacter.GetSettingsAsync(token).ConfigureAwait(false) : null, token).ConfigureAwait(false);
         }
 
-        public static Task<SourceString> GetSourceStringAsync(string strSourceString, string strLanguage = "",
+        public static async Task<SourceString> GetSourceStringAsync(string strSourceString, string strLanguage = "",
                                                                          CultureInfo objCultureInfo = null, CharacterSettings objSettings = null, CancellationToken token = default)
         {
-            string strCode = strSourceString ?? string.Empty;
-            int intPage = 0;
-            int intWhitespaceIndex = strCode.IndexOf(' ');
-            if (intWhitespaceIndex != -1)
-            {
-                strCode = strCode.Substring(0, intWhitespaceIndex);
-                if (intWhitespaceIndex + 1 < strCode.Length)
-                {
-                    int.TryParse(strCode.Substring(intWhitespaceIndex + 1), NumberStyles.Integer, GlobalSettings.InvariantCultureInfo, out intPage);
-                }
-            }
-            return GetSourceStringAsync(strCode, intPage, strLanguage, objCultureInfo, objSettings, token);
+            (string strCode, int intPage) = await CommonFunctions.SourceStringToBookPagePairAsync(strSourceString, objSettings: objSettings, objCultureInfo: objCultureInfo, token: token).ConfigureAwait(false);
+            return await GetSourceStringAsync(strCode, intPage, strLanguage, objCultureInfo, objSettings, token).ConfigureAwait(false);
         }
 
         public static SourceString GetSourceString(string strSource, string strPage, string strLanguage, CultureInfo objCultureInfo, Character objCharacter)
         {
-            return GetSourceString(strSource, strPage, strLanguage, objCultureInfo, objCharacter.Settings);
+            return GetSourceString(strSource, strPage, strLanguage, objCultureInfo, objCharacter?.Settings);
         }
 
         public static SourceString GetSourceString(string strSource, string strPage, string strLanguage = "",
                                                    CultureInfo objCultureInfo = null, CharacterSettings objSettings = null)
         {
-            int.TryParse(strPage, NumberStyles.Integer, GlobalSettings.InvariantCultureInfo, out int intPage);
+            if (!int.TryParse(strPage, NumberStyles.Integer, objCultureInfo, out int intPage))
+                int.TryParse(strPage, NumberStyles.Integer, GlobalSettings.InvariantCultureInfo, out intPage);
             return GetSourceString(strSource, intPage, strLanguage, objCultureInfo, objSettings);
         }
 
         public static async Task<SourceString> GetSourceStringAsync(string strSource, string strPage, string strLanguage, CultureInfo objCultureInfo, Character objCharacter, CancellationToken token = default)
         {
-            return await GetSourceStringAsync(strSource, strPage, strLanguage, objCultureInfo, await objCharacter.GetSettingsAsync(token).ConfigureAwait(false), token).ConfigureAwait(false);
+            return await GetSourceStringAsync(strSource, strPage, strLanguage, objCultureInfo, objCharacter != null ? await objCharacter.GetSettingsAsync(token).ConfigureAwait(false) : null, token).ConfigureAwait(false);
         }
 
         public static Task<SourceString> GetSourceStringAsync(string strSource, string strPage, string strLanguage = "",
                                                                    CultureInfo objCultureInfo = null, CharacterSettings objSettings = null, CancellationToken token = default)
         {
-            int.TryParse(strPage, NumberStyles.Integer, GlobalSettings.InvariantCultureInfo, out int intPage);
+            if (!int.TryParse(strPage, NumberStyles.Integer, objCultureInfo, out int intPage))
+                int.TryParse(strPage, NumberStyles.Integer, GlobalSettings.InvariantCultureInfo, out intPage);
             return GetSourceStringAsync(strSource, intPage, strLanguage, objCultureInfo, objSettings, token);
         }
 
         public static SourceString GetSourceString(string strSource, int intPage, string strLanguage, CultureInfo objCultureInfo, Character objCharacter)
         {
-            return GetSourceString(strSource, intPage, strLanguage, objCultureInfo, objCharacter.Settings);
+            return GetSourceString(strSource, intPage, strLanguage, objCultureInfo, objCharacter?.Settings);
         }
 
         public static SourceString GetSourceString(string strSource, int intPage, string strLanguage = "",
@@ -136,7 +119,7 @@ namespace Chummer
 
         public static async Task<SourceString> GetSourceStringAsync(string strSource, int intPage, string strLanguage, CultureInfo objCultureInfo, Character objCharacter, CancellationToken token = default)
         {
-            return await GetSourceStringAsync(strSource, intPage, strLanguage, objCultureInfo, await objCharacter.GetSettingsAsync(token).ConfigureAwait(false), token).ConfigureAwait(false);
+            return await GetSourceStringAsync(strSource, intPage, strLanguage, objCultureInfo, objCharacter != null ? await objCharacter.GetSettingsAsync(token).ConfigureAwait(false) : null, token).ConfigureAwait(false);
         }
 
         public static async Task<SourceString> GetSourceStringAsync(string strSource, int intPage, string strLanguage = "",
@@ -158,16 +141,16 @@ namespace Chummer
             CultureInfo = objCultureInfo;
             Page = intPage;
             Code = strBookCodeShort;
-            _intHashCode = (Language, CultureInfo, Code, Page).GetHashCode();
+            _intHashCode = HashCode.Combine(Language, CultureInfo, Code, Page);
             _objTooltipInitializer = new Lazy<string>(() =>
             {
                 (string strSpace, string strPage) = GetSpaceAndPageStrings(strLanguage);
-                return strBookCodeLong + strSpace + strPage + strSpace + intPage.ToString(objCultureInfo);
+                return strBookCodeLong.ConcatFast(strSpace, strPage, strSpace, intPage.ToString(objCultureInfo));
             });
             _objAsyncTooltipInitializer = new AsyncLazy<string>(async () =>
             {
                 (string strSpace, string strPage) = await GetSpaceAndPageStringsAsync(strLanguage).ConfigureAwait(false);
-                return strBookCodeLong + strSpace + strPage + strSpace + intPage.ToString(objCultureInfo);
+                return strBookCodeLong.ConcatFast(strSpace, strPage, strSpace, intPage.ToString(objCultureInfo));
             }, Utils.JoinableTaskFactory);
         }
 
@@ -230,6 +213,92 @@ namespace Chummer
         private readonly Lazy<string> _objTooltipInitializer;
         private readonly AsyncLazy<string> _objAsyncTooltipInitializer;
 
+        /// <summary>
+        /// Checks if the book in the source string (or just the book itself) has a linked PDF.
+        /// </summary>
+        /// <param name="objSettings">Settings whose custom data to use. If null, will not use any custom data.</param>
+        /// <param name="token">Cancellation token to listen to.</param>
+        public bool HasLinkedPdf(CharacterSettings objSettings = null, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            // Revert the sourcebook code to the one from the XML file if necessary.
+            string strBook = CommonFunctions.LanguageBookCodeFromAltCode(Code, Language, objSettings, token);
+            // Retrieve the sourcebook information including page offset and PDF application name.
+            if (!GlobalSettings.SourcebookInfos
+                    .TryGetValue(strBook, out SourcebookInfo objBookInfo))
+                return false;
+
+            Uri uriPath;
+            try
+            {
+                uriPath = new Uri(objBookInfo.Path);
+            }
+            catch (UriFormatException)
+            {
+                return false;
+            }
+
+            // Check if the file actually exists.
+            return File.Exists(uriPath.LocalPath);
+        }
+
+        /// <summary>
+        /// Checks if the book in the source string (or just the book itself) has a linked PDF.
+        /// </summary>
+        /// <param name="objSettings">Settings whose custom data to use. If null, will not use any custom data.</param>
+        /// <param name="token">Cancellation token to listen to.</param>
+        public async Task<bool> HasLinkedPdfAsync(CharacterSettings objSettings = null, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            // Revert the sourcebook code to the one from the XML file if necessary.
+            string strBook = await CommonFunctions.LanguageBookCodeFromAltCodeAsync(Code, Language, objSettings, token).ConfigureAwait(false);
+            // Retrieve the sourcebook information including page offset and PDF application name.
+            if (!(await GlobalSettings.GetSourcebookInfosAsync(token).ConfigureAwait(false))
+                    .TryGetValue(strBook, out SourcebookInfo objBookInfo))
+                return false;
+
+            Uri uriPath;
+            try
+            {
+                uriPath = new Uri(objBookInfo.Path);
+            }
+            catch (UriFormatException)
+            {
+                return false;
+            }
+
+            // Check if the file actually exists.
+            return File.Exists(uriPath.LocalPath);
+        }
+
+        /// <summary>
+        /// Gets a textblock from the PDF linked to this source string at this source string's page number.
+        /// </summary>
+        /// <param name="strText">String to search for as an opener</param>
+        /// <param name="objSettings">Character whose custom data to use. If null, will not use any custom data.</param>
+        /// <param name="token">Cancellation token to listen to.</param>
+        public string GetTextFromPdf(string strText, CharacterSettings objSettings = null, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            // Revert the sourcebook code to the one from the XML file if necessary.
+            string strBook = CommonFunctions.LanguageBookCodeFromAltCode(Code, Language, objSettings, token);
+            return CommonFunctions.GetTextFromPdf(strBook, Page, strText, token);
+        }
+
+        /// <summary>
+        /// Gets a textblock from the PDF linked to this source string at this source string's page number.
+        /// </summary>
+        /// <param name="strText">String to search for as an opener</param>
+        /// <param name="objSettings">Character whose custom data to use. If null, will not use any custom data.</param>
+        /// <param name="token">Cancellation token to listen to.</param>
+        public async Task<string> GetTextFromPdfAsync(string strText, CharacterSettings objSettings = null, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            // Revert the sourcebook code to the one from the XML file if necessary.
+            string strBook = await CommonFunctions.LanguageBookCodeFromAltCodeAsync(Code, Language, objSettings, token).ConfigureAwait(false);
+            return await CommonFunctions.GetTextFromPdfAsync(strBook, Page, strText, token).ConfigureAwait(false);
+        }
+
         public int CompareTo(object obj)
         {
             return CompareTo((SourceString)obj);
@@ -237,10 +306,14 @@ namespace Chummer
 
         public int CompareTo(SourceString other)
         {
-            int intCompareResult = string.Compare(Language, other.Language, false, GlobalSettings.CultureInfo);
+            if (CultureInfo != other.CultureInfo)
+            {
+                return string.CompareOrdinal(CultureInfo.ToString(), other.CultureInfo.ToString());
+            }
+            int intCompareResult = string.Compare(Language, other.Language, CultureInfo, CompareOptions.StringSort);
             if (intCompareResult == 0)
             {
-                intCompareResult = string.Compare(Code, other.Code, false, GlobalSettings.CultureInfo);
+                intCompareResult = string.Compare(Code, other.Code, CultureInfo, CompareOptions.StringSort);
                 if (intCompareResult == 0)
                 {
                     return Page.CompareTo(other.Page);

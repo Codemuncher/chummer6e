@@ -146,10 +146,35 @@ namespace Chummer
                             _intCachedFreeFromImprovement = -1;
                     }
 
-                    if (_setMultiplePropertiesChangedAsync.Count > 0)
+                    if (setNamesOfChangedProperties.Contains(nameof(CurrentDisplayName)))
+                        UpdateTrackedNodes_Text();
+                    if (setNamesOfChangedProperties.Contains(nameof(PreferredColor)))
+                        UpdateTrackedNodes_Color();
+                    if (setNamesOfChangedProperties.Contains(nameof(Notes)))
+                        UpdateTrackedNodes_ToolTipText();
+                    if (setNamesOfChangedProperties.Contains(nameof(EntityType)))
+                    {
+                        UpdateTrackedNodes_TypeData();
+                        UpdateTrackedNodes_Location();
+                    }
+                    else if (EntityType == ContactType.Pet)
+                    {
+                        if (setNamesOfChangedProperties.Contains(nameof(DisplayMetatype)))
+                            UpdateTrackedNodes_TypeData();
+                    }
+                    else
+                    {
+                        if (setNamesOfChangedProperties.Contains(nameof(DisplayRole))
+                            || setNamesOfChangedProperties.Contains(nameof(QuickText)))
+                            UpdateTrackedNodes_TypeData();
+                        if (setNamesOfChangedProperties.Contains(nameof(Location)))
+                            UpdateTrackedNodes_Location();
+                    }
+
+                    if (!_setMultiplePropertiesChangedAsync.IsEmpty)
                     {
                         MultiplePropertiesChangedEventArgs objArgs =
-                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties.ToArray());
+                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties);
                         List<Func<Task>> lstFuncs = new List<Func<Task>>(_setMultiplePropertiesChangedAsync.Count);
                         foreach (MultiplePropertiesChangedAsyncEventHandler objEvent in _setMultiplePropertiesChangedAsync)
                         {
@@ -169,7 +194,7 @@ namespace Chummer
                     else if (MultiplePropertiesChanged != null)
                     {
                         MultiplePropertiesChangedEventArgs objArgs =
-                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties.ToArray());
+                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties);
                         Utils.RunOnMainThread(() =>
                         {
                             // ReSharper disable once AccessToModifiedClosure
@@ -177,7 +202,7 @@ namespace Chummer
                         });
                     }
 
-                    if (_setPropertyChangedAsync.Count > 0)
+                    if (!_setPropertyChangedAsync.IsEmpty)
                     {
                         List<PropertyChangedEventArgs> lstArgsList = setNamesOfChangedProperties.Select(x => new PropertyChangedEventArgs(x)).ToList();
                         List<Func<Task>> lstFuncs = new List<Func<Task>>(lstArgsList.Count * _setPropertyChangedAsync.Count);
@@ -287,11 +312,36 @@ namespace Chummer
                         await objLocker2.DisposeAsync().ConfigureAwait(false);
                     }
 
-                    if (_setMultiplePropertiesChangedAsync.Count > 0)
+                    if (setNamesOfChangedProperties.Contains(nameof(CurrentDisplayName)))
+                        await UpdateTrackedNodes_TextAsync(token).ConfigureAwait(false);
+                    if (setNamesOfChangedProperties.Contains(nameof(PreferredColor)))
+                        await UpdateTrackedNodes_ColorAsync(token).ConfigureAwait(false);
+                    if (setNamesOfChangedProperties.Contains(nameof(Notes)))
+                        await UpdateTrackedNodes_ToolTipTextAsync(token).ConfigureAwait(false);
+                    if (setNamesOfChangedProperties.Contains(nameof(EntityType)))
+                    {
+                        await UpdateTrackedNodes_TypeDataAsync(token).ConfigureAwait(false);
+                        await UpdateTrackedNodes_LocationAsync(token).ConfigureAwait(false);
+                    }
+                    else if (await GetEntityTypeAsync(token).ConfigureAwait(false) == ContactType.Pet)
+                    {
+                        if (setNamesOfChangedProperties.Contains(nameof(DisplayMetatype)))
+                            await UpdateTrackedNodes_TypeDataAsync(token).ConfigureAwait(false);
+                    }
+                    else
+                    {
+                        if (setNamesOfChangedProperties.Contains(nameof(DisplayRole))
+                            || setNamesOfChangedProperties.Contains(nameof(QuickText)))
+                            await UpdateTrackedNodes_TypeDataAsync(token).ConfigureAwait(false);
+                        if (setNamesOfChangedProperties.Contains(nameof(Location)))
+                            await UpdateTrackedNodes_LocationAsync(token).ConfigureAwait(false);
+                    }
+
+                    if (!_setMultiplePropertiesChangedAsync.IsEmpty)
                     {
                         MultiplePropertiesChangedEventArgs objArgs =
-                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties.ToArray());
-                        await ParallelExtensions.ForEachAsync(_setMultiplePropertiesChangedAsync, objEvent => objEvent.Invoke(this, objArgs, token), token).ConfigureAwait(false);
+                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties);
+                        await ParallelExtensions.ForEachAsync(_setMultiplePropertiesChangedAsync, (objEvent, t) => objEvent.Invoke(this, objArgs, t), token).ConfigureAwait(false);
                         if (MultiplePropertiesChanged != null)
                         {
                             await Utils.RunOnMainThreadAsync(() =>
@@ -304,7 +354,7 @@ namespace Chummer
                     else if (MultiplePropertiesChanged != null)
                     {
                         MultiplePropertiesChangedEventArgs objArgs =
-                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties.ToArray());
+                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties);
                         await Utils.RunOnMainThreadAsync(() =>
                         {
                             // ReSharper disable once AccessToModifiedClosure
@@ -312,7 +362,7 @@ namespace Chummer
                         }, token: token).ConfigureAwait(false);
                     }
 
-                    if (_setPropertyChangedAsync.Count > 0)
+                    if (!_setPropertyChangedAsync.IsEmpty)
                     {
                         List<PropertyChangedEventArgs> lstArgsList = setNamesOfChangedProperties
                             .Select(x => new PropertyChangedEventArgs(x)).ToList();
@@ -325,17 +375,18 @@ namespace Chummer
                                 lstAsyncEventsList.Add(new ValueTuple<PropertyChangedAsyncEventHandler, PropertyChangedEventArgs>(objEvent, objArg));
                             }
                         }
-                        await ParallelExtensions.ForEachAsync(lstAsyncEventsList, tupEvent => tupEvent.Item1.Invoke(this, tupEvent.Item2, token), token).ConfigureAwait(false);
+                        await ParallelExtensions.ForEachAsync(lstAsyncEventsList, (tupEvent, t) => tupEvent.Item1.Invoke(this, tupEvent.Item2, t), token).ConfigureAwait(false);
 
                         if (PropertyChanged != null)
                         {
-                            await Utils.RunOnMainThreadAsync(() =>
+                            await Utils.RunOnMainThreadAsync(t =>
                             {
                                 if (PropertyChanged != null)
                                 {
                                     // ReSharper disable once AccessToModifiedClosure
                                     foreach (PropertyChangedEventArgs objArgs in lstArgsList)
                                     {
+                                        t.ThrowIfCancellationRequested();
                                         PropertyChanged.Invoke(this, objArgs);
                                     }
                                 }
@@ -344,13 +395,14 @@ namespace Chummer
                     }
                     else if (PropertyChanged != null)
                     {
-                        await Utils.RunOnMainThreadAsync(() =>
+                        await Utils.RunOnMainThreadAsync(t =>
                         {
                             if (PropertyChanged != null)
                             {
                                 // ReSharper disable once AccessToModifiedClosure
                                 foreach (string strPropertyToChange in setNamesOfChangedProperties)
                                 {
+                                    t.ThrowIfCancellationRequested();
                                     PropertyChanged.Invoke(this, new PropertyChangedEventArgs(strPropertyToChange));
                                 }
                             }
@@ -402,6 +454,10 @@ namespace Chummer
                         new DependencyGraphNode<string, Contact>(nameof(LinkedCharacter))
                     )
                 ),
+                new DependencyGraphNode<string, Contact>(nameof(DisplayFileName),
+                    new DependencyGraphNode<string, Contact>(nameof(FileName)),
+                    new DependencyGraphNode<string, Contact>(nameof(RelativeFileName))
+                ),
                 new DependencyGraphNode<string, Contact>(nameof(DisplayGender),
                     new DependencyGraphNode<string, Contact>(nameof(Gender),
                         new DependencyGraphNode<string, Contact>(nameof(LinkedCharacter))
@@ -416,6 +472,21 @@ namespace Chummer
                     new DependencyGraphNode<string, Contact>(nameof(Age),
                         new DependencyGraphNode<string, Contact>(nameof(LinkedCharacter))
                     )
+                ),
+                new DependencyGraphNode<string, Contact>(nameof(DisplayType),
+                    new DependencyGraphNode<string, Contact>(nameof(Type))
+                ),
+                new DependencyGraphNode<string, Contact>(nameof(DisplayHobbiesVice),
+                    new DependencyGraphNode<string, Contact>(nameof(HobbiesVice))
+                ),
+                new DependencyGraphNode<string, Contact>(nameof(DisplayPreferredPayment),
+                    new DependencyGraphNode<string, Contact>(nameof(PreferredPayment))
+                ),
+                new DependencyGraphNode<string, Contact>(nameof(DisplayPersonalLife),
+                    new DependencyGraphNode<string, Contact>(nameof(PersonalLife))
+                ),
+                new DependencyGraphNode<string, Contact>(nameof(DisplayRole),
+                    new DependencyGraphNode<string, Contact>(nameof(Role))
                 ),
                 new DependencyGraphNode<string, Contact>(nameof(MainMugshot),
                     new DependencyGraphNode<string, Contact>(nameof(LinkedCharacter)),
@@ -438,9 +509,7 @@ namespace Chummer
                 ),
                 new DependencyGraphNode<string, Contact>(nameof(ContactPoints),
                     new DependencyGraphNode<string, Contact>(nameof(Free)),
-                    new DependencyGraphNode<string, Contact>(nameof(Connection),
-                        new DependencyGraphNode<string, Contact>(nameof(ConnectionMaximum))
-                    ),
+                    new DependencyGraphNode<string, Contact>(nameof(Connection)),
                     new DependencyGraphNode<string, Contact>(nameof(Loyalty)),
                     new DependencyGraphNode<string, Contact>(nameof(Family)),
                     new DependencyGraphNode<string, Contact>(nameof(Blackmail))
@@ -495,9 +564,8 @@ namespace Chummer
         {
             if (token.IsCancellationRequested)
                 return Task.FromCanceled(token);
-            return e.PropertyNames.Contains(nameof(Character.Created)) ||
-                   e.PropertyNames.Contains(nameof(Character.FriendsInHighPlaces))
-                ? OnPropertyChangedAsync(nameof(ConnectionMaximum), token)
+            return e.PropertyNames.Contains(nameof(Character.MaxContactConnection))
+                ? OnPropertyChangedAsync(nameof(Connection), token)
                 : Task.CompletedTask;
         }
 
@@ -508,7 +576,7 @@ namespace Chummer
         /// <param name="token">Cancellation token to listen to.</param>
         public void Save(XmlWriter objWriter, CancellationToken token = default)
         {
-            Utils.SafelyRunSynchronously(() => SaveCoreAsync(true, objWriter, token), token);
+            Utils.SafelyRunSynchronously(t => SaveCoreAsync(true, objWriter, t), token);
         }
 
         /// <summary>
@@ -838,11 +906,17 @@ namespace Chummer
                             await LanguageManager.GetStringAsync(
                                     "String_Group", strLanguageToPrint,
                                     token: token)
-                                .ConfigureAwait(false) + "("
+                                .ConfigureAwait(false) + await LanguageManager.GetStringAsync(
+                                    "String_LeftPar", strLanguageToPrint,
+                                    token: token)
+                                .ConfigureAwait(false)
                                                        + (await GetConnectionAsync(token)
                                                            .ConfigureAwait(false))
                                                        .ToString(objCulture)
-                                                       + ")", token: token).ConfigureAwait(false);
+                                                       + await LanguageManager.GetStringAsync(
+                                    "String_RightPar", strLanguageToPrint,
+                                    token: token)
+                                .ConfigureAwait(false), token: token).ConfigureAwait(false);
                     await objWriter.WriteElementStringAsync(
                         "loyalty", (await GetLoyaltyAsync(token).ConfigureAwait(false)).ToString(objCulture),
                         token: token).ConfigureAwait(false);
@@ -1180,11 +1254,11 @@ namespace Chummer
             get
             {
                 using (LockObject.EnterReadLock())
-                    return Math.Min(_intConnection, ConnectionMaximum);
+                    return Math.Min(_intConnection, _objCharacter.MaxContactConnection);
             }
             set
             {
-                value = Math.Max(Math.Min(value, ConnectionMaximum), 1);
+                value = Math.Max(Math.Min(value, _objCharacter.MaxContactConnection), 1);
                 using (LockObject.EnterUpgradeableReadLock())
                 {
                     if (Interlocked.Exchange(ref _intConnection, value) != value)
@@ -1202,7 +1276,7 @@ namespace Chummer
             try
             {
                 token.ThrowIfCancellationRequested();
-                return Math.Min(_intConnection, await GetConnectionMaximumAsync(token).ConfigureAwait(false));
+                return Math.Min(_intConnection, await _objCharacter.GetMaxContactConnectionAsync(token).ConfigureAwait(false));
             }
             finally
             {
@@ -1216,7 +1290,7 @@ namespace Chummer
         public async Task SetConnectionAsync(int value, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
-            value = Math.Max(Math.Min(value, await GetConnectionMaximumAsync(token).ConfigureAwait(false)), 1);
+            value = Math.Max(Math.Min(value, await _objCharacter.GetMaxContactConnectionAsync(token).ConfigureAwait(false)), 1);
             IAsyncDisposable objLocker = await LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
             try
             {
@@ -1316,12 +1390,12 @@ namespace Chummer
                     string strMetatypeTranslate
                         = objMetatypeNode?.SelectSingleNodeAndCacheExpression("translate")?.Value;
                     strReturn += LanguageManager.GetString("String_Space", strLanguage)
-                                 + "("
+                                 + LanguageManager.GetString("String_LeftPar", strLanguage)
                                  + (!string.IsNullOrEmpty(strMetatypeTranslate)
                                      ? strMetatypeTranslate
                                      : _objCharacter.TranslateExtra(LinkedCharacter.Metavariant, strLanguage,
                                                                     "metatypes.xml"))
-                                 + ")";
+                                 + LanguageManager.GetString("String_RightPar", strLanguage);
                 }
                 else
                     strReturn = _objCharacter.TranslateExtra(Metatype, strLanguage, "metatypes.xml");
@@ -1361,14 +1435,16 @@ namespace Chummer
                         ?.SelectSingleNodeAndCacheExpression("translate", token: token)?.Value;
                     strReturn += await LanguageManager.GetStringAsync("String_Space", strLanguage, token: token)
                                      .ConfigureAwait(false)
-                                 + "("
+                                 + await LanguageManager.GetStringAsync("String_LeftPar", strLanguage, token: token)
+                                     .ConfigureAwait(false)
                                  + (!string.IsNullOrEmpty(strMetatypeTranslate)
                                      ? strMetatypeTranslate
                                      : await _objCharacter.TranslateExtraAsync(
                                          await objLinkedCharacter.GetMetavariantAsync(token).ConfigureAwait(false),
                                          strLanguage, "metatypes.xml",
                                          token).ConfigureAwait(false))
-                                 + ")";
+                                 + await LanguageManager.GetStringAsync("String_RightPar", strLanguage, token: token)
+                                     .ConfigureAwait(false);
                 }
                 else
                     strReturn = await _objCharacter.TranslateExtraAsync(
@@ -1412,8 +1488,10 @@ namespace Chummer
                         string strMetatype = LinkedCharacter.Metatype;
                         if (!string.IsNullOrEmpty(LinkedCharacter.Metavariant))
                         {
-                            strMetatype += LanguageManager.GetString("String_Space") + "(" + LinkedCharacter.Metavariant
-                                           + ")";
+                            strMetatype += LanguageManager.GetString("String_Space")
+                                + LanguageManager.GetString("String_LeftPar")
+                                + LinkedCharacter.Metavariant
+                                + LanguageManager.GetString("String_RightPar");
                         }
 
                         return strMetatype;
@@ -1449,9 +1527,10 @@ namespace Chummer
 
                     if (!string.IsNullOrEmpty(strMetavariant))
                     {
-                        strMetatype += await LanguageManager.GetStringAsync("String_Space", token: token)
-                                                            .ConfigureAwait(false) + "("
-                            + strMetavariant + ")";
+                        strMetatype += await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false)
+                            + await LanguageManager.GetStringAsync("String_LeftPar", token: token).ConfigureAwait(false)
+                            + strMetavariant
+                            + await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false);
                     }
 
                     return strMetatype;
@@ -2186,39 +2265,18 @@ namespace Chummer
             }
         }
 
-        public int ConnectionMaximum
-        {
-            get
-            {
-                using (CharacterObject.LockObject.EnterReadLock())
-                    return CharacterObject.Created || CharacterObject.FriendsInHighPlaces ? 12 : 6;
-            }
-        }
-
-        public async Task<int> GetConnectionMaximumAsync(CancellationToken token = default)
-        {
-            IAsyncDisposable objLocker = await CharacterObject.LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
-            try
-            {
-                token.ThrowIfCancellationRequested();
-                return await CharacterObject.GetCreatedAsync(token).ConfigureAwait(false)
-                       || await CharacterObject.GetFriendsInHighPlacesAsync(token).ConfigureAwait(false)
-                    ? 12
-                    : 6;
-            }
-            finally
-            {
-                await objLocker.DisposeAsync().ConfigureAwait(false);
-            }
-        }
-
         public string QuickText
         {
             get
             {
                 using (LockObject.EnterReadLock())
-                    return string.Format(GlobalSettings.CultureInfo, IsGroup ? "({0}/{1}G)" : "({0}/{1})",
-                                         Connection, Loyalty);
+                {
+                    return IsGroup
+                        ? LanguageManager.GetString("String_LeftPar").ConcatFast(Connection.ToString(GlobalSettings.CultureInfo),
+                            "/", Loyalty.ToString(GlobalSettings.CultureInfo), LanguageManager.GetString("String_GroupContactAbbrev"), LanguageManager.GetString("String_RightPar"))
+                        : LanguageManager.GetString("String_LeftPar").ConcatFast(Connection.ToString(GlobalSettings.CultureInfo),
+                            "/", Loyalty.ToString(GlobalSettings.CultureInfo), LanguageManager.GetString("String_RightPar"));
+                }
             }
         }
 
@@ -2228,9 +2286,14 @@ namespace Chummer
             try
             {
                 token.ThrowIfCancellationRequested();
-                return string.Format(GlobalSettings.CultureInfo, IsGroup ? "({0}/{1}G)" : "({0}/{1})",
-                                     await GetConnectionAsync(token).ConfigureAwait(false),
-                                     await GetLoyaltyAsync(token).ConfigureAwait(false));
+                return IsGroup
+                        ? (await LanguageManager.GetStringAsync("String_LeftPar", token: token).ConfigureAwait(false))
+                            .ConcatFast((await GetConnectionAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.CultureInfo),
+                            "/", (await GetLoyaltyAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.CultureInfo),
+                            await LanguageManager.GetStringAsync("String_GroupContactAbbrev", token: token).ConfigureAwait(false), await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false))
+                        : (await LanguageManager.GetStringAsync("String_LeftPar", token: token).ConfigureAwait(false))
+                            .ConcatFast((await GetConnectionAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.CultureInfo),
+                            "/", (await GetLoyaltyAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.CultureInfo), await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false));
             }
             finally
             {
@@ -2490,6 +2553,46 @@ namespace Chummer
                 {
                     await objLocker2.DisposeAsync().ConfigureAwait(false);
                 }
+            }
+            finally
+            {
+                await objLocker.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
+        public string DisplayFileName
+        {
+            get
+            {
+                using (LockObject.EnterReadLock())
+                {
+                    string strReturn = FileName;
+                    if (!File.Exists(strReturn))
+                    {
+                        strReturn = RelativeFileName;
+                        if (!string.IsNullOrEmpty(strReturn))
+                            strReturn = Path.GetFullPath(strReturn);
+                    }
+                    return strReturn;
+                }
+            }
+        }
+
+        public async Task<string> GetDisplayFileNameAsync(CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            IAsyncDisposable objLocker = await LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                string strReturn = await GetFileNameAsync(token).ConfigureAwait(false);
+                if (!File.Exists(strReturn))
+                {
+                    strReturn = await GetRelativeFileNameAsync(token).ConfigureAwait(false);
+                    if (!string.IsNullOrEmpty(strReturn))
+                        strReturn = Path.GetFullPath(strReturn);
+                }
+                return strReturn;
             }
             finally
             {
@@ -3175,7 +3278,10 @@ namespace Chummer
                 Character objOldLinkedCharacter = _objLinkedCharacter;
                 using (LockObject.EnterWriteLock(token))
                 {
-                    CharacterObject.LinkedCharacters.Remove(_objLinkedCharacter);
+                    if (objOldLinkedCharacter != null
+                        && CharacterObject.Contacts.All(x => x == this || x.LinkedCharacter != objOldLinkedCharacter, token)
+                        && CharacterObject.Spirits.All(x => x.LinkedCharacter != objOldLinkedCharacter, token))
+                        CharacterObject.LinkedCharacters.Remove(objOldLinkedCharacter);
                     bool blnError = false;
                     bool blnUseRelative = false;
 
@@ -3193,7 +3299,7 @@ namespace Chummer
                         if (blnError && blnShowError)
                         {
                             Program.ShowScrollableMessageBox(
-                                string.Format(GlobalSettings.CultureInfo,
+                                StringExtensions.FastFormat(
                                               LanguageManager.GetString("Message_FileNotFound", token: token),
                                               FileName),
                                 LanguageManager.GetString("MessageTitle_FileNotFound", token: token), MessageBoxButtons.OK,
@@ -3204,10 +3310,10 @@ namespace Chummer
                     if (!blnError)
                     {
                         string strFile = blnUseRelative ? Path.GetFullPath(RelativeFileName) : FileName;
-                        if (strFile.EndsWith(".chum5", StringComparison.OrdinalIgnoreCase)
-                            || strFile.EndsWith(".chum5lz", StringComparison.OrdinalIgnoreCase))
+                        if (strFile.EndsWith(".chum5", Utils.PathStringComparison)
+                            || strFile.EndsWith(".chum5lz", Utils.PathStringComparison))
                         {
-                            if ((_objLinkedCharacter = Program.OpenCharacters.Find(x => x.FileName == strFile)) == null)
+                            if ((_objLinkedCharacter = Program.OpenCharacters.Find(x => string.Equals(x.FileName, strFile, Utils.PathStringComparison))) == null)
                             {
                                 using (ThreadSafeForm<LoadingBar> frmLoadingBar
                                        = Program.CreateAndShowProgressBar(strFile, Character.NumLoadingSections))
@@ -3287,7 +3393,12 @@ namespace Chummer
                     token.ThrowIfCancellationRequested();
                     ConcurrentHashSet<Character> lstLinkedCharacters =
                         await CharacterObject.GetLinkedCharactersAsync(token).ConfigureAwait(false);
-                    lstLinkedCharacters.Remove(_objLinkedCharacter);
+                    if (objOldLinkedCharacter != null
+                        && await CharacterObject.Contacts.AllAsync(x => x == this || x.LinkedCharacter != objOldLinkedCharacter, token).ConfigureAwait(false)
+                        && await CharacterObject.Spirits.AllAsync(x => x.LinkedCharacter != objOldLinkedCharacter, token).ConfigureAwait(false))
+                    {
+                        lstLinkedCharacters.Remove(_objLinkedCharacter);
+                    }
                     bool blnError = false;
                     bool blnUseRelative = false;
 
@@ -3305,7 +3416,7 @@ namespace Chummer
                         if (blnError && blnShowError)
                         {
                             await Program.ShowScrollableMessageBoxAsync(
-                                string.Format(GlobalSettings.CultureInfo,
+                                StringExtensions.FastFormat(
                                     await LanguageManager.GetStringAsync("Message_FileNotFound", token: token)
                                         .ConfigureAwait(false),
                                     FileName),
@@ -3318,12 +3429,12 @@ namespace Chummer
                     if (!blnError)
                     {
                         string strFile = blnUseRelative ? Path.GetFullPath(RelativeFileName) : FileName;
-                        if (strFile.EndsWith(".chum5", StringComparison.OrdinalIgnoreCase)
-                            || strFile.EndsWith(".chum5lz", StringComparison.OrdinalIgnoreCase))
+                        if (strFile.EndsWith(".chum5", Utils.PathStringComparison)
+                            || strFile.EndsWith(".chum5lz", Utils.PathStringComparison))
                         {
                             if ((_objLinkedCharacter = await Program.OpenCharacters
-                                    .FirstOrDefaultAsync(x => x.FileName == strFile, token: token)
-                                    .ConfigureAwait(false)) == null)
+                                    .FirstOrDefaultAsync(async (x, t) => string.Equals(strFile, await x.GetFileNameAsync(t).ConfigureAwait(false), Utils.PathStringComparison),
+                                        token: token).ConfigureAwait(false)) == null)
                             {
                                 using (ThreadSafeForm<LoadingBar> frmLoadingBar
                                        = await Program
@@ -3348,8 +3459,8 @@ namespace Chummer
                             if (await Program.OpenCharacters.ContainsAsync(objOldLinkedCharacter, token)
                                     .ConfigureAwait(false))
                             {
-                                if (await Program.OpenCharacters.AllAsync(async x => x == _objLinkedCharacter
-                                                                               || !(await x.GetLinkedCharactersAsync(token).ConfigureAwait(false)).Contains(
+                                if (await Program.OpenCharacters.AllAsync(async (x, t) => x == _objLinkedCharacter
+                                                                               || !(await x.GetLinkedCharactersAsync(t).ConfigureAwait(false)).Contains(
                                                                                    objOldLinkedCharacter), token: token)
                                         .ConfigureAwait(false)
                                     && !await Program.MainForm.AnyOpenFormContainsCharacter(objOldLinkedCharacter, token: token).ConfigureAwait(false))
@@ -3727,7 +3838,7 @@ namespace Chummer
 
         public void SaveMugshots(XmlWriter objWriter, CancellationToken token = default)
         {
-            Utils.SafelyRunSynchronously(() => SaveMugshotsCore(true, objWriter, token), token);
+            Utils.SafelyRunSynchronously(t => SaveMugshotsCore(true, objWriter, t), token);
         }
 
         public Task SaveMugshotsAsync(XmlWriter objWriter, CancellationToken token = default)
@@ -3780,12 +3891,12 @@ namespace Chummer
                         = await objWriter.StartElementAsync("mugshots", token: token).ConfigureAwait(false);
                     try
                     {
-                        await (await GetMugshotsAsync(token).ConfigureAwait(false)).ForEachAsync(async imgMugshot =>
+                        await (await GetMugshotsAsync(token).ConfigureAwait(false)).ForEachAsync(async (imgMugshot, t) =>
                         {
                             await objWriter.WriteElementStringAsync(
                                 "mugshot",
-                                await GlobalSettings.ImageToBase64StringForStorageAsync(imgMugshot, token)
-                                    .ConfigureAwait(false), token: token).ConfigureAwait(false);
+                                await GlobalSettings.ImageToBase64StringForStorageAsync(imgMugshot, t)
+                                    .ConfigureAwait(false), token: t).ConfigureAwait(false);
                         }, token).ConfigureAwait(false);
                     }
                     finally
@@ -3829,7 +3940,11 @@ namespace Chummer
                         {
                             Bitmap[] objMugshotImages = new Bitmap[xmlMugshotsList.Count];
                             token.ThrowIfCancellationRequested();
-                            Parallel.For(0, xmlMugshotsList.Count,
+                            ParallelOptions objOptions = new ParallelOptions
+                            {
+                                CancellationToken = token
+                            };
+                            Parallel.For(0, xmlMugshotsList.Count, objOptions,
                                             i =>
                                             {
                                                 string strLoop = astrMugshotsBase64[i];
@@ -3887,11 +4002,13 @@ namespace Chummer
 
                         if (xmlMugshotsList.Count > 1)
                         {
-                            Bitmap[] aobjMugshots = await ParallelExtensions.ForAsync(0, xmlMugshotsList.Count, i =>
+                            Bitmap[] aobjMugshots = await ParallelExtensions.ForAsync(0, xmlMugshotsList.Count, (i, t) =>
                             {
+                                if (t.IsCancellationRequested)
+                                    return Task.FromCanceled<Bitmap>(t);
                                 string strLoop = astrMugshotsBase64[i];
                                 if (!string.IsNullOrEmpty(strLoop))
-                                    return strLoop.ToImageAsync(PixelFormat.Format32bppPArgb, token);
+                                    return strLoop.ToImageAsync(PixelFormat.Format32bppPArgb, t);
                                 return Task.FromResult<Bitmap>(null);
                             }, token).ConfigureAwait(false);
                             foreach (Bitmap objImage in aobjMugshots)
@@ -4005,16 +4122,50 @@ namespace Chummer
         {
             using (LockObject.EnterWriteLock())
             {
-                if (_objLinkedCharacter != null && !Utils.IsUnitTest
-                                                && Program.OpenCharacters.All(
-                                                    x => x == _objLinkedCharacter
-                                                         || !x.LinkedCharacters.Contains(_objLinkedCharacter))
-                                                && Program.MainForm.OpenFormsWithCharacters.All(
-                                                    x => !x.CharacterObjects.Contains(_objLinkedCharacter)))
-                    Program.OpenCharacters.Remove(_objLinkedCharacter);
+                Character objOldLinkedCharacter = Interlocked.Exchange(ref _objLinkedCharacter, null);
+                if (objOldLinkedCharacter != null)
+                {
+                    if (!objOldLinkedCharacter.IsDisposed)
+                    {
+                        try
+                        {
+                            objOldLinkedCharacter.MultiplePropertiesChangedAsync -= LinkedCharacterOnPropertyChanged;
+                        }
+                        catch (ObjectDisposedException)
+                        {
+                            //swallow this
+                        }
+                    }
+                    if (CharacterObject?.IsDisposed == false)
+                    {
+                        if (CharacterObject.Contacts.All(x => x == this || x.LinkedCharacter != objOldLinkedCharacter)
+                            && CharacterObject.Spirits.All(x => x.LinkedCharacter != objOldLinkedCharacter))
+                        {
+                            CharacterObject.LinkedCharacters.Remove(objOldLinkedCharacter);
+                        }
+                    }
+                    if (!Utils.IsUnitTest && Program.OpenCharacters.All(x => x == objOldLinkedCharacter
+                            || !x.LinkedCharacters.Contains(objOldLinkedCharacter))
+                        && Program.MainForm.OpenFormsWithCharacters.All(x => !x.CharacterObjects.Contains(objOldLinkedCharacter)))
+                    {
+                        Program.OpenCharacters.Remove(objOldLinkedCharacter);
+                    }
+                }
+
                 foreach (Image imgMugshot in _lstMugshots)
                     imgMugshot.Dispose();
                 _lstMugshots.Dispose();
+                if (_objCharacter?.IsDisposed == false)
+                {
+                    try
+                    {
+                        _objCharacter.MultiplePropertiesChangedAsync -= CharacterObjectOnPropertyChanged;
+                    }
+                    catch (ObjectDisposedException)
+                    {
+                        //swallow this
+                    }
+                }
                 // to help the GC
                 PropertyChanged = null;
                 MultiplePropertiesChanged = null;
@@ -4029,16 +4180,49 @@ namespace Chummer
             IAsyncDisposable objLocker = await LockObject.EnterWriteLockAsync().ConfigureAwait(false);
             try
             {
-                if (_objLinkedCharacter != null && !Utils.IsUnitTest
-                                                && await Program.OpenCharacters.AllAsync(
-                                                                    async x => x == _objLinkedCharacter
-                                                                         || !(await x.GetLinkedCharactersAsync().ConfigureAwait(false)).Contains(
-                                                                             _objLinkedCharacter))
-                                                                .ConfigureAwait(false)
-                                                && !await Program.MainForm.AnyOpenFormContainsCharacter(_objLinkedCharacter).ConfigureAwait(false))
-                    await Program.OpenCharacters.RemoveAsync(_objLinkedCharacter).ConfigureAwait(false);
+                Character objOldLinkedCharacter = Interlocked.Exchange(ref _objLinkedCharacter, null);
+                if (objOldLinkedCharacter != null)
+                {
+                    if (!objOldLinkedCharacter.IsDisposed)
+                    {
+                        try
+                        {
+                            objOldLinkedCharacter.MultiplePropertiesChangedAsync -= LinkedCharacterOnPropertyChanged;
+                        }
+                        catch (ObjectDisposedException)
+                        {
+                            //swallow this
+                        }
+                    }
+                    if (CharacterObject?.IsDisposed == false)
+                    {
+                        if (await CharacterObject.Contacts.AllAsync(x => x == this || x.LinkedCharacter != objOldLinkedCharacter).ConfigureAwait(false)
+                            && await CharacterObject.Spirits.AllAsync(x => x.LinkedCharacter != objOldLinkedCharacter).ConfigureAwait(false))
+                        {
+                            CharacterObject.LinkedCharacters.Remove(objOldLinkedCharacter);
+                        }
+                    }
+                    if (!Utils.IsUnitTest && await Program.OpenCharacters.AllAsync(async x => x == objOldLinkedCharacter
+                            || !(await x.GetLinkedCharactersAsync().ConfigureAwait(false)).Contains(objOldLinkedCharacter)).ConfigureAwait(false)
+                        && !await Program.MainForm.AnyOpenFormContainsCharacter(objOldLinkedCharacter).ConfigureAwait(false))
+                    {
+                        await Program.OpenCharacters.RemoveAsync(objOldLinkedCharacter).ConfigureAwait(false);
+                    }
+                }
+
                 await _lstMugshots.ForEachAsync(x => x.Dispose()).ConfigureAwait(false);
                 await _lstMugshots.DisposeAsync().ConfigureAwait(false);
+                if (_objCharacter?.IsDisposed == false)
+                {
+                    try
+                    {
+                        _objCharacter.MultiplePropertiesChangedAsync -= CharacterObjectOnPropertyChanged;
+                    }
+                    catch (ObjectDisposedException)
+                    {
+                        //swallow this
+                    }
+                }
                 // to help the GC
                 PropertyChanged = null;
                 MultiplePropertiesChanged = null;
@@ -4052,6 +4236,331 @@ namespace Chummer
         }
 
         #endregion IHasMugshots
+
+        #region UI Methods
+        private readonly ConcurrentHashSet<TreeNode> _setNodesToTrackForUpdates = new ConcurrentHashSet<TreeNode>();
+        public bool StartTrackingTreeNodeForUpdates(TreeNode objNode)
+        {
+            return _setNodesToTrackForUpdates.TryAdd(objNode);
+        }
+
+        public bool StopTrackingTreeNodeForUpdates(TreeNode objNode)
+        {
+            return _setNodesToTrackForUpdates.Remove(objNode);
+        }
+
+        /// <summary>
+        /// Build up the Tree for the current contact, enemy, or pet.
+        /// </summary>
+        /// <param name="cmsContact">ContextMenuStrip for the contact, enemy, or pet to use.</param>
+        /// <param name="token">Cancellation token to listen to.</param>
+        public async Task<TreeNode> CreateTreeNode(ContextMenuStrip cmsContact, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+
+            string strNodeText = await GetCurrentDisplayNameAsync(token).ConfigureAwait(false);
+            if (string.IsNullOrEmpty(strNodeText))
+                strNodeText = await LanguageManager.GetStringAsync("String_Unknown", token: token).ConfigureAwait(false);
+            TreeNode objNode = new TreeNode
+            {
+                Name = InternalId,
+                Text = strNodeText,
+                Tag = this,
+                ContextMenuStrip = cmsContact,
+                ForeColor = await GetPreferredColorAsync(token).ConfigureAwait(false),
+                ToolTipText = (await GetNotesAsync(token).ConfigureAwait(false)).WordWrap()
+            };
+
+            if (await GetEntityTypeAsync(token).ConfigureAwait(false) == ContactType.Pet)
+            {
+                string strMetatype = await GetDisplayMetatypeAsync(token).ConfigureAwait(false);
+                if (!string.IsNullOrEmpty(strMetatype))
+                    objNode.Nodes.Add("TypeData", strMetatype);
+            }
+            else
+            {
+                string strType = await GetDisplayRoleAsync(token).ConfigureAwait(false);
+                if (string.IsNullOrEmpty(strType))
+                    objNode.Nodes.Add("TypeData", await GetQuickTextAsync(token).ConfigureAwait(false));
+                else
+                    objNode.Nodes.Add("TypeData", strType
+                        + await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false)
+                        + await GetQuickTextAsync(token).ConfigureAwait(false));
+                string strLocation = await GetLocationAsync(token).ConfigureAwait(false);
+                if (!string.IsNullOrEmpty(strLocation))
+                    objNode.Nodes.Add("Location", strLocation);
+            }
+            objNode.Expand();
+            return objNode;
+        }
+
+        public void UpdateTrackedNodes_Text(CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (_setNodesToTrackForUpdates.IsEmpty)
+                return;
+            string strText = CurrentDisplayName;
+            if (string.IsNullOrEmpty(strText))
+                strText = LanguageManager.GetString("String_Unknown", token: token);
+            Utils.RunOnMainThread(t =>
+            {
+                foreach (TreeNode objNode in _setNodesToTrackForUpdates)
+                {
+                    t.ThrowIfCancellationRequested();
+                    if (objNode.Tag != this) // Sanity check
+                        continue;
+                    objNode.Text = strText;
+                }
+            }, token: token);
+        }
+
+        public void UpdateTrackedNodes_Color(CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (_setNodesToTrackForUpdates.IsEmpty)
+                return;
+            Color objColor = PreferredColor;
+            Utils.RunOnMainThread(t =>
+            {
+                foreach (TreeNode objNode in _setNodesToTrackForUpdates)
+                {
+                    t.ThrowIfCancellationRequested();
+                    if (objNode.Tag != this) // Sanity check
+                        continue;
+                    objNode.ForeColor = objColor;
+                }
+            }, token: token);
+        }
+
+        public void UpdateTrackedNodes_ToolTipText(CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (_setNodesToTrackForUpdates.IsEmpty)
+                return;
+            string strToolTipText = Notes.WordWrap();
+            Utils.RunOnMainThread(t =>
+            {
+                foreach (TreeNode objNode in _setNodesToTrackForUpdates)
+                {
+                    t.ThrowIfCancellationRequested();
+                    if (objNode.Tag != this) // Sanity check
+                        continue;
+                    objNode.ToolTipText = strToolTipText;
+                }
+            }, token: token);
+        }
+
+        public void UpdateTrackedNodes_TypeData(CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (_setNodesToTrackForUpdates.IsEmpty)
+                return;
+            string strText;
+            if (EntityType == ContactType.Pet)
+                strText = DisplayMetatype;
+            else
+            {
+                strText = DisplayRole;
+                if (string.IsNullOrEmpty(strText))
+                    strText = QuickText;
+                else
+                    strText += LanguageManager.GetString("String_Space", token: token) + QuickText;
+            }
+
+            Utils.RunOnMainThread(t =>
+            {
+                foreach (TreeNode objNode in _setNodesToTrackForUpdates)
+                {
+                    t.ThrowIfCancellationRequested();
+                    if (objNode.Tag != this) // Sanity check
+                        continue;
+                    if (string.IsNullOrEmpty(strText))
+                        objNode.Nodes.RemoveByKey("TypeData");
+                    else if (objNode.Nodes.ContainsKey("TypeData"))
+                    {
+                        foreach (TreeNode objInnerNode in objNode.Nodes.Find("TypeData", true))
+                            objInnerNode.Text = strText;
+                    }
+                    else
+                        objNode.Nodes.Add("TypeData", strText);
+                }
+            }, token: token);
+        }
+
+        public void UpdateTrackedNodes_Location(CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (_setNodesToTrackForUpdates.IsEmpty)
+                return;
+            if (EntityType == ContactType.Pet)
+            {
+                Utils.RunOnMainThread(t =>
+                {
+                    foreach (TreeNode objNode in _setNodesToTrackForUpdates)
+                    {
+                        t.ThrowIfCancellationRequested();
+                        if (objNode.Tag != this) // Sanity check
+                            continue;
+                        objNode.Nodes.RemoveByKey("Location");
+                    }
+                }, token: token);
+                return;
+            }
+            string strText = Location;
+            Utils.RunOnMainThread(t =>
+            {
+                foreach (TreeNode objNode in _setNodesToTrackForUpdates)
+                {
+                    t.ThrowIfCancellationRequested();
+                    if (objNode.Tag != this) // Sanity check
+                        continue;
+                    if (string.IsNullOrEmpty(strText))
+                        objNode.Nodes.RemoveByKey("Location");
+                    else if (objNode.Nodes.ContainsKey("Location"))
+                    {
+                        foreach (TreeNode objInnerNode in objNode.Nodes.Find("Location", true))
+                            objInnerNode.Text = strText;
+                    }
+                    else
+                        objNode.Nodes.Add("Location", strText);
+                }
+            }, token: token);
+        }
+
+        public async Task UpdateTrackedNodes_TextAsync(CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (_setNodesToTrackForUpdates.IsEmpty)
+                return;
+            string strText = await GetCurrentDisplayNameAsync(token).ConfigureAwait(false);
+            if (string.IsNullOrEmpty(strText))
+                strText = await LanguageManager.GetStringAsync("String_Unknown", token: token).ConfigureAwait(false);
+            await Utils.RunOnMainThreadAsync(t =>
+            {
+                foreach (TreeNode objNode in _setNodesToTrackForUpdates)
+                {
+                    t.ThrowIfCancellationRequested();
+                    if (objNode.Tag != this) // Sanity check
+                        continue;
+                    objNode.Text = strText;
+                }
+            }, token: token).ConfigureAwait(false);
+        }
+
+        public async Task UpdateTrackedNodes_ColorAsync(CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (_setNodesToTrackForUpdates.IsEmpty)
+                return;
+            Color objColor = await GetPreferredColorAsync(token).ConfigureAwait(false);
+            await Utils.RunOnMainThreadAsync(t =>
+            {
+                foreach (TreeNode objNode in _setNodesToTrackForUpdates)
+                {
+                    t.ThrowIfCancellationRequested();
+                    if (objNode.Tag != this) // Sanity check
+                        continue;
+                    objNode.ForeColor = objColor;
+                }
+            }, token: token).ConfigureAwait(false);
+        }
+
+        public async Task UpdateTrackedNodes_ToolTipTextAsync(CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (_setNodesToTrackForUpdates.IsEmpty)
+                return;
+            string strToolTipText = (await GetNotesAsync(token).ConfigureAwait(false)).WordWrap();
+            await Utils.RunOnMainThreadAsync(t =>
+            {
+                foreach (TreeNode objNode in _setNodesToTrackForUpdates)
+                {
+                    t.ThrowIfCancellationRequested();
+                    if (objNode.Tag != this) // Sanity check
+                        continue;
+                    objNode.ToolTipText = strToolTipText;
+                }
+            }, token: token).ConfigureAwait(false);
+        }
+
+        public async Task UpdateTrackedNodes_TypeDataAsync(CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (_setNodesToTrackForUpdates.IsEmpty)
+                return;
+            string strText;
+            if (await GetEntityTypeAsync(token).ConfigureAwait(false) == ContactType.Pet)
+                strText = await GetDisplayMetatypeAsync(token).ConfigureAwait(false);
+            else
+            {
+                strText = await GetDisplayRoleAsync(token).ConfigureAwait(false);
+                if (string.IsNullOrEmpty(strText))
+                    strText = await GetQuickTextAsync(token).ConfigureAwait(false);
+                else
+                    strText += await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false)
+                        + await GetQuickTextAsync(token).ConfigureAwait(false);
+            }
+
+            await Utils.RunOnMainThreadAsync(t =>
+            {
+                foreach (TreeNode objNode in _setNodesToTrackForUpdates)
+                {
+                    t.ThrowIfCancellationRequested();
+                    if (objNode.Tag != this) // Sanity check
+                        continue;
+                    if (string.IsNullOrEmpty(strText))
+                        objNode.Nodes.RemoveByKey("TypeData");
+                    else if (objNode.Nodes.ContainsKey("TypeData"))
+                    {
+                        foreach (TreeNode objInnerNode in objNode.Nodes.Find("TypeData", true))
+                            objInnerNode.Text = strText;
+                    }
+                    else
+                        objNode.Nodes.Add("TypeData", strText);
+                }
+            }, token: token).ConfigureAwait(false);
+        }
+
+        public async Task UpdateTrackedNodes_LocationAsync(CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (_setNodesToTrackForUpdates.IsEmpty)
+                return;
+            if (await GetEntityTypeAsync(token).ConfigureAwait(false) == ContactType.Pet)
+            {
+                await Utils.RunOnMainThreadAsync(t =>
+                {
+                    foreach (TreeNode objNode in _setNodesToTrackForUpdates)
+                    {
+                        t.ThrowIfCancellationRequested();
+                        if (objNode.Tag != this) // Sanity check
+                            continue;
+                        objNode.Nodes.RemoveByKey("Location");
+                    }
+                }, token: token).ConfigureAwait(false);
+                return;
+            }
+            string strText = await GetLocationAsync(token).ConfigureAwait(false);
+            await Utils.RunOnMainThreadAsync(t =>
+            {
+                foreach (TreeNode objNode in _setNodesToTrackForUpdates)
+                {
+                    t.ThrowIfCancellationRequested();
+                    if (objNode.Tag != this) // Sanity check
+                        continue;
+                    if (string.IsNullOrEmpty(strText))
+                        objNode.Nodes.RemoveByKey("Location");
+                    else if (objNode.Nodes.ContainsKey("Location"))
+                    {
+                        foreach (TreeNode objInnerNode in objNode.Nodes.Find("Location", true))
+                            objInnerNode.Text = strText;
+                    }
+                    else
+                        objNode.Nodes.Add("Location", strText);
+                }
+            }, token: token).ConfigureAwait(false);
+        }
+        #endregion
 
         /// <inheritdoc />
         public AsyncFriendlyReaderWriterLock LockObject { get; }

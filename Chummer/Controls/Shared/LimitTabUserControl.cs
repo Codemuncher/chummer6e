@@ -32,13 +32,18 @@ namespace Chummer.UI.Shared
     public partial class LimitTabUserControl : UserControl
     {
         private Character _objCharacter;
-        private readonly CancellationToken _objMyToken;
 
         public event EventHandlerExtensions.SafeAsyncEventHandler MakeDirty;
 
-        public LimitTabUserControl(CancellationToken objMyToken = default)
+        public CancellationToken MyToken { get; set; }
+
+        public LimitTabUserControl() : this(default)
         {
-            _objMyToken = objMyToken;
+            // Need to set up constructors like this so that the WinForms designer doesn't freak out
+        }
+
+        public LimitTabUserControl(CancellationToken objMyToken)
+        {
             InitializeComponent();
             this.UpdateLightDarkMode(objMyToken);
             this.TranslateWinForm(token: objMyToken);
@@ -54,18 +59,20 @@ namespace Chummer.UI.Shared
                 tssItem.UpdateLightDarkMode(objMyToken);
                 tssItem.TranslateToolStripItemsRecursively(token: objMyToken);
             }
+
+            MyToken = objMyToken;
         }
 
-        private async void LimitTabUserControl_Load(object sender, EventArgs e)
+        private async void LimitTabUserControl_Load(object _, EventArgs e)
         {
             if (_objCharacter != null)
                 return;
             try
             {
-                CursorWait objCursorWait = await CursorWait.NewAsync(this, token: _objMyToken).ConfigureAwait(false);
+                CursorWait objCursorWait = await CursorWait.NewAsync(this, token: MyToken).ConfigureAwait(false);
                 try
                 {
-                    await RealLoad(_objMyToken).ConfigureAwait(false);
+                    await RealLoad(MyToken).ConfigureAwait(false);
                 }
                 finally
                 {
@@ -101,28 +108,28 @@ namespace Chummer.UI.Shared
                 return;
 
             await lblPhysical.RegisterOneWayAsyncDataBindingAsync((x, y) => x.Text = y.ToString(GlobalSettings.CultureInfo), _objCharacter,
-                    nameof(Character.LimitPhysical), x => x.GetLimitPhysicalAsync(_objMyToken), token)
+                    nameof(Character.LimitPhysical), x => x.GetLimitPhysicalAsync(MyToken), token)
                 .ConfigureAwait(false);
             await lblPhysical.RegisterOneWayAsyncDataBindingAsync((x, y) => x.ToolTipText = y, _objCharacter,
-                    nameof(Character.LimitPhysicalToolTip), x => x.GetLimitPhysicalToolTipAsync(_objMyToken), token)
+                    nameof(Character.LimitPhysicalToolTip), x => x.GetLimitPhysicalToolTipAsync(MyToken), token)
                 .ConfigureAwait(false);
             await lblMental.RegisterOneWayAsyncDataBindingAsync((x, y) => x.Text = y.ToString(GlobalSettings.CultureInfo), _objCharacter,
-                    nameof(Character.LimitMental), x => x.GetLimitMentalAsync(_objMyToken), token)
+                    nameof(Character.LimitMental), x => x.GetLimitMentalAsync(MyToken), token)
                 .ConfigureAwait(false);
             await lblMental.RegisterOneWayAsyncDataBindingAsync((x, y) => x.ToolTipText = y, _objCharacter,
-                    nameof(Character.LimitMentalToolTip), x => x.GetLimitMentalToolTipAsync(_objMyToken), token)
+                    nameof(Character.LimitMentalToolTip), x => x.GetLimitMentalToolTipAsync(MyToken), token)
                 .ConfigureAwait(false);
             await lblSocial.RegisterOneWayAsyncDataBindingAsync((x, y) => x.Text = y.ToString(GlobalSettings.CultureInfo), _objCharacter,
-                    nameof(Character.LimitSocial), x => x.GetLimitSocialAsync(_objMyToken), token)
+                    nameof(Character.LimitSocial), x => x.GetLimitSocialAsync(MyToken), token)
                 .ConfigureAwait(false);
             await lblSocial.RegisterOneWayAsyncDataBindingAsync((x, y) => x.ToolTipText = y, _objCharacter,
-                    nameof(Character.LimitSocialToolTip), x => x.GetLimitSocialToolTipAsync(_objMyToken), token)
+                    nameof(Character.LimitSocialToolTip), x => x.GetLimitSocialToolTipAsync(MyToken), token)
                 .ConfigureAwait(false);
             await lblAstral.RegisterOneWayAsyncDataBindingAsync((x, y) => x.Text = y.ToString(GlobalSettings.CultureInfo), _objCharacter,
-                    nameof(Character.LimitAstral), x => x.GetLimitAstralAsync(_objMyToken), token)
+                    nameof(Character.LimitAstral), x => x.GetLimitAstralAsync(MyToken), token)
                 .ConfigureAwait(false);
             await lblAstral.RegisterOneWayAsyncDataBindingAsync((x, y) => x.ToolTipText = y, _objCharacter,
-                    nameof(Character.LimitAstralToolTip), x => x.GetLimitAstralToolTipAsync(_objMyToken), token)
+                    nameof(Character.LimitAstralToolTip), x => x.GetLimitAstralToolTipAsync(MyToken), token)
                 .ConfigureAwait(false);
 
             _objCharacter.LimitModifiers.CollectionChangedAsync += LimitModifierCollectionChanged;
@@ -131,16 +138,16 @@ namespace Chummer.UI.Shared
 
         #region Click Events
 
-        private async void cmdAddLimitModifier_Click(object sender, EventArgs e)
+        private async void cmdAddLimitModifier_Click(object _, EventArgs e)
         {
             try
             {
                 using (ThreadSafeForm<SelectLimitModifier> frmPickLimitModifier =
                        await ThreadSafeForm<SelectLimitModifier>.GetAsync(() =>
-                               new SelectLimitModifier(null, "Physical", "Mental", "Social"), _objMyToken)
+                               new SelectLimitModifier(null, "Physical", "Mental", "Social"), MyToken)
                            .ConfigureAwait(false))
                 {
-                    if (await frmPickLimitModifier.ShowDialogSafeAsync(_objCharacter, _objMyToken)
+                    if (await frmPickLimitModifier.ShowDialogSafeAsync(_objCharacter, MyToken)
                             .ConfigureAwait(false) == DialogResult.Cancel)
                         return;
 
@@ -152,7 +159,7 @@ namespace Chummer.UI.Shared
                     if (objLimitModifier.InternalId.IsEmptyGuid())
                         return;
 
-                    await _objCharacter.LimitModifiers.AddAsync(objLimitModifier, _objMyToken).ConfigureAwait(false);
+                    await _objCharacter.LimitModifiers.AddAsync(objLimitModifier, MyToken).ConfigureAwait(false);
                 }
             }
             catch (OperationCanceledException)
@@ -161,15 +168,15 @@ namespace Chummer.UI.Shared
             }
         }
 
-        private async void cmdDeleteLimitModifier_Click(object sender, EventArgs e)
+        private async void cmdDeleteLimitModifier_Click(object _, EventArgs e)
         {
             try
             {
-                _objMyToken.ThrowIfCancellationRequested();
-                if (!(await treLimit.DoThreadSafeFuncAsync(x => x.SelectedNode?.Tag, token: _objMyToken)
+                MyToken.ThrowIfCancellationRequested();
+                if (!(await treLimit.DoThreadSafeFuncAsync(x => x.SelectedNode?.Tag, token: MyToken)
                         .ConfigureAwait(false) is ICanRemove selectedObject))
                     return;
-                await selectedObject.RemoveAsync(token: _objMyToken).ConfigureAwait(false);
+                await selectedObject.RemoveAsync(token: MyToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -183,11 +190,11 @@ namespace Chummer.UI.Shared
             {
                 try
                 {
-                    _objMyToken.ThrowIfCancellationRequested();
-                    if (!(await treLimit.DoThreadSafeFuncAsync(x => x.SelectedNode?.Tag, token: _objMyToken)
+                    MyToken.ThrowIfCancellationRequested();
+                    if (!(await treLimit.DoThreadSafeFuncAsync(x => x.SelectedNode?.Tag, token: MyToken)
                             .ConfigureAwait(false) is ICanRemove selectedObject))
                         return;
-                    await selectedObject.RemoveAsync(token: _objMyToken).ConfigureAwait(false);
+                    await selectedObject.RemoveAsync(token: MyToken).ConfigureAwait(false);
                 }
                 catch (OperationCanceledException)
                 {
@@ -196,11 +203,11 @@ namespace Chummer.UI.Shared
             }
         }
 
-        private async void tssLimitModifierNotes_Click(object sender, EventArgs e)
+        private async void tssLimitModifierNotes_Click(object _, EventArgs e)
         {
             try
             {
-                TreeNode objSelectedNode = await treLimit.DoThreadSafeFuncAsync(x => x.SelectedNode, token: _objMyToken)
+                TreeNode objSelectedNode = await treLimit.DoThreadSafeFuncAsync(x => x.SelectedNode, token: MyToken)
                     .ConfigureAwait(false);
                 object objSelectedNodeTag = objSelectedNode?.Tag;
                 switch (objSelectedNodeTag)
@@ -208,43 +215,43 @@ namespace Chummer.UI.Shared
                     case null:
                         return;
                     case IHasNotes objNotes:
-                        await WriteNotes(objNotes, objSelectedNode, _objMyToken).ConfigureAwait(false);
+                        await WriteNotes(objNotes, objSelectedNode, MyToken).ConfigureAwait(false);
                         break;
                     default:
                     {
                         // the limit modifier has a source
-                        await _objCharacter.Improvements.ForEachAsync(async objImprovement =>
+                        await _objCharacter.Improvements.ForEachAsync(async (objImprovement, t) =>
                         {
                             if (objImprovement.ImproveType != Improvement.ImprovementType.LimitModifier ||
                                 objImprovement.SourceName != objSelectedNodeTag.ToString())
                                 return;
-                            string strNotes = await objImprovement.GetNotesAsync(_objMyToken).ConfigureAwait(false);
-                            Color objColor = await objImprovement.GetNotesColorAsync(_objMyToken).ConfigureAwait(false);
+                            string strNotes = await objImprovement.GetNotesAsync(t).ConfigureAwait(false);
+                            Color objColor = await objImprovement.GetNotesColorAsync(t).ConfigureAwait(false);
                             using (ThreadSafeForm<EditNotes> frmItemNotes = await ThreadSafeForm<EditNotes>
                                        .GetAsync(() => new EditNotes(
                                            strNotes,
-                                           objColor), _objMyToken)
+                                           objColor), t)
                                        .ConfigureAwait(false))
                             {
-                                if (await frmItemNotes.ShowDialogSafeAsync(_objCharacter, _objMyToken)
+                                if (await frmItemNotes.ShowDialogSafeAsync(_objCharacter, t)
                                         .ConfigureAwait(false)
                                     != DialogResult.OK)
                                     return;
 
-                                await objImprovement.SetNotesAsync(frmItemNotes.MyForm.Notes, _objMyToken).ConfigureAwait(false);
-                                await objImprovement.SetNotesColorAsync(frmItemNotes.MyForm.NotesColor, _objMyToken).ConfigureAwait(false);
+                                await objImprovement.SetNotesAsync(frmItemNotes.MyForm.Notes, t).ConfigureAwait(false);
+                                await objImprovement.SetNotesColorAsync(frmItemNotes.MyForm.NotesColor, t).ConfigureAwait(false);
                             }
 
-                            strNotes = (await objImprovement.GetNotesAsync(_objMyToken).ConfigureAwait(false)).WordWrap();
-                            objColor = await objImprovement.GetPreferredColorAsync(_objMyToken).ConfigureAwait(false);
+                            strNotes = (await objImprovement.GetNotesAsync(t).ConfigureAwait(false)).WordWrap();
+                            objColor = await objImprovement.GetPreferredColorAsync(t).ConfigureAwait(false);
                             await treLimit.DoThreadSafeAsync(() =>
                             {
                                 objSelectedNode.ForeColor = objColor;
                                 objSelectedNode.ToolTipText = strNotes;
-                            }, token: _objMyToken).ConfigureAwait(false);
+                            }, token: t).ConfigureAwait(false);
                             if (MakeDirty != null)
-                                await MakeDirty.Invoke(this, EventArgs.Empty, _objMyToken).ConfigureAwait(false);
-                        }, token: _objMyToken).ConfigureAwait(false);
+                                await MakeDirty.Invoke(this, EventArgs.Empty, t).ConfigureAwait(false);
+                        }, token: MyToken).ConfigureAwait(false);
 
                         break;
                     }
@@ -256,11 +263,11 @@ namespace Chummer.UI.Shared
             }
         }
 
-        private async void tssLimitModifierEdit_Click(object sender, EventArgs e)
+        private async void tssLimitModifierEdit_Click(object _, EventArgs e)
         {
             try
             {
-                await UpdateLimitModifier(_objMyToken).ConfigureAwait(false);
+                await UpdateLimitModifier(MyToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -291,20 +298,11 @@ namespace Chummer.UI.Shared
 
             strNotes = (await objNotes.GetNotesAsync(token).ConfigureAwait(false)).WordWrap();
             objColor = await objNotes.GetPreferredColorAsync(token).ConfigureAwait(false);
-            TreeView objTreeView = treNode.TreeView;
-            if (objTreeView != null)
+            await treNode.DoThreadSafeAsync(x =>
             {
-                await objTreeView.DoThreadSafeAsync(() =>
-                {
-                    treNode.ForeColor = objColor;
-                    treNode.ToolTipText = strNotes;
-                }, token: token).ConfigureAwait(false);
-            }
-            else
-            {
-                treNode.ForeColor = objColor;
-                treNode.ToolTipText = strNotes;
-            }
+                x.ForeColor = objColor;
+                x.ToolTipText = strNotes;
+            }, token: token).ConfigureAwait(false);
             if (MakeDirty != null)
                 await MakeDirty.Invoke(this, EventArgs.Empty, token).ConfigureAwait(false);
         }
@@ -353,30 +351,30 @@ namespace Chummer.UI.Shared
 
             if (e == null)
             {
-                string strSelectedId = (await treLimit.DoThreadSafeFuncAsync(x => x.SelectedNode?.Tag, token: token).ConfigureAwait(false) as IHasInternalId)?.InternalId ?? string.Empty;
-                await treLimit.DoThreadSafeAsync(x => x.Nodes.Clear(), token: token).ConfigureAwait(false);
+                string strSelectedId = (await treLimit.DoThreadSafeFuncAsync(x => x.SelectedNode?.Tag, token).ConfigureAwait(false) as IHasInternalId)?.InternalId ?? string.Empty;
+                await treLimit.DoThreadSafeAsync(x => x.Nodes.Clear(), token).ConfigureAwait(false);
 
                 // Add Limit Modifiers.
-                await _objCharacter.LimitModifiers.ForEachAsync(async objLimitModifier =>
+                await _objCharacter.LimitModifiers.ForEachAsync(async (objLimitModifier, t) =>
                 {
                     int intTargetLimit = (int)Enum.Parse(typeof(LimitType), objLimitModifier.Limit);
-                    TreeNode objParentNode = await GetLimitModifierParentNode(intTargetLimit).ConfigureAwait(false);
+                    TreeNode objParentNode = await GetLimitModifierParentNode(intTargetLimit, t).ConfigureAwait(false);
                     if (objParentNode != null)
                     {
-                        string strKey = await objLimitModifier.GetCurrentDisplayNameAsync(token).ConfigureAwait(false);
-                        if (await treLimit.DoThreadSafeFuncAsync(() => !objParentNode.Nodes.ContainsKey(strKey), token).ConfigureAwait(false))
+                        string strKey = await objLimitModifier.GetCurrentDisplayNameAsync(t).ConfigureAwait(false);
+                        if (await treLimit.DoThreadSafeFuncAsync(() => !objParentNode.Nodes.ContainsKey(strKey), t).ConfigureAwait(false))
                         {
                             TreeNode objNode = await objLimitModifier.CreateTreeNode(
                                                             objLimitModifier.CanDelete
                                                                 ? cmsLimitModifier
-                                                                : cmsLimitModifierNotesOnly, token).ConfigureAwait(false);
-                            await treLimit.DoThreadSafeAsync(() => objParentNode.Nodes.Add(objNode), token: token).ConfigureAwait(false);
+                                                                : cmsLimitModifierNotesOnly, t).ConfigureAwait(false);
+                            await treLimit.DoThreadSafeAsync(() => objParentNode.Nodes.Add(objNode), t).ConfigureAwait(false);
                         }
                     }
                 }, token).ConfigureAwait(false);
 
                 // Add Limit Modifiers from Improvements
-                await _objCharacter.Improvements.ForEachAsync(async objImprovement =>
+                await _objCharacter.Improvements.ForEachAsync(async (objImprovement, t) =>
                 {
                     if (objImprovement.ImproveSource != Improvement.ImprovementSource.Custom)
                         return;
@@ -402,26 +400,27 @@ namespace Chummer.UI.Shared
 
                     if (intTargetLimit != -1)
                     {
-                        TreeNode objParentNode = await GetLimitModifierParentNode(intTargetLimit).ConfigureAwait(false);
+                        TreeNode objParentNode = await GetLimitModifierParentNode(intTargetLimit, t).ConfigureAwait(false);
                         if (objParentNode != null)
                         {
                             string strName = objImprovement.UniqueName
-                                             + await LanguageManager.GetStringAsync("String_Colon", token: token)
+                                             + await LanguageManager.GetStringAsync("String_Colon", token: t)
                                                                     .ConfigureAwait(false)
-                                             + await LanguageManager.GetStringAsync("String_Space", token: token)
+                                             + await LanguageManager.GetStringAsync("String_Space", token: t)
                                                                     .ConfigureAwait(false);
                             if (objImprovement.Value > 0)
                                 strName += "+";
                             strName += objImprovement.Value.ToString(GlobalSettings.CultureInfo);
                             if (!string.IsNullOrEmpty(objImprovement.Condition))
                             {
-                                string strTranslatedCondition = await objImprovement.GetCurrentDisplayConditionAsync(token).ConfigureAwait(false);
-                                strName += ","
-                                           + await LanguageManager.GetStringAsync("String_Space", token: token)
+                                string strTranslatedCondition = await objImprovement.GetCurrentDisplayConditionAsync(t).ConfigureAwait(false);
+                                strName += await LanguageManager.GetStringAsync("String_Comma", token: t)
+                                                        .ConfigureAwait(false)
+                                           + await LanguageManager.GetStringAsync("String_Space", token: t)
                                                                   .ConfigureAwait(false) + strTranslatedCondition;
                             }
                             TreeNodeCollection objParentNodeChildren = objParentNode.Nodes;
-                            if (!await treLimit.DoThreadSafeFuncAsync(() => objParentNodeChildren.ContainsKey(strName), token).ConfigureAwait(false))
+                            if (!await treLimit.DoThreadSafeFuncAsync(() => objParentNodeChildren.ContainsKey(strName), t).ConfigureAwait(false))
                             {
                                 TreeNode objNode = new TreeNode
                                 {
@@ -429,16 +428,16 @@ namespace Chummer.UI.Shared
                                     Text = strName,
                                     Tag = objImprovement.SourceName,
                                     ContextMenuStrip = cmsLimitModifierNotesOnly,
-                                    ForeColor = await objImprovement.GetPreferredColorAsync(token).ConfigureAwait(false),
-                                    ToolTipText = (await objImprovement.GetNotesAsync(token).ConfigureAwait(false)).WordWrap()
+                                    ForeColor = await objImprovement.GetPreferredColorAsync(t).ConfigureAwait(false),
+                                    ToolTipText = (await objImprovement.GetNotesAsync(t).ConfigureAwait(false)).WordWrap()
                                 };
-                                await treLimit.DoThreadSafeAsync(() => objParentNodeChildren.Add(objNode), token: token).ConfigureAwait(false);
+                                await treLimit.DoThreadSafeAsync(() => objParentNodeChildren.Add(objNode), t).ConfigureAwait(false);
                             }
                         }
                     }
                 }, token).ConfigureAwait(false);
 
-                await treLimit.DoThreadSafeAsync(x => x.SortCustomAlphabetically(strSelectedId), token: token).ConfigureAwait(false);
+                await treLimit.DoThreadSafeAsync(x => x.SortCustomAlphabetically(strSelectedId), token).ConfigureAwait(false);
             }
             else
             {
@@ -448,7 +447,7 @@ namespace Chummer.UI.Shared
                     aobjLimitNodes[1] = x.FindNode("Node_Mental", false);
                     aobjLimitNodes[2] = x.FindNode("Node_Social", false);
                     aobjLimitNodes[3] = x.FindNode("Node_Astral", false);
-                }, token: token).ConfigureAwait(false);
+                }, token).ConfigureAwait(false);
 
                 switch (e.Action)
                 {
@@ -457,7 +456,7 @@ namespace Chummer.UI.Shared
                             foreach (LimitModifier objLimitModifier in e.NewItems)
                             {
                                 int intTargetLimit = (int)Enum.Parse(typeof(LimitType), objLimitModifier.Limit);
-                                TreeNode objParentNode = await GetLimitModifierParentNode(intTargetLimit).ConfigureAwait(false);
+                                TreeNode objParentNode = await GetLimitModifierParentNode(intTargetLimit, token).ConfigureAwait(false);
                                 if (objParentNode != null)
                                 {
                                     string strKey = await objLimitModifier.GetCurrentDisplayNameAsync(token).ConfigureAwait(false);
@@ -470,7 +469,7 @@ namespace Chummer.UI.Shared
                                                                 : cmsLimitModifierNotesOnly, token).ConfigureAwait(false);
                                         await treLimit.DoThreadSafeAsync(x =>
                                         {
-                                            int intNodesCount = lstParentNodeChildren.Count;
+                                            int intNodesCount = objParentNode.GetNodeCount(false);
                                             int intTargetIndex = 0;
                                             for (; intTargetIndex < intNodesCount; ++intTargetIndex)
                                             {
@@ -484,7 +483,7 @@ namespace Chummer.UI.Shared
                                             lstParentNodeChildren.Insert(intTargetIndex, objNode);
                                             objParentNode.Expand();
                                             x.SelectedNode = objNode;
-                                        }, token: token).ConfigureAwait(false);
+                                        }, token).ConfigureAwait(false);
                                     }
                                 }
                             }
@@ -503,11 +502,11 @@ namespace Chummer.UI.Shared
                                     {
                                         TreeNode objParent = objNode.Parent;
                                         objNode.Remove();
-                                        if (objParent.Level == 0 && objParent.Nodes.Count == 0)
+                                        if (objParent.Level == 0 && objParent.GetNodeCount(false) == 0)
                                             objParent.Remove();
                                     }
                                 }
-                            }, token: token).ConfigureAwait(false);
+                            }, token).ConfigureAwait(false);
                             break;
                         }
 
@@ -525,11 +524,11 @@ namespace Chummer.UI.Shared
                                         objNode.Remove();
                                     }
                                 }
-                            }, token: token).ConfigureAwait(false);
+                            }, token).ConfigureAwait(false);
                             foreach (LimitModifier objLimitModifier in e.NewItems)
                             {
                                 int intTargetLimit = (int)Enum.Parse(typeof(LimitType), objLimitModifier.Limit);
-                                TreeNode objParentNode = await GetLimitModifierParentNode(intTargetLimit).ConfigureAwait(false);
+                                TreeNode objParentNode = await GetLimitModifierParentNode(intTargetLimit, token).ConfigureAwait(false);
                                 if (objParentNode != null)
                                 {
                                     string strKey = await objLimitModifier.GetCurrentDisplayNameAsync(token).ConfigureAwait(false);
@@ -542,7 +541,7 @@ namespace Chummer.UI.Shared
                                                                 : cmsLimitModifierNotesOnly, token).ConfigureAwait(false);
                                         await treLimit.DoThreadSafeAsync(x =>
                                         {
-                                            int intNodesCount = lstParentNodeChildren.Count;
+                                            int intNodesCount = objParentNode.GetNodeCount(false);
                                             int intTargetIndex = 0;
                                             for (; intTargetIndex < intNodesCount; ++intTargetIndex)
                                             {
@@ -556,7 +555,7 @@ namespace Chummer.UI.Shared
                                             lstParentNodeChildren.Insert(intTargetIndex, objNode);
                                             objParentNode.Expand();
                                             x.SelectedNode = objNode;
-                                        }, token: token).ConfigureAwait(false);
+                                        }, token).ConfigureAwait(false);
                                     }
                                 }
                             }
@@ -565,7 +564,7 @@ namespace Chummer.UI.Shared
                             {
                                 foreach (TreeNode objOldParentNode in lstOldParentNodes)
                                 {
-                                    if (objOldParentNode.Level == 0 && objOldParentNode.Nodes.Count == 0)
+                                    if (objOldParentNode.Level == 0 && objOldParentNode.GetNodeCount(false) == 0)
                                         objOldParentNode.Remove();
                                 }
                             }, token: token).ConfigureAwait(false);
@@ -580,7 +579,7 @@ namespace Chummer.UI.Shared
                 }
             }
 
-            async Task<TreeNode> GetLimitModifierParentNode(int intTargetLimit)
+            async Task<TreeNode> GetLimitModifierParentNode(int intTargetLimit, CancellationToken innerToken)
             {
                 TreeNode objParentNode = aobjLimitNodes[intTargetLimit];
                 if (objParentNode == null)
@@ -591,42 +590,42 @@ namespace Chummer.UI.Shared
                             objParentNode = new TreeNode
                             {
                                 Tag = "Node_Physical",
-                                Text = await LanguageManager.GetStringAsync("Node_Physical", token: token).ConfigureAwait(false)
+                                Text = await LanguageManager.GetStringAsync("Node_Physical", token: innerToken).ConfigureAwait(false)
                             };
-                            await treLimit.DoThreadSafeAsync(x => x.Nodes.Insert(0, objParentNode), token: token).ConfigureAwait(false);
+                            await treLimit.DoThreadSafeAsync(x => x.Nodes.Insert(0, objParentNode), innerToken).ConfigureAwait(false);
                             break;
 
                         case 1:
                             objParentNode = new TreeNode
                             {
                                 Tag = "Node_Mental",
-                                Text = await LanguageManager.GetStringAsync("Node_Mental", token: token).ConfigureAwait(false)
+                                Text = await LanguageManager.GetStringAsync("Node_Mental", token: innerToken).ConfigureAwait(false)
                             };
-                            await treLimit.DoThreadSafeAsync(x => x.Nodes.Insert(aobjLimitNodes[0] == null ? 0 : 1, objParentNode), token: token).ConfigureAwait(false);
+                            await treLimit.DoThreadSafeAsync(x => x.Nodes.Insert(aobjLimitNodes[0] == null ? 0 : 1, objParentNode), innerToken).ConfigureAwait(false);
                             break;
 
                         case 2:
                             objParentNode = new TreeNode
                             {
                                 Tag = "Node_Social",
-                                Text = await LanguageManager.GetStringAsync("Node_Social", token: token).ConfigureAwait(false)
+                                Text = await LanguageManager.GetStringAsync("Node_Social", token: innerToken).ConfigureAwait(false)
                             };
-                            await treLimit.DoThreadSafeAsync(x => x.Nodes.Insert((aobjLimitNodes[0] == null ? 0 : 1) + (aobjLimitNodes[1] == null ? 0 : 1), objParentNode), token: token).ConfigureAwait(false);
+                            await treLimit.DoThreadSafeAsync(x => x.Nodes.Insert((aobjLimitNodes[0] == null ? 0 : 1) + (aobjLimitNodes[1] == null ? 0 : 1), objParentNode), innerToken).ConfigureAwait(false);
                             break;
 
                         case 3:
                             objParentNode = new TreeNode
                             {
                                 Tag = "Node_Astral",
-                                Text = await LanguageManager.GetStringAsync("Node_Astral", token: token).ConfigureAwait(false)
+                                Text = await LanguageManager.GetStringAsync("Node_Astral", token: innerToken).ConfigureAwait(false)
                             };
-                            await treLimit.DoThreadSafeAsync(x => x.Nodes.Add(objParentNode), token: token).ConfigureAwait(false);
+                            await treLimit.DoThreadSafeAsync(x => x.Nodes.Add(objParentNode), innerToken).ConfigureAwait(false);
                             break;
                     }
 
                     aobjLimitNodes[intTargetLimit] = objParentNode;
                     if (objParentNode != null)
-                        await treLimit.DoThreadSafeAsync(() => objParentNode.Expand(), token: token).ConfigureAwait(false);
+                        await treLimit.DoThreadSafeAsync(() => objParentNode.Expand(), token: innerToken).ConfigureAwait(false);
                 }
                 return objParentNode;
             }
@@ -641,7 +640,7 @@ namespace Chummer.UI.Shared
 
         #endregion Properties
 
-        private void treLimit_AfterSelect(object sender, TreeViewEventArgs e)
+        private void treLimit_AfterSelect(object _, TreeViewEventArgs e)
         {
             if (treLimit.SelectedNode?.Tag is LimitModifier objLimitModifier)
             {

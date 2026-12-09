@@ -276,6 +276,10 @@ namespace Chummer
         private static bool _blnAllowHoverIncrement;
         private static bool _blnSwitchTabsOnHoverScroll;
         private static bool _blnSearchInCategoryOnly = true;
+        private static bool _blnGroupVehicleModsByCategory = true;
+        private static bool _blnAlphabetizeTreeNodesOnInsert;
+        private static bool _blnNestWeaponMountsUnderWeaponsCategory;
+        private static bool _blnUseImprovementGroupNameInTooltips;
         private static bool _blnAllowSkillDiceRolling;
         private static bool _blnPrintExpenses;
         private static bool _blnPrintFreeExpenses = true;
@@ -591,6 +595,10 @@ namespace Chummer
             LoadBoolFromRegistry(ref _blnAllowHoverIncrement, "allowhoverincrement");
             LoadBoolFromRegistry(ref _blnSwitchTabsOnHoverScroll, "switchtabsonhoverscroll");
             LoadBoolFromRegistry(ref _blnSearchInCategoryOnly, "searchincategoryonly");
+            LoadBoolFromRegistry(ref _blnGroupVehicleModsByCategory, "groupvehiclemodsbycategory");
+            LoadBoolFromRegistry(ref _blnAlphabetizeTreeNodesOnInsert, "alphabetizetreenodesoninsert");
+            LoadBoolFromRegistry(ref _blnNestWeaponMountsUnderWeaponsCategory, "nestweaponmountsunderweaponscategory");
+            LoadBoolFromRegistry(ref _blnUseImprovementGroupNameInTooltips, "useimprovementgroupnameintooltips");
             // Whether dice rolling is allowed for Skills.
             LoadBoolFromRegistry(ref _blnAllowSkillDiceRolling, "allowskilldicerolling");
 
@@ -646,7 +654,8 @@ namespace Chummer
             {
                 string strPluginsJson = string.Empty;
                 LoadStringFromRegistry(ref strPluginsJson, "plugins");
-                if (!string.IsNullOrEmpty(strPluginsJson))
+                if (!string.IsNullOrEmpty(strPluginsJson)
+                    && strPluginsJson.Contains(bool.TrueString, StringComparison.OrdinalIgnoreCase)) // Sanity check so that we don't bother going through Json deserialization overhead if we know we don't have any plugins to load
                 {
                     ConcurrentDictionary<string, bool> dicTemp
                         = Newtonsoft.Json.JsonConvert.DeserializeObject<ConcurrentDictionary<string, bool>>(strPluginsJson);
@@ -719,12 +728,11 @@ namespace Chummer
                             if (objCustomDataDirectory.XmlException != default)
                             {
                                 Program.ShowScrollableMessageBox(
-                                    string.Format(CultureInfo, LanguageManager.GetString("Message_FailedLoad"),
+                                    StringExtensions.FastFormat(LanguageManager.GetString("Message_FailedLoad"),
                                         objCustomDataDirectory.XmlException.Message),
-                                    string.Format(CultureInfo,
-                                        LanguageManager.GetString("MessageTitle_FailedLoad") +
-                                        LanguageManager.GetString("String_Space") + objCustomDataDirectory.Name +
-                                        Path.DirectorySeparatorChar + "manifest.xml"), MessageBoxButtons.OK,
+                                    LanguageManager.GetString("MessageTitle_FailedLoad").ConcatFast(
+                                        LanguageManager.GetString("String_Space"), objCustomDataDirectory.Name,
+                                        Path.DirectorySeparatorChar.ToString(), "manifest.xml"), MessageBoxButtons.OK,
                                     MessageBoxIcon.Error);
                             }
 
@@ -739,8 +747,7 @@ namespace Chummer
                                         if (objExistingInfo.HasManifest)
                                         {
                                             Program.ShowScrollableMessageBox(
-                                                string.Format(
-                                                    GlobalSettings.CultureInfo,
+                                                StringExtensions.FastFormat(
                                                     LanguageManager.GetString("Message_Duplicate_CustomDataDirectory"),
                                                     objExistingInfo.Name, objCustomDataDirectory.Name),
                                                 LanguageManager.GetString("MessageTitle_Duplicate_CustomDataDirectory"),
@@ -787,12 +794,11 @@ namespace Chummer
                     if (objCustomDataDirectory.XmlException != default)
                     {
                         Program.ShowScrollableMessageBox(
-                            string.Format(CultureInfo, LanguageManager.GetString("Message_FailedLoad"),
+                            StringExtensions.FastFormat(LanguageManager.GetString("Message_FailedLoad"),
                                 objCustomDataDirectory.XmlException.Message),
-                            string.Format(CultureInfo,
-                                LanguageManager.GetString("MessageTitle_FailedLoad") +
-                                LanguageManager.GetString("String_Space") + objCustomDataDirectory.Name +
-                                Path.DirectorySeparatorChar + "manifest.xml"), MessageBoxButtons.OK,
+                            LanguageManager.GetString("MessageTitle_FailedLoad").ConcatFast(
+                                LanguageManager.GetString("String_Space"), objCustomDataDirectory.Name,
+                                Path.DirectorySeparatorChar.ToString(), "manifest.xml"), MessageBoxButtons.OK,
                             MessageBoxIcon.Error);
                     }
 
@@ -807,8 +813,7 @@ namespace Chummer
                                 if (objExistingInfo.HasManifest)
                                 {
                                     Program.ShowScrollableMessageBox(
-                                        string.Format(
-                                            GlobalSettings.CultureInfo,
+                                        StringExtensions.FastFormat(
                                             LanguageManager.GetString("Message_Duplicate_CustomDataDirectory"),
                                             objExistingInfo.Name, objCustomDataDirectory.Name),
                                         LanguageManager.GetString("MessageTitle_Duplicate_CustomDataDirectory"),
@@ -841,39 +846,46 @@ namespace Chummer
 
             XmlManager.RebuildDataDirectoryInfo(s_SetCustomDataDirectoryInfos);
 
-            for (int i = 1; i <= MaxMruSize; i++)
+            using (s_LstFavoriteCharacters.LockObject.EnterUpgradeableReadLock()) // Just in case (also slightly helps speed writes up)
             {
-                object objLoopValue = s_ObjBaseChummerKey.GetValue("stickymru" + i.ToString(InvariantCultureInfo));
-                if (objLoopValue != null)
+                for (int i = 1; i <= MaxMruSize; i++)
                 {
-                    string strFileName = objLoopValue.ToString();
-                    if (File.Exists(strFileName) && !s_LstFavoriteCharacters.Contains(strFileName))
-                        s_LstFavoriteCharacters.Add(strFileName);
+                    object objLoopValue = s_ObjBaseChummerKey.GetValue("stickymru" + i.ToString(InvariantCultureInfo));
+                    if (objLoopValue != null)
+                    {
+                        string strFileName = objLoopValue.ToString();
+                        if (File.Exists(strFileName) && !s_LstFavoriteCharacters.Contains(strFileName))
+                            s_LstFavoriteCharacters.Add(strFileName);
+                    }
                 }
-            }
 
-            s_LstFavoriteCharacters.Sort();
-            for (int i = 1; i <= MaxMruSize; ++i)
-            {
-                if (i <= s_LstFavoriteCharacters.Count)
-                    s_ObjBaseChummerKey.SetValue("stickymru" + i.ToString(InvariantCultureInfo), s_LstFavoriteCharacters[i - 1]);
-                else
-                    s_ObjBaseChummerKey.DeleteValue("stickymru" + i.ToString(InvariantCultureInfo), false);
-            }
-            s_LstFavoriteCharacters.CollectionChangedAsync += LstFavoritedCharactersOnCollectionChanged;
-
-            for (int i = 1; i <= MaxMruSize; i++)
-            {
-                object objLoopValue = s_ObjBaseChummerKey.GetValue("mru" + i.ToString(InvariantCultureInfo));
-                if (objLoopValue != null)
+                s_LstFavoriteCharacters.Sort();
+                int intNumFavorites = s_LstFavoriteCharacters.Count;
+                for (int i = 1; i <= MaxMruSize; ++i)
                 {
-                    string strFileName = objLoopValue.ToString();
-                    if (File.Exists(strFileName) && !s_LstMostRecentlyUsedCharacters.Contains(strFileName))
-                        s_LstMostRecentlyUsedCharacters.Add(strFileName);
+                    if (i <= intNumFavorites)
+                        s_ObjBaseChummerKey.SetValue("stickymru" + i.ToString(InvariantCultureInfo), s_LstFavoriteCharacters[i - 1]);
+                    else
+                        s_ObjBaseChummerKey.DeleteValue("stickymru" + i.ToString(InvariantCultureInfo), false);
                 }
+                s_LstFavoriteCharacters.CollectionChangedAsync += LstFavoritedCharactersOnCollectionChanged;
             }
 
-            s_LstMostRecentlyUsedCharacters.CollectionChangedAsync += LstMostRecentlyUsedCharactersOnCollectionChanged;
+            using (s_LstMostRecentlyUsedCharacters.LockObject.EnterUpgradeableReadLock()) // Just in case (also slightly helps speed writes up)
+            {
+                for (int i = 1; i <= MaxMruSize; i++)
+                {
+                    object objLoopValue = s_ObjBaseChummerKey.GetValue("mru" + i.ToString(InvariantCultureInfo));
+                    if (objLoopValue != null)
+                    {
+                        string strFileName = objLoopValue.ToString();
+                        if (File.Exists(strFileName) && !s_LstMostRecentlyUsedCharacters.Contains(strFileName))
+                            s_LstMostRecentlyUsedCharacters.Add(strFileName);
+                    }
+                }
+
+                s_LstMostRecentlyUsedCharacters.CollectionChangedAsync += LstMostRecentlyUsedCharactersOnCollectionChanged;
+            }
 
             if (blnFirstEverLaunch)
                 ShowCharacterCustomDataWarning = false;
@@ -933,6 +945,10 @@ namespace Chummer
                 objRegistry.SetValue("allowhoverincrement", AllowHoverIncrement.ToString(InvariantCultureInfo));
                 objRegistry.SetValue("switchtabsonhoverscroll", SwitchTabsOnHoverScroll.ToString(InvariantCultureInfo));
                 objRegistry.SetValue("searchincategoryonly", SearchInCategoryOnly.ToString(InvariantCultureInfo));
+                objRegistry.SetValue("groupvehiclemodsbycategory", GroupVehicleModsByCategory.ToString(InvariantCultureInfo));
+                objRegistry.SetValue("alphabetizetreenodesoninsert", AlphabetizeTreeNodesOnInsert.ToString(InvariantCultureInfo));
+                objRegistry.SetValue("nestweaponmountsunderweaponscategory", NestWeaponMountsUnderWeaponsCategory.ToString(InvariantCultureInfo));
+                objRegistry.SetValue("useimprovementgroupnameintooltips", UseImprovementGroupNameInTooltips.ToString(InvariantCultureInfo));
                 objRegistry.SetValue("allowskilldicerolling", AllowSkillDiceRolling.ToString(InvariantCultureInfo));
                 objRegistry.SetValue("pluginsenabled", PluginsEnabled.ToString(InvariantCultureInfo));
                 objRegistry.SetValue("alloweastereggs", AllowEasterEggs.ToString(InvariantCultureInfo));
@@ -948,7 +964,12 @@ namespace Chummer
                 objRegistry.SetValue("savedimagequality", SavedImageQuality.ToString(InvariantCultureInfo));
 
                 //Save the Plugins-Dictionary
-                objRegistry.SetValue("plugins", Newtonsoft.Json.JsonConvert.SerializeObject(PluginsEnabledDic));
+                if (PluginsEnabledDic.IsEmpty
+                    // Don't bother saving it if we don't have any plugins enabled
+                    || PluginsEnabledDic.GetValuesToListSafe().All(x => !x))
+                    objRegistry.SetValue("plugins", string.Empty);
+                else
+                    objRegistry.SetValue("plugins", Newtonsoft.Json.JsonConvert.SerializeObject(PluginsEnabledDic));
 
                 token.ThrowIfCancellationRequested();
                 // Save the SourcebookInfo.
@@ -1148,6 +1169,44 @@ namespace Chummer
         {
             get => _blnSearchInCategoryOnly;
             set => _blnSearchInCategoryOnly = value;
+        }
+
+        /// <summary>
+        /// Whether vehicle mods are grouped under category nodes in the Vehicles tree.
+        /// </summary>
+        public static bool GroupVehicleModsByCategory
+        {
+            get => _blnGroupVehicleModsByCategory;
+            set => _blnGroupVehicleModsByCategory = value;
+        }
+
+        /// <summary>
+        /// Whether newly inserted character-sheet tree nodes are placed alphabetically among their siblings.
+        /// User drag-sort (<see cref="ICanSort.SortOrder"/>) still wins when sort orders differ.
+        /// </summary>
+        public static bool AlphabetizeTreeNodesOnInsert
+        {
+            get => _blnAlphabetizeTreeNodesOnInsert;
+            set => _blnAlphabetizeTreeNodesOnInsert = value;
+        }
+
+        /// <summary>
+        /// Whether vehicle weapon mounts are nested under the Weapons vehicle-mod category group.
+        /// Only applies when <see cref="GroupVehicleModsByCategory"/> is enabled.
+        /// </summary>
+        public static bool NestWeaponMountsUnderWeaponsCategory
+        {
+            get => _blnNestWeaponMountsUnderWeaponsCategory;
+            set => _blnNestWeaponMountsUnderWeaponsCategory = value;
+        }
+
+        /// <summary>
+        /// Whether custom improvements that belong to a group show the group name in tooltips instead of the individual custom name.
+        /// </summary>
+        public static bool UseImprovementGroupNameInTooltips
+        {
+            get => _blnUseImprovementGroupNameInTooltips;
+            set => _blnUseImprovementGroupNameInTooltips = value;
         }
 
         public static NumericUpDownEx.InterceptMouseWheelMode InterceptMode => AllowHoverIncrement
@@ -1379,7 +1438,7 @@ namespace Chummer
                 {
                     frmMain.TranslateWinForm();
                     IReadOnlyCollection<Form> lstToProcess = frmMain.OpenCharacterEditorForms;
-                    if (lstToProcess != null)
+                    if (lstToProcess != null && lstToProcess.Count > 0)
                     {
                         foreach (Form frmLoop in lstToProcess)
                         {
@@ -1388,7 +1447,7 @@ namespace Chummer
                     }
 
                     lstToProcess = frmMain.OpenCharacterSheetViewers;
-                    if (lstToProcess != null)
+                    if (lstToProcess != null && lstToProcess.Count > 0)
                     {
                         foreach (Form frmLoop in lstToProcess)
                         {
@@ -1397,7 +1456,7 @@ namespace Chummer
                     }
 
                     lstToProcess = frmMain.OpenCharacterExportForms;
-                    if (lstToProcess != null)
+                    if (lstToProcess != null && lstToProcess.Count > 0)
                     {
                         foreach (Form frmLoop in lstToProcess)
                         {
@@ -1440,29 +1499,20 @@ namespace Chummer
             if (frmMain != null)
             {
                 await frmMain.TranslateWinFormAsync(token: token).ConfigureAwait(false);
-                IReadOnlyCollection<Form> lstToProcess = frmMain.OpenCharacterEditorForms;
-                if (lstToProcess != null)
+                ThreadSafeObservableCollection<CharacterShared> lstToProcess1 = frmMain.OpenCharacterEditorForms;
+                if (lstToProcess1 != null && await lstToProcess1.GetCountAsync(token).ConfigureAwait(false) > 0)
                 {
-                    foreach (Form frmLoop in lstToProcess)
-                    {
-                        await frmLoop.TranslateWinFormAsync(token: token).ConfigureAwait(false);
-                    }
+                    await lstToProcess1.ForEachAsync((x, t) => x.TranslateWinFormAsync(token: t), token).ConfigureAwait(false);
                 }
-                lstToProcess = frmMain.OpenCharacterSheetViewers;
-                if (lstToProcess != null)
+                ThreadSafeObservableCollection<CharacterSheetViewer> lstToProcess2 = frmMain.OpenCharacterSheetViewers;
+                if (lstToProcess2 != null && await lstToProcess2.GetCountAsync(token).ConfigureAwait(false) > 0)
                 {
-                    foreach (Form frmLoop in lstToProcess)
-                    {
-                        await frmLoop.TranslateWinFormAsync(token: token).ConfigureAwait(false);
-                    }
+                    await lstToProcess2.ForEachAsync((x, t) => x.TranslateWinFormAsync(token: t), token).ConfigureAwait(false);
                 }
-                lstToProcess = frmMain.OpenCharacterExportForms;
-                if (lstToProcess != null)
+                ThreadSafeObservableCollection<ExportCharacter> lstToProcess3 = frmMain.OpenCharacterExportForms;
+                if (lstToProcess3 != null && await lstToProcess3.GetCountAsync(token).ConfigureAwait(false) > 0)
                 {
-                    foreach (Form frmLoop in lstToProcess)
-                    {
-                        await frmLoop.TranslateWinFormAsync(token: token).ConfigureAwait(false);
-                    }
+                    await lstToProcess3.ForEachAsync((x, t) => x.TranslateWinFormAsync(token: t), token).ConfigureAwait(false);
                 }
                 Form frmToProcess = frmMain.PrintMultipleCharactersForm;
                 if (frmToProcess != null)
@@ -1516,22 +1566,24 @@ namespace Chummer
         private static ClipboardContentType _eClipboardContentType;
 
         /// <summary>
-        /// XmlReaderSettings that should be used when reading almost Xml readable.
+        /// XmlReaderSettings that should be used when reading almost all Xml readables without using any reader-internal async calls (other async calls are fine).
         /// </summary>
         public static XmlReaderSettings SafeXmlReaderSettings { get; } = new XmlReaderSettings { XmlResolver = null, IgnoreComments = true, IgnoreWhitespace = true };
 
         /// <summary>
-        /// XmlReaderSettings that should only be used if invalid characters are found.
+        /// XmlReaderSettings that should be used when reading almost all Xml readables without using any reader-internal async calls (other async calls are fine).
+        /// Should only be used instead of <see cref="SafeXmlReaderSettings"/> if invalid characters are found.
         /// </summary>
         public static XmlReaderSettings UnSafeXmlReaderSettings { get; } = new XmlReaderSettings { XmlResolver = null, IgnoreComments = true, IgnoreWhitespace = true, CheckCharacters = false };
 
         /// <summary>
-        /// XmlReaderSettings that should be used when reading almost Xml readable.
+        /// XmlReaderSettings that should be used when reading almost all Xml readables with an <see cref="XmlReader"/> whose async methods get called.
         /// </summary>
         public static XmlReaderSettings SafeXmlReaderAsyncSettings { get; } = new XmlReaderSettings { XmlResolver = null, IgnoreComments = true, IgnoreWhitespace = true, Async = true };
 
         /// <summary>
-        /// XmlReaderSettings that should only be used if invalid characters are found.
+        /// XmlReaderSettings that should be used when reading almost all Xml readables with an <see cref="XmlReader"/> whose async methods get called.
+        /// Should only be used instead of <see cref="SafeXmlReaderAsyncSettings"/> if invalid characters are found.
         /// </summary>
         public static XmlReaderSettings UnSafeXmlReaderAsyncSettings { get; } = new XmlReaderSettings { XmlResolver = null, IgnoreComments = true, IgnoreWhitespace = true, CheckCharacters = false, Async = true };
 
@@ -1595,10 +1647,18 @@ namespace Chummer
                     token.ThrowIfCancellationRequested();
                     _eClipboardContentType = eType;
                     s_xmlClipboard.RemoveAll();
-                    s_xmlClipboard.ImportNode(value, true);
+                    if (value is XmlDocument docValue)
+                    {
+                        foreach (XmlNode xmlLoop in docValue.ChildNodes)
+                        {
+                            s_xmlClipboard.AppendChild(s_xmlClipboard.ImportNode(xmlLoop, true));
+                        }
+                    }
+                    else
+                        s_xmlClipboard.AppendChild(s_xmlClipboard.ImportNode(value, true));
 
                     if (ClipboardChangedAsync != null)
-                        Utils.SafelyRunSynchronously(() => ClipboardChangedAsync.Invoke(null, new PropertyChangedEventArgs(nameof(Clipboard)), token), token);
+                        Utils.SafelyRunSynchronously(t => ClipboardChangedAsync.Invoke(null, new PropertyChangedEventArgs(nameof(Clipboard)), t), token);
                     ClipboardChanged?.Invoke(null, new PropertyChangedEventArgs(nameof(Clipboard)));
                 }
             }
@@ -1653,7 +1713,15 @@ namespace Chummer
                     token.ThrowIfCancellationRequested();
                     _eClipboardContentType = eType;
                     s_xmlClipboard.RemoveAll();
-                    s_xmlClipboard.ImportNode(value, true);
+                    if (value is XmlDocument docValue)
+                    {
+                        foreach (XmlNode xmlLoop in docValue.ChildNodes)
+                        {
+                            s_xmlClipboard.AppendChild(s_xmlClipboard.ImportNode(xmlLoop, true));
+                        }
+                    }
+                    else
+                        s_xmlClipboard.AppendChild(s_xmlClipboard.ImportNode(value, true));
 
                     if (ClipboardChangedAsync != null)
                         await ClipboardChangedAsync.Invoke(null, new PropertyChangedEventArgs(nameof(Clipboard)), token).ConfigureAwait(false);
@@ -2414,9 +2482,10 @@ namespace Chummer
                 {
                     case NotifyCollectionChangedAction.Add:
                     {
+                        int intCount = await s_LstFavoriteCharacters.GetCountAsync(token).ConfigureAwait(false);
                         for (int i = e.NewStartingIndex + 1; i <= MaxMruSize; ++i)
                         {
-                            if (i <= await s_LstFavoriteCharacters.GetCountAsync(token).ConfigureAwait(false))
+                            if (i <= intCount)
                                 s_ObjBaseChummerKey.SetValue("stickymru" + i.ToString(InvariantCultureInfo),
                                     await s_LstFavoriteCharacters.GetValueAtAsync(i - 1, token).ConfigureAwait(false));
                             else
@@ -2428,9 +2497,10 @@ namespace Chummer
                     }
                     case NotifyCollectionChangedAction.Remove:
                     {
+                        int intCount = await s_LstFavoriteCharacters.GetCountAsync(token).ConfigureAwait(false);
                         for (int i = e.OldStartingIndex + 1; i <= MaxMruSize; ++i)
                         {
-                            if (i <= await s_LstFavoriteCharacters.GetCountAsync(token).ConfigureAwait(false))
+                            if (i <= intCount)
                                 s_ObjBaseChummerKey.SetValue("stickymru" + i.ToString(InvariantCultureInfo),
                                     await s_LstFavoriteCharacters.GetValueAtAsync(i - 1, token).ConfigureAwait(false));
                             else
@@ -2447,9 +2517,10 @@ namespace Chummer
                                 "stickymru" + (e.OldStartingIndex + 1).ToString(InvariantCultureInfo), strNewFile);
                         else
                         {
+                            int intCount = await s_LstFavoriteCharacters.GetCountAsync(token).ConfigureAwait(false);
                             for (int i = e.OldStartingIndex + 1; i <= MaxMruSize; ++i)
                             {
-                                if (i <= await s_LstFavoriteCharacters.GetCountAsync(token).ConfigureAwait(false))
+                                if (i <= intCount)
                                     s_ObjBaseChummerKey.SetValue("stickymru" + i.ToString(InvariantCultureInfo),
                                         await s_LstFavoriteCharacters.GetValueAtAsync(i - 1, token)
                                             .ConfigureAwait(false));
@@ -2490,9 +2561,10 @@ namespace Chummer
                     }
                     case NotifyCollectionChangedAction.Reset:
                     {
+                        int intCount = await s_LstFavoriteCharacters.GetCountAsync(token).ConfigureAwait(false);
                         for (int i = 1; i <= MaxMruSize; ++i)
                         {
-                            if (i <= await s_LstFavoriteCharacters.GetCountAsync(token).ConfigureAwait(false))
+                            if (i <= intCount)
                                 s_ObjBaseChummerKey.SetValue("stickymru" + i.ToString(InvariantCultureInfo),
                                     await s_LstFavoriteCharacters.GetValueAtAsync(i - 1, token).ConfigureAwait(false));
                             else
@@ -2538,9 +2610,10 @@ namespace Chummer
                 {
                     case NotifyCollectionChangedAction.Add:
                     {
+                        int intCount = await s_LstMostRecentlyUsedCharacters.GetCountAsync(token).ConfigureAwait(false);
                         for (int i = e.NewStartingIndex + 1; i <= MaxMruSize; ++i)
                         {
-                            if (i <= await s_LstMostRecentlyUsedCharacters.GetCountAsync(token).ConfigureAwait(false))
+                            if (i <= intCount)
                                 s_ObjBaseChummerKey.SetValue("mru" + i.ToString(InvariantCultureInfo),
                                     await s_LstMostRecentlyUsedCharacters.GetValueAtAsync(i - 1, token)
                                         .ConfigureAwait(false));
@@ -2552,9 +2625,10 @@ namespace Chummer
                     }
                     case NotifyCollectionChangedAction.Remove:
                     {
+                        int intCount = await s_LstMostRecentlyUsedCharacters.GetCountAsync(token).ConfigureAwait(false);
                         for (int i = e.OldStartingIndex + 1; i <= MaxMruSize; ++i)
                         {
-                            if (i <= await s_LstMostRecentlyUsedCharacters.GetCountAsync(token).ConfigureAwait(false))
+                            if (i <= intCount)
                                 s_ObjBaseChummerKey.SetValue("mru" + i.ToString(InvariantCultureInfo),
                                     await s_LstMostRecentlyUsedCharacters.GetValueAtAsync(i - 1, token)
                                         .ConfigureAwait(false));
@@ -2574,10 +2648,10 @@ namespace Chummer
                         }
                         else
                         {
+                            int intCount = await s_LstMostRecentlyUsedCharacters.GetCountAsync(token).ConfigureAwait(false);
                             for (int i = e.OldStartingIndex + 1; i <= MaxMruSize; ++i)
                             {
-                                if (i <= await s_LstMostRecentlyUsedCharacters.GetCountAsync(token)
-                                        .ConfigureAwait(false))
+                                if (i <= intCount)
                                     s_ObjBaseChummerKey.SetValue("mru" + i.ToString(InvariantCultureInfo),
                                         await s_LstMostRecentlyUsedCharacters.GetValueAtAsync(i - 1, token)
                                             .ConfigureAwait(false));
@@ -2617,9 +2691,10 @@ namespace Chummer
                     }
                     case NotifyCollectionChangedAction.Reset:
                     {
+                        int intCount = await s_LstMostRecentlyUsedCharacters.GetCountAsync(token).ConfigureAwait(false);
                         for (int i = 1; i <= MaxMruSize; ++i)
                         {
-                            if (i <= await s_LstMostRecentlyUsedCharacters.GetCountAsync(token).ConfigureAwait(false))
+                            if (i <= intCount)
                                 s_ObjBaseChummerKey.SetValue("mru" + i.ToString(InvariantCultureInfo),
                                     await s_LstMostRecentlyUsedCharacters.GetValueAtAsync(i - 1, token)
                                         .ConfigureAwait(false));

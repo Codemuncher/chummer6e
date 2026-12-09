@@ -79,7 +79,7 @@ namespace Codaxy.WkHtmlToPdf
 
         public bool Equals(PdfOutput other)
         {
-            return OutputFilePath.Equals(other.OutputFilePath) && OutputStream.Equals(other.OutputStream) && OutputCallback.Equals(other.OutputCallback) && OutputCallbackAsync.Equals(other.OutputCallbackAsync);
+            return OutputFilePath.Equals(other.OutputFilePath, StringComparison.Ordinal) && OutputStream.Equals(other.OutputStream) && OutputCallback.Equals(other.OutputCallback) && OutputCallbackAsync.Equals(other.OutputCallbackAsync);
         }
 
         public override bool Equals(object obj)
@@ -98,7 +98,7 @@ namespace Codaxy.WkHtmlToPdf
 
         public override int GetHashCode()
         {
-            return (OutputFilePath, OutputStream, OutputCallback, OutputCallbackAsync).GetHashCode();
+            return HashCode.Combine(OutputFilePath, OutputStream, OutputCallback, OutputCallbackAsync);
         }
     }
 
@@ -151,7 +151,7 @@ namespace Codaxy.WkHtmlToPdf
 
         public override int GetHashCode()
         {
-            return (WkHtmlToPdfPath, TempFolderPath, Timeout, Debug).GetHashCode();
+            return HashCode.Combine(WkHtmlToPdfPath, TempFolderPath, Timeout, Debug);
         }
 
         public static bool operator ==(PdfConvertEnvironment left, PdfConvertEnvironment right)
@@ -209,7 +209,7 @@ namespace Codaxy.WkHtmlToPdf
         public static void ConvertHtmlToPdf(PdfDocument document, PdfConvertEnvironment environment, PdfOutput woutput,
                                             CancellationToken token = default)
         {
-            Utils.SafelyRunSynchronously(() => ConvertHtmlToPdfCoreAsync(true, document, environment, woutput, token),
+            Utils.SafelyRunSynchronously(t => ConvertHtmlToPdfCoreAsync(true, document, environment, woutput, t),
                                          token);
         }
 
@@ -328,7 +328,7 @@ namespace Codaxy.WkHtmlToPdf
                     using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
                                                                   out StringBuilder error))
                     {
-                        void OutputHandler(object sender, DataReceivedEventArgs e)
+                        void OutputHandler(object _, DataReceivedEventArgs e)
                         {
                             if (e.Data == null)
                             {
@@ -341,7 +341,7 @@ namespace Codaxy.WkHtmlToPdf
                             }
                         }
 
-                        void ErrorHandler(object sender, DataReceivedEventArgs e)
+                        void ErrorHandler(object _, DataReceivedEventArgs e)
                         {
                             if (e.Data == null)
                             {
@@ -498,7 +498,7 @@ namespace Codaxy.WkHtmlToPdf
                             woutput.OutputCallback?.Invoke(document, pdfFileBytes);
                             if (woutput.OutputCallbackAsync != null)
                             {
-                                Utils.SafelyRunSynchronously(() => woutput.OutputCallbackAsync(document, pdfFileBytes, token), token);
+                                Utils.SafelyRunSynchronously(t => woutput.OutputCallbackAsync(document, pdfFileBytes, t), token);
                             }
                         }
                         finally

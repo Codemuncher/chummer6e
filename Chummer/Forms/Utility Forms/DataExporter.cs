@@ -20,6 +20,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Drawing;
 using System.IO;
 using System.IO.Compression;
 using System.Text;
@@ -53,7 +54,7 @@ namespace Chummer
             this.UpdateParentForToolTipControls();
         }
 
-        private async void cmdEditCharacterOption_Click(object sender, EventArgs e)
+        private async void cmdEditCharacterOption_Click(object _, EventArgs e)
         {
             try
             {
@@ -99,7 +100,7 @@ namespace Chummer
             }
         }
 
-        private async void DataExporter_Load(object sender, EventArgs e)
+        private async void DataExporter_Load(object _, EventArgs e)
         {
             try
             {
@@ -157,13 +158,13 @@ namespace Chummer
             foreach (string strFilePath in Directory.EnumerateFiles(Utils.GetLanguageFolderPath, "*.xml"))
             {
                 token.ThrowIfCancellationRequested();
-                if (strFilePath.EndsWith("_data.xml"))
+                if (strFilePath.EndsWith("_data.xml", Utils.PathStringComparison))
                     continue;
                 string strLanguageName = await LanguageManager.GetLanguageNameFromFileNameAsync(strFilePath, token: token).ConfigureAwait(false);
                 if (string.IsNullOrEmpty(strLanguageName))
                     continue;
                 token.ThrowIfCancellationRequested();
-                _dicCachedLanguageDocumentNames.AddOrUpdate(Path.GetFileNameWithoutExtension(strFilePath), x => strLanguageName, (x, y) => strLanguageName);
+                _dicCachedLanguageDocumentNames.AddOrUpdate(Path.GetFileNameWithoutExtension(strFilePath), _ => strLanguageName, (_, y) => strLanguageName);
             }
         }
 
@@ -190,14 +191,14 @@ namespace Chummer
             }
         }
 
-        private async void cboLanguage_SelectedIndexChanged(object sender, EventArgs e)
+        private async void cboLanguage_SelectedIndexChanged(object _, EventArgs e)
         {
             try
             {
                 await pgbExportProgress.DoThreadSafeAsync(x => x.Value = 0, _objGenericToken).ConfigureAwait(false);
                 string strLanguage = await cboLanguage.DoThreadSafeFuncAsync(x => x.SelectedValue?.ToString(), _objGenericToken).ConfigureAwait(false);
                 await imgSheetLanguageFlag.DoThreadSafeAsync(x => x.Image = FlagImageGetter.GetFlagFromCountryCode(
-                    strLanguage.Substring(3, 2),
+                    strLanguage?.Substring(3, 2),
                     Math.Min(x.Width, x.Height)), token: _objGenericToken).ConfigureAwait(false);
                 await ValidateIfExportPossible(_objGenericToken).ConfigureAwait(false);
             }
@@ -237,14 +238,14 @@ namespace Chummer
                                    Utils.ListItemListPool, out List<ListItem> lstCharacterSettings))
                         {
                             IReadOnlyDictionary<string, CharacterSettings> dicCharacterSettings
-                                = await SettingsManager.GetLoadedCharacterSettingsAsync(_objGenericToken).ConfigureAwait(false);
+                                = await SettingsManager.GetLoadedCharacterSettingsAsync(token).ConfigureAwait(false);
                             bool blnSuccess = dicCharacterSettings.TryGetValue(
                                 GlobalSettings.DefaultCharacterSetting, out CharacterSettings objSetting);
-                            await dicCharacterSettings.ForEachAsync(async x =>
+                            await dicCharacterSettings.ForEachAsync(async (x, t) =>
                             {
                                 lstCharacterSettings.Add(new ListItem(x.Value,
                                                                       await x.Value
-                                                                             .GetCurrentDisplayNameAsync(token)
+                                                                             .GetCurrentDisplayNameAsync(t)
                                                                              .ConfigureAwait(false)));
                             }, token).ConfigureAwait(false);
 
@@ -281,7 +282,7 @@ namespace Chummer
             }
         }
 
-        private async void cboCharacterSetting_SelectedIndexChanged(object sender, EventArgs e)
+        private async void cboCharacterSetting_SelectedIndexChanged(object _, EventArgs e)
         {
             if (_intLoading > 0)
                 return;
@@ -408,7 +409,7 @@ namespace Chummer
                     string strSaveArchive = dlgSaveFile.FileName;
                     if (string.IsNullOrEmpty(strSaveArchive))
                         return;
-                    if (!strSaveArchive.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+                    if (!strSaveArchive.EndsWith(".zip", Utils.PathStringComparison))
                         strSaveArchive += ".zip";
                     await Utils.SafeDeleteDirectoryAsync(strSaveArchive, token: token).ConfigureAwait(false);
                     IAsyncDisposable objLocker = await objSettings.LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
@@ -473,7 +474,7 @@ namespace Chummer
 
         #endregion Control Events
 
-        private async void cmdExport_Click(object sender, EventArgs e)
+        private async void cmdExport_Click(object _, EventArgs e)
         {
             try
             {
@@ -485,7 +486,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdExportClose_Click(object sender, EventArgs e)
+        private async void cmdExportClose_Click(object _, EventArgs e)
         {
             try
             {
@@ -495,6 +496,25 @@ namespace Chummer
                     x.DialogResult = DialogResult.OK;
                     x.Close();
                 }, _objGenericToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                //swallow this
+            }
+        }
+
+        private void imgSheetLanguageFlag_DpiChangedAfterParent(object _, EventArgs e)
+        {
+            try
+            {
+                _objGenericToken.ThrowIfCancellationRequested();
+                string strLanguage = cboLanguage.SelectedValue?.ToString();
+                _objGenericToken.ThrowIfCancellationRequested();
+                Bitmap bmpFlag = FlagImageGetter.GetFlagFromCountryCode(
+                    strLanguage?.Substring(3, 2),
+                    Math.Min(imgSheetLanguageFlag.Width, imgSheetLanguageFlag.Height));
+                _objGenericToken.ThrowIfCancellationRequested();
+                imgSheetLanguageFlag.Image = bmpFlag;
             }
             catch (OperationCanceledException)
             {

@@ -65,13 +65,13 @@ namespace Chummer
             }
         }
 
-        private async void SelectComplexForm_Load(object sender, EventArgs e)
+        private async void SelectComplexForm_Load(object _, EventArgs e)
         {
             _blnLoading = false;
             await BuildComplexFormList().ConfigureAwait(false);
         }
 
-        private async void lstComplexForms_SelectedIndexChanged(object sender, EventArgs e)
+        private async void lstComplexForms_SelectedIndexChanged(object _, EventArgs e)
         {
             string strSelectedComplexFormId = await lstComplexForms.DoThreadSafeFuncAsync(x => x.SelectedValue?.ToString()).ConfigureAwait(false);
             if (_blnLoading || string.IsNullOrEmpty(strSelectedComplexFormId))
@@ -174,7 +174,7 @@ namespace Chummer
                 bool blnForce = strFv.StartsWith('L');
                 strFv = blnForce ? strFv.TrimStartOnce("L", true) : strFv;
                 //Navigator can't do math on a single value, so inject a mathable value.
-                strFv = string.IsNullOrEmpty(strFv) ? "0" : strFv.TrimStart('+');
+                strFv = string.IsNullOrEmpty(strFv) ? "0" : strFv.TrimStartNoAlloc('+');
 
                 string strToAppend = string.Empty;
                 int intFadingDv = 0;
@@ -219,8 +219,10 @@ namespace Chummer
                 {
                     if (!string.IsNullOrEmpty(strToAppend))
                         strFv += "L" + strToAppend;
+                    else if (intFadingDv == 0)
+                        strFv = "L";
                     else
-                        strFv = string.Format(GlobalSettings.InvariantCultureInfo, "L{0:+0;-0;}", intFadingDv);
+                        strFv = "L" + (intFadingDv > 0 ? "+" + intFadingDv.ToString(GlobalSettings.InvariantCultureInfo) : intFadingDv.ToString(GlobalSettings.InvariantCultureInfo));
                 }
                 else if (!string.IsNullOrEmpty(strToAppend))
                     strFv += strToAppend;
@@ -250,25 +252,25 @@ namespace Chummer
             }
         }
 
-        private void cmdOK_Click(object sender, EventArgs e)
+        private void cmdOK_Click(object _, EventArgs e)
         {
             _blnAddAgain = false;
             AcceptForm();
         }
 
-        private void cmdCancel_Click(object sender, EventArgs e)
+        private void cmdCancel_Click(object _, EventArgs e)
         {
             DialogResult = DialogResult.Cancel;
             Close();
         }
 
-        private void cmdOKAdd_Click(object sender, EventArgs e)
+        private void cmdOKAdd_Click(object _, EventArgs e)
         {
             _blnAddAgain = true;
             AcceptForm();
         }
 
-        private async void txtSearch_TextChanged(object sender, EventArgs e)
+        private async void txtSearch_TextChanged(object _, EventArgs e)
         {
             await BuildComplexFormList().ConfigureAwait(false);
         }
@@ -335,12 +337,14 @@ namespace Chummer
             string strSearch = await txtSearch.DoThreadSafeFuncAsync(x => x.Text, token: token).ConfigureAwait(false);
             if (!string.IsNullOrEmpty(strSearch))
                 strFilter += " and " + CommonFunctions.GenerateSearchXPath(strSearch);
+            if (!string.IsNullOrEmpty(strFilter))
+                strFilter = "[" + strFilter + "]";
             // Populate the Complex Form list.
             using (new FetchSafelyFromSafeObjectPool<List<ListItem>>(Utils.ListItemListPool,
                                                            out List<ListItem> lstComplexFormItems))
             {
                 foreach (XPathNavigator xmlComplexForm in _xmlBaseComplexFormsNode.Select(
-                             "complexform[" + strFilter + "]"))
+                             "complexform" + strFilter))
                 {
                     string strId = xmlComplexForm.SelectSingleNodeAndCacheExpression("id", token: token)?.Value;
                     if (string.IsNullOrEmpty(strId))
@@ -386,7 +390,7 @@ namespace Chummer
             }
         }
 
-        private async void OpenSourceFromLabel(object sender, EventArgs e)
+        private async void OpenSourceFromLabel(object sender, EventArgs _)
         {
             await CommonFunctions.OpenPdfFromControl(sender).ConfigureAwait(false);
         }

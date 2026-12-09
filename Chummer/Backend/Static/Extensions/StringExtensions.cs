@@ -46,6 +46,8 @@ namespace Chummer
         /// </summary>
         public static string AnonymizePath(this string strPath)
         {
+            if (string.IsNullOrEmpty(strPath))
+                return string.Empty;
             string strAppDataPath = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
             string strUserProfilePath = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             return strPath
@@ -179,11 +181,39 @@ namespace Chummer
         }
 
         /// <summary>
+        /// Version of <see cref="string.Concat(string, string, string)"/> for chars that is potentially faster because it does not require converting the chars to strings before concatenation.
+        /// </summary>
+        public static string ConcatFast(char chr0, string str1, char chr2)
+        {
+            int intLoopLength = str1?.Length ?? 0;
+            if (intLoopLength == 0)
+                return ConcatFast(chr0, chr2);
+            int intNewLength = intLoopLength + 2;
+            if (intNewLength > Utils.MaxStackLimit16BitTypes)
+            {
+                return string.Concat(chr0.ToString(), str1, chr2.ToString());
+            }
+            // Stackalloc is faster than a heap-allocated array, but string constructor requires use of unsafe context because there are no overloads for Span<char>
+            unsafe
+            {
+                char* achrNewChars = stackalloc char[intNewLength];
+                // What we're doing here is copying the string-as-CharArray via memory blocks into a new CharArray
+                achrNewChars[0] = chr0;
+                fixed (char* src = str1)
+                {
+                    Buffer.MemoryCopy((byte*)src, (byte*)(achrNewChars + 1), intNewLength * sizeof(char), intLoopLength * sizeof(char));
+                }
+                achrNewChars[intNewLength - 1] = chr2;
+                return new string(achrNewChars, 0, intNewLength);
+            }
+        }
+
+        /// <summary>
         /// Version of <see cref="string.Concat(string[])"/> that is faster for shorter strings (including for string arrays because they have an unnecessary heap allocation) because it uses stackalloc, but needs to enumerate over the input strings twice and so needs a collection as an input.
         /// </summary>
         public static string ConcatFast(params string[] lstStrings)
         {
-            return ConcatFast(Array.AsReadOnly(lstStrings));
+            return ConcatFast(lstStrings.AsReadOnly());
         }
 
         /// <summary>
@@ -452,186 +482,169 @@ namespace Chummer
         /// <summary>
         /// Version of <see cref="string.Concat(string[])"/> that is faster for shorter strings (including for string arrays because they have an unnecessary heap allocation) because it uses stackalloc, but needs to enumerate over the input strings twice and so needs a collection as an input.
         /// </summary>
-        public static Task<string> ConcatFastAsync(IAsyncReadOnlyCollection<string> lstStrings, CancellationToken token = default)
+        public static async Task<string> ConcatFastAsync(IAsyncReadOnlyCollection<string> lstStrings, CancellationToken token = default)
         {
-            if (token.IsCancellationRequested)
-                return Task.FromCanceled<string>(token);
-            int intStringsCount = lstStrings.Count;
+            token.ThrowIfCancellationRequested();
+            int intStringsCount = await lstStrings.GetCountAsync(token).ConfigureAwait(false);
             // Handle cases where we can rely on the internal Concat methods that do not need allocations and can make use of faster string construction
             switch (intStringsCount)
             {
                 case 0:
-                    return Task.FromResult(string.Empty);
+                    return string.Empty;
                 case 1:
-                    return lstStrings.ElementAtBetterAsync(0, token);
+                    return await lstStrings.ElementAtBetterAsync(0, token).ConfigureAwait(false);
                 case 2:
                     {
-                        return Inner2();
-                        async Task<string> Inner2()
+                        string str1 = string.Empty;
+                        string str2 = string.Empty;
+                        IEnumerator<string> objEnumerator = await lstStrings.GetEnumeratorAsync(token).ConfigureAwait(false);
+                        try
                         {
-                            string str1 = string.Empty;
-                            string str2 = string.Empty;
-                            IEnumerator<string> objEnumerator = await lstStrings.GetEnumeratorAsync(token).ConfigureAwait(false);
-                            try
+                            token.ThrowIfCancellationRequested();
+                            if (objEnumerator.MoveNext())
                             {
                                 token.ThrowIfCancellationRequested();
+                                str1 = objEnumerator.Current;
                                 if (objEnumerator.MoveNext())
                                 {
                                     token.ThrowIfCancellationRequested();
-                                    str1 = objEnumerator.Current;
-                                    if (objEnumerator.MoveNext())
-                                    {
-                                        token.ThrowIfCancellationRequested();
-                                        str2 = objEnumerator.Current;
-                                    }
+                                    str2 = objEnumerator.Current;
                                 }
-                                token.ThrowIfCancellationRequested();
-                                return string.Concat(str1, str2);
                             }
-                            finally
-                            {
-                                if (objEnumerator is IAsyncDisposable objDisposeAsync)
-                                    await objDisposeAsync.DisposeAsync().ConfigureAwait(false);
-                                else if (objEnumerator is IDisposable objDispose)
-                                    objDispose.Dispose();
-                            }
+                            token.ThrowIfCancellationRequested();
+                            return string.Concat(str1, str2);
+                        }
+                        finally
+                        {
+                            if (objEnumerator is IAsyncDisposable objDisposeAsync)
+                                await objDisposeAsync.DisposeAsync().ConfigureAwait(false);
+                            else if (objEnumerator is IDisposable objDispose)
+                                objDispose.Dispose();
                         }
                     }
                 case 3:
                     {
-                        return Inner3();
-                        async Task<string> Inner3()
+                        string str1 = string.Empty;
+                        string str2 = string.Empty;
+                        string str3 = string.Empty;
+                        IEnumerator<string> objEnumerator = await lstStrings.GetEnumeratorAsync(token).ConfigureAwait(false);
+                        try
                         {
-                            string str1 = string.Empty;
-                            string str2 = string.Empty;
-                            string str3 = string.Empty;
-                            IEnumerator<string> objEnumerator = await lstStrings.GetEnumeratorAsync(token).ConfigureAwait(false);
-                            try
+                            token.ThrowIfCancellationRequested();
+                            if (objEnumerator.MoveNext())
                             {
                                 token.ThrowIfCancellationRequested();
+                                str1 = objEnumerator.Current;
                                 if (objEnumerator.MoveNext())
                                 {
                                     token.ThrowIfCancellationRequested();
-                                    str1 = objEnumerator.Current;
+                                    str2 = objEnumerator.Current;
                                     if (objEnumerator.MoveNext())
                                     {
                                         token.ThrowIfCancellationRequested();
-                                        str2 = objEnumerator.Current;
-                                        if (objEnumerator.MoveNext())
-                                        {
-                                            token.ThrowIfCancellationRequested();
-                                            str3 = objEnumerator.Current;
-                                        }
+                                        str3 = objEnumerator.Current;
                                     }
                                 }
-                                token.ThrowIfCancellationRequested();
-                                return string.Concat(str1, str2, str3);
                             }
-                            finally
-                            {
-                                if (objEnumerator is IAsyncDisposable objDisposeAsync)
-                                    await objDisposeAsync.DisposeAsync().ConfigureAwait(false);
-                                else if (objEnumerator is IDisposable objDispose)
-                                    objDispose.Dispose();
-                            }
+                            token.ThrowIfCancellationRequested();
+                            return string.Concat(str1, str2, str3);
+                        }
+                        finally
+                        {
+                            if (objEnumerator is IAsyncDisposable objDisposeAsync)
+                                await objDisposeAsync.DisposeAsync().ConfigureAwait(false);
+                            else if (objEnumerator is IDisposable objDispose)
+                                objDispose.Dispose();
                         }
                     }
                 case 4:
                     {
-                        return Inner4();
-                        async Task<string> Inner4()
+                        string str1 = string.Empty;
+                        string str2 = string.Empty;
+                        string str3 = string.Empty;
+                        string str4 = string.Empty;
+                        IEnumerator<string> objEnumerator = await lstStrings.GetEnumeratorAsync(token).ConfigureAwait(false);
+                        try
                         {
-                            string str1 = string.Empty;
-                            string str2 = string.Empty;
-                            string str3 = string.Empty;
-                            string str4 = string.Empty;
-                            IEnumerator<string> objEnumerator = await lstStrings.GetEnumeratorAsync(token).ConfigureAwait(false);
-                            try
+                            token.ThrowIfCancellationRequested();
+                            if (objEnumerator.MoveNext())
                             {
                                 token.ThrowIfCancellationRequested();
+                                str1 = objEnumerator.Current;
                                 if (objEnumerator.MoveNext())
                                 {
                                     token.ThrowIfCancellationRequested();
-                                    str1 = objEnumerator.Current;
+                                    str2 = objEnumerator.Current;
                                     if (objEnumerator.MoveNext())
                                     {
                                         token.ThrowIfCancellationRequested();
-                                        str2 = objEnumerator.Current;
+                                        str3 = objEnumerator.Current;
                                         if (objEnumerator.MoveNext())
                                         {
                                             token.ThrowIfCancellationRequested();
-                                            str3 = objEnumerator.Current;
-                                            if (objEnumerator.MoveNext())
-                                            {
-                                                token.ThrowIfCancellationRequested();
-                                                str4 = objEnumerator.Current;
-                                            }
+                                            str4 = objEnumerator.Current;
                                         }
                                     }
                                 }
-                                token.ThrowIfCancellationRequested();
-                                return string.Concat(str1, str2, str3, str4);
                             }
-                            finally
-                            {
-                                if (objEnumerator is IAsyncDisposable objDisposeAsync)
-                                    await objDisposeAsync.DisposeAsync().ConfigureAwait(false);
-                                else if (objEnumerator is IDisposable objDispose)
-                                    objDispose.Dispose();
-                            }
+                            token.ThrowIfCancellationRequested();
+                            return string.Concat(str1, str2, str3, str4);
+                        }
+                        finally
+                        {
+                            if (objEnumerator is IAsyncDisposable objDisposeAsync)
+                                await objDisposeAsync.DisposeAsync().ConfigureAwait(false);
+                            else if (objEnumerator is IDisposable objDispose)
+                                objDispose.Dispose();
                         }
                     }
             }
-            return Inner();
-            async Task<string> Inner()
+            int intTotalLength = 0;
+            IEnumerator<string> objEnumeratorFallback = await lstStrings.GetEnumeratorAsync(token).ConfigureAwait(false);
+            try
             {
-                int intTotalLength = 0;
-                IEnumerator<string> objEnumerator = await lstStrings.GetEnumeratorAsync(token).ConfigureAwait(false);
-                try
+                token.ThrowIfCancellationRequested();
+                while (objEnumeratorFallback.MoveNext())
                 {
                     token.ThrowIfCancellationRequested();
-                    while (objEnumerator.MoveNext())
+                    string strLoop = objEnumeratorFallback.Current;
+                    if (!string.IsNullOrEmpty(strLoop) && (intTotalLength += strLoop.Length) > Utils.MaxStackLimit16BitTypes)
+                        return string.Concat(lstStrings);
+                }
+                token.ThrowIfCancellationRequested();
+                objEnumeratorFallback.Reset();
+                token.ThrowIfCancellationRequested();
+                // Stackalloc is faster than a heap-allocated array, but string constructor requires use of unsafe context because there are no overloads for Span<char>
+                unsafe
+                {
+                    char* achrNewChars = stackalloc char[intTotalLength];
+                    // What we're doing here is copying the string-as-CharArray via memory blocks into a new CharArray
+                    int intCurrent = 0;
+                    while (objEnumeratorFallback.MoveNext())
                     {
                         token.ThrowIfCancellationRequested();
-                        string strLoop = objEnumerator.Current;
-                        if (!string.IsNullOrEmpty(strLoop) && (intTotalLength += strLoop.Length) > Utils.MaxStackLimit16BitTypes)
-                            return string.Concat(lstStrings);
-                    }
-                    token.ThrowIfCancellationRequested();
-                    objEnumerator.Reset();
-                    token.ThrowIfCancellationRequested();
-                    // Stackalloc is faster than a heap-allocated array, but string constructor requires use of unsafe context because there are no overloads for Span<char>
-                    unsafe
-                    {
-                        char* achrNewChars = stackalloc char[intTotalLength];
-                        // What we're doing here is copying the string-as-CharArray via memory blocks into a new CharArray
-                        int intCurrent = 0;
-                        while (objEnumerator.MoveNext())
+                        string strLoop = objEnumeratorFallback.Current;
+                        int intLoopLength = strLoop?.Length ?? 0;
+                        if (intLoopLength > 0)
                         {
-                            token.ThrowIfCancellationRequested();
-                            string strLoop = objEnumerator.Current;
-                            int intLoopLength = strLoop?.Length ?? 0;
-                            if (intLoopLength > 0)
+                            fixed (char* src = strLoop)
                             {
-                                fixed (char* src = strLoop)
-                                {
-                                    Buffer.MemoryCopy((byte*)src, (byte*)(achrNewChars + intCurrent), (intTotalLength - intCurrent) * sizeof(char), intLoopLength * sizeof(char));
-                                }
-                                intCurrent += intLoopLength;
+                                Buffer.MemoryCopy((byte*)src, (byte*)(achrNewChars + intCurrent), (intTotalLength - intCurrent) * sizeof(char), intLoopLength * sizeof(char));
                             }
+                            intCurrent += intLoopLength;
                         }
-
-                        // ... then we create a new string from the new CharArray (using intCurrent just in case)
-                        return new string(achrNewChars, 0, intCurrent);
                     }
+
+                    // ... then we create a new string from the new CharArray (using intCurrent just in case)
+                    return new string(achrNewChars, 0, intCurrent);
                 }
-                finally
-                {
-                    if (objEnumerator is IAsyncDisposable objDisposeAsync)
-                        await objDisposeAsync.DisposeAsync().ConfigureAwait(false);
-                    else if (objEnumerator is IDisposable objDispose)
-                        objDispose.Dispose();
-                }
+            }
+            finally
+            {
+                if (objEnumeratorFallback is IAsyncDisposable objDisposeAsync)
+                    await objDisposeAsync.DisposeAsync().ConfigureAwait(false);
+                else if (objEnumeratorFallback is IDisposable objDispose)
+                    objDispose.Dispose();
             }
         }
 
@@ -859,7 +872,7 @@ namespace Chummer
         /// </summary>
         public static string ConcatFast(string[] lstStrings, int startIndex, int count)
         {
-            return ConcatFast(Array.AsReadOnly(lstStrings), startIndex, count);
+            return ConcatFast(lstStrings.AsReadOnly(), startIndex, count);
         }
 
         /// <summary>
@@ -1438,6 +1451,425 @@ namespace Chummer
         }
 
         /// <summary>
+        /// Version of <see cref="string.Concat(string[])"/> that is faster for shorter strings (including for string arrays because they have an unnecessary heap allocation) because it uses stackalloc, but it is slower than the Concat methods that take a fixed number of strings as their argument.
+        /// </summary>
+        public static string ConcatFast(this string strArg0, string strArg1, string strArg2, string strArg3, string strArg4, string strArg5, string strArg6, string strArg7)
+        {
+            int intTotalLength = (strArg0?.Length ?? 0) + (strArg1?.Length ?? 0) + (strArg2?.Length ?? 0) + (strArg3?.Length ?? 0);
+            if (intTotalLength > Utils.MaxStackLimit16BitTypes)
+                return string.Concat(strArg0, strArg1, strArg2, strArg3, strArg4, strArg5, strArg6, strArg7);
+            intTotalLength += (strArg4?.Length ?? 0) + (strArg5?.Length ?? 0) + (strArg6?.Length ?? 0) + (strArg7?.Length ?? 0);
+            if (intTotalLength > Utils.MaxStackLimit16BitTypes)
+                return string.Concat(strArg0, strArg1, strArg2, strArg3, strArg4, strArg5, strArg6, strArg7);
+            // Stackalloc is faster than a heap-allocated array, but string constructor requires use of unsafe context because there are no overloads for Span<char>
+            unsafe
+            {
+                char* achrNewChars = stackalloc char[intTotalLength];
+                // What we're doing here is copying the string-as-CharArray via memory blocks into a new CharArray
+                int intCurrent = 0;
+                int intLoopLength = strArg0?.Length ?? 0;
+                if (intLoopLength > 0)
+                {
+                    fixed (char* src = strArg0)
+                    {
+                        Buffer.MemoryCopy((byte*)src, (byte*)achrNewChars, intTotalLength * sizeof(char), intLoopLength * sizeof(char));
+                    }
+                    intCurrent = intLoopLength;
+                }
+                intLoopLength = strArg1?.Length ?? 0;
+                if (intLoopLength > 0)
+                {
+                    fixed (char* src = strArg1)
+                    {
+                        Buffer.MemoryCopy((byte*)src, (byte*)(achrNewChars + intCurrent), (intTotalLength - intCurrent) * sizeof(char), intLoopLength * sizeof(char));
+                    }
+                    intCurrent += intLoopLength;
+                }
+                intLoopLength = strArg2?.Length ?? 0;
+                if (intLoopLength > 0)
+                {
+                    fixed (char* src = strArg2)
+                    {
+                        Buffer.MemoryCopy((byte*)src, (byte*)(achrNewChars + intCurrent), (intTotalLength - intCurrent) * sizeof(char), intLoopLength * sizeof(char));
+                    }
+                    intCurrent += intLoopLength;
+                }
+                intLoopLength = strArg3?.Length ?? 0;
+                if (intLoopLength > 0)
+                {
+                    fixed (char* src = strArg3)
+                    {
+                        Buffer.MemoryCopy((byte*)src, (byte*)(achrNewChars + intCurrent), (intTotalLength - intCurrent) * sizeof(char), intLoopLength * sizeof(char));
+                    }
+                    intCurrent += intLoopLength;
+                }
+                intLoopLength = strArg4?.Length ?? 0;
+                if (intLoopLength > 0)
+                {
+                    fixed (char* src = strArg4)
+                    {
+                        Buffer.MemoryCopy((byte*)src, (byte*)(achrNewChars + intCurrent), (intTotalLength - intCurrent) * sizeof(char), intLoopLength * sizeof(char));
+                    }
+                    intCurrent += intLoopLength;
+                }
+                intLoopLength = strArg5?.Length ?? 0;
+                if (intLoopLength > 0)
+                {
+                    fixed (char* src = strArg5)
+                    {
+                        Buffer.MemoryCopy((byte*)src, (byte*)(achrNewChars + intCurrent), (intTotalLength - intCurrent) * sizeof(char), intLoopLength * sizeof(char));
+                    }
+                    intCurrent += intLoopLength;
+                }
+                intLoopLength = strArg6?.Length ?? 0;
+                if (intLoopLength > 0)
+                {
+                    fixed (char* src = strArg6)
+                    {
+                        Buffer.MemoryCopy((byte*)src, (byte*)(achrNewChars + intCurrent), (intTotalLength - intCurrent) * sizeof(char), intLoopLength * sizeof(char));
+                    }
+                    intCurrent += intLoopLength;
+                }
+                intLoopLength = strArg7?.Length ?? 0;
+                if (intLoopLength > 0)
+                {
+                    fixed (char* src = strArg7)
+                    {
+                        Buffer.MemoryCopy((byte*)src, (byte*)(achrNewChars + intCurrent), (intTotalLength - intCurrent) * sizeof(char), intLoopLength * sizeof(char));
+                    }
+                    intCurrent += intLoopLength;
+                }
+
+                // ... then we create a new string from the new CharArray (using intCurrent just in case)
+                return new string(achrNewChars, 0, intCurrent);
+            }
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Concat(string[])"/> that is faster for shorter strings (including for string arrays because they have an unnecessary heap allocation) because it uses stackalloc, but it is slower than the Concat methods that take a fixed number of strings as their argument.
+        /// </summary>
+        public static string ConcatFast(this string strArg0, string strArg1, string strArg2, string strArg3, string strArg4, string strArg5, string strArg6, string strArg7, string strArg8)
+        {
+            int intTotalLength = (strArg0?.Length ?? 0) + (strArg1?.Length ?? 0) + (strArg2?.Length ?? 0) + (strArg3?.Length ?? 0);
+            if (intTotalLength > Utils.MaxStackLimit16BitTypes)
+                return string.Concat(strArg0, strArg1, strArg2, strArg3, strArg4, strArg5, strArg6, strArg7, strArg8);
+            intTotalLength += (strArg4?.Length ?? 0) + (strArg5?.Length ?? 0) + (strArg6?.Length ?? 0) + (strArg7?.Length ?? 0) + (strArg8?.Length ?? 0);
+            if (intTotalLength > Utils.MaxStackLimit16BitTypes)
+                return string.Concat(strArg0, strArg1, strArg2, strArg3, strArg4, strArg5, strArg6, strArg7, strArg8);
+            // Stackalloc is faster than a heap-allocated array, but string constructor requires use of unsafe context because there are no overloads for Span<char>
+            unsafe
+            {
+                char* achrNewChars = stackalloc char[intTotalLength];
+                // What we're doing here is copying the string-as-CharArray via memory blocks into a new CharArray
+                int intCurrent = 0;
+                int intLoopLength = strArg0?.Length ?? 0;
+                if (intLoopLength > 0)
+                {
+                    fixed (char* src = strArg0)
+                    {
+                        Buffer.MemoryCopy((byte*)src, (byte*)achrNewChars, intTotalLength * sizeof(char), intLoopLength * sizeof(char));
+                    }
+                    intCurrent = intLoopLength;
+                }
+                intLoopLength = strArg1?.Length ?? 0;
+                if (intLoopLength > 0)
+                {
+                    fixed (char* src = strArg1)
+                    {
+                        Buffer.MemoryCopy((byte*)src, (byte*)(achrNewChars + intCurrent), (intTotalLength - intCurrent) * sizeof(char), intLoopLength * sizeof(char));
+                    }
+                    intCurrent += intLoopLength;
+                }
+                intLoopLength = strArg2?.Length ?? 0;
+                if (intLoopLength > 0)
+                {
+                    fixed (char* src = strArg2)
+                    {
+                        Buffer.MemoryCopy((byte*)src, (byte*)(achrNewChars + intCurrent), (intTotalLength - intCurrent) * sizeof(char), intLoopLength * sizeof(char));
+                    }
+                    intCurrent += intLoopLength;
+                }
+                intLoopLength = strArg3?.Length ?? 0;
+                if (intLoopLength > 0)
+                {
+                    fixed (char* src = strArg3)
+                    {
+                        Buffer.MemoryCopy((byte*)src, (byte*)(achrNewChars + intCurrent), (intTotalLength - intCurrent) * sizeof(char), intLoopLength * sizeof(char));
+                    }
+                    intCurrent += intLoopLength;
+                }
+                intLoopLength = strArg4?.Length ?? 0;
+                if (intLoopLength > 0)
+                {
+                    fixed (char* src = strArg4)
+                    {
+                        Buffer.MemoryCopy((byte*)src, (byte*)(achrNewChars + intCurrent), (intTotalLength - intCurrent) * sizeof(char), intLoopLength * sizeof(char));
+                    }
+                    intCurrent += intLoopLength;
+                }
+                intLoopLength = strArg5?.Length ?? 0;
+                if (intLoopLength > 0)
+                {
+                    fixed (char* src = strArg5)
+                    {
+                        Buffer.MemoryCopy((byte*)src, (byte*)(achrNewChars + intCurrent), (intTotalLength - intCurrent) * sizeof(char), intLoopLength * sizeof(char));
+                    }
+                    intCurrent += intLoopLength;
+                }
+                intLoopLength = strArg6?.Length ?? 0;
+                if (intLoopLength > 0)
+                {
+                    fixed (char* src = strArg6)
+                    {
+                        Buffer.MemoryCopy((byte*)src, (byte*)(achrNewChars + intCurrent), (intTotalLength - intCurrent) * sizeof(char), intLoopLength * sizeof(char));
+                    }
+                    intCurrent += intLoopLength;
+                }
+                intLoopLength = strArg7?.Length ?? 0;
+                if (intLoopLength > 0)
+                {
+                    fixed (char* src = strArg7)
+                    {
+                        Buffer.MemoryCopy((byte*)src, (byte*)(achrNewChars + intCurrent), (intTotalLength - intCurrent) * sizeof(char), intLoopLength * sizeof(char));
+                    }
+                    intCurrent += intLoopLength;
+                }
+                intLoopLength = strArg8?.Length ?? 0;
+                if (intLoopLength > 0)
+                {
+                    fixed (char* src = strArg8)
+                    {
+                        Buffer.MemoryCopy((byte*)src, (byte*)(achrNewChars + intCurrent), (intTotalLength - intCurrent) * sizeof(char), intLoopLength * sizeof(char));
+                    }
+                    intCurrent += intLoopLength;
+                }
+
+                // ... then we create a new string from the new CharArray (using intCurrent just in case)
+                return new string(achrNewChars, 0, intCurrent);
+            }
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Concat(string[])"/> that is faster for shorter strings (including for string arrays because they have an unnecessary heap allocation) because it uses stackalloc, but it is slower than the Concat methods that take a fixed number of strings as their argument.
+        /// </summary>
+        public static string ConcatFast(this string strArg0, string strArg1, string strArg2, string strArg3, string strArg4, string strArg5, string strArg6, string strArg7, string strArg8, string strArg9)
+        {
+            int intTotalLength = (strArg0?.Length ?? 0) + (strArg1?.Length ?? 0) + (strArg2?.Length ?? 0) + (strArg3?.Length ?? 0) + (strArg4?.Length ?? 0);
+            if (intTotalLength > Utils.MaxStackLimit16BitTypes)
+                return string.Concat(strArg0, strArg1, strArg2, strArg3, strArg4, strArg5, strArg6, strArg7, strArg8, strArg9);
+            intTotalLength += (strArg5?.Length ?? 0) + (strArg6?.Length ?? 0) + (strArg7?.Length ?? 0) + (strArg8?.Length ?? 0) + (strArg9?.Length ?? 0);
+            if (intTotalLength > Utils.MaxStackLimit16BitTypes)
+                return string.Concat(strArg0, strArg1, strArg2, strArg3, strArg4, strArg5, strArg6, strArg7, strArg8, strArg9);
+            // Stackalloc is faster than a heap-allocated array, but string constructor requires use of unsafe context because there are no overloads for Span<char>
+            unsafe
+            {
+                char* achrNewChars = stackalloc char[intTotalLength];
+                // What we're doing here is copying the string-as-CharArray via memory blocks into a new CharArray
+                int intCurrent = 0;
+                int intLoopLength = strArg0?.Length ?? 0;
+                if (intLoopLength > 0)
+                {
+                    fixed (char* src = strArg0)
+                    {
+                        Buffer.MemoryCopy((byte*)src, (byte*)achrNewChars, intTotalLength * sizeof(char), intLoopLength * sizeof(char));
+                    }
+                    intCurrent = intLoopLength;
+                }
+                intLoopLength = strArg1?.Length ?? 0;
+                if (intLoopLength > 0)
+                {
+                    fixed (char* src = strArg1)
+                    {
+                        Buffer.MemoryCopy((byte*)src, (byte*)(achrNewChars + intCurrent), (intTotalLength - intCurrent) * sizeof(char), intLoopLength * sizeof(char));
+                    }
+                    intCurrent += intLoopLength;
+                }
+                intLoopLength = strArg2?.Length ?? 0;
+                if (intLoopLength > 0)
+                {
+                    fixed (char* src = strArg2)
+                    {
+                        Buffer.MemoryCopy((byte*)src, (byte*)(achrNewChars + intCurrent), (intTotalLength - intCurrent) * sizeof(char), intLoopLength * sizeof(char));
+                    }
+                    intCurrent += intLoopLength;
+                }
+                intLoopLength = strArg3?.Length ?? 0;
+                if (intLoopLength > 0)
+                {
+                    fixed (char* src = strArg3)
+                    {
+                        Buffer.MemoryCopy((byte*)src, (byte*)(achrNewChars + intCurrent), (intTotalLength - intCurrent) * sizeof(char), intLoopLength * sizeof(char));
+                    }
+                    intCurrent += intLoopLength;
+                }
+                intLoopLength = strArg4?.Length ?? 0;
+                if (intLoopLength > 0)
+                {
+                    fixed (char* src = strArg4)
+                    {
+                        Buffer.MemoryCopy((byte*)src, (byte*)(achrNewChars + intCurrent), (intTotalLength - intCurrent) * sizeof(char), intLoopLength * sizeof(char));
+                    }
+                    intCurrent += intLoopLength;
+                }
+                intLoopLength = strArg5?.Length ?? 0;
+                if (intLoopLength > 0)
+                {
+                    fixed (char* src = strArg5)
+                    {
+                        Buffer.MemoryCopy((byte*)src, (byte*)(achrNewChars + intCurrent), (intTotalLength - intCurrent) * sizeof(char), intLoopLength * sizeof(char));
+                    }
+                    intCurrent += intLoopLength;
+                }
+                intLoopLength = strArg6?.Length ?? 0;
+                if (intLoopLength > 0)
+                {
+                    fixed (char* src = strArg6)
+                    {
+                        Buffer.MemoryCopy((byte*)src, (byte*)(achrNewChars + intCurrent), (intTotalLength - intCurrent) * sizeof(char), intLoopLength * sizeof(char));
+                    }
+                    intCurrent += intLoopLength;
+                }
+                intLoopLength = strArg7?.Length ?? 0;
+                if (intLoopLength > 0)
+                {
+                    fixed (char* src = strArg7)
+                    {
+                        Buffer.MemoryCopy((byte*)src, (byte*)(achrNewChars + intCurrent), (intTotalLength - intCurrent) * sizeof(char), intLoopLength * sizeof(char));
+                    }
+                    intCurrent += intLoopLength;
+                }
+                intLoopLength = strArg8?.Length ?? 0;
+                if (intLoopLength > 0)
+                {
+                    fixed (char* src = strArg8)
+                    {
+                        Buffer.MemoryCopy((byte*)src, (byte*)(achrNewChars + intCurrent), (intTotalLength - intCurrent) * sizeof(char), intLoopLength * sizeof(char));
+                    }
+                    intCurrent += intLoopLength;
+                }
+                intLoopLength = strArg9?.Length ?? 0;
+                if (intLoopLength > 0)
+                {
+                    fixed (char* src = strArg9)
+                    {
+                        Buffer.MemoryCopy((byte*)src, (byte*)(achrNewChars + intCurrent), (intTotalLength - intCurrent) * sizeof(char), intLoopLength * sizeof(char));
+                    }
+                    intCurrent += intLoopLength;
+                }
+
+                // ... then we create a new string from the new CharArray (using intCurrent just in case)
+                return new string(achrNewChars, 0, intCurrent);
+            }
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Concat(string[])"/> that is faster for shorter strings (including for string arrays because they have an unnecessary heap allocation) because it uses stackalloc, but it is slower than the Concat methods that take a fixed number of strings as their argument.
+        /// </summary>
+        public static string ConcatFast(this char chrArg0, string strArg1, string strArg2, string strArg3, string strArg4, string strArg5, string strArg6, string strArg7, string strArg8, string strArg9, char chrArg10)
+        {
+            int intTotalLength = 2 + (strArg1?.Length ?? 0) + (strArg2?.Length ?? 0) + (strArg3?.Length ?? 0) + (strArg4?.Length ?? 0);
+            if (intTotalLength > Utils.MaxStackLimit16BitTypes)
+                return string.Concat(chrArg0.ToString(), strArg1, strArg2, strArg3, strArg4, strArg5, strArg6, strArg7, strArg8, strArg9, chrArg10.ToString());
+            intTotalLength +=  (strArg5?.Length ?? 0) + (strArg6?.Length ?? 0) + (strArg7?.Length ?? 0) + (strArg8?.Length ?? 0) + (strArg9?.Length ?? 0);
+            if (intTotalLength > Utils.MaxStackLimit16BitTypes)
+                return string.Concat(chrArg0.ToString(), strArg1, strArg2, strArg3, strArg4, strArg5, strArg6, strArg7, strArg8, strArg9, chrArg10.ToString());
+            // Stackalloc is faster than a heap-allocated array, but string constructor requires use of unsafe context because there are no overloads for Span<char>
+            unsafe
+            {
+                char* achrNewChars = stackalloc char[intTotalLength];
+                // What we're doing here is copying the string-as-CharArray via memory blocks into a new CharArray
+                int intCurrent = 1;
+                achrNewChars[0] = chrArg0;
+                int intLoopLength = strArg1?.Length ?? 0;
+                if (intLoopLength > 0)
+                {
+                    fixed (char* src = strArg1)
+                    {
+                        Buffer.MemoryCopy((byte*)src, (byte*)(achrNewChars + intCurrent), (intTotalLength - intCurrent) * sizeof(char), intLoopLength * sizeof(char));
+                    }
+                    intCurrent += intLoopLength;
+                }
+                intLoopLength = strArg2?.Length ?? 0;
+                if (intLoopLength > 0)
+                {
+                    fixed (char* src = strArg2)
+                    {
+                        Buffer.MemoryCopy((byte*)src, (byte*)(achrNewChars + intCurrent), (intTotalLength - intCurrent) * sizeof(char), intLoopLength * sizeof(char));
+                    }
+                    intCurrent += intLoopLength;
+                }
+                intLoopLength = strArg3?.Length ?? 0;
+                if (intLoopLength > 0)
+                {
+                    fixed (char* src = strArg3)
+                    {
+                        Buffer.MemoryCopy((byte*)src, (byte*)(achrNewChars + intCurrent), (intTotalLength - intCurrent) * sizeof(char), intLoopLength * sizeof(char));
+                    }
+                    intCurrent += intLoopLength;
+                }
+                intLoopLength = strArg4?.Length ?? 0;
+                if (intLoopLength > 0)
+                {
+                    fixed (char* src = strArg4)
+                    {
+                        Buffer.MemoryCopy((byte*)src, (byte*)(achrNewChars + intCurrent), (intTotalLength - intCurrent) * sizeof(char), intLoopLength * sizeof(char));
+                    }
+                    intCurrent += intLoopLength;
+                }
+                intLoopLength = strArg5?.Length ?? 0;
+                if (intLoopLength > 0)
+                {
+                    fixed (char* src = strArg5)
+                    {
+                        Buffer.MemoryCopy((byte*)src, (byte*)(achrNewChars + intCurrent), (intTotalLength - intCurrent) * sizeof(char), intLoopLength * sizeof(char));
+                    }
+                    intCurrent += intLoopLength;
+                }
+                intLoopLength = strArg6?.Length ?? 0;
+                if (intLoopLength > 0)
+                {
+                    fixed (char* src = strArg6)
+                    {
+                        Buffer.MemoryCopy((byte*)src, (byte*)(achrNewChars + intCurrent), (intTotalLength - intCurrent) * sizeof(char), intLoopLength * sizeof(char));
+                    }
+                    intCurrent += intLoopLength;
+                }
+                intLoopLength = strArg7?.Length ?? 0;
+                if (intLoopLength > 0)
+                {
+                    fixed (char* src = strArg7)
+                    {
+                        Buffer.MemoryCopy((byte*)src, (byte*)(achrNewChars + intCurrent), (intTotalLength - intCurrent) * sizeof(char), intLoopLength * sizeof(char));
+                    }
+                    intCurrent += intLoopLength;
+                }
+                intLoopLength = strArg8?.Length ?? 0;
+                if (intLoopLength > 0)
+                {
+                    fixed (char* src = strArg8)
+                    {
+                        Buffer.MemoryCopy((byte*)src, (byte*)(achrNewChars + intCurrent), (intTotalLength - intCurrent) * sizeof(char), intLoopLength * sizeof(char));
+                    }
+                    intCurrent += intLoopLength;
+                }
+                intLoopLength = strArg9?.Length ?? 0;
+                if (intLoopLength > 0)
+                {
+                    fixed (char* src = strArg9)
+                    {
+                        Buffer.MemoryCopy((byte*)src, (byte*)(achrNewChars + intCurrent), (intTotalLength - intCurrent) * sizeof(char), intLoopLength * sizeof(char));
+                    }
+                    intCurrent += intLoopLength;
+                }
+
+                achrNewChars[intCurrent++] = chrArg10;
+
+                // ... then we create a new string from the new CharArray (using intCurrent just in case)
+                return new string(achrNewChars, 0, intCurrent);
+            }
+        }
+
+        /// <summary>
         /// Version of <see cref="string.Join(string, IEnumerable{string})"/> that is faster for shorter strings because it uses stackalloc instead of <see cref="StringBuilder"/>, but needs to enumerate over the input strings twice and so needs a collection as an input.
         /// </summary>
         public static string JoinFast(string strSeparator, IReadOnlyCollection<string> lstStrings)
@@ -1735,107 +2167,83 @@ namespace Chummer
         /// <summary>
         /// Async version of <see cref="string.Join(string, IEnumerable{string})"/> that is faster for shorter strings because it uses stackalloc instead of <see cref="StringBuilder"/>, but needs to enumerate over the input strings twice and so needs a collection as an input.
         /// </summary>
-        public static Task<string> JoinFastAsync(string strSeparator, IAsyncReadOnlyCollection<string> lstStrings, CancellationToken token = default)
+        public static async Task<string> JoinFastAsync(string strSeparator, IAsyncReadOnlyCollection<string> lstStrings, CancellationToken token = default)
         {
-            if (token.IsCancellationRequested)
-                return Task.FromCanceled<string>(token);
-            int intStringsCount = lstStrings.Count;
+            token.ThrowIfCancellationRequested();
+            int intStringsCount = await lstStrings.GetCountAsync(token).ConfigureAwait(false);
             // Handle trivial cases first
             switch (intStringsCount)
             {
                 case 0:
-                    return Task.FromResult(string.Empty);
+                    return string.Empty;
                 case 1:
-                    return lstStrings.ElementAtBetterAsync(0, token);
+                    return await lstStrings.ElementAtBetterAsync(0, token).ConfigureAwait(false);
                 case 2:
-                    return Inner2();
-                    async Task<string> Inner2()
+                    IEnumerator<string> objEnumerator2 = await lstStrings.GetEnumeratorAsync(token).ConfigureAwait(false);
+                    try
                     {
-                        IEnumerator<string> objEnumerator = await lstStrings.GetEnumeratorAsync(token).ConfigureAwait(false);
-                        try
+                        objEnumerator2.MoveNext();
+                        string str1 = objEnumerator2.Current;
+                        objEnumerator2.MoveNext();
+                        if (string.IsNullOrEmpty(str1))
                         {
-                            objEnumerator.MoveNext();
-                            string str1 = objEnumerator.Current;
-                            objEnumerator.MoveNext();
-                            if (string.IsNullOrEmpty(str1))
+                            return objEnumerator2.Current;
+                        }
+                        else
+                        {
+                            string str2 = objEnumerator2.Current;
+                            return string.IsNullOrEmpty(str2) ? str1 : string.Concat(str1, strSeparator, str2);
+                        }
+                    }
+                    finally
+                    {
+                        if (objEnumerator2 is IAsyncDisposable objDisposeAsync)
+                            await objDisposeAsync.DisposeAsync().ConfigureAwait(false);
+                        else if (objEnumerator2 is IDisposable objDispose)
+                            objDispose.Dispose();
+                    }
+            }
+            int intSeparatorLength = strSeparator.Length;
+            if (intSeparatorLength == 0)
+                return await ConcatFastAsync(lstStrings, token).ConfigureAwait(false);
+            int intTotalLength = (intStringsCount - 1) * intSeparatorLength;
+            IEnumerator<string> objEnumerator = await lstStrings.GetEnumeratorAsync(token).ConfigureAwait(false);
+            try
+            {
+                while (objEnumerator.MoveNext())
+                {
+                    token.ThrowIfCancellationRequested();
+                    string strLoop = objEnumerator.Current ?? string.Empty;
+                    if ((intTotalLength += strLoop.Length) > Utils.MaxStackLimit16BitTypes)
+                        return string.Join(strSeparator, lstStrings);
+                }
+                objEnumerator.Reset();
+                token.ThrowIfCancellationRequested();
+                if (objEnumerator.MoveNext())
+                {
+                    token.ThrowIfCancellationRequested();
+                    // Stackalloc is faster than a heap-allocated array, but string constructor requires use of unsafe context because there are no overloads for Span<char>
+                    unsafe
+                    {
+                        char* achrNewChars = stackalloc char[intTotalLength];
+                        // What we're doing here is copying the string-as-CharArray via memory blocks into a new CharArray
+                        int intCurrent = 0;
+                        int intSeparatorByteLength = intSeparatorLength * sizeof(char);
+
+                        fixed (char* sep = strSeparator)
+                        {
+                            string strLoop = objEnumerator.Current;
+                            int intLoopLength = strLoop?.Length ?? 0;
+                            if (intLoopLength > 0)
                             {
-                                return objEnumerator.Current;
+                                fixed (char* src = strLoop)
+                                {
+                                    Buffer.MemoryCopy((byte*)src, (byte*)achrNewChars, intTotalLength * sizeof(char), intLoopLength * sizeof(char));
+                                }
+                                intCurrent = intLoopLength;
                             }
                             else
                             {
-                                string str2 = objEnumerator.Current;
-                                return string.IsNullOrEmpty(str2) ? str1 : string.Concat(str1, strSeparator, str2);
-                            }
-                        }
-                        finally
-                        {
-                            if (objEnumerator is IAsyncDisposable objDisposeAsync)
-                                await objDisposeAsync.DisposeAsync().ConfigureAwait(false);
-                            else if (objEnumerator is IDisposable objDispose)
-                                objDispose.Dispose();
-                        }
-                    }
-            }
-            return Inner();
-            async Task<string> Inner()
-            {
-                int intSeparatorLength = strSeparator.Length;
-                if (intSeparatorLength == 0)
-                    return await ConcatFastAsync(lstStrings, token).ConfigureAwait(false);
-                int intTotalLength = (intStringsCount - 1) * intSeparatorLength;
-                IEnumerator<string> objEnumerator = await lstStrings.GetEnumeratorAsync(token).ConfigureAwait(false);
-                try
-                {
-                    while (objEnumerator.MoveNext())
-                    {
-                        token.ThrowIfCancellationRequested();
-                        string strLoop = objEnumerator.Current ?? string.Empty;
-                        if ((intTotalLength += strLoop.Length) > Utils.MaxStackLimit16BitTypes)
-                            return string.Join(strSeparator, lstStrings);
-                    }
-                    objEnumerator.Reset();
-                    token.ThrowIfCancellationRequested();
-                    if (objEnumerator.MoveNext())
-                    {
-                        token.ThrowIfCancellationRequested();
-                        // Stackalloc is faster than a heap-allocated array, but string constructor requires use of unsafe context because there are no overloads for Span<char>
-                        unsafe
-                        {
-                            char* achrNewChars = stackalloc char[intTotalLength];
-                            // What we're doing here is copying the string-as-CharArray via memory blocks into a new CharArray
-                            int intCurrent = 0;
-                            int intSeparatorByteLength = intSeparatorLength * sizeof(char);
-
-                            fixed (char* sep = strSeparator)
-                            {
-                                string strLoop = objEnumerator.Current;
-                                int intLoopLength = strLoop?.Length ?? 0;
-                                if (intLoopLength > 0)
-                                {
-                                    fixed (char* src = strLoop)
-                                    {
-                                        Buffer.MemoryCopy((byte*)src, (byte*)achrNewChars, intTotalLength * sizeof(char), intLoopLength * sizeof(char));
-                                    }
-                                    intCurrent = intLoopLength;
-                                }
-                                else
-                                {
-                                    while (objEnumerator.MoveNext())
-                                    {
-                                        token.ThrowIfCancellationRequested();
-                                        strLoop = objEnumerator.Current;
-                                        intLoopLength = strLoop?.Length ?? 0;
-                                        if (intLoopLength > 0)
-                                        {
-                                            fixed (char* src = strLoop)
-                                            {
-                                                Buffer.MemoryCopy((byte*)src, (byte*)achrNewChars, intTotalLength * sizeof(char), intLoopLength * sizeof(char));
-                                            }
-                                            intCurrent = intLoopLength;
-                                            break;
-                                        }
-                                    }
-                                }
                                 while (objEnumerator.MoveNext())
                                 {
                                     token.ThrowIfCancellationRequested();
@@ -1843,30 +2251,45 @@ namespace Chummer
                                     intLoopLength = strLoop?.Length ?? 0;
                                     if (intLoopLength > 0)
                                     {
-                                        Buffer.MemoryCopy((byte*)sep, (byte*)(achrNewChars + intCurrent), (intTotalLength - intCurrent) * sizeof(char), intSeparatorByteLength);
-                                        intCurrent += intSeparatorLength;
                                         fixed (char* src = strLoop)
                                         {
-                                            Buffer.MemoryCopy((byte*)src, (byte*)(achrNewChars + intCurrent), (intTotalLength - intCurrent) * sizeof(char), intLoopLength * sizeof(char));
+                                            Buffer.MemoryCopy((byte*)src, (byte*)achrNewChars, intTotalLength * sizeof(char), intLoopLength * sizeof(char));
                                         }
-                                        intCurrent += intLoopLength;
+                                        intCurrent = intLoopLength;
+                                        break;
                                     }
                                 }
                             }
-                            // ... then we create a new string from the new CharArray (using intCurrent just in case)
-                            return new string(achrNewChars, 0, intCurrent);
+                            while (objEnumerator.MoveNext())
+                            {
+                                token.ThrowIfCancellationRequested();
+                                strLoop = objEnumerator.Current;
+                                intLoopLength = strLoop?.Length ?? 0;
+                                if (intLoopLength > 0)
+                                {
+                                    Buffer.MemoryCopy((byte*)sep, (byte*)(achrNewChars + intCurrent), (intTotalLength - intCurrent) * sizeof(char), intSeparatorByteLength);
+                                    intCurrent += intSeparatorLength;
+                                    fixed (char* src = strLoop)
+                                    {
+                                        Buffer.MemoryCopy((byte*)src, (byte*)(achrNewChars + intCurrent), (intTotalLength - intCurrent) * sizeof(char), intLoopLength * sizeof(char));
+                                    }
+                                    intCurrent += intLoopLength;
+                                }
+                            }
                         }
+                        // ... then we create a new string from the new CharArray (using intCurrent just in case)
+                        return new string(achrNewChars, 0, intCurrent);
                     }
                 }
-                finally
-                {
-                    if (objEnumerator is IAsyncDisposable objDisposeAsync)
-                        await objDisposeAsync.DisposeAsync().ConfigureAwait(false);
-                    else if (objEnumerator is IDisposable objDispose)
-                        objDispose.Dispose();
-                }
-                return string.Empty;
             }
+            finally
+            {
+                if (objEnumerator is IAsyncDisposable objDisposeAsync)
+                    await objDisposeAsync.DisposeAsync().ConfigureAwait(false);
+                else if (objEnumerator is IDisposable objDispose)
+                    objDispose.Dispose();
+            }
+            return string.Empty;
         }
 
         /// <summary>
@@ -1946,7 +2369,7 @@ namespace Chummer
                             token.ThrowIfCancellationRequested();
                             strLoop = objEnumerator.Current;
                             if (!string.IsNullOrEmpty(strLoop))
-                                sbdReturn.Append(strSeparator).Append(objEnumerator.Current);
+                                sbdReturn.Append(strSeparator).Append(strLoop);
                         }
                         token.ThrowIfCancellationRequested();
                         return sbdReturn.ToString();
@@ -2446,8 +2869,9 @@ namespace Chummer
                 return strInput;
             using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdReturn))
             {
+                int intInputLength = strInput.Length;
                 // Buffer size is increased by 1 in addition to the length-dependent stuff in order to compensate for integer division rounding down
-                int intNewCapacity = strInput.Length + 1 + Math.Max(0, strNewValue.Length - strOldValue.Length);
+                int intNewCapacity = intInputLength + 1 + Math.Max(0, strNewValue.Length - strOldValue.Length);
                 if (sbdReturn.Capacity < intNewCapacity)
                     sbdReturn.Capacity = intNewCapacity;
                 int intEndPositionOfLastReplace = 0;
@@ -2461,7 +2885,7 @@ namespace Chummer
                     intEndPositionOfLastReplace = intHead + strOldValue.Length;
                 }
 
-                sbdReturn.Append(strInput, intEndPositionOfLastReplace, strInput.Length - intEndPositionOfLastReplace);
+                sbdReturn.Append(strInput, intEndPositionOfLastReplace, intInputLength - intEndPositionOfLastReplace);
                 return sbdReturn.ToString();
             }
         }
@@ -2594,6 +3018,59 @@ namespace Chummer
         }
 
         /// <summary>
+        /// Method to quickly remove all instances of all chars in an array from a string (much faster than using a series of <see cref="string.Replace(string, string)"/> with an empty string)
+        /// </summary>
+        /// <param name="strInput">String on which to operate</param>
+        /// <param name="chrToDelete1">First character to remove</param>
+        /// <param name="chrToDelete2">Second character to remove</param>
+        /// <returns>New string with characters removed</returns>
+        public static string FastEscape(this string strInput, char chrToDelete1, char chrToDelete2)
+        {
+            if (strInput == null)
+                return string.Empty;
+            int intLength = strInput.Length;
+            if (intLength == 0)
+                return strInput;
+            if (intLength > Utils.MaxStackLimit16BitTypes)
+            {
+                string strReturn;
+                using (new FetchSafelyFromArrayPool<char>(ArrayPool<char>.Shared, intLength, out char[] achrNewChars))
+                {
+                    // What we're doing here is copying the string-as-CharArray char-by-char into a new CharArray, but skipping over any instance of chrToDelete...
+                    int intCurrent = 0;
+                    for (int i = 0; i < intLength; ++i)
+                    {
+                        char chrLoop = strInput[i];
+                        if (chrLoop != chrToDelete1 && chrLoop != chrToDelete2)
+                            achrNewChars[intCurrent++] = chrLoop;
+                    }
+
+                    // ... then we create a new string from the new CharArray, but only up to the number of characters that actually ended up getting copied
+                    strReturn = new string(achrNewChars, 0, intCurrent);
+                }
+
+                return strReturn;
+            }
+
+            // Stackalloc is faster than a heap-allocated array, but string constructor requires use of unsafe context because there are no overloads for Span<char>
+            unsafe
+            {
+                char* achrNewChars = stackalloc char[intLength];
+                // What we're doing here is copying the string-as-CharArray char-by-char into a new CharArray, but skipping over any instance of chrToDelete...
+                int intCurrent = 0;
+                for (int i = 0; i < intLength; ++i)
+                {
+                    char chrLoop = strInput[i];
+                    if (chrLoop != chrToDelete1 && chrLoop != chrToDelete2)
+                        achrNewChars[intCurrent++] = chrLoop;
+                }
+
+                // ... then we create a new string from the new CharArray, but only up to the number of characters that actually ended up getting copied
+                return new string(achrNewChars, 0, intCurrent);
+            }
+        }
+
+        /// <summary>
         /// Method to quickly remove all instances of a substring from a string (should be faster than using <see cref="string.Replace(string, string)"/> with an empty string)
         /// </summary>
         /// <param name="strInput">String on which to operate</param>
@@ -2657,6 +3134,382 @@ namespace Chummer
 
             int intIndexToBeginRemove = strInput.LastIndexOf(strSubstringToDelete, intStartIndex, eComparison);
             return intIndexToBeginRemove == -1 ? strInput : strInput.Remove(intIndexToBeginRemove, intToDeleteLength);
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Trim(char[])"/> that works off of just one char and so does not require a char array to be allocated.
+        /// </summary>
+        public static string TrimNoAlloc(this string strInput, char chrToTrim)
+        {
+            if (string.IsNullOrEmpty(strInput))
+                return strInput;
+            int intInputLength = strInput.Length;
+            if (intInputLength == 0)
+                return strInput;
+            int intStart = 0;
+            for (; intStart < intInputLength && strInput[intStart] == chrToTrim; ++intStart)
+            {
+            }
+            if (intStart == intInputLength)
+                return string.Empty;
+            int intEnd = intInputLength - 1;
+            for (; intEnd > intStart && strInput[intEnd] == chrToTrim; --intEnd)
+            {
+            }
+            return strInput.Substring(intStart, intEnd + 1 - intStart);
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Trim(char[])"/> that works off of just one char and so does not require a char array to be allocated.
+        /// </summary>
+        public static string TrimNoAlloc(this string strInput, char chrToTrim1, char chrToTrim2)
+        {
+            if (string.IsNullOrEmpty(strInput))
+                return strInput;
+            int intInputLength = strInput.Length;
+            if (intInputLength == 0)
+                return strInput;
+            int intStart = 0;
+            for (; intStart < intInputLength; ++intStart)
+            {
+                char chrLoop = strInput[intStart];
+                if (chrLoop != chrToTrim1 && chrLoop != chrToTrim2)
+                    break;
+            }
+            if (intStart == intInputLength)
+                return string.Empty;
+            int intEnd = intInputLength - 1;
+            for (; intEnd > intStart; --intEnd)
+            {
+                char chrLoop = strInput[intEnd];
+                if (chrLoop != chrToTrim1 && chrLoop != chrToTrim2)
+                    break;
+            }
+            return strInput.Substring(intStart, intEnd + 1 - intStart);
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Trim(char[])"/> that works off of just one char and so does not require a char array to be allocated.
+        /// This function also trims whitespace characters, too.
+        /// </summary>
+        public static string TrimNoAllocWithWhitespace(this string strInput, char chrToTrim)
+        {
+            if (string.IsNullOrEmpty(strInput))
+                return strInput;
+            int intInputLength = strInput.Length;
+            if (intInputLength == 0)
+                return strInput;
+            int intStart = 0;
+            for (; intStart < intInputLength; ++intStart)
+            {
+                char chrLoop = strInput[intStart];
+                if (chrLoop != chrToTrim && !char.IsWhiteSpace(chrLoop))
+                    break;
+            }
+            if (intStart == intInputLength)
+                return string.Empty;
+            int intEnd = intInputLength - 1;
+            for (; intEnd > intStart; --intEnd)
+            {
+                char chrLoop = strInput[intEnd];
+                if (chrLoop != chrToTrim && !char.IsWhiteSpace(chrLoop))
+                    break;
+            }
+            return strInput.Substring(intStart, intEnd + 1 - intStart);
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Trim(char[])"/> that works off of just one char and so does not require a char array to be allocated.
+        /// This function also trims whitespace characters, too.
+        /// </summary>
+        public static string TrimNoAllocWithWhitespace(this string strInput, char chrToTrim1, char chrToTrim2)
+        {
+            if (string.IsNullOrEmpty(strInput))
+                return strInput;
+            int intInputLength = strInput.Length;
+            if (intInputLength == 0)
+                return strInput;
+            int intStart = 0;
+            for (; intStart < intInputLength; ++intStart)
+            {
+                char chrLoop = strInput[intStart];
+                if (chrLoop != chrToTrim1 && chrLoop != chrToTrim2 && !char.IsWhiteSpace(chrLoop))
+                    break;
+            }
+            if (intStart == intInputLength)
+                return string.Empty;
+            int intEnd = intInputLength - 1;
+            for (; intEnd > intStart; --intEnd)
+            {
+                char chrLoop = strInput[intEnd];
+                if (chrLoop != chrToTrim1 && chrLoop != chrToTrim2 && !char.IsWhiteSpace(chrLoop))
+                    break;
+            }
+            return strInput.Substring(intStart, intEnd + 1 - intStart);
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.TrimStart(char[])"/> that works off of just one char and so does not require a char array to be allocated.
+        /// </summary>
+        public static string TrimStartNoAlloc(this string strInput, char chrToTrim)
+        {
+            if (string.IsNullOrEmpty(strInput))
+                return strInput;
+            int intInputLength = strInput.Length;
+            if (intInputLength == 0)
+                return strInput;
+            int intStart = 0;
+            for (; intStart < intInputLength && strInput[intStart] == chrToTrim; ++intStart)
+            {
+            }
+            if (intStart == intInputLength)
+                return string.Empty;
+            return strInput.Substring(intStart, intInputLength - intStart);
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.TrimStart(char[])"/> that works off of just one char and so does not require a char array to be allocated.
+        /// </summary>
+        public static string TrimStartNoAlloc(this string strInput, char chrToTrim1, char chrToTrim2)
+        {
+            if (string.IsNullOrEmpty(strInput))
+                return strInput;
+            int intInputLength = strInput.Length;
+            if (intInputLength == 0)
+                return strInput;
+            int intStart = 0;
+            for (; intStart < intInputLength; ++intStart)
+            {
+                char chrLoop = strInput[intStart];
+                if (chrLoop != chrToTrim1 && chrLoop != chrToTrim2)
+                    break;
+            }
+            if (intStart == intInputLength)
+                return string.Empty;
+            return strInput.Substring(intStart, intInputLength - intStart);
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.TrimStart(char[])"/> that works off of just one char and so does not require a char array to be allocated.
+        /// This function also trims whitespace characters, too.
+        /// </summary>
+        public static string TrimStartNoAllocWithWhitespace(this string strInput, char chrToTrim)
+        {
+            if (string.IsNullOrEmpty(strInput))
+                return strInput;
+            int intInputLength = strInput.Length;
+            if (intInputLength == 0)
+                return strInput;
+            int intStart = 0;
+            for (; intStart < intInputLength; ++intStart)
+            {
+                char chrLoop = strInput[intStart];
+                if (chrLoop != chrToTrim && !char.IsWhiteSpace(chrLoop))
+                    break;
+            }
+            if (intStart == intInputLength)
+                return string.Empty;
+            return strInput.Substring(intStart, intInputLength - intStart);
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.TrimStart(char[])"/> that works off of just one char and so does not require a char array to be allocated.
+        /// This function also trims whitespace characters, too.
+        /// </summary>
+        public static string TrimStartNoAllocWithWhitespace(this string strInput, char chrToTrim1, char chrToTrim2)
+        {
+            if (string.IsNullOrEmpty(strInput))
+                return strInput;
+            int intInputLength = strInput.Length;
+            if (intInputLength == 0)
+                return strInput;
+            int intStart = 0;
+            for (; intStart < intInputLength; ++intStart)
+            {
+                char chrLoop = strInput[intStart];
+                if (chrLoop != chrToTrim1 && chrLoop != chrToTrim2 && !char.IsWhiteSpace(chrLoop))
+                    break;
+            }
+            if (intStart == intInputLength)
+                return string.Empty;
+            return strInput.Substring(intStart, intInputLength - intStart);
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.TrimEnd(char[])"/> that works off of just one char and so does not require a char array to be allocated.
+        /// </summary>
+        public static string TrimEndNoAlloc(this string strInput, char chrToTrim)
+        {
+            if (string.IsNullOrEmpty(strInput))
+                return strInput;
+            int intInputLength = strInput.Length;
+            if (intInputLength == 0)
+                return strInput;
+            int intEnd = intInputLength - 1;
+            for (; intEnd >= 0 && strInput[intEnd] == chrToTrim; --intEnd)
+            {
+            }
+            if (intEnd < 0)
+                return string.Empty;
+            return strInput.Substring(0, intEnd + 1);
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.TrimEnd(char[])"/> that works off of just two chars and so does not require a char array to be allocated.
+        /// </summary>
+        public static string TrimEndNoAlloc(this string strInput, char chrToTrim1, char chrToTrim2)
+        {
+            if (string.IsNullOrEmpty(strInput))
+                return strInput;
+            int intInputLength = strInput.Length;
+            if (intInputLength == 0)
+                return strInput;
+            int intEnd = intInputLength - 1;
+            for (; intEnd >= 0; --intEnd)
+            {
+                char chrLoop = strInput[intEnd];
+                if (chrLoop != chrToTrim1 && chrLoop != chrToTrim2)
+                    break;
+            }
+            if (intEnd < 0)
+                return string.Empty;
+            return strInput.Substring(0, intEnd + 1);
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.TrimEnd(char[])"/> that works off of just three chars and so does not require a char array to be allocated.
+        /// </summary>
+        public static string TrimEndNoAlloc(this string strInput, char chrToTrim1, char chrToTrim2, char chrToTrim3)
+        {
+            if (string.IsNullOrEmpty(strInput))
+                return strInput;
+            int intInputLength = strInput.Length;
+            if (intInputLength == 0)
+                return strInput;
+            int intEnd = intInputLength - 1;
+            for (; intEnd >= 0; --intEnd)
+            {
+                char chrLoop = strInput[intEnd];
+                if (chrLoop != chrToTrim1 && chrLoop != chrToTrim2 && chrLoop != chrToTrim3)
+                    break;
+            }
+            if (intEnd < 0)
+                return string.Empty;
+            return strInput.Substring(0, intEnd + 1);
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.TrimEnd(char[])"/> that works off of just four chars and so does not require a char array to be allocated.
+        /// </summary>
+        public static string TrimEndNoAlloc(this string strInput, char chrToTrim1, char chrToTrim2, char chrToTrim3, char chrToTrim4)
+        {
+            if (string.IsNullOrEmpty(strInput))
+                return strInput;
+            int intInputLength = strInput.Length;
+            if (intInputLength == 0)
+                return strInput;
+            int intEnd = intInputLength - 1;
+            for (; intEnd >= 0; --intEnd)
+            {
+                char chrLoop = strInput[intEnd];
+                if (chrLoop != chrToTrim1 && chrLoop != chrToTrim2 && chrLoop != chrToTrim3 && chrLoop != chrToTrim4)
+                    break;
+            }
+            if (intEnd < 0)
+                return string.Empty;
+            return strInput.Substring(0, intEnd + 1);
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.TrimEnd(char[])"/> that works off of just one char and so does not require a char array to be allocated.
+        /// This function also trims whitespace characters, too.
+        /// </summary>
+        public static string TrimEndNoAllocWithWhitespace(this string strInput, char chrToTrim)
+        {
+            if (string.IsNullOrEmpty(strInput))
+                return strInput;
+            int intInputLength = strInput.Length;
+            if (intInputLength == 0)
+                return strInput;
+            int intEnd = intInputLength - 1;
+            for (; intEnd >= 0; --intEnd)
+            {
+                char chrLoop = strInput[intEnd];
+                if (chrLoop != chrToTrim && !char.IsWhiteSpace(chrLoop))
+                    break;
+            }
+            if (intEnd < 0)
+                return string.Empty;
+            return strInput.Substring(0, intEnd + 1);
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.TrimEnd(char[])"/> that works off of just two chars and so does not require a char array to be allocated.
+        /// This function also trims whitespace characters, too.
+        /// </summary>
+        public static string TrimEndNoAllocWithWhitespace(this string strInput, char chrToTrim1, char chrToTrim2)
+        {
+            if (string.IsNullOrEmpty(strInput))
+                return strInput;
+            int intInputLength = strInput.Length;
+            if (intInputLength == 0)
+                return strInput;
+            int intEnd = intInputLength - 1;
+            for (; intEnd >= 0; --intEnd)
+            {
+                char chrLoop = strInput[intEnd];
+                if (chrLoop != chrToTrim1 && chrLoop != chrToTrim2 && !char.IsWhiteSpace(chrLoop))
+                    break;
+            }
+            if (intEnd < 0)
+                return string.Empty;
+            return strInput.Substring(0, intEnd + 1);
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.TrimEnd(char[])"/> that works off of just three chars and so does not require a char array to be allocated.
+        /// This function also trims whitespace characters, too.
+        /// </summary>
+        public static string TrimEndNoAllocWithWhitespace(this string strInput, char chrToTrim1, char chrToTrim2, char chrToTrim3)
+        {
+            if (string.IsNullOrEmpty(strInput))
+                return strInput;
+            int intInputLength = strInput.Length;
+            if (intInputLength == 0)
+                return strInput;
+            int intEnd = intInputLength - 1;
+            for (; intEnd >= 0; --intEnd)
+            {
+                char chrLoop = strInput[intEnd];
+                if (chrLoop != chrToTrim1 && chrLoop != chrToTrim2 && chrLoop != chrToTrim3 && !char.IsWhiteSpace(chrLoop))
+                    break;
+            }
+            if (intEnd < 0)
+                return string.Empty;
+            return strInput.Substring(0, intEnd + 1);
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.TrimEnd(char[])"/> that works off of just four chars and so does not require a char array to be allocated.
+        /// This function also trims whitespace characters, too.
+        /// </summary>
+        public static string TrimEndNoAllocWithWhitespace(this string strInput, char chrToTrim1, char chrToTrim2, char chrToTrim3, char chrToTrim4)
+        {
+            if (string.IsNullOrEmpty(strInput))
+                return strInput;
+            int intInputLength = strInput.Length;
+            if (intInputLength == 0)
+                return strInput;
+            int intEnd = intInputLength - 1;
+            for (; intEnd >= 0; --intEnd)
+            {
+                char chrLoop = strInput[intEnd];
+                if (chrLoop != chrToTrim1 && chrLoop != chrToTrim2 && chrLoop != chrToTrim3 && chrLoop != chrToTrim4 && !char.IsWhiteSpace(chrLoop))
+                    break;
+            }
+            if (intEnd < 0)
+                return string.Empty;
+            return strInput.Substring(0, intEnd + 1);
         }
 
         /// <summary>
@@ -2779,12 +3632,194 @@ namespace Chummer
         /// Find the index of the first instance of a set of strings inside a haystack string.
         /// </summary>
         /// <param name="strHaystack">String to search.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static int IndexOfAny(this string strHaystack, string strNeedle)
+        {
+            return strHaystack.IndexOf(strNeedle, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Find the index of the first instance of a set of strings inside a haystack string.
+        /// </summary>
+        /// <param name="strHaystack">String to search.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static int IndexOfAny(this string strHaystack, string strNeedle1, string strNeedle2)
+        {
+            using (TemporaryStringArray astrNeedles = new TemporaryStringArray(strNeedle1, strNeedle2))
+                return strHaystack.IndexOfAny(astrNeedles, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Find the index of the first instance of a set of strings inside a haystack string.
+        /// </summary>
+        /// <param name="strHaystack">String to search.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static int IndexOfAny(this string strHaystack, string strNeedle1, string strNeedle2, string strNeedle3)
+        {
+            using (TemporaryStringArray astrNeedles = new TemporaryStringArray(strNeedle1, strNeedle2, strNeedle3))
+                return strHaystack.IndexOfAny(astrNeedles, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Find the index of the first instance of a set of strings inside a haystack string.
+        /// </summary>
+        /// <param name="strHaystack">String to search.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static int IndexOfAny(this string strHaystack, string strNeedle1, string strNeedle2, string strNeedle3, string strNeedle4)
+        {
+            using (TemporaryStringArray astrNeedles = new TemporaryStringArray(strNeedle1, strNeedle2, strNeedle3, strNeedle4))
+                return strHaystack.IndexOfAny(astrNeedles, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Find the index of the first instance of a set of strings inside a haystack string.
+        /// </summary>
+        /// <param name="strHaystack">String to search.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static int IndexOfAny(this string strHaystack, string strNeedle1, string strNeedle2, string strNeedle3, string strNeedle4, string strNeedle5)
+        {
+            using (TemporaryStringArray astrNeedles = new TemporaryStringArray(strNeedle1, strNeedle2, strNeedle3, strNeedle4, strNeedle5))
+                return strHaystack.IndexOfAny(astrNeedles, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Find the index of the first instance of a set of strings inside a haystack string.
+        /// </summary>
+        /// <param name="strHaystack">String to search.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static int IndexOfAny(this string strHaystack, string strNeedle1, string strNeedle2, string strNeedle3, string strNeedle4, string strNeedle5, string strNeedle6)
+        {
+            using (TemporaryStringArray astrNeedles = new TemporaryStringArray(strNeedle1, strNeedle2, strNeedle3, strNeedle4, strNeedle5, strNeedle6))
+                return strHaystack.IndexOfAny(astrNeedles, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Find the index of the first instance of a set of strings inside a haystack string.
+        /// </summary>
+        /// <param name="strHaystack">String to search.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static int IndexOfAny(this string strHaystack, string strNeedle1, string strNeedle2, string strNeedle3, string strNeedle4, string strNeedle5, string strNeedle6, string strNeedle7)
+        {
+            using (TemporaryStringArray astrNeedles = new TemporaryStringArray(strNeedle1, strNeedle2, strNeedle3, strNeedle4, strNeedle5, strNeedle6, strNeedle7))
+                return strHaystack.IndexOfAny(astrNeedles, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Find the index of the first instance of a set of strings inside a haystack string.
+        /// </summary>
+        /// <param name="strHaystack">String to search.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static int IndexOfAny(this string strHaystack, string strNeedle1, string strNeedle2, string strNeedle3, string strNeedle4, string strNeedle5, string strNeedle6, string strNeedle7, string strNeedle8)
+        {
+            using (TemporaryStringArray astrNeedles = new TemporaryStringArray(strNeedle1, strNeedle2, strNeedle3, strNeedle4, strNeedle5, strNeedle6, strNeedle7, strNeedle8))
+                return strHaystack.IndexOfAny(astrNeedles, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Find the index of the first instance of a set of strings inside a haystack string.
+        /// </summary>
+        /// <param name="strHaystack">String to search.</param>
         /// <param name="astrNeedles">Array of strings to match.</param>
         /// <param name="intStartIndex">Index from which to start looking.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static int IndexOfAny(this string strHaystack, int intStartIndex, params string[] astrNeedles)
         {
-            return strHaystack.IndexOfAny(astrNeedles, intStartIndex);
+            return strHaystack.IndexOfAny(astrNeedles, intStartIndex, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Find the index of the first instance of a set of strings inside a haystack string.
+        /// </summary>
+        /// <param name="strHaystack">String to search.</param>
+        /// <param name="intStartIndex">Index from which to start looking.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static int IndexOfAny(this string strHaystack, int intStartIndex, string strNeedle)
+        {
+            return strHaystack.IndexOf(strNeedle, intStartIndex, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Find the index of the first instance of a set of strings inside a haystack string.
+        /// </summary>
+        /// <param name="strHaystack">String to search.</param>
+        /// <param name="intStartIndex">Index from which to start looking.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static int IndexOfAny(this string strHaystack, int intStartIndex, string strNeedle1, string strNeedle2)
+        {
+            using (TemporaryStringArray astrNeedles = new TemporaryStringArray(strNeedle1, strNeedle2))
+                return strHaystack.IndexOfAny(astrNeedles, intStartIndex, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Find the index of the first instance of a set of strings inside a haystack string.
+        /// </summary>
+        /// <param name="strHaystack">String to search.</param>
+        /// <param name="intStartIndex">Index from which to start looking.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static int IndexOfAny(this string strHaystack, int intStartIndex, string strNeedle1, string strNeedle2, string strNeedle3)
+        {
+            using (TemporaryStringArray astrNeedles = new TemporaryStringArray(strNeedle1, strNeedle2, strNeedle3))
+                return strHaystack.IndexOfAny(astrNeedles, intStartIndex, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Find the index of the first instance of a set of strings inside a haystack string.
+        /// </summary>
+        /// <param name="strHaystack">String to search.</param>
+        /// <param name="intStartIndex">Index from which to start looking.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static int IndexOfAny(this string strHaystack, int intStartIndex, string strNeedle1, string strNeedle2, string strNeedle3, string strNeedle4)
+        {
+            using (TemporaryStringArray astrNeedles = new TemporaryStringArray(strNeedle1, strNeedle2, strNeedle3, strNeedle4))
+                return strHaystack.IndexOfAny(astrNeedles, intStartIndex, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Find the index of the first instance of a set of strings inside a haystack string.
+        /// </summary>
+        /// <param name="strHaystack">String to search.</param>
+        /// <param name="intStartIndex">Index from which to start looking.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static int IndexOfAny(this string strHaystack, int intStartIndex, string strNeedle1, string strNeedle2, string strNeedle3, string strNeedle4, string strNeedle5)
+        {
+            using (TemporaryStringArray astrNeedles = new TemporaryStringArray(strNeedle1, strNeedle2, strNeedle3, strNeedle4, strNeedle5))
+                return strHaystack.IndexOfAny(astrNeedles, intStartIndex, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Find the index of the first instance of a set of strings inside a haystack string.
+        /// </summary>
+        /// <param name="strHaystack">String to search.</param>
+        /// <param name="intStartIndex">Index from which to start looking.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static int IndexOfAny(this string strHaystack, int intStartIndex, string strNeedle1, string strNeedle2, string strNeedle3, string strNeedle4, string strNeedle5, string strNeedle6)
+        {
+            using (TemporaryStringArray astrNeedles = new TemporaryStringArray(strNeedle1, strNeedle2, strNeedle3, strNeedle4, strNeedle5, strNeedle6))
+                return strHaystack.IndexOfAny(astrNeedles, intStartIndex, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Find the index of the first instance of a set of strings inside a haystack string.
+        /// </summary>
+        /// <param name="strHaystack">String to search.</param>
+        /// <param name="intStartIndex">Index from which to start looking.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static int IndexOfAny(this string strHaystack, int intStartIndex, string strNeedle1, string strNeedle2, string strNeedle3, string strNeedle4, string strNeedle5, string strNeedle6, string strNeedle7)
+        {
+            using (TemporaryStringArray astrNeedles = new TemporaryStringArray(strNeedle1, strNeedle2, strNeedle3, strNeedle4, strNeedle5, strNeedle6, strNeedle7))
+                return strHaystack.IndexOfAny(astrNeedles, intStartIndex, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Find the index of the first instance of a set of strings inside a haystack string.
+        /// </summary>
+        /// <param name="strHaystack">String to search.</param>
+        /// <param name="intStartIndex">Index from which to start looking.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static int IndexOfAny(this string strHaystack, int intStartIndex, string strNeedle1, string strNeedle2, string strNeedle3, string strNeedle4, string strNeedle5, string strNeedle6, string strNeedle7, string strNeedle8)
+        {
+            using (TemporaryStringArray astrNeedles = new TemporaryStringArray(strNeedle1, strNeedle2, strNeedle3, strNeedle4, strNeedle5, strNeedle6, strNeedle7, strNeedle8))
+                return strHaystack.IndexOfAny(astrNeedles, intStartIndex, StringComparison.Ordinal);
         }
 
         /// <summary>
@@ -2861,6 +3896,101 @@ namespace Chummer
         }
 
         /// <summary>
+        /// Find if of a haystack string contains any of a set of strings.
+        /// </summary>
+        /// <param name="strHaystack">String to search.</param>
+        /// <returns></returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool ContainsAny(this string strHaystack, string strNeedle)
+        {
+            return strHaystack.Contains(strNeedle, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Find if of a haystack string contains any of a set of strings.
+        /// </summary>
+        /// <param name="strHaystack">String to search.</param>
+        /// <returns></returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool ContainsAny(this string strHaystack, string strNeedle1, string strNeedle2)
+        {
+            using (TemporaryStringArray astrNeedles = new TemporaryStringArray(strNeedle1, strNeedle2))
+                return strHaystack.ContainsAny(astrNeedles, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Find if of a haystack string contains any of a set of strings.
+        /// </summary>
+        /// <param name="strHaystack">String to search.</param>
+        /// <returns></returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool ContainsAny(this string strHaystack, string strNeedle1, string strNeedle2, string strNeedle3)
+        {
+            using (TemporaryStringArray astrNeedles = new TemporaryStringArray(strNeedle1, strNeedle2, strNeedle3))
+                return strHaystack.ContainsAny(astrNeedles, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Find if of a haystack string contains any of a set of strings.
+        /// </summary>
+        /// <param name="strHaystack">String to search.</param>
+        /// <returns></returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool ContainsAny(this string strHaystack, string strNeedle1, string strNeedle2, string strNeedle3, string strNeedle4)
+        {
+            using (TemporaryStringArray astrNeedles = new TemporaryStringArray(strNeedle1, strNeedle2, strNeedle3, strNeedle4))
+                return strHaystack.ContainsAny(astrNeedles, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Find if of a haystack string contains any of a set of strings.
+        /// </summary>
+        /// <param name="strHaystack">String to search.</param>
+        /// <returns></returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool ContainsAny(this string strHaystack, string strNeedle1, string strNeedle2, string strNeedle3, string strNeedle4, string strNeedle5)
+        {
+            using (TemporaryStringArray astrNeedles = new TemporaryStringArray(strNeedle1, strNeedle2, strNeedle3, strNeedle4, strNeedle5))
+                return strHaystack.ContainsAny(astrNeedles, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Find if of a haystack string contains any of a set of strings.
+        /// </summary>
+        /// <param name="strHaystack">String to search.</param>
+        /// <returns></returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool ContainsAny(this string strHaystack, string strNeedle1, string strNeedle2, string strNeedle3, string strNeedle4, string strNeedle5, string strNeedle6)
+        {
+            using (TemporaryStringArray astrNeedles = new TemporaryStringArray(strNeedle1, strNeedle2, strNeedle3, strNeedle4, strNeedle5, strNeedle6))
+                return strHaystack.ContainsAny(astrNeedles, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Find if of a haystack string contains any of a set of strings.
+        /// </summary>
+        /// <param name="strHaystack">String to search.</param>
+        /// <returns></returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool ContainsAny(this string strHaystack, string strNeedle1, string strNeedle2, string strNeedle3, string strNeedle4, string strNeedle5, string strNeedle6, string strNeedle7)
+        {
+            using (TemporaryStringArray astrNeedles = new TemporaryStringArray(strNeedle1, strNeedle2, strNeedle3, strNeedle4, strNeedle5, strNeedle6, strNeedle7))
+                return strHaystack.ContainsAny(astrNeedles, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Find if of a haystack string contains any of a set of strings.
+        /// </summary>
+        /// <param name="strHaystack">String to search.</param>
+        /// <returns></returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool ContainsAny(this string strHaystack, string strNeedle1, string strNeedle2, string strNeedle3, string strNeedle4, string strNeedle5, string strNeedle6, string strNeedle7, string strNeedle8)
+        {
+            using (TemporaryStringArray astrNeedles = new TemporaryStringArray(strNeedle1, strNeedle2, strNeedle3, strNeedle4, strNeedle5, strNeedle6, strNeedle7, strNeedle8))
+                return strHaystack.ContainsAny(astrNeedles, StringComparison.Ordinal);
+        }
+
+        /// <summary>
         /// Find if of a haystack string contains any of a set of strings (parallelized version where each needle is checked in parallel).
         /// </summary>
         /// <param name="strHaystack">String to search.</param>
@@ -2918,6 +4048,260 @@ namespace Chummer
         public static bool ContainsAnyParallel(this string strHaystack, params string[] astrNeedles)
         {
             return strHaystack.ContainsAnyParallel(astrNeedles, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Find if of a haystack string contains any of a set of strings (parallelized version where each needle is checked in parallel).
+        /// </summary>
+        /// <param name="strHaystack">String to search.</param>
+        /// <returns></returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool ContainsAnyParallel(this string strHaystack, string strNeedle)
+        {
+            return strHaystack.Contains(strNeedle, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Find if of a haystack string contains any of a set of strings (parallelized version where each needle is checked in parallel).
+        /// </summary>
+        /// <param name="strHaystack">String to search.</param>
+        /// <returns></returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool ContainsAnyParallel(this string strHaystack, string strNeedle1, string strNeedle2)
+        {
+            using (TemporaryStringArray astrNeedles = new TemporaryStringArray(strNeedle1, strNeedle2))
+                return strHaystack.ContainsAnyParallel(astrNeedles, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Find if of a haystack string contains any of a set of strings (parallelized version where each needle is checked in parallel).
+        /// </summary>
+        /// <param name="strHaystack">String to search.</param>
+        /// <returns></returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool ContainsAnyParallel(this string strHaystack, string strNeedle1, string strNeedle2, string strNeedle3)
+        {
+            using (TemporaryStringArray astrNeedles = new TemporaryStringArray(strNeedle1, strNeedle2, strNeedle3))
+                return strHaystack.ContainsAnyParallel(astrNeedles, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Find if of a haystack string contains any of a set of strings (parallelized version where each needle is checked in parallel).
+        /// </summary>
+        /// <param name="strHaystack">String to search.</param>
+        /// <returns></returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool ContainsAnyParallel(this string strHaystack, string strNeedle1, string strNeedle2, string strNeedle3, string strNeedle4)
+        {
+            using (TemporaryStringArray astrNeedles = new TemporaryStringArray(strNeedle1, strNeedle2, strNeedle3, strNeedle4))
+                return strHaystack.ContainsAnyParallel(astrNeedles, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Find if of a haystack string contains any of a set of strings (parallelized version where each needle is checked in parallel).
+        /// </summary>
+        /// <param name="strHaystack">String to search.</param>
+        /// <returns></returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool ContainsAnyParallel(this string strHaystack, string strNeedle1, string strNeedle2, string strNeedle3, string strNeedle4, string strNeedle5)
+        {
+            using (TemporaryStringArray astrNeedles = new TemporaryStringArray(strNeedle1, strNeedle2, strNeedle3, strNeedle4, strNeedle5))
+                return strHaystack.ContainsAnyParallel(astrNeedles, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Find if of a haystack string contains any of a set of strings (parallelized version where each needle is checked in parallel).
+        /// </summary>
+        /// <param name="strHaystack">String to search.</param>
+        /// <returns></returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool ContainsAnyParallel(this string strHaystack, string strNeedle1, string strNeedle2, string strNeedle3, string strNeedle4, string strNeedle5, string strNeedle6)
+        {
+            using (TemporaryStringArray astrNeedles = new TemporaryStringArray(strNeedle1, strNeedle2, strNeedle3, strNeedle4, strNeedle5, strNeedle6))
+                return strHaystack.ContainsAnyParallel(astrNeedles, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Find if of a haystack string contains any of a set of strings (parallelized version where each needle is checked in parallel).
+        /// </summary>
+        /// <param name="strHaystack">String to search.</param>
+        /// <returns></returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool ContainsAnyParallel(this string strHaystack, string strNeedle1, string strNeedle2, string strNeedle3, string strNeedle4, string strNeedle5, string strNeedle6, string strNeedle7)
+        {
+            using (TemporaryStringArray astrNeedles = new TemporaryStringArray(strNeedle1, strNeedle2, strNeedle3, strNeedle4, strNeedle5, strNeedle6, strNeedle7))
+                return strHaystack.ContainsAnyParallel(astrNeedles, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Find if of a haystack string contains any of a set of strings (parallelized version where each needle is checked in parallel).
+        /// </summary>
+        /// <param name="strHaystack">String to search.</param>
+        /// <returns></returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool ContainsAnyParallel(this string strHaystack, string strNeedle1, string strNeedle2, string strNeedle3, string strNeedle4, string strNeedle5, string strNeedle6, string strNeedle7, string strNeedle8)
+        {
+            using (TemporaryStringArray astrNeedles = new TemporaryStringArray(strNeedle1, strNeedle2, strNeedle3, strNeedle4, strNeedle5, strNeedle6, strNeedle7, strNeedle8))
+                return strHaystack.ContainsAnyParallel(astrNeedles, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Find if of a haystack string contains any of a set of strings (uses parallelized code if it's likely to get performance savings, otherwise doesn't).
+        /// </summary>
+        /// <param name="strHaystack">String to search.</param>
+        /// <param name="astrNeedles">Array of strings to match.</param>
+        /// <param name="eComparison">Comparison rules by which to find instances of the substring to remove. Useful for when case-insensitive removal is required.</param>
+        /// <returns></returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool ContainsAnySmart(this string strHaystack, IReadOnlyCollection<string> astrNeedles, StringComparison eComparison)
+        {
+            if (string.IsNullOrEmpty(strHaystack))
+                return false;
+            int intHaystackLength = strHaystack.Length;
+            if (intHaystackLength == 0)
+                return false;
+            if (astrNeedles == null)
+                return false;
+            int intNumNeedles = astrNeedles.Count;
+            if (intNumNeedles == 0)
+                return false;
+
+            // While one might think this is the slowest, worst-scaling way of checking for multiple needles, it's actually faster
+            // in C# than a more detailed approach where characters of the haystack are progressively checked against all needles.
+
+            return intHaystackLength.CeilingLog2() * intNumNeedles > Utils.ThresholdToParallelizeForSmartMethods
+                ? astrNeedles.AsParallel().Any(x => x.Length <= intHaystackLength && strHaystack.Contains(x, eComparison))
+                : astrNeedles.Any(x => x.Length <= intHaystackLength && strHaystack.Contains(x, eComparison));
+        }
+
+        /// <summary>
+        /// Find if of a haystack string contains any of a set of strings (uses parallelized code if it's likely to get performance savings, otherwise doesn't).
+        /// </summary>
+        /// <param name="strHaystack">String to search.</param>
+        /// <param name="astrNeedles">Array of strings to match.</param>
+        /// <param name="eComparison">Comparison rules by which to find instances of the substring to remove. Useful for when case-insensitive removal is required.</param>
+        /// <returns></returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool ContainsAnySmart(this string strHaystack, IEnumerable<string> astrNeedles, StringComparison eComparison = StringComparison.Ordinal)
+        {
+            if (string.IsNullOrEmpty(strHaystack))
+                return false;
+            int intHaystackLength = strHaystack.Length;
+            if (intHaystackLength == 0)
+                return false;
+            return astrNeedles != null &&
+                   // While one might think this is the slowest, worst-scaling way of checking for multiple needles, it's actually faster
+                   // in C# than a more detailed approach where characters of the haystack are progressively checked against all needles.
+                   (intHaystackLength.CeilingLog2() * 2 > Utils.ThresholdToParallelizeForSmartMethods
+                    ? astrNeedles.AsParallel().Any(strNeedle => strHaystack.Contains(strNeedle, eComparison))
+                    : astrNeedles.Any(strNeedle => strHaystack.Contains(strNeedle, eComparison)));
+        }
+
+        /// <summary>
+        /// Find if of a haystack string contains any of a set of strings (uses parallelized code if it's likely to get performance savings, otherwise doesn't).
+        /// </summary>
+        /// <param name="strHaystack">String to search.</param>
+        /// <param name="astrNeedles">Array of strings to match.</param>
+        /// <returns></returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool ContainsAnySmart(this string strHaystack, params string[] astrNeedles)
+        {
+            return strHaystack.ContainsAnySmart(astrNeedles, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Find if of a haystack string contains any of a set of strings (uses parallelized code if it's likely to get performance savings, otherwise doesn't).
+        /// </summary>
+        /// <param name="strHaystack">String to search.</param>
+        /// <returns></returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool ContainsAnySmart(this string strHaystack, string strNeedle)
+        {
+            return strHaystack.Contains(strNeedle, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Find if of a haystack string contains any of a set of strings (uses parallelized code if it's likely to get performance savings, otherwise doesn't).
+        /// </summary>
+        /// <param name="strHaystack">String to search.</param>
+        /// <returns></returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool ContainsAnySmart(this string strHaystack, string strNeedle1, string strNeedle2)
+        {
+            using (TemporaryStringArray astrNeedles = new TemporaryStringArray(strNeedle1, strNeedle2))
+                return strHaystack.ContainsAnySmart(astrNeedles, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Find if of a haystack string contains any of a set of strings (uses parallelized code if it's likely to get performance savings, otherwise doesn't).
+        /// </summary>
+        /// <param name="strHaystack">String to search.</param>
+        /// <returns></returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool ContainsAnySmart(this string strHaystack, string strNeedle1, string strNeedle2, string strNeedle3)
+        {
+            using (TemporaryStringArray astrNeedles = new TemporaryStringArray(strNeedle1, strNeedle2, strNeedle3))
+                return strHaystack.ContainsAnySmart(astrNeedles, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Find if of a haystack string contains any of a set of strings (uses parallelized code if it's likely to get performance savings, otherwise doesn't).
+        /// </summary>
+        /// <param name="strHaystack">String to search.</param>
+        /// <returns></returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool ContainsAnySmart(this string strHaystack, string strNeedle1, string strNeedle2, string strNeedle3, string strNeedle4)
+        {
+            using (TemporaryStringArray astrNeedles = new TemporaryStringArray(strNeedle1, strNeedle2, strNeedle3, strNeedle4))
+                return strHaystack.ContainsAnySmart(astrNeedles, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Find if of a haystack string contains any of a set of strings (uses parallelized code if it's likely to get performance savings, otherwise doesn't).
+        /// </summary>
+        /// <param name="strHaystack">String to search.</param>
+        /// <returns></returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool ContainsAnySmart(this string strHaystack, string strNeedle1, string strNeedle2, string strNeedle3, string strNeedle4, string strNeedle5)
+        {
+            using (TemporaryStringArray astrNeedles = new TemporaryStringArray(strNeedle1, strNeedle2, strNeedle3, strNeedle4, strNeedle5))
+                return strHaystack.ContainsAnySmart(astrNeedles, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Find if of a haystack string contains any of a set of strings (uses parallelized code if it's likely to get performance savings, otherwise doesn't).
+        /// </summary>
+        /// <param name="strHaystack">String to search.</param>
+        /// <returns></returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool ContainsAnySmart(this string strHaystack, string strNeedle1, string strNeedle2, string strNeedle3, string strNeedle4, string strNeedle5, string strNeedle6)
+        {
+            using (TemporaryStringArray astrNeedles = new TemporaryStringArray(strNeedle1, strNeedle2, strNeedle3, strNeedle4, strNeedle5, strNeedle6))
+                return strHaystack.ContainsAnySmart(astrNeedles, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Find if of a haystack string contains any of a set of strings (uses parallelized code if it's likely to get performance savings, otherwise doesn't).
+        /// </summary>
+        /// <param name="strHaystack">String to search.</param>
+        /// <returns></returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool ContainsAnySmart(this string strHaystack, string strNeedle1, string strNeedle2, string strNeedle3, string strNeedle4, string strNeedle5, string strNeedle6, string strNeedle7)
+        {
+            using (TemporaryStringArray astrNeedles = new TemporaryStringArray(strNeedle1, strNeedle2, strNeedle3, strNeedle4, strNeedle5, strNeedle6, strNeedle7))
+                return strHaystack.ContainsAnySmart(astrNeedles, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Find if of a haystack string contains any of a set of strings (uses parallelized code if it's likely to get performance savings, otherwise doesn't).
+        /// </summary>
+        /// <param name="strHaystack">String to search.</param>
+        /// <returns></returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool ContainsAnySmart(this string strHaystack, string strNeedle1, string strNeedle2, string strNeedle3, string strNeedle4, string strNeedle5, string strNeedle6, string strNeedle7, string strNeedle8)
+        {
+            using (TemporaryStringArray astrNeedles = new TemporaryStringArray(strNeedle1, strNeedle2, strNeedle3, strNeedle4, strNeedle5, strNeedle6, strNeedle7, strNeedle8))
+                return strHaystack.ContainsAnySmart(astrNeedles, StringComparison.Ordinal);
         }
 
         /// <summary>
@@ -3051,6 +4435,7 @@ namespace Chummer
 
         /// <summary>
         /// Version of <see cref="StringExtensions.Split(string, char, StringSplitOptions)"/> that avoids allocations where possible, thus making it lighter on memory (and also on CPU because allocations take time) than all versions of <see cref="string.Split"/>.
+        /// Used ideally whenever you'd use Split but wouldn't store the array for further processing (very common for foreach loops, e.g.)
         /// </summary>
         /// <param name="strInput">Input textblock.</param>
         /// <param name="chrSplit">Character to use for splitting.</param>
@@ -3082,6 +4467,7 @@ namespace Chummer
 
         /// <summary>
         /// Version of <see cref="StringExtensions.Split(string, char, int, StringSplitOptions)"/> that avoids allocations where possible, thus making it lighter on memory (and also on CPU because allocations take time) than all versions of <see cref="string.Split"/>.
+        /// Used ideally whenever you'd use Split but wouldn't store the array for further processing (very common for foreach loops, e.g.)
         /// </summary>
         /// <param name="strInput">Input textblock.</param>
         /// <param name="chrSplit">Character to use for splitting.</param>
@@ -3118,6 +4504,7 @@ namespace Chummer
 
         /// <summary>
         /// Version of <see cref="StringExtensions.Split(string, string, StringSplitOptions)"/> that avoids allocations where possible, thus making it lighter on memory (and also on CPU because allocations take time) than all versions of <see cref="string.Split"/>.
+        /// Used ideally whenever you'd use Split but wouldn't store the array for further processing (very common for foreach loops, e.g.).
         /// </summary>
         /// <param name="strInput">Input textblock.</param>
         /// <param name="strSplit">String to use for splitting.</param>
@@ -3157,6 +4544,7 @@ namespace Chummer
 
         /// <summary>
         /// Version of <see cref="StringExtensions.Split(string, string, int, StringSplitOptions)"/> that avoids allocations where possible, thus making it lighter on memory (and also on CPU because allocations take time) than all versions of <see cref="string.Split"/>.
+        /// Used ideally whenever you'd use Split but wouldn't store the array for further processing (very common for foreach loops, e.g.)
         /// </summary>
         /// <param name="strInput">Input textblock.</param>
         /// <param name="strSplit">String to use for splitting.</param>
@@ -3201,6 +4589,7 @@ namespace Chummer
 
         /// <summary>
         /// Version of <see cref="string.Split(char[])"/> that avoids allocations where possible, thus making it lighter on memory (and also on CPU because allocations take time) than all versions of <see cref="string.Split"/>.
+        /// Used ideally whenever you'd use Split but wouldn't store the array for further processing (very common for foreach loops, e.g.)
         /// </summary>
         /// <param name="strInput">Input textblock.</param>
         /// <param name="achrSplit">Characters to use for splitting.</param>
@@ -3283,7 +4672,7 @@ namespace Chummer
                 if (intLoopLength != 0)
                     astrReturn[intIndex++] = strInput.Substring(intStart, intLoopLength);
                 else if (eSplitOptions == StringSplitOptions.None)
-                    ++intIndex;
+                    astrReturn[intIndex++] = string.Empty;
                 if (intIndex >= intSize)
                     break;
             }
@@ -3328,7 +4717,7 @@ namespace Chummer
                 if (intLoopLength != 0)
                     astrReturn[intIndex++] = strInput.Substring(intStart, intLoopLength);
                 else if (eSplitOptions == StringSplitOptions.None)
-                    ++intIndex;
+                    astrReturn[intIndex++] = string.Empty;
                 if (intIndex >= intSize)
                     break;
             }
@@ -3413,7 +4802,7 @@ namespace Chummer
                     if (intLoopLength != 0)
                         astrReturn[intIndex++] = strInput.Substring(intStart, intLoopLength);
                     else if (eSplitOptions == StringSplitOptions.None)
-                        ++intIndex;
+                        astrReturn[intIndex++] = string.Empty;
                     if (intIndex >= intSize)
                         break;
                 }
@@ -3469,7 +4858,58 @@ namespace Chummer
                     if (intLoopLength != 0)
                         astrReturn[intIndex++] = strInput.Substring(intStart, intLoopLength);
                     else if (eSplitOptions == StringSplitOptions.None)
-                        ++intIndex;
+                        astrReturn[intIndex++] = string.Empty;
+                    if (intIndex >= intSize)
+                        break;
+                }
+                return astrReturn;
+            }
+            catch
+            {
+                ArrayPool<string>.Shared.Return(astrReturn);
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Split(char[], int)"/> that returns an array from <see cref="ArrayPool{string}.Shared"/> instead of allocating it, and only splits to a specific array size, padding with <see cref="string.Empty"/> when necessary.
+        /// Slightly faster than built-in versions of <see cref="string.Split"/> because no allocations are needed and there is no need to search ahead for how many elements should be in the returned array.
+        /// Remember to return the result to <see cref="ArrayPool{string}.Shared"/> when finished with it!
+        /// </summary>
+        /// <param name="strInput">Input textblock.</param>
+        /// <param name="intSize">Size of the array to return.</param>
+        /// <param name="chrSplit">Character to use for splitting.</param>
+        /// <param name="eSplitOptions">Optional argument that can be used to skip over empty entries.</param>
+        /// <returns>Array of length <paramref name="intSize"/> containing substrings of <paramref name="strInput"/> split based on <paramref name="chrSplit"/></returns>
+        public static string[] SplitFixedSizePooledArray(this string strInput, int intSize, char chrSplit, StringSplitOptions eSplitOptions = StringSplitOptions.None)
+        {
+            if (intSize < 0)
+                throw new ArgumentOutOfRangeException(nameof(intSize));
+            if (intSize == 0)
+                return ArrayPool<string>.Shared.Rent(0);
+            string[] astrReturn = ArrayPool<string>.Shared.Rent(intSize);
+            try
+            {
+                Array.Clear(astrReturn, 0, intSize);
+                if (string.IsNullOrEmpty(strInput))
+                    return astrReturn;
+                if (intSize == 1)
+                {
+                    astrReturn[0] = strInput;
+                    return astrReturn;
+                }
+                int intLoopLength;
+                int intIndex = 0;
+                for (int intStart = 0; intStart < strInput.Length; intStart += intLoopLength + 1)
+                {
+                    intLoopLength = strInput.IndexOf(chrSplit, intStart);
+                    if (intLoopLength < 0)
+                        intLoopLength = strInput.Length;
+                    intLoopLength -= intStart;
+                    if (intLoopLength != 0)
+                        astrReturn[intIndex++] = strInput.Substring(intStart, intLoopLength);
+                    else if (eSplitOptions == StringSplitOptions.None)
+                        astrReturn[intIndex++] = string.Empty;
                     if (intIndex >= intSize)
                         break;
                 }
@@ -4016,7 +5456,7 @@ namespace Chummer
         /// <returns>True if the string contains only legal characters, false if the string contains at least one illegal character.</returns>
         public static bool IsLegalCharsOnly(this string strInput, bool blnWhitelist, params char[] achrChars)
         {
-            return IsLegalCharsOnly(strInput, blnWhitelist, Array.AsReadOnly(achrChars));
+            return IsLegalCharsOnly(strInput, blnWhitelist, achrChars.AsReadOnly());
         }
 
         /// <summary>
@@ -4071,7 +5511,7 @@ namespace Chummer
                 return strInput;
             int intTrimLength = strToTrim.Length;
             if (intTrimLength == 1)
-                return strInput.TrimStart(strToTrim[0]);
+                return strInput.TrimStartNoAlloc(strToTrim[0]);
 
             int i = strInput.IndexOf(strToTrim, eComparison);
             if (i == -1)
@@ -4102,7 +5542,7 @@ namespace Chummer
                 return strInput;
             int intTrimLength = strToTrim.Length;
             if (intTrimLength == 1)
-                return strInput.TrimEnd(strToTrim[0]);
+                return strInput.TrimEndNoAlloc(strToTrim[0]);
 
             int i = strInput.LastIndexOf(strToTrim, eComparison);
             if (i == -1)
@@ -4141,7 +5581,7 @@ namespace Chummer
         }
 
         /// <summary>
-        /// If a string begins with any substrings, the one with which it begins is trimmed out of the string once.
+        /// If a string begins with any of a selection of substrings, the one with which it begins is trimmed out of the string once.
         /// </summary>
         /// <param name="strInput">String on which to operate</param>
         /// <param name="astrToTrim">Substrings to trim</param>
@@ -4174,6 +5614,106 @@ namespace Chummer
         }
 
         /// <summary>
+        /// If a string begins with any of a selection of substrings, the one with which it begins is trimmed out of the string once.
+        /// </summary>
+        /// <param name="strInput">String on which to operate</param>
+        /// <param name="strToTrim1">First substring to trim</param>
+        /// <param name="strToTrim2">Second substring to trim</param>
+        /// <returns>Trimmed String</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string TrimStartOnce(this string strInput, string strToTrim1, string strToTrim2)
+        {
+            if (!string.IsNullOrEmpty(strInput))
+            {
+                if (!string.IsNullOrEmpty(strToTrim1)
+                    && strInput.StartsWith(strToTrim1, StringComparison.Ordinal))
+                {
+                    return strInput.Substring(strToTrim1.Length);
+                }
+                if (!string.IsNullOrEmpty(strToTrim2)
+                    && strInput.StartsWith(strToTrim2, StringComparison.Ordinal))
+                {
+                    return strInput.Substring(strToTrim2.Length);
+                }
+            }
+
+            return strInput;
+        }
+
+        /// <summary>
+        /// If a string begins with any of a selection of substrings, the one with which it begins is trimmed out of the string once.
+        /// </summary>
+        /// <param name="strInput">String on which to operate</param>
+        /// <param name="strToTrim1">First substring to trim</param>
+        /// <param name="strToTrim2">Second substring to trim</param>
+        /// <param name="strToTrim3">Third substring to trim</param>
+        /// <returns>Trimmed String</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string TrimStartOnce(this string strInput, string strToTrim1, string strToTrim2, string strToTrim3)
+        {
+            if (!string.IsNullOrEmpty(strInput))
+            {
+                if (!string.IsNullOrEmpty(strToTrim1)
+                    && strInput.StartsWith(strToTrim1, StringComparison.Ordinal))
+                {
+                    return strInput.Substring(strToTrim1.Length);
+                }
+                if (!string.IsNullOrEmpty(strToTrim2)
+                    && strInput.StartsWith(strToTrim2, StringComparison.Ordinal))
+                {
+                    return strInput.Substring(strToTrim2.Length);
+                }
+                if (!string.IsNullOrEmpty(strToTrim3)
+                    && strInput.StartsWith(strToTrim3, StringComparison.Ordinal))
+                {
+                    return strInput.Substring(strToTrim3.Length);
+                }
+            }
+
+            return strInput;
+        }
+
+        /// <summary>
+        /// If a string begins with any of a selection of substrings, the one with which it begins is trimmed out of the string once.
+        /// </summary>
+        /// <param name="strInput">String on which to operate</param>
+        /// <param name="strToTrim1">First substring to trim</param>
+        /// <param name="strToTrim2">Second substring to trim</param>
+        /// <param name="strToTrim3">Third substring to trim</param>
+        /// <param name="strToTrim4">Fourth substring to trim</param>
+        /// <returns>Trimmed String</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string TrimStartOnce(this string strInput, string strToTrim1, string strToTrim2, string strToTrim3, string strToTrim4)
+        {
+            if (!string.IsNullOrEmpty(strInput))
+            {
+                if (!string.IsNullOrEmpty(strToTrim1)
+                    && strInput.StartsWith(strToTrim1, StringComparison.Ordinal))
+                {
+                    return strInput.Substring(strToTrim1.Length);
+                }
+                if (!string.IsNullOrEmpty(strToTrim2)
+                    && strInput.StartsWith(strToTrim2, StringComparison.Ordinal))
+                {
+                    return strInput.Substring(strToTrim2.Length);
+                }
+                if (!string.IsNullOrEmpty(strToTrim3)
+                    && strInput.StartsWith(strToTrim3, StringComparison.Ordinal))
+                {
+                    return strInput.Substring(strToTrim3.Length);
+                }
+                if (!string.IsNullOrEmpty(strToTrim4)
+                    // Need to make sure string actually ends with the substring, otherwise we don't want to be cutting out the end of the string
+                    && strInput.StartsWith(strToTrim4, StringComparison.Ordinal))
+                {
+                    return strInput.Substring(strToTrim4.Length);
+                }
+            }
+
+            return strInput;
+        }
+
+        /// <summary>
         /// Escapes a char once out of a string if the string begins with it.
         /// </summary>
         /// <param name="strInput">String on which to operate</param>
@@ -4188,7 +5728,70 @@ namespace Chummer
         }
 
         /// <summary>
-        /// If a string begins with any chars, the one with which it begins is trimmed out of the string once.
+        /// If a string begins with any of some specified chars, the one with which it begins is trimmed out of the string once.
+        /// </summary>
+        /// <param name="strInput">String on which to operate</param>
+        /// <param name="chrToTrim1">First char to consider for trim</param>
+        /// <param name="chrToTrim2">Second char to consider for trim</param>
+        /// <returns>Trimmed String</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string TrimStartOnce(this string strInput, char chrToTrim1, char chrToTrim2)
+        {
+            if (!string.IsNullOrEmpty(strInput))
+            {
+                char chrFirstChar = strInput[0];
+                if (chrFirstChar == chrToTrim1 || chrFirstChar == chrToTrim2)
+                    return strInput.Substring(1);
+            }
+
+            return strInput;
+        }
+
+        /// <summary>
+        /// If a string begins with any of some specified chars, the one with which it begins is trimmed out of the string once.
+        /// </summary>
+        /// <param name="strInput">String on which to operate</param>
+        /// <param name="chrToTrim1">First char to consider for trim</param>
+        /// <param name="chrToTrim2">Second char to consider for trim</param>
+        /// <param name="chrToTrim3">Third char to consider for trim</param>
+        /// <returns>Trimmed String</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string TrimStartOnce(this string strInput, char chrToTrim1, char chrToTrim2, char chrToTrim3)
+        {
+            if (!string.IsNullOrEmpty(strInput))
+            {
+                char chrFirstChar = strInput[0];
+                if (chrFirstChar == chrToTrim1 || chrFirstChar == chrToTrim2 || chrFirstChar == chrToTrim3)
+                    return strInput.Substring(1);
+            }
+
+            return strInput;
+        }
+
+        /// <summary>
+        /// If a string begins with any of some specified chars, the one with which it begins is trimmed out of the string once.
+        /// </summary>
+        /// <param name="strInput">String on which to operate</param>
+        /// <param name="chrToTrim1">First char to consider for trim</param>
+        /// <param name="chrToTrim2">Second char to consider for trim</param>
+        /// <param name="chrToTrim3">Third char to consider for trim</param>
+        /// <param name="chrToTrim4">Fourth char to consider for trim</param>
+        /// <returns>Trimmed String</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string TrimStartOnce(this string strInput, char chrToTrim1, char chrToTrim2, char chrToTrim3, char chrToTrim4)
+        {
+            if (!string.IsNullOrEmpty(strInput))
+            {
+                char chrFirstChar = strInput[0];
+                if (chrFirstChar == chrToTrim1 || chrFirstChar == chrToTrim2 || chrFirstChar == chrToTrim3 || chrFirstChar == chrToTrim4)
+                    return strInput.Substring(1);
+            }
+
+            return strInput;
+        }
+
+        /// <summary>
+        /// If a string begins with any of some specified chars, the one with which it begins is trimmed out of the string once.
         /// </summary>
         /// <param name="strInput">String on which to operate</param>
         /// <param name="achrToTrim">Chars to trim</param>
@@ -4217,6 +5820,105 @@ namespace Chummer
                                                     || strInput.EndsWith(strToTrim, StringComparison.Ordinal)))
             {
                 return strInput.Substring(0, strInput.Length - strToTrim.Length);
+            }
+
+            return strInput;
+        }
+
+        /// <summary>
+        /// If a string ends with one of some select substrings, the one with which it begins is trimmed out of the string once.
+        /// </summary>
+        /// <param name="strInput">String on which to operate</param>
+        /// <param name="strToTrim1">First substring to trim</param>
+        /// <param name="strToTrim2">Second substring to trim</param>
+        /// <returns>Trimmed String</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string TrimEndOnce(this string strInput, string strToTrim1, string strToTrim2)
+        {
+            if (!string.IsNullOrEmpty(strInput))
+            {
+                if (!string.IsNullOrEmpty(strToTrim1)
+                    && strInput.EndsWith(strToTrim1, StringComparison.Ordinal))
+                {
+                    return strInput.Substring(0, strInput.Length - strToTrim1.Length);
+                }
+                if (!string.IsNullOrEmpty(strToTrim2)
+                    && strInput.EndsWith(strToTrim2, StringComparison.Ordinal))
+                {
+                    return strInput.Substring(0, strInput.Length - strToTrim2.Length);
+                }
+            }
+
+            return strInput;
+        }
+
+        /// <summary>
+        /// If a string ends with one of some select substrings, the one with which it begins is trimmed out of the string once.
+        /// </summary>
+        /// <param name="strInput">String on which to operate</param>
+        /// <param name="strToTrim1">First substring to trim</param>
+        /// <param name="strToTrim2">Second substring to trim</param>
+        /// <param name="strToTrim3">Third substring to trim</param>
+        /// <returns>Trimmed String</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string TrimEndOnce(this string strInput, string strToTrim1, string strToTrim2, string strToTrim3)
+        {
+            if (!string.IsNullOrEmpty(strInput))
+            {
+                if (!string.IsNullOrEmpty(strToTrim1)
+                    && strInput.EndsWith(strToTrim1, StringComparison.Ordinal))
+                {
+                    return strInput.Substring(0, strInput.Length - strToTrim1.Length);
+                }
+                if (!string.IsNullOrEmpty(strToTrim2)
+                    && strInput.EndsWith(strToTrim2, StringComparison.Ordinal))
+                {
+                    return strInput.Substring(0, strInput.Length - strToTrim2.Length);
+                }
+                if (!string.IsNullOrEmpty(strToTrim3)
+                    && strInput.EndsWith(strToTrim3, StringComparison.Ordinal))
+                {
+                    return strInput.Substring(0, strInput.Length - strToTrim3.Length);
+                }
+            }
+
+            return strInput;
+        }
+
+        /// <summary>
+        /// If a string ends with one of some select substrings, the one with which it begins is trimmed out of the string once.
+        /// </summary>
+        /// <param name="strInput">String on which to operate</param>
+        /// <param name="strToTrim1">First substring to trim</param>
+        /// <param name="strToTrim2">Second substring to trim</param>
+        /// <param name="strToTrim3">Third substring to trim</param>
+        /// <param name="strToTrim4">Fourth substring to trim</param>
+        /// <returns>Trimmed String</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string TrimEndOnce(this string strInput, string strToTrim1, string strToTrim2, string strToTrim3, string strToTrim4)
+        {
+            if (!string.IsNullOrEmpty(strInput))
+            {
+                if (!string.IsNullOrEmpty(strToTrim1)
+                    && strInput.EndsWith(strToTrim1, StringComparison.Ordinal))
+                {
+                    return strInput.Substring(0, strInput.Length - strToTrim1.Length);
+                }
+                if (!string.IsNullOrEmpty(strToTrim2)
+                    && strInput.EndsWith(strToTrim2, StringComparison.Ordinal))
+                {
+                    return strInput.Substring(0, strInput.Length - strToTrim2.Length);
+                }
+                if (!string.IsNullOrEmpty(strToTrim3)
+                    && strInput.EndsWith(strToTrim3, StringComparison.Ordinal))
+                {
+                    return strInput.Substring(0, strInput.Length - strToTrim3.Length);
+                }
+                if (!string.IsNullOrEmpty(strToTrim4)
+                    && strInput.EndsWith(strToTrim4, StringComparison.Ordinal))
+                {
+                    return strInput.Substring(0, strInput.Length - strToTrim4.Length);
+                }
             }
 
             return strInput;
@@ -4275,10 +5977,76 @@ namespace Chummer
         }
 
         /// <summary>
-        /// If a string ends with any chars, the one with which it begins is trimmed out of the string once.
+        /// If a string ends with any of some specified chars, the one with which it begins is trimmed out of the string once.
         /// </summary>
         /// <param name="strInput">String on which to operate</param>
-        /// <param name="achrToTrim">Chars to trim</param>
+        /// <param name="chrToTrim1">First char to consider for trim</param>
+        /// <param name="chrToTrim2">Second char to consider for trim</param>
+        /// <returns>Trimmed String</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string TrimEndOnce(this string strInput, char chrToTrim1, char chrToTrim2)
+        {
+            if (!string.IsNullOrEmpty(strInput))
+            {
+                int intLength = strInput.Length;
+                char chrLastChar = strInput[intLength - 1];
+                if (chrLastChar == chrToTrim1 || chrLastChar == chrToTrim2)
+                    return strInput.Substring(0, intLength - 1);
+            }
+
+            return strInput;
+        }
+
+        /// <summary>
+        /// If a string ends with any of some specified chars, the one with which it begins is trimmed out of the string once.
+        /// </summary>
+        /// <param name="strInput">String on which to operate</param>
+        /// <param name="chrToTrim1">First char to consider for trim</param>
+        /// <param name="chrToTrim2">Second char to consider for trim</param>
+        /// <param name="chrToTrim3">Third char to consider for trim</param>
+        /// <returns>Trimmed String</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string TrimEndOnce(this string strInput, char chrToTrim1, char chrToTrim2, char chrToTrim3)
+        {
+            if (!string.IsNullOrEmpty(strInput))
+            {
+                int intLength = strInput.Length;
+                char chrLastChar = strInput[intLength - 1];
+                if (chrLastChar == chrToTrim1 || chrLastChar == chrToTrim2 || chrLastChar == chrToTrim3)
+                    return strInput.Substring(0, intLength - 1);
+            }
+
+            return strInput;
+        }
+
+        /// <summary>
+        /// If a string ends with any of some specified chars, the one with which it begins is trimmed out of the string once.
+        /// </summary>
+        /// <param name="strInput">String on which to operate</param>
+        /// <param name="chrToTrim1">First char to consider for trim</param>
+        /// <param name="chrToTrim2">Second char to consider for trim</param>
+        /// <param name="chrToTrim3">Third char to consider for trim</param>
+        /// <param name="chrToTrim4">Fourth char to consider for trim</param>
+        /// <returns>Trimmed String</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string TrimEndOnce(this string strInput, char chrToTrim1, char chrToTrim2, char chrToTrim3, char chrToTrim4)
+        {
+            if (!string.IsNullOrEmpty(strInput))
+            {
+                int intLength = strInput.Length;
+                char chrLastChar = strInput[intLength - 1];
+                if (chrLastChar == chrToTrim1 || chrLastChar == chrToTrim2 || chrLastChar == chrToTrim3 || chrLastChar == chrToTrim4)
+                    return strInput.Substring(0, intLength - 1);
+            }
+
+            return strInput;
+        }
+
+        /// <summary>
+        /// If a string ends with any of some specified chars, the one with which it begins is trimmed out of the string once.
+        /// </summary>
+        /// <param name="strInput">String on which to operate</param>
+        /// <param name="achrToTrim">Chars to consider for trim</param>
         /// <returns>Trimmed String</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static string TrimEndOnce(this string strInput, params char[] achrToTrim)
@@ -4298,6 +6066,25 @@ namespace Chummer
         public static bool StartsWith(this string strInput, char chrToCheck)
         {
             return strInput?.Length > 0 && strInput[0] == chrToCheck;
+        }
+
+        /// <summary>
+        /// Determines whether the first char of this string instance matches one of a list of specified chars.
+        /// </summary>
+        /// <param name="strInput">String to check.</param>
+        /// <param name="chrToCheck1">First Char to check.</param>
+        /// <param name="chrToCheck2">Second Char to check.</param>
+        /// <returns>True if string has a non-zero length and begins with the char, false otherwise.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool StartsWith(this string strInput, char chrToCheck1, char chrToCheck2)
+        {
+            if (strInput == null)
+                return false;
+            int intLength = strInput.Length;
+            if (intLength == 0)
+                return false;
+            char chrFirstChar = strInput[0];
+            return chrFirstChar == chrToCheck1 || chrFirstChar == chrToCheck2;
         }
 
         /// <summary>
@@ -4359,6 +6146,25 @@ namespace Chummer
                 return false;
             int intLength = strInput.Length;
             return intLength > 0 && strInput[intLength - 1] == chrToCheck;
+        }
+
+        /// <summary>
+        /// Determines whether the last char of this string instance matches the specified char.
+        /// </summary>
+        /// <param name="strInput">String to check.</param>
+        /// <param name="chrToCheck1">First char to check.</param>
+        /// <param name="chrToCheck2">Second char to check.</param>
+        /// <returns>True if string has a non-zero length and ends with the char, false otherwise.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static bool EndsWith(this string strInput, char chrToCheck1, char chrToCheck2)
+        {
+            if (strInput == null)
+                return false;
+            int intLength = strInput.Length;
+            if (intLength == 0)
+                return false;
+            char chrLastChar = strInput[intLength - 1];
+            return chrLastChar == chrToCheck1 || chrLastChar == chrToCheck2;
         }
 
         /// <summary>
@@ -4432,6 +6238,33 @@ namespace Chummer
                 }
                 else if (strInput.IndexOf(strOldValue, eStringComparison) != -1)
                     return strInput.Replace(strOldValue, funcNewValueFactory.Invoke(), eStringComparison);
+            }
+
+            return strInput;
+        }
+
+        /// <summary>
+        /// Like <see cref="string.Replace(string, string)"/>, but meant for if the new value would be expensive to calculate. Actually slower than <see cref="string.Replace(string, string)"/> if the new value is something simple.
+        /// If the string does not contain any instances of the pattern to replace, then the expensive method to generate a replacement is not run.
+        /// </summary>
+        /// <param name="strInput">Base string in which the replacing takes place.</param>
+        /// <param name="strOldValue">Pattern for which to check and which to replace.</param>
+        /// <param name="funcNewValueFactory">Function to generate the string that replaces the pattern in the base string.</param>
+        /// <param name="eStringComparison">The StringComparison to use for finding and replacing items.</param>
+        /// <returns>The result of <see cref="string.Replace(string, string)"/> if a replacement is made, the original string otherwise.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string CheapReplace(this string strInput, string strOldValue, Func<CancellationToken, string> funcNewValueFactory,
+                                          StringComparison eStringComparison = StringComparison.Ordinal, CancellationToken token = default)
+        {
+            if (!string.IsNullOrEmpty(strInput) && funcNewValueFactory != null)
+            {
+                if (eStringComparison == StringComparison.Ordinal)
+                {
+                    if (strInput.Contains(strOldValue))
+                        return strInput.Replace(strOldValue, funcNewValueFactory.Invoke(token));
+                }
+                else if (strInput.IndexOf(strOldValue, eStringComparison) != -1)
+                    return strInput.Replace(strOldValue, funcNewValueFactory.Invoke(token), eStringComparison);
             }
 
             return strInput;
@@ -4634,6 +6467,202 @@ namespace Chummer
         }
 
         /// <summary>
+        /// Like <see cref="string.Replace(string, string)"/>, but meant for if the new value would be expensive to calculate. Actually slower than <see cref="string.Replace(string, string)"/> if the new value is something simple.
+        /// This is the async version that can be run in case a value is really expensive to get.
+        /// If the string does not contain any instances of the pattern to replace, then the expensive method to generate a replacement is not run.
+        /// </summary>
+        /// <param name="strInput">Base string in which the replacing takes place.</param>
+        /// <param name="strOldValue">Pattern for which to check and which to replace.</param>
+        /// <param name="funcNewValueFactory">Function to generate the string that replaces the pattern in the base string.</param>
+        /// <param name="eStringComparison">The StringComparison to use for finding and replacing items.</param>
+        /// <param name="token">Cancellation token to listen to.</param>
+        /// <returns>The result of <see cref="string.Replace(string, string)"/> if a replacement is made, the original string otherwise.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static async Task<string> CheapReplaceAsync(this string strInput, string strOldValue,
+                                                           Func<CancellationToken, string> funcNewValueFactory,
+                                                           StringComparison eStringComparison
+                                                               = StringComparison.Ordinal,
+                                                           CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (!string.IsNullOrEmpty(strInput) && funcNewValueFactory != null)
+            {
+                if (eStringComparison == StringComparison.Ordinal)
+                {
+                    if (strInput.Contains(strOldValue))
+                    {
+                        token.ThrowIfCancellationRequested();
+                        string strFactoryResult = string.Empty;
+                        using (CancellationTokenTaskSource<string> objCancelTaskSource
+                               = new CancellationTokenTaskSource<string>(token))
+                        {
+                            await Task.WhenAny(Task.Factory.FromAsync(funcNewValueFactory.BeginInvoke,
+                                                                      x => strFactoryResult
+                                                                          = funcNewValueFactory.EndInvoke(x), token, null),
+                                               objCancelTaskSource.Task).ConfigureAwait(false);
+                        }
+
+                        token.ThrowIfCancellationRequested();
+                        return strInput.Replace(strOldValue, strFactoryResult);
+                    }
+                }
+                else if (strInput.IndexOf(strOldValue, eStringComparison) != -1)
+                {
+                    token.ThrowIfCancellationRequested();
+                    string strFactoryResult = string.Empty;
+                    using (CancellationTokenTaskSource<string> objCancelTaskSource
+                           = new CancellationTokenTaskSource<string>(token))
+                    {
+                        await Task.WhenAny(Task.Factory.FromAsync(funcNewValueFactory.BeginInvoke,
+                                                                  x => strFactoryResult
+                                                                      = funcNewValueFactory.EndInvoke(x), token, null),
+                                           objCancelTaskSource.Task).ConfigureAwait(false);
+                    }
+
+                    token.ThrowIfCancellationRequested();
+                    return strInput.Replace(strOldValue, strFactoryResult, eStringComparison);
+                }
+            }
+
+            return strInput;
+        }
+
+        /// <summary>
+        /// Like <see cref="string.Replace(string, string)"/>, but meant for if the new value would be expensive to calculate. Actually slower than <see cref="string.Replace(string, string)"/> if the new value is something simple.
+        /// This is the async version that can be run in case a value is really expensive to get.
+        /// If the string does not contain any instances of the pattern to replace, then the expensive method to generate a replacement is not run.
+        /// </summary>
+        /// <param name="strInputTask">Task returning the base string in which the replacing takes place.</param>
+        /// <param name="strOldValue">Pattern for which to check and which to replace.</param>
+        /// <param name="funcNewValueFactory">Function to generate the string that replaces the pattern in the base string.</param>
+        /// <param name="eStringComparison">The StringComparison to use for finding and replacing items.</param>
+        /// <param name="token">Cancellation token to listen to.</param>
+        /// <returns>The result of <see cref="string.Replace(string, string)"/> if a replacement is made, the original string otherwise.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static async Task<string> CheapReplaceAsync(this ValueTask<string> strInputTask, string strOldValue,
+                                                           Func<CancellationToken, string> funcNewValueFactory,
+                                                           StringComparison eStringComparison
+                                                               = StringComparison.Ordinal,
+                                                           CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            return await CheapReplaceAsync(await strInputTask.ConfigureAwait(false), strOldValue, funcNewValueFactory,
+                                           eStringComparison, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Like <see cref="string.Replace(string, string)"/>, but meant for if the new value would be expensive to calculate. Actually slower than <see cref="string.Replace(string, string)"/> if the new value is something simple.
+        /// This is the async version that can be run in case a value is really expensive to get.
+        /// If the string does not contain any instances of the pattern to replace, then the expensive method to generate a replacement is not run.
+        /// </summary>
+        /// <param name="strInputTask">Task returning the base string in which the replacing takes place.</param>
+        /// <param name="strOldValue">Pattern for which to check and which to replace.</param>
+        /// <param name="funcNewValueFactory">Function to generate the string that replaces the pattern in the base string.</param>
+        /// <param name="eStringComparison">The StringComparison to use for finding and replacing items.</param>
+        /// <param name="token">Cancellation token to listen to.</param>
+        /// <returns>The result of <see cref="string.Replace(string, string)"/> if a replacement is made, the original string otherwise.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static async Task<string> CheapReplaceAsync(this Task<string> strInputTask, string strOldValue,
+                                                           Func<CancellationToken, string> funcNewValueFactory,
+                                                           StringComparison eStringComparison
+                                                               = StringComparison.Ordinal,
+                                                           CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            return await CheapReplaceAsync(await strInputTask.ConfigureAwait(false), strOldValue, funcNewValueFactory,
+                                           eStringComparison, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Like <see cref="string.Replace(string, string)"/>, but meant for if the new value would be expensive to calculate. Actually slower than <see cref="string.Replace(string, string)"/> if the new value is something simple.
+        /// This is the async version that can be run in case a value is really expensive to get.
+        /// If the string does not contain any instances of the pattern to replace, then the expensive method to generate a replacement is not run.
+        /// </summary>
+        /// <param name="strInput">Base string in which the replacing takes place.</param>
+        /// <param name="strOldValue">Pattern for which to check and which to replace.</param>
+        /// <param name="funcNewValueFactory">Function to generate the string that replaces the pattern in the base string.</param>
+        /// <param name="eStringComparison">The StringComparison to use for finding and replacing items.</param>
+        /// <param name="token">Cancellation token to listen to.</param>
+        /// <returns>The result of <see cref="string.Replace(string, string)"/> if a replacement is made, the original string otherwise.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static async Task<string> CheapReplaceAsync(this string strInput, string strOldValue,
+                                                           Func<CancellationToken, Task<string>> funcNewValueFactory,
+                                                           StringComparison eStringComparison
+                                                               = StringComparison.Ordinal,
+                                                           CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (!string.IsNullOrEmpty(strInput) && funcNewValueFactory != null)
+            {
+                if (eStringComparison == StringComparison.Ordinal)
+                {
+                    if (strInput.Contains(strOldValue))
+                    {
+                        token.ThrowIfCancellationRequested();
+                        string strNewValue = await funcNewValueFactory.Invoke(token).ConfigureAwait(false);
+                        token.ThrowIfCancellationRequested();
+                        return strInput.Replace(strOldValue, strNewValue);
+                    }
+                }
+                else if (strInput.IndexOf(strOldValue, eStringComparison) != -1)
+                {
+                    token.ThrowIfCancellationRequested();
+                    string strNewValue = await funcNewValueFactory.Invoke(token).ConfigureAwait(false);
+                    token.ThrowIfCancellationRequested();
+                    return strInput.Replace(strOldValue, strNewValue, eStringComparison);
+                }
+            }
+
+            return strInput;
+        }
+
+        /// <summary>
+        /// Like <see cref="string.Replace(string, string)"/>, but meant for if the new value would be expensive to calculate. Actually slower than <see cref="string.Replace(string, string)"/> if the new value is something simple.
+        /// This is the async version that can be run in case a value is really expensive to get.
+        /// If the string does not contain any instances of the pattern to replace, then the expensive method to generate a replacement is not run.
+        /// </summary>
+        /// <param name="strInputTask">Task returning the base string in which the replacing takes place.</param>
+        /// <param name="strOldValue">Pattern for which to check and which to replace.</param>
+        /// <param name="funcNewValueFactory">Function to generate the string that replaces the pattern in the base string.</param>
+        /// <param name="eStringComparison">The StringComparison to use for finding and replacing items.</param>
+        /// <param name="token">Cancellation token to listen to.</param>
+        /// <returns>The result of <see cref="string.Replace(string, string)"/> if a replacement is made, the original string otherwise.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static async Task<string> CheapReplaceAsync(this ValueTask<string> strInputTask, string strOldValue,
+                                                           Func<CancellationToken, Task<string>> funcNewValueFactory,
+                                                           StringComparison eStringComparison
+                                                               = StringComparison.Ordinal,
+                                                           CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            return await CheapReplaceAsync(await strInputTask.ConfigureAwait(false), strOldValue, funcNewValueFactory,
+                                           eStringComparison, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Like <see cref="string.Replace(string, string)"/>, but meant for if the new value would be expensive to calculate. Actually slower than <see cref="string.Replace(string, string)"/> if the new value is something simple.
+        /// This is the async version that can be run in case a value is really expensive to get.
+        /// If the string does not contain any instances of the pattern to replace, then the expensive method to generate a replacement is not run.
+        /// </summary>
+        /// <param name="strInputTask">Task returning the base string in which the replacing takes place.</param>
+        /// <param name="strOldValue">Pattern for which to check and which to replace.</param>
+        /// <param name="funcNewValueFactory">Function to generate the string that replaces the pattern in the base string.</param>
+        /// <param name="eStringComparison">The StringComparison to use for finding and replacing items.</param>
+        /// <param name="token">Cancellation token to listen to.</param>
+        /// <returns>The result of <see cref="string.Replace(string, string)"/> if a replacement is made, the original string otherwise.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static async Task<string> CheapReplaceAsync(this Task<string> strInputTask, string strOldValue,
+                                                           Func<CancellationToken, Task<string>> funcNewValueFactory,
+                                                           StringComparison eStringComparison
+                                                               = StringComparison.Ordinal,
+                                                           CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            return await CheapReplaceAsync(await strInputTask.ConfigureAwait(false), strOldValue, funcNewValueFactory,
+                                           eStringComparison, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
         /// Tests whether a given string is a Guid. Returns false if not.
         /// </summary>
         /// <param name="strGuid">String to test.</param>
@@ -4642,6 +6671,614 @@ namespace Chummer
         public static bool IsGuid(this string strGuid)
         {
             return Guid.TryParse(strGuid, out Guid _);
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(string, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(string strFormat, string strArg0)
+        {
+            if (string.IsNullOrEmpty(strFormat))
+                return string.Empty;
+            if (strFormat.Length < 3)
+                return strFormat;
+            using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdReturn))
+                return sbdReturn.AppendFastFormat(strFormat, strArg0).ToString();
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(string, object, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(string strFormat, string strArg0, string strArg1)
+        {
+            if (string.IsNullOrEmpty(strFormat))
+                return string.Empty;
+            if (strFormat.Length < 3)
+                return strFormat;
+            using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdReturn))
+                return sbdReturn.AppendFastFormat(strFormat, strArg0, strArg1).ToString();
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(string, object, object, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(string strFormat, string strArg0, string strArg1, string strArg2)
+        {
+            if (string.IsNullOrEmpty(strFormat))
+                return string.Empty;
+            if (strFormat.Length < 3)
+                return strFormat;
+            using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdReturn))
+                return sbdReturn.AppendFastFormat(strFormat, strArg0, strArg1, strArg2).ToString();
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(string, object, object, object)"/> using four arguments and minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(string strFormat, string strArg0, string strArg1, string strArg2, string strArg3)
+        {
+            if (string.IsNullOrEmpty(strFormat))
+                return string.Empty;
+            if (strFormat.Length < 3)
+                return strFormat;
+            using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdReturn))
+                return sbdReturn.AppendFastFormat(strFormat, strArg0, strArg1, strArg2, strArg3).ToString();
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(string, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(string strFormat, int intArg0)
+        {
+            return StringExtensions.FastFormat((IFormatProvider)null, strFormat, intArg0);
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(string, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(string strFormat, long lngArg0)
+        {
+            return StringExtensions.FastFormat((IFormatProvider)null, strFormat, lngArg0);
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(string, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(string strFormat, float fltArg0)
+        {
+            return StringExtensions.FastFormat((IFormatProvider)null, strFormat, fltArg0);
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(string, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(string strFormat, double dblArg0)
+        {
+            return StringExtensions.FastFormat((IFormatProvider)null, strFormat, dblArg0);
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(string, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(string strFormat, decimal decArg0)
+        {
+            return StringExtensions.FastFormat((IFormatProvider)null, strFormat, decArg0);
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(string, object, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(string strFormat, int intArg0, string strArg1)
+        {
+            return StringExtensions.FastFormat((IFormatProvider)null, strFormat, intArg0, strArg1);
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(string, object, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(string strFormat, string strArg0, int intArg1)
+        {
+            return StringExtensions.FastFormat((IFormatProvider)null, strFormat, strArg0, intArg1);
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(string, object, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(string strFormat, int intArg0, int intArg1)
+        {
+            return StringExtensions.FastFormat((IFormatProvider)null, strFormat, intArg0, intArg1);
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(string, object, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(string strFormat, long lngArg0, string strArg1)
+        {
+            return StringExtensions.FastFormat((IFormatProvider)null, strFormat, lngArg0, strArg1);
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(string, object, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(string strFormat, string strArg0, long lngArg1)
+        {
+            return StringExtensions.FastFormat((IFormatProvider)null, strFormat, strArg0, lngArg1);
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(string, object, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(string strFormat, long lngArg0, long lngArg1)
+        {
+            return StringExtensions.FastFormat((IFormatProvider)null, strFormat, lngArg0, lngArg1);
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(string, object, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(string strFormat, float fltArg0, string strArg1)
+        {
+            return StringExtensions.FastFormat((IFormatProvider)null, strFormat, fltArg0, strArg1);
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(string, object, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(string strFormat, string strArg0, float fltArg1)
+        {
+            return StringExtensions.FastFormat((IFormatProvider)null, strFormat, strArg0, fltArg1);
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(string, object, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(string strFormat, float fltArg0, float fltArg1)
+        {
+            return StringExtensions.FastFormat((IFormatProvider)null, strFormat, fltArg0, fltArg1);
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(string, object, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(string strFormat, double dblArg0, string strArg1)
+        {
+            return StringExtensions.FastFormat((IFormatProvider)null, strFormat, dblArg0, strArg1);
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(string, object, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(string strFormat, string strArg0, double dblArg1)
+        {
+            return StringExtensions.FastFormat((IFormatProvider)null, strFormat, strArg0, dblArg1);
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(string, object, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(string strFormat, double dblArg0, double dblArg1)
+        {
+            return StringExtensions.FastFormat((IFormatProvider)null, strFormat, dblArg0, dblArg1);
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(string, object, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(string strFormat, decimal decArg0, string strArg1)
+        {
+            return StringExtensions.FastFormat((IFormatProvider)null, strFormat, decArg0, strArg1);
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(string, object, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(string strFormat, string strArg0, decimal decArg1)
+        {
+            return StringExtensions.FastFormat((IFormatProvider)null, strFormat, strArg0, decArg1);
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(string, object, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(string strFormat, decimal decArg0, decimal decArg1)
+        {
+            return StringExtensions.FastFormat((IFormatProvider)null, strFormat, decArg0, decArg1);
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(string, object, object, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(string strFormat, string strArg0, int intArg1, int intArg2)
+        {
+            return StringExtensions.FastFormat((IFormatProvider)null, strFormat, strArg0, intArg1, intArg2);
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(string, object, object, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(string strFormat, int intArg0, string strArg1, string strArg2)
+        {
+            return StringExtensions.FastFormat((IFormatProvider)null, strFormat, intArg0, strArg1, strArg2);
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(string, object, object, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(string strFormat, int intArg0, int intArg1, int intArg2)
+        {
+            return StringExtensions.FastFormat((IFormatProvider)null, strFormat, intArg0, intArg1, intArg2);
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(string, object, object, object)"/> using four parameters and minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(string strFormat, string strArg0, int intArg1, int intArg2, string strArg3)
+        {
+            return StringExtensions.FastFormat((IFormatProvider)null, strFormat, strArg0, intArg1, intArg2, strArg3);
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(IFormatProvider, string, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(IFormatProvider objProvider, string strFormat, int intArg0)
+        {
+            if (string.IsNullOrEmpty(strFormat))
+                return string.Empty;
+            if (strFormat.Length < 3)
+                return strFormat;
+            using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdReturn))
+                return sbdReturn.AppendFastFormat(objProvider, strFormat, intArg0).ToString();
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(IFormatProvider, string, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(IFormatProvider objProvider, string strFormat, long lngArg0)
+        {
+            if (string.IsNullOrEmpty(strFormat))
+                return string.Empty;
+            if (strFormat.Length < 3)
+                return strFormat;
+            using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdReturn))
+                return sbdReturn.AppendFastFormat(objProvider, strFormat, lngArg0).ToString();
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(IFormatProvider, string, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(IFormatProvider objProvider, string strFormat, float fltArg0)
+        {
+            if (string.IsNullOrEmpty(strFormat))
+                return string.Empty;
+            if (strFormat.Length < 3)
+                return strFormat;
+            using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdReturn))
+                return sbdReturn.AppendFastFormat(objProvider, strFormat, fltArg0).ToString();
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(IFormatProvider, string, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(IFormatProvider objProvider, string strFormat, double dblArg0)
+        {
+            if (string.IsNullOrEmpty(strFormat))
+                return string.Empty;
+            if (strFormat.Length < 3)
+                return strFormat;
+            using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdReturn))
+                return sbdReturn.AppendFastFormat(objProvider, strFormat, dblArg0).ToString();
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(IFormatProvider, string, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(IFormatProvider objProvider, string strFormat, decimal decArg0)
+        {
+            if (string.IsNullOrEmpty(strFormat))
+                return string.Empty;
+            if (strFormat.Length < 3)
+                return strFormat;
+            using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdReturn))
+                return sbdReturn.AppendFastFormat(objProvider, strFormat, decArg0).ToString();
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(IFormatProvider, string, object, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(IFormatProvider objProvider, string strFormat, int intArg0, string strArg1)
+        {
+            if (string.IsNullOrEmpty(strFormat))
+                return string.Empty;
+            if (strFormat.Length < 3)
+                return strFormat;
+            using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdReturn))
+                return sbdReturn.AppendFastFormat(objProvider, strFormat, intArg0, strArg1).ToString();
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(IFormatProvider, string, object, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(IFormatProvider objProvider, string strFormat, string strArg0, int intArg1)
+        {
+            if (string.IsNullOrEmpty(strFormat))
+                return string.Empty;
+            if (strFormat.Length < 3)
+                return strFormat;
+            using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdReturn))
+                return sbdReturn.AppendFastFormat(objProvider, strFormat, strArg0, intArg1).ToString();
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(IFormatProvider, string, object, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(IFormatProvider objProvider, string strFormat, int intArg0, int intArg1)
+        {
+            if (string.IsNullOrEmpty(strFormat))
+                return string.Empty;
+            if (strFormat.Length < 3)
+                return strFormat;
+            using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdReturn))
+                return sbdReturn.AppendFastFormat(objProvider, strFormat, intArg0, intArg1).ToString();
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(IFormatProvider, string, object, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(IFormatProvider objProvider, string strFormat, long lngArg0, string strArg1)
+        {
+            if (string.IsNullOrEmpty(strFormat))
+                return string.Empty;
+            if (strFormat.Length < 3)
+                return strFormat;
+            using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdReturn))
+                return sbdReturn.AppendFastFormat(objProvider, strFormat, lngArg0, strArg1).ToString();
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(IFormatProvider, string, object, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(IFormatProvider objProvider, string strFormat, string strArg0, long lngArg1)
+        {
+            if (string.IsNullOrEmpty(strFormat))
+                return string.Empty;
+            if (strFormat.Length < 3)
+                return strFormat;
+            using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdReturn))
+                return sbdReturn.AppendFastFormat(objProvider, strFormat, strArg0, lngArg1).ToString();
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(IFormatProvider, string, object, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(IFormatProvider objProvider, string strFormat, long lngArg0, long lngArg1)
+        {
+            if (string.IsNullOrEmpty(strFormat))
+                return string.Empty;
+            if (strFormat.Length < 3)
+                return strFormat;
+            using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdReturn))
+                return sbdReturn.AppendFastFormat(objProvider, strFormat, lngArg0, lngArg1).ToString();
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(IFormatProvider, string, object, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(IFormatProvider objProvider, string strFormat, float fltArg0, string strArg1)
+        {
+            if (string.IsNullOrEmpty(strFormat))
+                return string.Empty;
+            if (strFormat.Length < 3)
+                return strFormat;
+            using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdReturn))
+                return sbdReturn.AppendFastFormat(objProvider, strFormat, fltArg0, strArg1).ToString();
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(IFormatProvider, string, object, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(IFormatProvider objProvider, string strFormat, string strArg0, float fltArg1)
+        {
+            if (string.IsNullOrEmpty(strFormat))
+                return string.Empty;
+            if (strFormat.Length < 3)
+                return strFormat;
+            using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdReturn))
+                return sbdReturn.AppendFastFormat(objProvider, strFormat, strArg0, fltArg1).ToString();
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(IFormatProvider, string, object, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(IFormatProvider objProvider, string strFormat, float fltArg0, float fltArg1)
+        {
+            if (string.IsNullOrEmpty(strFormat))
+                return string.Empty;
+            if (strFormat.Length < 3)
+                return strFormat;
+            using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdReturn))
+                return sbdReturn.AppendFastFormat(objProvider, strFormat, fltArg0, fltArg1).ToString();
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(IFormatProvider, string, object, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(IFormatProvider objProvider, string strFormat, double dblArg0, string strArg1)
+        {
+            if (string.IsNullOrEmpty(strFormat))
+                return string.Empty;
+            if (strFormat.Length < 3)
+                return strFormat;
+            using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdReturn))
+                return sbdReturn.AppendFastFormat(objProvider, strFormat, dblArg0, strArg1).ToString();
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(IFormatProvider, string, object, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(IFormatProvider objProvider, string strFormat, string strArg0, double dblArg1)
+        {
+            if (string.IsNullOrEmpty(strFormat))
+                return string.Empty;
+            if (strFormat.Length < 3)
+                return strFormat;
+            using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdReturn))
+                return sbdReturn.AppendFastFormat(objProvider, strFormat, strArg0, dblArg1).ToString();
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(IFormatProvider, string, object, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(IFormatProvider objProvider, string strFormat, double dblArg0, double dblArg1)
+        {
+            if (string.IsNullOrEmpty(strFormat))
+                return string.Empty;
+            if (strFormat.Length < 3)
+                return strFormat;
+            using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdReturn))
+                return sbdReturn.AppendFastFormat(objProvider, strFormat, dblArg0, dblArg1).ToString();
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(IFormatProvider, string, object, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(IFormatProvider objProvider, string strFormat, decimal decArg0, string strArg1)
+        {
+            if (string.IsNullOrEmpty(strFormat))
+                return string.Empty;
+            if (strFormat.Length < 3)
+                return strFormat;
+            using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdReturn))
+                return sbdReturn.AppendFastFormat(objProvider, strFormat, decArg0, strArg1).ToString();
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(IFormatProvider, string, object, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(IFormatProvider objProvider, string strFormat, string strArg0, decimal decArg1)
+        {
+            if (string.IsNullOrEmpty(strFormat))
+                return string.Empty;
+            if (strFormat.Length < 3)
+                return strFormat;
+            using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdReturn))
+                return sbdReturn.AppendFastFormat(objProvider, strFormat, strArg0, decArg1).ToString();
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(IFormatProvider, string, object, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(IFormatProvider objProvider, string strFormat, decimal decArg0, decimal decArg1)
+        {
+            if (string.IsNullOrEmpty(strFormat))
+                return string.Empty;
+            if (strFormat.Length < 3)
+                return strFormat;
+            using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdReturn))
+                return sbdReturn.AppendFastFormat(objProvider, strFormat, decArg0, decArg1).ToString();
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(IFormatProvider, string, object, object, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(IFormatProvider objProvider, string strFormat, string strArg0, int intArg1, int intArg2)
+        {
+            if (string.IsNullOrEmpty(strFormat))
+                return string.Empty;
+            if (strFormat.Length < 3)
+                return strFormat;
+            using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdReturn))
+                return sbdReturn.AppendFastFormat(objProvider, strFormat, strArg0, intArg1, intArg2).ToString();
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(IFormatProvider, string, object, object, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(IFormatProvider objProvider, string strFormat, int intArg0, string strArg1, string strArg2)
+        {
+            if (string.IsNullOrEmpty(strFormat))
+                return string.Empty;
+            if (strFormat.Length < 3)
+                return strFormat;
+            using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdReturn))
+                return sbdReturn.AppendFastFormat(objProvider, strFormat, intArg0, strArg1, strArg2).ToString();
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(IFormatProvider, string, object, object, object)"/> using minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(IFormatProvider objProvider, string strFormat, int intArg0, int intArg1, int intArg2)
+        {
+            if (string.IsNullOrEmpty(strFormat))
+                return string.Empty;
+            if (strFormat.Length < 3)
+                return strFormat;
+            using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdReturn))
+                return sbdReturn.AppendFastFormat(objProvider, strFormat, intArg0, intArg1, intArg2).ToString();
+        }
+
+        /// <summary>
+        /// Version of <see cref="string.Format(IFormatProvider, string, object, object, object)"/> using four parameters and minimal heap allocations and boxing.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static string FastFormat(IFormatProvider objProvider, string strFormat, string strArg0, int intArg1, int intArg2, string strArg3)
+        {
+            if (string.IsNullOrEmpty(strFormat))
+                return string.Empty;
+            if (strFormat.Length < 3)
+                return strFormat;
+            using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdReturn))
+                return sbdReturn.AppendFastFormat(objProvider, strFormat, strArg0, intArg1, intArg2, strArg3).ToString();
         }
 
         private static readonly Dictionary<string, string> s_DicLigaturesMap = new Dictionary<string, string>
@@ -4730,10 +7367,16 @@ namespace Chummer
 
                             // Trim whitespace following break
                             intCurrentPosition += intLengthToRead;
-                            while (intCurrentPosition < intEndOfLinePosition
-                                   && char.IsWhiteSpace(strText[intCurrentPosition])
-                                   && !char.IsControl(strText[intCurrentPosition]))
-                                ++intCurrentPosition;
+                            if (intCurrentPosition < intEndOfLinePosition)
+                            {
+                                for (char chrLoop = strText[intCurrentPosition];
+                                    char.IsWhiteSpace(chrLoop) && !char.IsControl(chrLoop);
+                                    chrLoop = strText[intCurrentPosition])
+                                {
+                                    if (++intCurrentPosition >= intEndOfLinePosition)
+                                        break;
+                                }
+                            }
                         } while (intEndOfLinePosition > intCurrentPosition);
                     }
                     else
@@ -4799,7 +7442,7 @@ namespace Chummer
             if (string.IsNullOrEmpty(strInput))
                 return strInput;
             string[] astrLineEndingStrings = blnEscaped ? s_astrEscapedLineEndingStrings : s_astrLineEndingStrings;
-            if (!strInput.ContainsAnyParallel(astrLineEndingStrings))
+            if (!strInput.ContainsAnySmart(astrLineEndingStrings))
                 return strInput;
             using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdReturn))
             {
@@ -4811,6 +7454,25 @@ namespace Chummer
                 sbdReturn.Replace(s_strNullsToUseAsPlaceholder, Environment.NewLine);
                 return sbdReturn.ToString();
             }
+        }
+
+        /// <summary>
+        /// Normalizes line endings to always be that of Environment.NewLine.
+        /// </summary>
+        /// <param name="sbdInput">StringBuilder containing the string to normalize.</param>
+        /// <param name="blnEscaped">If the line endings in the string are defined in an escaped fashion (e.g. as "\\n"), set to true.</param>
+        /// <returns></returns>
+        public static StringBuilder NormalizeLineEndings(this StringBuilder sbdInput, bool blnEscaped = false)
+        {
+            if (sbdInput == null)
+                return sbdInput;
+            string[] astrLineEndingStrings = blnEscaped ? s_astrEscapedLineEndingStrings : s_astrLineEndingStrings;
+            // Two-step process so that newlines normalized in earlier iterations of the loop are not re-detected by later iterations
+            // Yes, this will replace null characters with newlines as well, too bad, we shouldn't have null characters in our strings anyway
+            foreach (string strSequence in astrLineEndingStrings)
+                sbdInput.Replace(strSequence, s_strNullsToUseAsPlaceholder);
+            sbdInput.Replace(s_strNullsToUseAsPlaceholder, Environment.NewLine);
+            return sbdInput;
         }
 
         // Use a placeholder length that matches the length of our new line string to reduce the amount of allocations needed in StringBuilder
@@ -4832,7 +7494,8 @@ namespace Chummer
 
             using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdReturn))
             {
-                int intNewCapacity = strSearch.Length + 10;
+                int intSearchLength = strSearch.Length;
+                int intNewCapacity = intSearchLength + 10;
                 if (sbdReturn.Capacity < intNewCapacity)
                     sbdReturn.Capacity = intNewCapacity;
                 sbdReturn.Append("concat(\"");
@@ -4844,7 +7507,7 @@ namespace Chummer
                     intSubStringStart = intQuotePos + 1;
                 }
 
-                return sbdReturn.Append(strSearch, intSubStringStart, strSearch.Length - intSubStringStart)
+                return sbdReturn.Append(strSearch, intSubStringStart, intSearchLength - intSubStringStart)
                                 .Append("\")").ToString();
             }
         }
@@ -4861,7 +7524,7 @@ namespace Chummer
         {
             if (string.IsNullOrEmpty(strToClean))
                 return string.Empty;
-            if (!strToClean.ContainsAnyParallel(s_astrStringsToProcessForHtmlConversion))
+            if (!strToClean.ContainsAnySmart(s_astrStringsToProcessForHtmlConversion))
                 return strToClean;
             using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdReturn))
             {
@@ -4877,10 +7540,10 @@ namespace Chummer
         }
 
         private static readonly ReadOnlyCollection<char> s_achrPathInvalidPathChars
-            = Array.AsReadOnly(Path.GetInvalidPathChars());
+            = Path.GetInvalidPathChars().AsReadOnly();
 
         private static readonly ReadOnlyCollection<char> s_achrPathInvalidFileNameChars
-            = Array.AsReadOnly(Path.GetInvalidFileNameChars());
+            = Path.GetInvalidFileNameChars().AsReadOnly();
 
         /// <summary>
         /// Replaces all the characters in a string that are invalid for file names with underscores.
@@ -4942,19 +7605,19 @@ namespace Chummer
         public static Task<string> PlainTextToRtfAsync(this string strInput, CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
-            return string.IsNullOrEmpty(strInput) ? Task.FromResult(string.Empty) : InnerDo();
+            return string.IsNullOrEmpty(strInput) ? Task.FromResult(string.Empty) : InnerDo(token);
 
-            async Task<string> InnerDo()
+            async Task<string> InnerDo(CancellationToken innerToken)
             {
                 if (strInput.IsRtf())
                     return strInput;
                 strInput = strInput.NormalizeWhiteSpace();
-                await s_RtbRtfManipulatorLock.WaitAsync(token).ConfigureAwait(false);
+                await s_RtbRtfManipulatorLock.WaitAsync(innerToken).ConfigureAwait(false);
                 try
                 {
                     if (!s_RtbRtfManipulator.Value.IsHandleCreated)
                     {
-                        await Utils.RunOnMainThreadAsync(() => s_RtbRtfManipulator.Value.CreateControl(), token)
+                        await Utils.RunOnMainThreadAsync(() => s_RtbRtfManipulator.Value.CreateControl(), innerToken)
                                    .ConfigureAwait(false);
                     }
 
@@ -4962,7 +7625,7 @@ namespace Chummer
                     {
                         x.Text = strInput;
                         return x.Rtf;
-                    }, token).ConfigureAwait(false);
+                    }, innerToken).ConfigureAwait(false);
                 }
                 finally
                 {
@@ -5003,12 +7666,12 @@ namespace Chummer
                 return Task.FromCanceled<string>(token);
             if (string.IsNullOrEmpty(strInput))
                 return Task.FromResult(string.Empty);
-            return TaskExtensions.RunWithoutEC(() =>
+            return TaskExtensions.RunWithoutEC(t =>
             {
                 string strInputTrimmed = strInput.TrimStart();
                 string strReturn = strInputTrimmed.StartsWith("{/rtf1", StringComparison.Ordinal)
                                    || strInputTrimmed.StartsWith(@"{\rtf1", StringComparison.Ordinal)
-                    ? strInput.StripRichTextFormat(token)
+                    ? strInput.StripRichTextFormat(t)
                     : strInput;
 
                 return strReturn.NormalizeWhiteSpace();
@@ -5062,7 +7725,7 @@ namespace Chummer
             string strInputColorTable = strInput.Substring(intColorTableStart, intColorTableEnd - intColorTableStart - 11);
             if (string.IsNullOrEmpty(strInputColorTable))
                 return strInput;
-            MatchCollection lstColorMatches = s_RtfColorsRegex.Value.Matches(strInputColorTable);
+            MatchCollection lstColorMatches = s_RgxRtfColors.Value.Matches(strInputColorTable);
             if (lstColorMatches.Count == 0)
                 return strInput;
             string strInputPreColorTable = strInput.Substring(0, intColorTableStart);
@@ -5080,9 +7743,9 @@ namespace Chummer
                     continue;
                 Color objExistingColor = Color.FromArgb(intRed, intGreen, intBlue);
                 Color objDarkModeColor = ColorManager.GenerateDarkModeColor(objExistingColor);
-                dicColorReplacements.Add(objColorEntry.Value, "\\red" + objDarkModeColor.R.ToString(GlobalSettings.InvariantCultureInfo)
-                    + "\\green" + objDarkModeColor.G.ToString(GlobalSettings.InvariantCultureInfo)
-                    + "\\blue" + objDarkModeColor.B.ToString(GlobalSettings.InvariantCultureInfo) + ";");
+                dicColorReplacements.Add(objColorEntry.Value, "\\red".ConcatFast(objDarkModeColor.R.ToString(GlobalSettings.InvariantCultureInfo),
+                    "\\green", objDarkModeColor.G.ToString(GlobalSettings.InvariantCultureInfo),
+                    "\\blue", objDarkModeColor.B.ToString(GlobalSettings.InvariantCultureInfo), ";"));
             }
             using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdInputColorTable))
             {
@@ -5118,7 +7781,7 @@ namespace Chummer
             string strInputColorTable = strInput.Substring(intColorTableStart, intColorTableEnd - intColorTableStart - 11);
             if (string.IsNullOrEmpty(strInputColorTable))
                 return strInput;
-            MatchCollection lstColorMatches = s_RtfColorsRegex.Value.Matches(strInputColorTable);
+            MatchCollection lstColorMatches = s_RgxRtfColors.Value.Matches(strInputColorTable);
             if (lstColorMatches.Count == 0)
                 return strInput;
             string strInputPreColorTable = strInput.Substring(0, intColorTableStart);
@@ -5136,9 +7799,9 @@ namespace Chummer
                     continue;
                 Color objDarkModeColor = Color.FromArgb(intRed, intGreen, intBlue);
                 Color objInvertedColor = ColorManager.GenerateInverseDarkModeColor(objDarkModeColor);
-                dicColorReplacements.Add(objColorEntry.Value, "\\red" + objInvertedColor.R.ToString(GlobalSettings.InvariantCultureInfo)
-                    + "\\green" + objInvertedColor.G.ToString(GlobalSettings.InvariantCultureInfo)
-                    + "\\blue" + objInvertedColor.B.ToString(GlobalSettings.InvariantCultureInfo) + ";");
+                dicColorReplacements.Add(objColorEntry.Value, "\\red".ConcatFast(objInvertedColor.R.ToString(GlobalSettings.InvariantCultureInfo),
+                    "\\green", objInvertedColor.G.ToString(GlobalSettings.InvariantCultureInfo),
+                    "\\blue", objInvertedColor.B.ToString(GlobalSettings.InvariantCultureInfo), ";"));
             }
             using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdInputColorTable))
             {
@@ -5164,7 +7827,7 @@ namespace Chummer
             if (strInputTrimmed.StartsWith("{/rtf1", StringComparison.Ordinal)
                 || strInputTrimmed.StartsWith(@"{\rtf1", StringComparison.Ordinal))
             {
-                return s_RtfStripperRegex.Value.IsMatch(strInputTrimmed);
+                return s_RgxRtfTagStripper.Value.IsMatch(strInputTrimmed);
             }
 
             return false;
@@ -5272,8 +7935,9 @@ namespace Chummer
         /// </summary>
         /// <param name="strInput">String to process (should not have FixedValues trimmed).</param>
         /// <param name="intRating">Rating to use for FixedValues.</param>
-        public static string ProcessFixedValuesString(this string strInput, int intRating)
+        public static string ProcessFixedValuesString(this string strInput, int intRating, CancellationToken token = default)
         {
+            token.ThrowIfCancellationRequested();
             if (string.IsNullOrEmpty(strInput))
                 return string.Empty;
             int intFixedValuesIndex = strInput.IndexOf("FixedValues(", StringComparison.Ordinal);
@@ -5286,7 +7950,7 @@ namespace Chummer
                 int intIndexInner = strInput.IndexOfAny(s_achrOpenParenthesesComma);
                 if (intIndexInner < 0)
                     return strInput;
-                return ProcessFixedValuesStringCore(strInput, intRating, intIndexInner);
+                return ProcessFixedValuesStringCore(strInput, intRating, intIndexInner, token);
             }
             string strFirstPart = strInput.Substring(0, intFixedValuesIndex);
             string strSecondPart = strInput.Substring(intFixedValuesIndex + 13);
@@ -5296,13 +7960,14 @@ namespace Chummer
                 intIndex = strSecondPart.IndexOfAny(s_achrOpenParenthesesComma);
                 if (intIndex < 0)
                     return strFirstPart + strSecondPart;
-                return strFirstPart + ProcessFixedValuesString(ProcessFixedValuesStringCore(strSecondPart, intRating, intIndex), intRating);
+                return strFirstPart + ProcessFixedValuesString(ProcessFixedValuesStringCore(strSecondPart, intRating, intIndex, token), intRating, token);
             }
             if (strSecondPart[intIndex] != ')')
             {
                 int intNumParentheses = 1;
                 while (intNumParentheses > 0)
                 {
+                    token.ThrowIfCancellationRequested();
                     intIndex = strSecondPart.IndexOfAny(s_achrParentheses, intIndex);
                     if (intIndex < 0)
                         break;
@@ -5331,7 +7996,7 @@ namespace Chummer
                     intIndex = strSecondPart.IndexOfAny(s_achrOpenParenthesesComma);
                     if (intIndex < 0)
                         return strFirstPart + strSecondPart;
-                    return strFirstPart + ProcessFixedValuesString(ProcessFixedValuesStringCore(strSecondPart, intRating, intIndex), intRating);
+                    return strFirstPart + ProcessFixedValuesString(ProcessFixedValuesStringCore(strSecondPart, intRating, intIndex, token), intRating, token);
                 }
             }
 
@@ -5342,7 +8007,7 @@ namespace Chummer
                 intIndex = strSecondPart.IndexOfAny(s_achrOpenParenthesesComma);
                 if (intIndex < 0)
                     return strFirstPart + strSecondPart;
-                return strFirstPart + ProcessFixedValuesString(ProcessFixedValuesStringCore(strSecondPart, intRating, intIndex), intRating);
+                return strFirstPart + ProcessFixedValuesString(ProcessFixedValuesStringCore(strSecondPart, intRating, intIndex, token), intRating, token);
             }
 
             string strSecondPartA = strSecondPart.Substring(0, intIndex);
@@ -5350,7 +8015,7 @@ namespace Chummer
             intIndex = strSecondPartA.IndexOfAny(s_achrOpenParenthesesComma);
             if (intIndex < 0)
                 return strFirstPart + strSecondPartA + strSecondPartB;
-            return strFirstPart + ProcessFixedValuesString(ProcessFixedValuesStringCore(strSecondPartA, intRating, intIndex), intRating) + ProcessFixedValuesString(strSecondPartB, intRating);
+            return strFirstPart + ProcessFixedValuesString(ProcessFixedValuesStringCore(strSecondPartA, intRating, intIndex, token), intRating, token) + ProcessFixedValuesString(strSecondPartB, intRating, token);
         }
 
         /// <summary>
@@ -5359,8 +8024,9 @@ namespace Chummer
         /// </summary>
         /// <param name="strInput">String to process (should not have FixedValues trimmed).</param>
         /// <param name="funcRating">Function to get the rating to use for FixedValues.</param>
-        public static string ProcessFixedValuesString(this string strInput, Func<int> funcRating)
+        public static string ProcessFixedValuesString(this string strInput, Func<int> funcRating, CancellationToken token = default)
         {
+            token.ThrowIfCancellationRequested();
             if (string.IsNullOrEmpty(strInput))
                 return string.Empty;
             int intFixedValuesIndex = strInput.IndexOf("FixedValues(", StringComparison.Ordinal);
@@ -5373,7 +8039,7 @@ namespace Chummer
                 int intIndexInner = strInput.IndexOfAny(s_achrOpenParenthesesComma);
                 if (intIndexInner < 0)
                     return strInput;
-                return ProcessFixedValuesStringCore(strInput, funcRating(), intIndexInner);
+                return ProcessFixedValuesStringCore(strInput, funcRating(), intIndexInner, token);
             }
             string strFirstPart = strInput.Substring(0, intFixedValuesIndex);
             string strSecondPart = strInput.Substring(intFixedValuesIndex + 13);
@@ -5384,13 +8050,14 @@ namespace Chummer
                 if (intIndex < 0)
                     return strFirstPart + strSecondPart;
                 int intRatingInner = funcRating();
-                return strFirstPart + ProcessFixedValuesString(ProcessFixedValuesStringCore(strSecondPart, intRatingInner, intIndex), intRatingInner);
+                return strFirstPart + ProcessFixedValuesString(ProcessFixedValuesStringCore(strSecondPart, intRatingInner, intIndex, token), intRatingInner, token);
             }
             if (strSecondPart[intIndex] != ')')
             {
                 int intNumParentheses = 1;
                 while (intNumParentheses > 0)
                 {
+                    token.ThrowIfCancellationRequested();
                     intIndex = strSecondPart.IndexOfAny(s_achrParentheses, intIndex);
                     if (intIndex < 0)
                         break;
@@ -5420,7 +8087,7 @@ namespace Chummer
                     if (intIndex < 0)
                         return strFirstPart + strSecondPart;
                     int intRatingInner = funcRating();
-                    return strFirstPart + ProcessFixedValuesString(ProcessFixedValuesStringCore(strSecondPart, intRatingInner, intIndex), intRatingInner);
+                    return strFirstPart + ProcessFixedValuesString(ProcessFixedValuesStringCore(strSecondPart, intRatingInner, intIndex, token), intRatingInner, token);
                 }
             }
 
@@ -5432,7 +8099,7 @@ namespace Chummer
                 if (intIndex < 0)
                     return strFirstPart + strSecondPart;
                 int intRatingInner = funcRating();
-                return strFirstPart + ProcessFixedValuesString(ProcessFixedValuesStringCore(strSecondPart, intRatingInner, intIndex), intRatingInner);
+                return strFirstPart + ProcessFixedValuesString(ProcessFixedValuesStringCore(strSecondPart, intRatingInner, intIndex, token), intRatingInner, token);
             }
 
             string strSecondPartA = strSecondPart.Substring(0, intIndex);
@@ -5441,7 +8108,100 @@ namespace Chummer
             if (intIndex < 0)
                 return strFirstPart + strSecondPartA + strSecondPartB;
             int intRating = funcRating();
-            return strFirstPart + ProcessFixedValuesString(ProcessFixedValuesStringCore(strSecondPartA, intRating, intIndex), intRating) + ProcessFixedValuesString(strSecondPartB, intRating);
+            return strFirstPart + ProcessFixedValuesString(ProcessFixedValuesStringCore(strSecondPartA, intRating, intIndex, token), intRating, token) + ProcessFixedValuesString(strSecondPartB, intRating, token);
+        }
+
+        /// <summary>
+        /// Processes a string containing one or more FixedValues elements to return the appropriate value based on the input rating.
+        /// Is also able to handle cases where there are functions with commas inside of the FixedValues string.
+        /// </summary>
+        /// <param name="strInput">String to process (should not have FixedValues trimmed).</param>
+        /// <param name="funcRating">Function to get the rating to use for FixedValues.</param>
+        public static string ProcessFixedValuesString(this string strInput, Func<CancellationToken, int> funcRating, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (string.IsNullOrEmpty(strInput))
+                return string.Empty;
+            int intFixedValuesIndex = strInput.IndexOf("FixedValues(", StringComparison.Ordinal);
+            if (intFixedValuesIndex < 0)
+                return strInput;
+            if (intFixedValuesIndex == 0 && strInput[strInput.Length - 1] == ')' && strInput.LastIndexOf("FixedValues(", StringComparison.Ordinal) == 0)
+            {
+                // Simple case that is the most common, so handle separately: single FixedValues() entry that wraps around the entire string
+                strInput = strInput.TrimStartOnce("FixedValues(", true).TrimEndOnce(')');
+                int intIndexInner = strInput.IndexOfAny(s_achrOpenParenthesesComma);
+                if (intIndexInner < 0)
+                    return strInput;
+                return ProcessFixedValuesStringCore(strInput, funcRating(token), intIndexInner, token);
+            }
+            string strFirstPart = strInput.Substring(0, intFixedValuesIndex);
+            string strSecondPart = strInput.Substring(intFixedValuesIndex + 13);
+            int intIndex = strSecondPart.IndexOfAny(s_achrParentheses);
+            if (intIndex < 0)
+            {
+                intIndex = strSecondPart.IndexOfAny(s_achrOpenParenthesesComma);
+                if (intIndex < 0)
+                    return strFirstPart + strSecondPart;
+                int intRatingInner = funcRating(token);
+                return strFirstPart + ProcessFixedValuesString(ProcessFixedValuesStringCore(strSecondPart, intRatingInner, intIndex, token), intRatingInner, token);
+            }
+            if (strSecondPart[intIndex] != ')')
+            {
+                int intNumParentheses = 1;
+                while (intNumParentheses > 0)
+                {
+                    token.ThrowIfCancellationRequested();
+                    intIndex = strSecondPart.IndexOfAny(s_achrParentheses, intIndex);
+                    if (intIndex < 0)
+                        break;
+                    switch (strSecondPart[intIndex])
+                    {
+                        case '(':
+                            ++intNumParentheses;
+                            break;
+                        case ')':
+                            --intNumParentheses;
+                            break;
+                    }
+                    ++intIndex;
+                    if (intNumParentheses == 0)
+                    {
+                        intIndex = strSecondPart.IndexOfAny(s_achrParentheses, intIndex);
+                        if (intIndex < 0 || strSecondPart[intIndex] == ')')
+                            break;
+                        ++intIndex;
+                        ++intNumParentheses;
+                    }
+                }
+
+                if (intIndex < 0)
+                {
+                    intIndex = strSecondPart.IndexOfAny(s_achrOpenParenthesesComma);
+                    if (intIndex < 0)
+                        return strFirstPart + strSecondPart;
+                    int intRatingInner = funcRating(token);
+                    return strFirstPart + ProcessFixedValuesString(ProcessFixedValuesStringCore(strSecondPart, intRatingInner, intIndex, token), intRatingInner, token);
+                }
+            }
+
+            // Simple case: we just have to process the entire second half of the string as a single FixedValues
+            if (intIndex + 1 >= strSecondPart.Length)
+            {
+                strSecondPart = strSecondPart.Substring(0, intIndex);
+                intIndex = strSecondPart.IndexOfAny(s_achrOpenParenthesesComma);
+                if (intIndex < 0)
+                    return strFirstPart + strSecondPart;
+                int intRatingInner = funcRating(token);
+                return strFirstPart + ProcessFixedValuesString(ProcessFixedValuesStringCore(strSecondPart, intRatingInner, intIndex, token), intRatingInner, token);
+            }
+
+            string strSecondPartA = strSecondPart.Substring(0, intIndex);
+            string strSecondPartB = intIndex + 2 < strSecondPart.Length ? strSecondPart.Substring(intIndex + 2) : string.Empty;
+            intIndex = strSecondPartA.IndexOfAny(s_achrOpenParenthesesComma);
+            if (intIndex < 0)
+                return strFirstPart + strSecondPartA + strSecondPartB;
+            int intRating = funcRating(token);
+            return strFirstPart + ProcessFixedValuesString(ProcessFixedValuesStringCore(strSecondPartA, intRating, intIndex, token), intRating, token) + ProcessFixedValuesString(strSecondPartB, intRating, token);
         }
 
         /// <summary>
@@ -5466,7 +8226,7 @@ namespace Chummer
                 int intIndexInner = strInput.IndexOfAny(s_achrOpenParenthesesComma);
                 if (intIndexInner < 0)
                     return strInput;
-                return ProcessFixedValuesStringCore(strInput, await funcRating().ConfigureAwait(false), intIndexInner);
+                return ProcessFixedValuesStringCore(strInput, await funcRating().ConfigureAwait(false), intIndexInner, token);
             }
             string strFirstPart = strInput.Substring(0, intFixedValuesIndex);
             string strSecondPart = strInput.Substring(intFixedValuesIndex + 13);
@@ -5477,13 +8237,14 @@ namespace Chummer
                 if (intIndex < 0)
                     return strFirstPart + strSecondPart;
                 int intRatingInner = await funcRating().ConfigureAwait(false);
-                return strFirstPart + ProcessFixedValuesString(ProcessFixedValuesStringCore(strSecondPart, intRatingInner, intIndex), intRatingInner);
+                return strFirstPart + ProcessFixedValuesString(ProcessFixedValuesStringCore(strSecondPart, intRatingInner, intIndex, token), intRatingInner, token);
             }
             if (strSecondPart[intIndex] != ')')
             {
                 int intNumParentheses = 1;
                 while (intNumParentheses > 0)
                 {
+                    token.ThrowIfCancellationRequested();
                     intIndex = strSecondPart.IndexOfAny(s_achrParentheses, intIndex);
                     if (intIndex < 0)
                         break;
@@ -5513,7 +8274,7 @@ namespace Chummer
                     if (intIndex < 0)
                         return strFirstPart + strSecondPart;
                     int intRatingInner = await funcRating().ConfigureAwait(false);
-                    return strFirstPart + ProcessFixedValuesString(ProcessFixedValuesStringCore(strSecondPart, intRatingInner, intIndex), intRatingInner);
+                    return strFirstPart + ProcessFixedValuesString(ProcessFixedValuesStringCore(strSecondPart, intRatingInner, intIndex, token), intRatingInner, token);
                 }
             }
 
@@ -5525,7 +8286,7 @@ namespace Chummer
                 if (intIndex < 0)
                     return strFirstPart + strSecondPart;
                 int intRatingInner = await funcRating().ConfigureAwait(false);
-                return strFirstPart + ProcessFixedValuesString(ProcessFixedValuesStringCore(strSecondPart, intRatingInner, intIndex), intRatingInner);
+                return strFirstPart + ProcessFixedValuesString(ProcessFixedValuesStringCore(strSecondPart, intRatingInner, intIndex, token), intRatingInner, token);
             }
 
             string strSecondPartA = strSecondPart.Substring(0, intIndex);
@@ -5534,11 +8295,106 @@ namespace Chummer
             if (intIndex < 0)
                 return strFirstPart + strSecondPartA + strSecondPartB;
             int intRating = await funcRating().ConfigureAwait(false);
-            return strFirstPart + ProcessFixedValuesString(ProcessFixedValuesStringCore(strSecondPartA, intRating, intIndex), intRating) + ProcessFixedValuesString(strSecondPartB, intRating);
+            return strFirstPart + ProcessFixedValuesString(ProcessFixedValuesStringCore(strSecondPartA, intRating, intIndex, token), intRating, token) + ProcessFixedValuesString(strSecondPartB, intRating, token);
         }
 
-        private static string ProcessFixedValuesStringCore(this string strInput, int intRating, int intIndex)
+        /// <summary>
+        /// Processes a string containing one or more FixedValues elements to return the appropriate value based on the input rating.
+        /// Is also able to handle cases where there are functions with commas inside of the FixedValues string.
+        /// </summary>
+        /// <param name="strInput">String to process (should not have FixedValues trimmed).</param>
+        /// <param name="funcRating">Function to get the rating to use for FixedValues.</param>
+        /// <param name="token">Cancellation token to listen to.</param>
+        public static async Task<string> ProcessFixedValuesStringAsync(this string strInput, Func<CancellationToken, Task<int>> funcRating, CancellationToken token = default)
         {
+            token.ThrowIfCancellationRequested();
+            if (string.IsNullOrEmpty(strInput))
+                return string.Empty;
+            int intFixedValuesIndex = strInput.IndexOf("FixedValues(", StringComparison.Ordinal);
+            if (intFixedValuesIndex < 0)
+                return strInput;
+            if (intFixedValuesIndex == 0 && strInput[strInput.Length - 1] == ')' && strInput.LastIndexOf("FixedValues(", StringComparison.Ordinal) == 0)
+            {
+                // Simple case that is the most common, so handle separately: single FixedValues() entry that wraps around the entire string
+                strInput = strInput.TrimStartOnce("FixedValues(", true).TrimEndOnce(')');
+                int intIndexInner = strInput.IndexOfAny(s_achrOpenParenthesesComma);
+                if (intIndexInner < 0)
+                    return strInput;
+                return ProcessFixedValuesStringCore(strInput, await funcRating(token).ConfigureAwait(false), intIndexInner, token);
+            }
+            string strFirstPart = strInput.Substring(0, intFixedValuesIndex);
+            string strSecondPart = strInput.Substring(intFixedValuesIndex + 13);
+            int intIndex = strSecondPart.IndexOfAny(s_achrParentheses);
+            if (intIndex < 0)
+            {
+                intIndex = strSecondPart.IndexOfAny(s_achrOpenParenthesesComma);
+                if (intIndex < 0)
+                    return strFirstPart + strSecondPart;
+                int intRatingInner = await funcRating(token).ConfigureAwait(false);
+                return strFirstPart + ProcessFixedValuesString(ProcessFixedValuesStringCore(strSecondPart, intRatingInner, intIndex, token), intRatingInner, token);
+            }
+            if (strSecondPart[intIndex] != ')')
+            {
+                int intNumParentheses = 1;
+                while (intNumParentheses > 0)
+                {
+                    token.ThrowIfCancellationRequested();
+                    intIndex = strSecondPart.IndexOfAny(s_achrParentheses, intIndex);
+                    if (intIndex < 0)
+                        break;
+                    switch (strSecondPart[intIndex])
+                    {
+                        case '(':
+                            ++intNumParentheses;
+                            break;
+                        case ')':
+                            --intNumParentheses;
+                            break;
+                    }
+                    ++intIndex;
+                    if (intNumParentheses == 0)
+                    {
+                        intIndex = strSecondPart.IndexOfAny(s_achrParentheses, intIndex);
+                        if (intIndex < 0 || strSecondPart[intIndex] == ')')
+                            break;
+                        ++intIndex;
+                        ++intNumParentheses;
+                    }
+                }
+
+                if (intIndex < 0)
+                {
+                    intIndex = strSecondPart.IndexOfAny(s_achrOpenParenthesesComma);
+                    if (intIndex < 0)
+                        return strFirstPart + strSecondPart;
+                    int intRatingInner = await funcRating(token).ConfigureAwait(false);
+                    return strFirstPart + ProcessFixedValuesString(ProcessFixedValuesStringCore(strSecondPart, intRatingInner, intIndex, token), intRatingInner, token);
+                }
+            }
+
+            // Simple case: we just have to process the entire second half of the string as a single FixedValues
+            if (intIndex + 1 >= strSecondPart.Length)
+            {
+                strSecondPart = strSecondPart.Substring(0, intIndex);
+                intIndex = strSecondPart.IndexOfAny(s_achrOpenParenthesesComma);
+                if (intIndex < 0)
+                    return strFirstPart + strSecondPart;
+                int intRatingInner = await funcRating(token).ConfigureAwait(false);
+                return strFirstPart + ProcessFixedValuesString(ProcessFixedValuesStringCore(strSecondPart, intRatingInner, intIndex, token), intRatingInner, token);
+            }
+
+            string strSecondPartA = strSecondPart.Substring(0, intIndex);
+            string strSecondPartB = intIndex + 2 < strSecondPart.Length ? strSecondPart.Substring(intIndex + 2) : string.Empty;
+            intIndex = strSecondPartA.IndexOfAny(s_achrOpenParenthesesComma);
+            if (intIndex < 0)
+                return strFirstPart + strSecondPartA + strSecondPartB;
+            int intRating = await funcRating(token).ConfigureAwait(false);
+            return strFirstPart + ProcessFixedValuesString(ProcessFixedValuesStringCore(strSecondPartA, intRating, intIndex, token), intRating, token) + ProcessFixedValuesString(strSecondPartB, intRating, token);
+        }
+
+        private static string ProcessFixedValuesStringCore(this string strInput, int intRating, int intIndex, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
             if (string.IsNullOrEmpty(strInput))
                 return string.Empty;
             if (intIndex < 0)
@@ -5557,6 +8413,7 @@ namespace Chummer
                 int intNumParentheses = 1;
                 while (intNumParentheses > 0)
                 {
+                    token.ThrowIfCancellationRequested();
                     intIndex = strInput.LastIndexOfAny(s_achrParentheses, 0, intIndex + 1);
                     // Unclosed parantheses before our last comma, so just seek to last comma and split from there
                     if (intIndex <= 0)
@@ -5596,6 +8453,7 @@ namespace Chummer
                     int intNumParentheses = 1;
                     while (intNumParentheses > 0)
                     {
+                        token.ThrowIfCancellationRequested();
                         intIndex = strInput.IndexOfAny(s_achrParentheses, intIndex);
                         // Unclosed parantheses before our first comma, so return the entire string
                         if (intIndex < 0 || intIndex == intInputLength - 1)
@@ -5631,6 +8489,7 @@ namespace Chummer
                     int intLastCommaIndex = intIndex;
                     for (int intCurrentCount = 2; intCurrentCount <= intRating; intCurrentCount++)
                     {
+                        token.ThrowIfCancellationRequested();
                         intIndex = strInput.IndexOfAny(s_achrOpenParenthesesComma, intIndex + 1);
                         if (intIndex < 0 || intIndex == intInputLength - 1)
                             return strInput.Substring(intLastCommaIndex + 1);
@@ -5646,6 +8505,7 @@ namespace Chummer
                             int intNumParentheses = 1;
                             while (intNumParentheses > 0)
                             {
+                                token.ThrowIfCancellationRequested();
                                 intIndex = strInput.IndexOfAny(s_achrParentheses, intIndex);
                                 // Unclosed parantheses before our first comma, so skip directly to next comma
                                 if (intIndex < 0 || intIndex == intInputLength - 1)
@@ -5757,7 +8617,7 @@ namespace Chummer
                 return string.Empty;
             }
 
-            Match objMatch = s_RtfStripperRegex.Value.Match(inputRtf);
+            Match objMatch = s_RgxRtfTagStripper.Value.Match(inputRtf);
 
             if (!objMatch.Success)
             {
@@ -5914,13 +8774,13 @@ namespace Chummer
             }
         }
 
-        private static readonly Lazy<Regex> s_RtfStripperRegex = new Lazy<Regex>(() => new Regex(
+        private static readonly Lazy<Regex> s_RgxRtfTagStripper = new Lazy<Regex>(() => new Regex(
             @"\\([a-z]{1,32})(-?\d{1,10})?[ ]?|\\'([0-9a-f]{2})|\\([^a-z])|([{}])|[\r\n]+|(.)",
-            RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.CultureInvariant | RegexOptions.Compiled));
+            RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.CultureInvariant | RegexOptions.Compiled, TimeSpan.FromMinutes(1)));
 
-        private static readonly Lazy<Regex> s_RtfColorsRegex = new Lazy<Regex>(() => new Regex(
+        private static readonly Lazy<Regex> s_RgxRtfColors = new Lazy<Regex>(() => new Regex(
             @"\\red(\d+)\\green(\d+)\\blue(\d+);",
-            RegexOptions.CultureInvariant | RegexOptions.Compiled));
+            RegexOptions.CultureInvariant | RegexOptions.Compiled, TimeSpan.FromMinutes(1)));
 
         private static readonly IReadOnlyCollection<string> s_SetRtfDestinations = new HashSet<string>
         {
@@ -5966,7 +8826,9 @@ namespace Chummer
             "xmlopen"
         };
 
+#pragma warning disable CA1859 // Use concrete types when possible for improved performance
         private static readonly IReadOnlyDictionary<string, string> s_DicSpecialRtfCharacters = new Dictionary<string, string>
+#pragma warning restore CA1859 // Use concrete types when possible for improved performance
         {
             {"par", "\n"},
             {"sect", "\n\n"},

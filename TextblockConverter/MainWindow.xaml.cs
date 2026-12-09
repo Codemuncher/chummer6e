@@ -303,7 +303,7 @@ namespace WpfApplication1
             // Create the default critter tab bonus.
             XmlElement xmlBonusNode = doc.CreateElement("bonus");
             XmlElement xmlChildNode = doc.CreateElement("enabletab");
-            XmlNode xmlTabNode = doc.CreateElement("name");
+            XmlElement xmlTabNode = doc.CreateElement("name");
             xmlTabNode.InnerText = "critter";
             xmlChildNode.AppendChild(xmlTabNode);
             xmlBonusNode.AppendChild(xmlChildNode);
@@ -353,12 +353,12 @@ namespace WpfApplication1
             return ret;
         }
 
-        private void CreateSpirit(object sender, RoutedEventArgs e)
+        private void CreateSpirit(object _, RoutedEventArgs e)
         {
             ConvertString(false);
         }
 
-        private void CreateCritter(object sender, RoutedEventArgs e)
+        private void CreateCritter(object _, RoutedEventArgs e)
         {
             ConvertString();
         }

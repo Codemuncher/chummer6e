@@ -333,6 +333,9 @@ namespace Chummer.Backend.Skills
                 {
                     DefaultAttribute = CharacterObject.GetAttribute(strAttribute) != null ? strAttribute : "LOG";
                 }
+
+                string strCanDefault = xmlSkillNode.SelectSingleNodeAndCacheExpression("default")?.Value;
+                Default = strCanDefault == bool.TrueString;
             }
         }
 
@@ -374,6 +377,9 @@ namespace Chummer.Backend.Skills
                             ? strAttribute
                             : "LOG", token).ConfigureAwait(false);
                 }
+
+                string strCanDefault = xmlSkillNode.SelectSingleNodeAndCacheExpression("default", token)?.Value;
+                await SetDefaultAsync(strCanDefault == bool.TrueString, token).ConfigureAwait(false);
             }
             finally
             {
@@ -677,6 +683,28 @@ namespace Chummer.Backend.Skills
                         }
                         else
                             OnPropertyChanged();
+
+                        // Language skills are defaultable by RAW, knowledge skills are not
+                        if ((value == "Language") != (strOldType == "Language"))
+                        {
+                            if (SkillId == Guid.Empty)
+                                Default = value == "Language";
+                            else
+                            {
+                                // Don't override data-defined defaultable entry if it exists and would apply
+                                XPathNavigator xmlDataNode = this.GetNodeXPath();
+                                if (xmlDataNode != null)
+                                {
+                                    string strTypeDataNode = xmlDataNode.SelectSingleNodeAndCacheExpression("category")?.Value ?? string.Empty;
+                                    if (strTypeDataNode != value)
+                                        Default = value == "Language";
+                                    else
+                                        Default = xmlDataNode.SelectSingleNodeAndCacheExpression("default")?.Value == bool.TrueString;
+                                }
+                                else
+                                    Default = value == "Language";
+                            }
+                        }
                     }
                 }
             }
@@ -759,6 +787,28 @@ namespace Chummer.Backend.Skills
                     }
                     else
                         await OnPropertyChangedAsync(nameof(Type), token).ConfigureAwait(false);
+
+                    // Language skills are defaultable by RAW, knowledge skills are not
+                    if ((value == "Language") != (strOldType == "Language"))
+                    {
+                        if (await GetSkillIdAsync(token).ConfigureAwait(false) == Guid.Empty)
+                            await SetDefaultAsync(value == "Language", token).ConfigureAwait(false);
+                        else
+                        {
+                            // Don't override data-defined defaultable entry if it exists and would apply
+                            XPathNavigator xmlDataNode = await this.GetNodeXPathAsync(token).ConfigureAwait(false);
+                            if (xmlDataNode != null)
+                            {
+                                string strTypeDataNode = xmlDataNode.SelectSingleNodeAndCacheExpression("category", token)?.Value ?? string.Empty;
+                                if (strTypeDataNode != value)
+                                    await SetDefaultAsync(value == "Language", token).ConfigureAwait(false);
+                                else
+                                    await SetDefaultAsync(xmlDataNode.SelectSingleNodeAndCacheExpression("default", token)?.Value == bool.TrueString, token).ConfigureAwait(false);
+                            }
+                            else
+                                await SetDefaultAsync(value == "Language", token).ConfigureAwait(false);
+                        }
+                    }
                 }
                 finally
                 {
@@ -1039,7 +1089,7 @@ namespace Chummer.Backend.Skills
                         decMultiplier *= objImprovement.Value / 100.0m;
                 }
                 int intSpecCount = await GetBuyWithKarmaAsync(token).ConfigureAwait(false)
-                    ? await Specializations.CountAsync(async objSpec => !await objSpec.GetFreeAsync(token).ConfigureAwait(false), token: token).ConfigureAwait(false)
+                    ? await Specializations.CountAsync(async (objSpec, t) => !await objSpec.GetFreeAsync(t).ConfigureAwait(false), token: token).ConfigureAwait(false)
                     : 0;
                 decimal decSpecCost = intSpecCount *
                                       await CharacterObjectSettings.GetKarmaKnowledgeSpecializationAsync(token).ConfigureAwait(false);
@@ -1318,7 +1368,7 @@ namespace Chummer.Backend.Skills
                 int intBasePoints = await GetBasePointsAsync(token).ConfigureAwait(false);
                 int cost = intBasePoints;
                 if (!IsExoticSkill && !await GetBuyWithKarmaAsync(token).ConfigureAwait(false))
-                    cost += await Specializations.CountAsync(async x => !await x.GetFreeAsync(token).ConfigureAwait(false), token: token).ConfigureAwait(false);
+                    cost += await Specializations.CountAsync(async (x, t) => !await x.GetFreeAsync(t).ConfigureAwait(false), token: token).ConfigureAwait(false);
 
                 string strDictionaryKey = await GetDictionaryKeyAsync(token).ConfigureAwait(false);
                 decimal decExtra = 0;
@@ -1480,7 +1530,7 @@ namespace Chummer.Backend.Skills
                     xmlNode.TryGetInt32FieldQuickly("base", ref intBase);
                     if (intKarma == 0 && intBase == 0 &&
                         await (await (await CharacterObject.GetSkillsSectionAsync(token).ConfigureAwait(false)).GetKnowledgeSkillsAsync(token).ConfigureAwait(false))
-                            .CountAsync(x => x.GetIsNativeLanguageAsync(token), token).ConfigureAwait(false) < 1 +
+                            .CountAsync((x, t) => x.GetIsNativeLanguageAsync(t), token).ConfigureAwait(false) < 1 +
                         await ImprovementManager.ValueOfAsync(CharacterObject, Improvement.ImprovementType.NativeLanguageLimit, token: token).ConfigureAwait(false))
                         blnTemp = true;
                 }

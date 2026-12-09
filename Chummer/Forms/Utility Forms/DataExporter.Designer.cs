@@ -125,6 +125,7 @@ namespace Chummer
             this.imgSheetLanguageFlag.SizeMode = System.Windows.Forms.PictureBoxSizeMode.CenterImage;
             this.imgSheetLanguageFlag.TabIndex = 106;
             this.imgSheetLanguageFlag.TabStop = false;
+            this.imgSheetLanguageFlag.DpiChangedAfterParent += new System.EventHandler(this.imgSheetLanguageFlag_DpiChangedAfterParent);
             // 
             // gpbCustomData
             // 
@@ -298,6 +299,11 @@ namespace Chummer
             this.nudMaxAvail.Name = "nudMaxAvail";
             this.nudMaxAvail.Size = new System.Drawing.Size(120, 20);
             this.nudMaxAvail.TabIndex = 0;
+            this.nudMaxAvail.Value = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
             // 
             // cboGamePlay
             // 

@@ -123,7 +123,7 @@ namespace Chummer.Backend.Equipment
             _guiID = Guid.NewGuid();
             _objCharacter = objCharacter;
             _lstGear = new TaggedObservableCollection<Gear>(objCharacter.LockObject);
-            _lstGear.AddTaggedCollectionChanged(this, MatrixAttributeChildrenOnCollectionChanged);
+            _lstGear.AddTaggedCollectionChanged(this, GearChildrenOnCollectionChanged);
             _lstWeapons = new TaggedObservableCollection<Weapon>(objCharacter.LockObject);
             _lstWeapons.AddTaggedCollectionChanged(this, MatrixAttributeChildrenOnCollectionChanged);
             _lstVehicleMods = new TaggedObservableCollection<VehicleMod>(objCharacter.LockObject);
@@ -201,6 +201,35 @@ namespace Chummer.Backend.Equipment
             }
         }
 
+        private async Task GearChildrenOnCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            if (e.Action == NotifyCollectionChangedAction.Move)
+                return;
+            switch (e.Action)
+            {
+                case NotifyCollectionChangedAction.Add:
+                    foreach (Gear objNewItem in e.NewItems)
+                        await objNewItem.SetParentAsync(this, token).ConfigureAwait(false);
+                    break;
+
+                case NotifyCollectionChangedAction.Remove:
+                    foreach (Gear objOldItem in e.OldItems)
+                        await objOldItem.SetParentAsync(null, token).ConfigureAwait(false);
+                    break;
+
+                case NotifyCollectionChangedAction.Replace:
+                    foreach (Gear objOldItem in e.OldItems)
+                        await objOldItem.SetParentAsync(null, token).ConfigureAwait(false);
+                    foreach (Gear objNewItem in e.NewItems)
+                        await objNewItem.SetParentAsync(this, token).ConfigureAwait(false);
+                    break;
+            }
+
+            if (!_blnSkipEvents)
+                await this.RefreshMatrixAttributeArrayAsync(_objCharacter, token).ConfigureAwait(false);
+        }
+
         private Task MatrixAttributeChildrenOnCollectionChanged(object sender, NotifyCollectionChangedEventArgs e, CancellationToken token = default)
         {
             if (token.IsCancellationRequested)
@@ -223,8 +252,8 @@ namespace Chummer.Backend.Equipment
         public void Create(XmlNode objXmlVehicle, bool blnSkipCost = false, bool blnCreateChildren = true,
             bool blnCreateImprovements = true, bool blnSkipSelectForms = false, bool blnForSelectForm = false, CancellationToken token = default)
         {
-            Utils.SafelyRunSynchronously(() => CreateCoreAsync(true, objXmlVehicle, blnSkipCost, blnCreateChildren,
-                blnCreateImprovements, blnSkipSelectForms, blnForSelectForm, token), token);
+            Utils.SafelyRunSynchronously(t => CreateCoreAsync(true, objXmlVehicle, blnSkipCost, blnCreateChildren,
+                blnCreateImprovements, blnSkipSelectForms, blnForSelectForm, t), token);
         }
 
         /// <summary>
@@ -394,16 +423,16 @@ namespace Chummer.Backend.Equipment
                             decMax = 1000000;
                         if (blnSync)
                         {
+                            string strDescription = StringExtensions.FastFormat(
+                                           LanguageManager.GetString("String_SelectVariableCost", token: token),
+                                           CurrentDisplayNameShort);
                             using (ThreadSafeForm<SelectNumber> frmPickNumber
                                    // ReSharper disable once MethodHasAsyncOverloadWithCancellation
                                    = ThreadSafeForm<SelectNumber>.Get(() => new SelectNumber(_objCharacter.Settings.MaxNuyenDecimals)
                                    {
                                        Minimum = decMin,
                                        Maximum = decMax,
-                                       Description = string.Format(
-                                           GlobalSettings.CultureInfo,
-                                           LanguageManager.GetString("String_SelectVariableCost", token: token),
-                                           CurrentDisplayNameShort),
+                                       Description = strDescription,
                                        AllowCancel = false
                                    }))
                             {
@@ -418,8 +447,7 @@ namespace Chummer.Backend.Equipment
                         }
                         else
                         {
-                            string strDescription = string.Format(
-                                GlobalSettings.CultureInfo,
+                            string strDescription = StringExtensions.FastFormat(
                                 await LanguageManager.GetStringAsync("String_SelectVariableCost", token: token).ConfigureAwait(false),
                                 await GetCurrentDisplayNameShortAsync(token).ConfigureAwait(false));
                             int intDecimalPlaces = await (await _objCharacter.GetSettingsAsync(token).ConfigureAwait(false)).GetMaxNuyenDecimalsAsync(token).ConfigureAwait(false);
@@ -746,14 +774,10 @@ namespace Chummer.Backend.Equipment
                                     if (blnSync
                                             // ReSharper disable once MethodHasAsyncOverloadWithCancellation
                                             ? objGear.CreateFromNode(objXmlDocument, objXmlVehicleGear, lstWeapons,
-                                                blnCreateImprovements, blnSkipSelectForms)
+                                                blnCreateImprovements, blnSkipSelectForms, this)
                                             : await objGear.CreateFromNodeAsync(objXmlDocument, objXmlVehicleGear,
-                                                lstWeapons, blnCreateImprovements, blnSkipSelectForms, token).ConfigureAwait(false))
+                                                lstWeapons, blnCreateImprovements, blnSkipSelectForms, this, token).ConfigureAwait(false))
                                     {
-                                        if (blnSync)
-                                            objGear.Parent = this;
-                                        else
-                                            await objGear.SetParentAsync(this, token).ConfigureAwait(false);
                                         objGear.ParentID = InternalId;
                                         if (blnSync)
                                             // ReSharper disable once MethodHasAsyncOverloadWithCancellation
@@ -863,11 +887,11 @@ namespace Chummer.Backend.Equipment
                                                             !string.IsNullOrEmpty(x.WeaponMountCategories) &&
                                                             x.WeaponMountCategories.Contains(objWeapon.SizeCategory) &&
                                                             x.Weapons.Count == 0)
-                                                        : await _lstVehicleMods.FirstOrDefaultAsync(async x =>
+                                                        : await _lstVehicleMods.FirstOrDefaultAsync(async (x, t) =>
                                                             x.Name.Contains("Weapon Mount") ||
                                                             !string.IsNullOrEmpty(x.WeaponMountCategories) &&
                                                             x.WeaponMountCategories.Contains(objWeapon.SizeCategory) &&
-                                                            await x.Weapons.GetCountAsync(token).ConfigureAwait(false) == 0, token).ConfigureAwait(false)) ??
+                                                            await x.Weapons.GetCountAsync(t).ConfigureAwait(false) == 0, token).ConfigureAwait(false)) ??
                                                     (blnSync
                                                         ? _lstVehicleMods.FirstOrDefault(x =>
                                                             x.Name.Contains("Weapon Mount") ||
@@ -898,49 +922,9 @@ namespace Chummer.Backend.Equipment
                             }
 
                             // Look for Weapon Accessories.
-                            XmlElement xmlAccessories = objXmlWeapon["accessories"];
-                            if (xmlAccessories != null)
-                            {
-                                foreach (XmlNode objXmlAccessory in xmlAccessories.SelectNodes("accessory"))
-                                {
-                                    string strAccessoryName = objXmlWeapon["name"]?.InnerTextViaPool(token);
-                                    if (string.IsNullOrEmpty(strAccessoryName))
-                                        continue;
-                                    XmlNode objXmlAccessoryNode = objXmlWeaponDocument.TryGetNodeByNameOrId("/chummer/accessories/accessory", strAccessoryName);
-                                    string strMount = "Internal";
-                                    objXmlAccessory.TryGetStringFieldQuickly("mount", ref strMount);
-                                    string strExtraMount = "None";
-                                    objXmlAccessory.TryGetStringFieldQuickly("extramount", ref strExtraMount);
-                                    WeaponAccessory objMod = new WeaponAccessory(_objCharacter);
-                                    try
-                                    {
-                                        if (blnSync)
-                                            // ReSharper disable once MethodHasAsyncOverload
-                                            objMod.Create(objXmlAccessoryNode,
-                                                new ValueTuple<string, string>(strMount, strExtraMount), 0, blnSkipCost,
-                                                blnCreateChildren, !blnSkipSelectForms && blnCreateImprovements, token);
-                                        else
-                                            await objMod.CreateAsync(objXmlAccessoryNode,
-                                                new ValueTuple<string, string>(strMount, strExtraMount), 0, blnSkipCost,
-                                                blnCreateChildren, !blnSkipSelectForms && blnCreateImprovements, token).ConfigureAwait(false);
-                                        objMod.Cost = "0";
-                                        if (blnSync)
-                                            // ReSharper disable once MethodHasAsyncOverloadWithCancellation
-                                            objWeapon.WeaponAccessories.Add(objMod);
-                                        else
-                                            await objWeapon.WeaponAccessories.AddAsync(objMod, token).ConfigureAwait(false);
-                                    }
-                                    catch
-                                    {
-                                        if (blnSync)
-                                            // ReSharper disable once MethodHasAsyncOverloadWithCancellation
-                                            objMod.DeleteWeaponAccessory();
-                                        else
-                                            await objMod.DeleteWeaponAccessoryAsync(token: CancellationToken.None).ConfigureAwait(false);
-                                        throw;
-                                    }
-                                }
-                            }
+                            await objWeapon.AddIncludedWeaponAccessoriesAsync(blnSync, objXmlWeapon["accessories"],
+                                objXmlWeaponDocument, blnSkipCost, blnCreateChildren,
+                                !blnSkipSelectForms && blnCreateImprovements, token).ConfigureAwait(false);
                         }
                         catch
                         {
@@ -1080,9 +1064,9 @@ namespace Chummer.Backend.Equipment
         /// </summary>
         /// <param name="objNode">XmlNode to load.</param>
         /// <param name="blnCopy">Are we loading a copy of an existing Vehicle?</param>
-        public void Load(XmlNode objNode, bool blnCopy = false)
+        public void Load(XmlNode objNode, bool blnCopy = false, CancellationToken token = default)
         {
-            Utils.SafelyRunSynchronously(() => LoadCoreAsync(true, objNode, blnCopy));
+            Utils.SafelyRunSynchronously(t => LoadCoreAsync(true, objNode, blnCopy, t), token);
         }
 
         /// <summary>
@@ -1276,8 +1260,8 @@ namespace Chummer.Backend.Equipment
                             try
                             {
                                 objMod.Parent = this;
-                                // ReSharper disable once MethodHasAsyncOverloadWithCancellation
-                                objMod.Load(nodChild, blnCopy);
+                                // ReSharper disable once MethodHasAsyncOverload
+                                objMod.Load(nodChild, blnCopy, token);
                                 // ReSharper disable once MethodHasAsyncOverloadWithCancellation
                                 _lstVehicleMods.Add(objMod);
                             }
@@ -1325,11 +1309,10 @@ namespace Chummer.Backend.Equipment
                             Gear objGear = new Gear(_objCharacter);
                             try
                             {
-                                // ReSharper disable once MethodHasAsyncOverloadWithCancellation
-                                objGear.Load(nodChild, blnCopy);
+                                // ReSharper disable once MethodHasAsyncOverload
+                                objGear.Load(nodChild, blnCopy, token);
                                 // ReSharper disable once MethodHasAsyncOverloadWithCancellation
                                 _lstGear.Add(objGear);
-                                objGear.Parent = this;
                             }
                             catch
                             {
@@ -1348,7 +1331,6 @@ namespace Chummer.Backend.Equipment
                             {
                                 await objGear.LoadAsync(nodChild, blnCopy, token).ConfigureAwait(false);
                                 await _lstGear.AddAsync(objGear, token).ConfigureAwait(false);
-                                await objGear.SetParentAsync(this, token).ConfigureAwait(false);
                             }
                             catch
                             {
@@ -1371,8 +1353,8 @@ namespace Chummer.Backend.Equipment
                         try
                         {
                             objWeapon.ParentVehicle = this;
-                            // ReSharper disable once MethodHasAsyncOverloadWithCancellation
-                            objWeapon.Load(nodChild, blnCopy);
+                            // ReSharper disable once MethodHasAsyncOverload
+                            objWeapon.Load(nodChild, blnCopy, token);
                             // ReSharper disable once MethodHasAsyncOverloadWithCancellation
                             _lstWeapons.Add(objWeapon);
                         }
@@ -1415,8 +1397,8 @@ namespace Chummer.Backend.Equipment
                     {
                         try
                         {
-                            // ReSharper disable once MethodHasAsyncOverloadWithCancellation
-                            if (wm.Load(nodChild, blnCopy))
+                            // ReSharper disable once MethodHasAsyncOverload
+                            if (wm.Load(nodChild, blnCopy, token))
                                 // ReSharper disable once MethodHasAsyncOverloadWithCancellation
                                 WeaponMounts.Add(wm);
                             else
@@ -1537,36 +1519,8 @@ namespace Chummer.Backend.Equipment
                                                     }
 
                                                     // Look for Weapon Accessories.
-                                                    XmlElement xmlAccessories = objXmlWeapon["accessories"];
-                                                    if (xmlAccessories != null)
-                                                    {
-                                                        foreach (XmlNode objXmlAccessory in xmlAccessories.SelectNodes("accessory"))
-                                                        {
-                                                            string strAccessoryName = objXmlWeapon["name"]?.InnerTextViaPool(token);
-                                                            if (string.IsNullOrEmpty(strAccessoryName))
-                                                                continue;
-                                                            XmlNode objXmlAccessoryNode = objXmlWeaponDocument.TryGetNodeByNameOrId("/chummer/accessories/accessory", strAccessoryName);
-                                                            string strMount = "Internal";
-                                                            objXmlAccessory.TryGetStringFieldQuickly("mount", ref strMount);
-                                                            string strExtraMount = "None";
-                                                            objXmlAccessory.TryGetStringFieldQuickly("extramount", ref strExtraMount);
-                                                            WeaponAccessory objMod = new WeaponAccessory(_objCharacter);
-                                                            try
-                                                            {
-                                                                // ReSharper disable once MethodHasAsyncOverload
-                                                                objMod.Create(objXmlAccessoryNode, new ValueTuple<string, string>(strMount, strExtraMount), 0, token: token);
-                                                                objMod.Cost = "0";
-                                                                // ReSharper disable once MethodHasAsyncOverloadWithCancellation
-                                                                objWeapon.WeaponAccessories.Add(objMod);
-                                                            }
-                                                            catch
-                                                            {
-                                                                // ReSharper disable once MethodHasAsyncOverloadWithCancellation
-                                                                objMod.DeleteWeaponAccessory();
-                                                                throw;
-                                                            }
-                                                        }
-                                                    }
+                                                    await objWeapon.AddIncludedWeaponAccessoriesAsync(true, objXmlWeapon["accessories"],
+                                                        objXmlWeaponDocument, false, true, true, token).ConfigureAwait(false);
                                                 }
                                                 catch
                                                 {
@@ -1654,7 +1608,7 @@ namespace Chummer.Backend.Equipment
                                                     objWeapon.Cost = "0";
 
                                                     // Find the first free Weapon Mount in the Vehicle.
-                                                    await WeaponMounts.ForEachWithBreakAsync(async objWeaponMount =>
+                                                    await WeaponMounts.ForEachWithBreakAsync(async (objWeaponMount, t) =>
                                                     {
                                                         if (objWeaponMount.IsWeaponsFull)
                                                             return true;
@@ -1664,16 +1618,16 @@ namespace Chummer.Backend.Equipment
                                                             !string.IsNullOrEmpty(objWeaponMount.AllowedWeaponCategories))
                                                             return true;
                                                         blnAttached = true;
-                                                        await objWeaponMount.Weapons.AddAsync(objWeapon, token).ConfigureAwait(false);
+                                                        await objWeaponMount.Weapons.AddAsync(objWeapon, t).ConfigureAwait(false);
                                                         foreach (Weapon objSubWeapon in lstSubWeapons)
-                                                            await objWeaponMount.Weapons.AddAsync(objSubWeapon, token).ConfigureAwait(false);
+                                                            await objWeaponMount.Weapons.AddAsync(objSubWeapon, t).ConfigureAwait(false);
                                                         return false;
                                                     }, token).ConfigureAwait(false);
 
                                                     // If a free Weapon Mount could not be found, just attach it to the first one found and let the player deal with it.
                                                     if (!blnAttached)
                                                     {
-                                                        await _lstVehicleMods.ForEachWithBreakAsync(async objMod =>
+                                                        await _lstVehicleMods.ForEachWithBreakAsync(async (objMod, t) =>
                                                         {
                                                             if (objMod.Name.Contains("Weapon Mount") ||
                                                                 !string.IsNullOrEmpty(objMod.WeaponMountCategories) &&
@@ -1681,9 +1635,9 @@ namespace Chummer.Backend.Equipment
                                                                 objMod.Weapons.Count == 0)
                                                             {
                                                                 blnAttached = true;
-                                                                await objMod.Weapons.AddAsync(objWeapon, token).ConfigureAwait(false);
+                                                                await objMod.Weapons.AddAsync(objWeapon, t).ConfigureAwait(false);
                                                                 foreach (Weapon objSubWeapon in lstSubWeapons)
-                                                                    await objMod.Weapons.AddAsync(objSubWeapon, token).ConfigureAwait(false);
+                                                                    await objMod.Weapons.AddAsync(objSubWeapon, t).ConfigureAwait(false);
                                                                 return false;
                                                             }
 
@@ -1691,16 +1645,16 @@ namespace Chummer.Backend.Equipment
                                                         }, token).ConfigureAwait(false);
                                                         if (!blnAttached)
                                                         {
-                                                            await _lstVehicleMods.ForEachWithBreakAsync(async objMod =>
+                                                            await _lstVehicleMods.ForEachWithBreakAsync(async (objMod, t) =>
                                                             {
                                                                 if (objMod.Name.Contains("Weapon Mount") ||
                                                                     !string.IsNullOrEmpty(objMod.WeaponMountCategories) &&
                                                                     objMod.WeaponMountCategories.Contains(objWeapon.SizeCategory))
                                                                 {
                                                                     blnAttached = true;
-                                                                    await objMod.Weapons.AddAsync(objWeapon, token).ConfigureAwait(false);
+                                                                    await objMod.Weapons.AddAsync(objWeapon, t).ConfigureAwait(false);
                                                                     foreach (Weapon objSubWeapon in lstSubWeapons)
-                                                                        await objMod.Weapons.AddAsync(objSubWeapon, token).ConfigureAwait(false);
+                                                                        await objMod.Weapons.AddAsync(objSubWeapon, t).ConfigureAwait(false);
                                                                     return false;
                                                                 }
 
@@ -1710,34 +1664,8 @@ namespace Chummer.Backend.Equipment
                                                     }
 
                                                     // Look for Weapon Accessories.
-                                                    XmlElement xmlAccessories = objXmlWeapon["accessories"];
-                                                    if (xmlAccessories != null)
-                                                    {
-                                                        foreach (XmlNode objXmlAccessory in xmlAccessories.SelectNodes("accessory"))
-                                                        {
-                                                            token.ThrowIfCancellationRequested();
-                                                            string strAccessoryName = objXmlWeapon["name"]?.InnerTextViaPool(token);
-                                                            if (string.IsNullOrEmpty(strAccessoryName))
-                                                                continue;
-                                                            XmlNode objXmlAccessoryNode = objXmlWeaponDocument.TryGetNodeByNameOrId("/chummer/accessories/accessory", strAccessoryName);
-                                                            string strMount = "Internal";
-                                                            objXmlAccessory.TryGetStringFieldQuickly("mount", ref strMount);
-                                                            string strExtraMount = "None";
-                                                            objXmlAccessory.TryGetStringFieldQuickly("extramount", ref strExtraMount);
-                                                            WeaponAccessory objMod = new WeaponAccessory(_objCharacter);
-                                                            try
-                                                            {
-                                                                await objMod.CreateAsync(objXmlAccessoryNode, new ValueTuple<string, string>(strMount, strExtraMount), 0, token: token).ConfigureAwait(false);
-                                                                objMod.Cost = "0";
-                                                                await objWeapon.WeaponAccessories.AddAsync(objMod, token).ConfigureAwait(false);
-                                                            }
-                                                            catch
-                                                            {
-                                                                await objMod.DeleteWeaponAccessoryAsync(token: CancellationToken.None).ConfigureAwait(false);
-                                                                throw;
-                                                            }
-                                                        }
-                                                    }
+                                                    await objWeapon.AddIncludedWeaponAccessoriesAsync(false, objXmlWeapon["accessories"],
+                                                        objXmlWeaponDocument, false, true, true, token).ConfigureAwait(false);
                                                 }
                                                 catch
                                                 {
@@ -1984,14 +1912,14 @@ namespace Chummer.Backend.Equipment
                            .ConfigureAwait(false);
 
             await objWriter.WriteStartElementAsync("mods", token: token).ConfigureAwait(false);
-            await Mods.ForEachAsync(x => x.Print(objWriter, objCulture, strLanguageToPrint, token), token).ConfigureAwait(false);
-            await WeaponMounts.ForEachAsync(x => x.Print(objWriter, objCulture, strLanguageToPrint, token), token).ConfigureAwait(false);
+            await Mods.ForEachAsync((x, t) => x.Print(objWriter, objCulture, strLanguageToPrint, t), token).ConfigureAwait(false);
+            await WeaponMounts.ForEachAsync((x, t) => x.Print(objWriter, objCulture, strLanguageToPrint, t), token).ConfigureAwait(false);
             await objWriter.WriteEndElementAsync().ConfigureAwait(false);
             await objWriter.WriteStartElementAsync("gears", token: token).ConfigureAwait(false);
-            await GearChildren.ForEachAsync(x => x.Print(objWriter, objCulture, strLanguageToPrint, token), token).ConfigureAwait(false);
+            await GearChildren.ForEachAsync((x, t) => x.Print(objWriter, objCulture, strLanguageToPrint, t), token).ConfigureAwait(false);
             await objWriter.WriteEndElementAsync().ConfigureAwait(false);
             await objWriter.WriteStartElementAsync("weapons", token: token).ConfigureAwait(false);
-            await Weapons.ForEachAsync(x => x.Print(objWriter, objCulture, strLanguageToPrint, token), token).ConfigureAwait(false);
+            await Weapons.ForEachAsync((x, t) => x.Print(objWriter, objCulture, strLanguageToPrint, t), token).ConfigureAwait(false);
             await objWriter.WriteEndElementAsync().ConfigureAwait(false);
             if (GlobalSettings.PrintNotes)
                 await objWriter.WriteElementStringAsync("notes", await GetNotesAsync(token).ConfigureAwait(false), token).ConfigureAwait(false);
@@ -2181,15 +2109,15 @@ namespace Chummer.Backend.Equipment
             {
                 token.ThrowIfCancellationRequested();
                 int intReturn = BasePilot;
-                await Mods.ForEachAsync(async objMod =>
+                await Mods.ForEachAsync(async (objMod, t) =>
                 {
                     if (!objMod.IncludedInVehicle && objMod.Equipped && !ReferenceEquals(objMod, objExcludeMod))
                     {
                         string strBonusPilot = objMod.WirelessOn
-                            ? objMod.WirelessBonus?["pilot"]?.InnerTextViaPool(token) ?? objMod.Bonus?["pilot"]?.InnerTextViaPool(token)
-                            : objMod.Bonus?["pilot"]?.InnerTextViaPool(token);
+                            ? objMod.WirelessBonus?["pilot"]?.InnerTextViaPool(t) ?? objMod.Bonus?["pilot"]?.InnerTextViaPool(t)
+                            : objMod.Bonus?["pilot"]?.InnerTextViaPool(t);
                         intReturn = Math.Max(
-                            await ParseBonusAsync(strBonusPilot, objMod, BasePilot, "Pilot", false, token)
+                            await ParseBonusAsync(strBonusPilot, objMod, BasePilot, "Pilot", false, t)
                                 .ConfigureAwait(false),
                             intReturn);
                     }
@@ -2429,7 +2357,7 @@ namespace Chummer.Backend.Equipment
                 }
 
                 blnModifyParentAvail = strAvail.StartsWith('+', '-');
-                strAvail = strAvail.TrimStart('+');
+                strAvail = strAvail.TrimStartNoAlloc('+');
                 if (strAvail.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decValue))
                 {
                     strAvail = ProcessAttributesInXPath(strAvail);
@@ -2520,7 +2448,7 @@ namespace Chummer.Backend.Equipment
                 }
 
                 blnModifyParentAvail = strAvail.StartsWith('+', '-');
-                strAvail = strAvail.TrimStart('+');
+                strAvail = strAvail.TrimStartNoAlloc('+');
                 if (strAvail.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decValue))
                 {
                     strAvail = await ProcessAttributesInXPathAsync(strAvail, token: token)
@@ -2536,42 +2464,42 @@ namespace Chummer.Backend.Equipment
 
             if (blnIncludeChildren)
             {
-                intAvail += await Mods.SumAsync(x => !x.IncludedInVehicle && x.Equipped, async objChild =>
+                intAvail += await Mods.SumAsync(x => !x.IncludedInVehicle && x.Equipped, async (objChild, t) =>
                 {
                     AvailabilityValue objLoopAvail
-                        = await objChild.TotalAvailTupleAsync(token: token).ConfigureAwait(false);
+                        = await objChild.TotalAvailTupleAsync(token: t).ConfigureAwait(false);
                     if (objLoopAvail.Suffix == 'F')
                         chrLastAvailChar = 'F';
                     else if (chrLastAvailChar != 'F' && objLoopAvail.Suffix == 'R')
                         chrLastAvailChar = 'R';
-                    return objLoopAvail.AddToParent ? await objLoopAvail.GetValueAsync(token).ConfigureAwait(false) : 0;
-                }, token).ConfigureAwait(false) + await WeaponMounts.SumAsync(x => !x.IncludedInVehicle && x.Equipped, async objChild =>
+                    return objLoopAvail.AddToParent ? await objLoopAvail.GetValueAsync(t).ConfigureAwait(false) : 0;
+                }, token).ConfigureAwait(false) + await WeaponMounts.SumAsync(x => !x.IncludedInVehicle && x.Equipped, async (objChild, t) =>
                 {
                     AvailabilityValue objLoopAvail
-                        = await objChild.TotalAvailTupleAsync(token: token).ConfigureAwait(false);
+                        = await objChild.TotalAvailTupleAsync(token: t).ConfigureAwait(false);
                     if (objLoopAvail.Suffix == 'F')
                         chrLastAvailChar = 'F';
                     else if (chrLastAvailChar != 'F' && objLoopAvail.Suffix == 'R')
                         chrLastAvailChar = 'R';
-                    return objLoopAvail.AddToParent ? await objLoopAvail.GetValueAsync(token).ConfigureAwait(false) : 0;
-                }, token).ConfigureAwait(false) + await Weapons.SumAsync(x => x.ParentID != InternalId && x.Equipped, async objChild =>
+                    return objLoopAvail.AddToParent ? await objLoopAvail.GetValueAsync(t).ConfigureAwait(false) : 0;
+                }, token).ConfigureAwait(false) + await Weapons.SumAsync(x => x.ParentID != InternalId && x.Equipped, async (objChild, t) =>
                 {
                     AvailabilityValue objLoopAvail
-                        = await objChild.TotalAvailTupleAsync(token: token).ConfigureAwait(false);
+                        = await objChild.TotalAvailTupleAsync(token: t).ConfigureAwait(false);
                     if (objLoopAvail.Suffix == 'F')
                         chrLastAvailChar = 'F';
                     else if (chrLastAvailChar != 'F' && objLoopAvail.Suffix == 'R')
                         chrLastAvailChar = 'R';
-                    return objLoopAvail.AddToParent ? await objLoopAvail.GetValueAsync(token).ConfigureAwait(false) : 0;
-                }, token).ConfigureAwait(false) + await GearChildren.SumAsync(x => x.ParentID != InternalId, async objChild =>
+                    return objLoopAvail.AddToParent ? await objLoopAvail.GetValueAsync(t).ConfigureAwait(false) : 0;
+                }, token).ConfigureAwait(false) + await GearChildren.SumAsync(x => x.ParentID != InternalId, async (objChild, t) =>
                 {
                     AvailabilityValue objLoopAvail
-                        = await objChild.TotalAvailTupleAsync(token: token).ConfigureAwait(false);
+                        = await objChild.TotalAvailTupleAsync(token: t).ConfigureAwait(false);
                     if (objLoopAvail.Suffix == 'F')
                         chrLastAvailChar = 'F';
                     else if (chrLastAvailChar != 'F' && objLoopAvail.Suffix == 'R')
                         chrLastAvailChar = 'R';
-                    return objLoopAvail.AddToParent ? await objLoopAvail.GetValueAsync(token).ConfigureAwait(false) : 0;
+                    return objLoopAvail.AddToParent ? await objLoopAvail.GetValueAsync(t).ConfigureAwait(false) : 0;
                 }, token).ConfigureAwait(false);
             }
 
@@ -2665,34 +2593,34 @@ namespace Chummer.Backend.Equipment
                 token.ThrowIfCancellationRequested();
                 int intTotalSensor = _intSensor;
                 // First check for mods that overwrite the Sensor value
-                await Mods.ForEachAsync(async objMod =>
+                await Mods.ForEachAsync(async (objMod, t) =>
                 {
                     if (objMod.IncludedInVehicle || !objMod.Equipped || ReferenceEquals(objMod, objExcludeMod))
                         return;
 
-                    string strLoop = objMod.Bonus?["sensor"]?.InnerTextViaPool(token);
+                    string strLoop = objMod.Bonus?["sensor"]?.InnerTextViaPool(t);
                     intTotalSensor = Math.Max(intTotalSensor,
-                        await ParseBonusAsync(strLoop, objMod, intTotalSensor, "Sensor", false, token)
+                        await ParseBonusAsync(strLoop, objMod, intTotalSensor, "Sensor", false, t)
                             .ConfigureAwait(false));
                     if (!objMod.WirelessOn || objMod.WirelessBonus == null)
                         return;
-                    strLoop = objMod.WirelessBonus?["sensor"]?.InnerTextViaPool(token);
+                    strLoop = objMod.WirelessBonus?["sensor"]?.InnerTextViaPool(t);
                     intTotalSensor = Math.Max(intTotalSensor,
-                        await ParseBonusAsync(strLoop, objMod, intTotalSensor, "Sensor", false, token)
+                        await ParseBonusAsync(strLoop, objMod, intTotalSensor, "Sensor", false, t)
                             .ConfigureAwait(false));
                 }, token).ConfigureAwait(false);
 
                 // Then check for mods that modify the sensor value (needs separate loop in case of % modifiers on top of stat-overriding mods)
                 int intTotalBonusSensor = await Mods.SumAsync(objMod => !objMod.IncludedInVehicle && objMod.Equipped && !ReferenceEquals(objMod, objExcludeMod),
-                    async objMod =>
+                    async (objMod, t) =>
                 {
-                    string strLoop = objMod.Bonus?["sensor"]?.InnerTextViaPool(token);
-                    int intTemp = await ParseBonusAsync(strLoop, objMod, intTotalSensor, "Sensor", token: token)
+                    string strLoop = objMod.Bonus?["sensor"]?.InnerTextViaPool(t);
+                    int intTemp = await ParseBonusAsync(strLoop, objMod, intTotalSensor, "Sensor", token: t)
                         .ConfigureAwait(false);
                     if (objMod.WirelessOn && objMod.WirelessBonus != null)
                     {
-                        strLoop = objMod.WirelessBonus?["sensor"]?.InnerTextViaPool(token);
-                        intTemp += await ParseBonusAsync(strLoop, objMod, intTotalSensor, "Sensor", token: token)
+                        strLoop = objMod.WirelessBonus?["sensor"]?.InnerTextViaPool(t);
+                        intTemp += await ParseBonusAsync(strLoop, objMod, intTotalSensor, "Sensor", token: t)
                             .ConfigureAwait(false);
                     }
 
@@ -2715,8 +2643,9 @@ namespace Chummer.Backend.Equipment
         /// <param name="intTotalRating">Total current Rating of the value that is being improved.</param>
         /// <param name="strReplaceRating">String value that will be replaced by intModRating.</param>
         /// <param name="blnBonus">Whether the value must be prefixed with + or - to return a value.</param>
-        private static int ParseBonus(string strBonus, VehicleMod objMod, int intTotalRating, string strReplaceRating, bool blnBonus = true)
+        private static int ParseBonus(string strBonus, VehicleMod objMod, int intTotalRating, string strReplaceRating, bool blnBonus = true, CancellationToken token = default)
         {
+            token.ThrowIfCancellationRequested();
             if (strBonus.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decValue))
             {
                 char chrFirstCharacter = strBonus[0];
@@ -2725,13 +2654,13 @@ namespace Chummer.Backend.Equipment
                 {
                     // If the bonus is determined by the existing number, evaluate the expression.
                     string strReplaceValue = intTotalRating.ToString(GlobalSettings.InvariantCultureInfo);
-                    return objMod.ProcessRatingString(strBonus.Replace("{" + strReplaceRating + "}", strReplaceValue).Replace(strReplaceRating, strReplaceValue), () => objMod.Rating);
+                    return objMod.ProcessRatingString(strBonus.Replace("{" + strReplaceRating + "}", strReplaceValue).Replace(strReplaceRating, strReplaceValue), () => objMod.Rating, token);
                 }
                 if (chrFirstCharacter != '+' && chrFirstCharacter != '-' && !blnBonus)
                 {
                     // If the bonus is determined by the existing number, evaluate the expression.
                     string strReplaceValue = intTotalRating.ToString(GlobalSettings.InvariantCultureInfo);
-                    return objMod.ProcessRatingString(strBonus.Replace("{" + strReplaceRating + "}", strReplaceValue).Replace(strReplaceRating, strReplaceValue), () => objMod.Rating);
+                    return objMod.ProcessRatingString(strBonus.Replace("{" + strReplaceRating + "}", strReplaceValue).Replace(strReplaceRating, strReplaceValue), () => objMod.Rating, token);
                 }
             }
             return decValue.StandardRound();
@@ -2748,6 +2677,7 @@ namespace Chummer.Backend.Equipment
         /// <param name="token">Cancellation token to listen to.</param>
         private static async Task<int> ParseBonusAsync(string strBonus, VehicleMod objMod, int intTotalRating, string strReplaceRating, bool blnBonus = true, CancellationToken token = default)
         {
+            token.ThrowIfCancellationRequested();
             if (strBonus.DoesNeedXPathProcessingToBeConvertedToNumber(out decimal decValue))
             {
                 char chrFirstCharacter = strBonus[0];
@@ -2757,14 +2687,14 @@ namespace Chummer.Backend.Equipment
                     // If the bonus is determined by the existing number, evaluate the expression.
                     string strReplaceValue = intTotalRating.ToString(GlobalSettings.InvariantCultureInfo);
                     return await objMod.ProcessRatingStringAsync(strBonus.Replace("{" + strReplaceRating + "}", strReplaceValue).Replace(strReplaceRating, strReplaceValue),
-                        () => objMod.GetRatingAsync(token), token).ConfigureAwait(false);
+                        t => objMod.GetRatingAsync(t), token).ConfigureAwait(false);
                 }
                 if (chrFirstCharacter != '+' && chrFirstCharacter != '-' && !blnBonus)
                 {
                     // If the bonus is determined by the existing number, evaluate the expression.
                     string strReplaceValue = intTotalRating.ToString(GlobalSettings.InvariantCultureInfo);
                     return await objMod.ProcessRatingStringAsync(strBonus.Replace("{" + strReplaceRating + "}", strReplaceValue).Replace(strReplaceRating, strReplaceValue),
-                        () => objMod.GetRatingAsync(token), token).ConfigureAwait(false);
+                        t => objMod.GetRatingAsync(t), token).ConfigureAwait(false);
                 }
             }
             return decValue.StandardRound();
@@ -2881,7 +2811,8 @@ namespace Chummer.Backend.Equipment
 
             if (!string.IsNullOrEmpty(CustomName))
             {
-                strReturn += LanguageManager.GetString("String_Space") + "(\"" + CustomName + "\")";
+                strReturn += LanguageManager.GetString("String_Space", strLanguage) + LanguageManager.GetString("String_LeftPar", strLanguage)
+                        + "\"" + CustomName + "\"" + LanguageManager.GetString("String_RightPar", strLanguage);
             }
 
             return strReturn;
@@ -2896,7 +2827,10 @@ namespace Chummer.Backend.Equipment
 
             if (!string.IsNullOrEmpty(CustomName))
             {
-                strReturn += await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false) + "(\"" + CustomName + "\")";
+                strReturn += await LanguageManager.GetStringAsync("String_Space", strLanguage, token: token).ConfigureAwait(false)
+                        + await LanguageManager.GetStringAsync("String_LeftPar", strLanguage, token: token).ConfigureAwait(false)
+                        + "\"" + CustomName + "\""
+                        + await LanguageManager.GetStringAsync("String_RightPar", strLanguage, token: token).ConfigureAwait(false);
             }
 
             return strReturn;
@@ -3095,9 +3029,9 @@ namespace Chummer.Backend.Equipment
             {
                 token.ThrowIfCancellationRequested();
                 return await Mods.SumAsync(objMod => !objMod.IncludedInVehicle && objMod.Equipped,
-                           objMod => objMod.GetCalculatedSlotsAsync(token), token).ConfigureAwait(false)
+                           (objMod, t) => objMod.GetCalculatedSlotsAsync(t), token).ConfigureAwait(false)
                        + await WeaponMounts.SumAsync(wm => !wm.IncludedInVehicle && wm.Equipped,
-                           wm => wm.GetCalculatedSlotsAsync(token), token).ConfigureAwait(false);
+                           (wm, t) => wm.GetCalculatedSlotsAsync(t), token).ConfigureAwait(false);
             }
             finally
             {
@@ -3155,9 +3089,9 @@ namespace Chummer.Backend.Equipment
                 token.ThrowIfCancellationRequested();
                 // Mods that are included with a Vehicle by default do not count toward the Slots used.
                 return _intDroneModSlots + await Mods.SumAsync(objMod => !objMod.IncludedInVehicle && objMod.Equipped,
-                    async objMod =>
+                    async (objMod, t) =>
                     {
-                        int intLoopSlots = await objMod.GetCalculatedSlotsAsync(token).ConfigureAwait(false);
+                        int intLoopSlots = await objMod.GetCalculatedSlotsAsync(t).ConfigureAwait(false);
                         if (intLoopSlots < 0)
                         {
                             //You receive only one additional Mod Point from Downgrades
@@ -3217,11 +3151,11 @@ namespace Chummer.Backend.Equipment
                 //Downgrade mods apply a bonus to the maximum number of mods and pre-installed mods are already accounted for in the statblock.
                 int intModSlotsUsed =
                     await Mods.SumAsync(objMod => !objMod.IncludedInVehicle && !objMod.Downgrade && objMod.Equipped,
-                        objMod => objMod.GetCalculatedSlotsAsync(token), token).ConfigureAwait(false);
+                        (objMod, t) => objMod.GetCalculatedSlotsAsync(t), token).ConfigureAwait(false);
 
                 intModSlotsUsed +=
                     await WeaponMounts.SumAsync(wm => !wm.IncludedInVehicle && wm.Equipped,
-                        wm => wm.GetCalculatedSlotsAsync(token), token).ConfigureAwait(false);
+                        (wm, t) => wm.GetCalculatedSlotsAsync(t), token).ConfigureAwait(false);
                 return intModSlotsUsed;
             }
             finally
@@ -3256,10 +3190,10 @@ namespace Chummer.Backend.Equipment
             {
                 token.ThrowIfCancellationRequested();
                 return await GetOwnCostAsync(token).ConfigureAwait(false) +
-                       await Mods.SumAsync(objMod => objMod.GetTotalCostAsync(token), token).ConfigureAwait(false) +
+                       await Mods.SumAsync((objMod, t) => objMod.GetTotalCostAsync(t), token).ConfigureAwait(false) +
                        await WeaponMounts
-                           .SumAsync(wm => wm.GetTotalCostAsync(token), token).ConfigureAwait(false)
-                       + await GearChildren.SumAsync(objGear => objGear.GetTotalCostAsync(token), token)
+                           .SumAsync((wm, t) => wm.GetTotalCostAsync(t), token).ConfigureAwait(false)
+                       + await GearChildren.SumAsync((objGear, t) => objGear.GetTotalCostAsync(t), token)
                            .ConfigureAwait(false);
             }
             finally
@@ -3287,13 +3221,13 @@ namespace Chummer.Backend.Equipment
         public async Task<decimal> CalculatedStolenCostAsync(bool blnStolen, CancellationToken token = default)
         {
             decimal decCost = Stolen == blnStolen ? await GetOwnCostAsync(token).ConfigureAwait(false) : 0;
-            return decCost + await Mods.SumAsync(objMod =>
-                               objMod.CalculatedStolenTotalCostAsync(blnStolen, token), token).ConfigureAwait(false)
+            return decCost + await Mods.SumAsync((objMod, t) =>
+                               objMod.CalculatedStolenTotalCostAsync(blnStolen, t), token).ConfigureAwait(false)
                            + await WeaponMounts
-                               .SumAsync(wm => wm.CalculatedStolenTotalCostAsync(blnStolen, token), token)
+                               .SumAsync((wm, t) => wm.CalculatedStolenTotalCostAsync(blnStolen, t), token)
                                .ConfigureAwait(false)
                            + await GearChildren
-                               .SumAsync(objGear => objGear.CalculatedStolenTotalCostAsync(blnStolen, token),
+                               .SumAsync((objGear, t) => objGear.CalculatedStolenTotalCostAsync(blnStolen, t),
                                    token).ConfigureAwait(false);
         }
 
@@ -3416,39 +3350,39 @@ namespace Chummer.Backend.Equipment
                 token.ThrowIfCancellationRequested();
                 // First check for mods that overwrite the seat value
                 int intTotalSeats = Seats;
-                await Mods.ForEachAsync(async objMod =>
+                await Mods.ForEachAsync(async (objMod, t) =>
                 {
                     if (objMod.IncludedInVehicle || !objMod.Equipped || ReferenceEquals(objMod, objExcludeMod))
                         return;
 
                     string strBonusSeats = objMod.WirelessOn
-                        ? objMod.WirelessBonus?["seats"]?.InnerTextViaPool(token) ?? objMod.Bonus?["seats"]?.InnerTextViaPool(token)
-                        : objMod.Bonus?["seats"]?.InnerTextViaPool(token);
+                        ? objMod.WirelessBonus?["seats"]?.InnerTextViaPool(t) ?? objMod.Bonus?["seats"]?.InnerTextViaPool(t)
+                        : objMod.Bonus?["seats"]?.InnerTextViaPool(t);
                     if (!string.IsNullOrEmpty(strBonusSeats))
                         intTotalSeats =
                             Math.Max(
                                 await ParseBonusAsync(strBonusSeats, objMod, Seats, "Seats",
-                                        false, token)
+                                        false, t)
                                     .ConfigureAwait(false),
                                 intTotalSeats);
                 }, token).ConfigureAwait(false);
 
                 // Then check for mods that modify the seat value (needs separate loop in case of % modifiers on top of stat-overriding mods)
                 int intTotalBonusSeats = await Mods.SumAsync(
-                    objMod => !objMod.IncludedInVehicle && objMod.Equipped && !ReferenceEquals(objMod, objExcludeMod), async objMod =>
+                    objMod => !objMod.IncludedInVehicle && objMod.Equipped && !ReferenceEquals(objMod, objExcludeMod), async (objMod, t) =>
                     {
                         int intTemp = 0;
-                        string strText = objMod.Bonus?["seats"]?.InnerTextViaPool(token);
+                        string strText = objMod.Bonus?["seats"]?.InnerTextViaPool(t);
                         if (!string.IsNullOrEmpty(strText))
                             intTemp += await ParseBonusAsync(strText, objMod, intTotalSeats,
-                                "Seats", token: token).ConfigureAwait(false);
+                                "Seats", token: t).ConfigureAwait(false);
 
                         if (objMod.WirelessOn && objMod.WirelessBonus != null)
                         {
-                            strText = objMod.WirelessBonus?["seats"]?.InnerTextViaPool(token);
+                            strText = objMod.WirelessBonus?["seats"]?.InnerTextViaPool(t);
                             if (!string.IsNullOrEmpty(strText))
                                 intTemp += await ParseBonusAsync(strText, objMod,
-                                    intTotalSeats, "Seats", token: token).ConfigureAwait(false);
+                                    intTotalSeats, "Seats", token: t).ConfigureAwait(false);
                         }
 
                         return intTemp;
@@ -3584,49 +3518,49 @@ namespace Chummer.Backend.Equipment
                 int intTotalArmor = Armor;
                 CharacterSettings objSettings = await _objCharacter.GetSettingsAsync(token).ConfigureAwait(false);
                 // First check for mods that overwrite the speed value or add to armor
-                await Mods.ForEachAsync(async objMod =>
+                await Mods.ForEachAsync(async (objMod, t) =>
                 {
                     if (objMod.IncludedInVehicle || !objMod.Equipped || ReferenceEquals(objMod, objExcludeMod))
                         return;
 
                     string strBonus = objMod.WirelessOn
-                        ? objMod.WirelessBonus?["speed"]?.InnerTextViaPool(token) ?? objMod.Bonus?["speed"]?.InnerTextViaPool(token)
-                        : objMod.Bonus?["speed"]?.InnerTextViaPool(token);
+                        ? objMod.WirelessBonus?["speed"]?.InnerTextViaPool(t) ?? objMod.Bonus?["speed"]?.InnerTextViaPool(t)
+                        : objMod.Bonus?["speed"]?.InnerTextViaPool(t);
                     if (!string.IsNullOrEmpty(strBonus))
                         intTotalSpeed = Math.Max(
                             await ParseBonusAsync(strBonus, objMod, Speed, "Speed", false,
-                                    token)
+                                    t)
                                 .ConfigureAwait(false),
                             intTotalSpeed);
 
                     strBonus = objMod.WirelessOn
-                        ? objMod.WirelessBonus?["offroadspeed"]?.InnerTextViaPool(token) ?? objMod.Bonus?["offroadspeed"]?.InnerTextViaPool(token)
-                        : objMod.Bonus?["offroadspeed"]?.InnerTextViaPool(token);
+                        ? objMod.WirelessBonus?["offroadspeed"]?.InnerTextViaPool(t) ?? objMod.Bonus?["offroadspeed"]?.InnerTextViaPool(t)
+                        : objMod.Bonus?["offroadspeed"]?.InnerTextViaPool(t);
                     if (!string.IsNullOrEmpty(strBonus))
                         intBaseOffroadSpeed =
                             Math.Max(
                                 await ParseBonusAsync(strBonus, objMod, OffroadSpeed,
-                                        "OffroadSpeed", false, token)
+                                        "OffroadSpeed", false, t)
                                     .ConfigureAwait(false),
                                 intTotalSpeed);
-                    if (IsDrone && await objSettings.GetDroneModsAsync(token).ConfigureAwait(false))
+                    if (IsDrone && await objSettings.GetDroneModsAsync(t).ConfigureAwait(false))
                     {
-                        strBonus = objMod.Bonus?["armor"]?.InnerTextViaPool(token);
+                        strBonus = objMod.Bonus?["armor"]?.InnerTextViaPool(t);
                         if (!string.IsNullOrEmpty(strBonus))
                             intTotalArmor =
                                 Math.Max(
                                     await ParseBonusAsync(strBonus, objMod, intTotalArmor,
-                                            "Armor", false, token)
+                                            "Armor", false, t)
                                         .ConfigureAwait(false),
                                     intTotalArmor);
                         if (objMod.WirelessOn && objMod.WirelessBonus != null)
                         {
-                            strBonus = objMod.WirelessBonus["armor"]?.InnerTextViaPool(token);
+                            strBonus = objMod.WirelessBonus["armor"]?.InnerTextViaPool(t);
                             if (!string.IsNullOrEmpty(strBonus))
                                 intTotalArmor =
                                     Math.Max(
                                         await ParseBonusAsync(strBonus, objMod,
-                                                intTotalArmor, "Armor", false, token)
+                                                intTotalArmor, "Armor", false, t)
                                             .ConfigureAwait(false),
                                         intTotalArmor);
                         }
@@ -3636,32 +3570,32 @@ namespace Chummer.Backend.Equipment
                 // Then check for mods that modify the speed value (needs separate loop in case of % modifiers on top of stat-overriding mods)
                 int intTotalBonusSpeed = 0;
                 int intTotalBonusOffroadSpeed = 0;
-                int intModArmor = await Mods.SumAsync(x => !x.IncludedInVehicle && x.Equipped && !ReferenceEquals(x, objExcludeMod), async objMod =>
+                int intModArmor = await Mods.SumAsync(x => !x.IncludedInVehicle && x.Equipped && !ReferenceEquals(x, objExcludeMod), async (objMod, t) =>
                 {
                     int intTemp = 0;
                     if (objMod.Bonus != null)
                     {
-                        intTotalBonusSpeed += await ParseBonusAsync(objMod.Bonus["speed"]?.InnerTextViaPool(token),
-                            objMod, intTotalSpeed, "Speed", token: token).ConfigureAwait(false);
-                        intTotalBonusOffroadSpeed += await ParseBonusAsync(objMod.Bonus["offroadspeed"]?.InnerTextViaPool(token),
-                                objMod, intTotalSpeed, "OffroadSpeed", token: token)
+                        intTotalBonusSpeed += await ParseBonusAsync(objMod.Bonus["speed"]?.InnerTextViaPool(t),
+                            objMod, intTotalSpeed, "Speed", token: t).ConfigureAwait(false);
+                        intTotalBonusOffroadSpeed += await ParseBonusAsync(objMod.Bonus["offroadspeed"]?.InnerTextViaPool(t),
+                                objMod, intTotalSpeed, "OffroadSpeed", token: t)
                             .ConfigureAwait(false);
-                        if (IsDrone && await objSettings.GetDroneModsAsync(token).ConfigureAwait(false))
-                            intTemp += await ParseBonusAsync(objMod.Bonus["armor"]?.InnerTextViaPool(token),
-                                objMod, intTotalArmor, "Armor", token: token).ConfigureAwait(false);
+                        if (IsDrone && await objSettings.GetDroneModsAsync(t).ConfigureAwait(false))
+                            intTemp += await ParseBonusAsync(objMod.Bonus["armor"]?.InnerTextViaPool(t),
+                                objMod, intTotalArmor, "Armor", token: t).ConfigureAwait(false);
                     }
 
                     if (objMod.WirelessOn && objMod.WirelessBonus != null)
                     {
-                        intTotalBonusSpeed += await ParseBonusAsync(objMod.WirelessBonus["speed"]?.InnerTextViaPool(token),
-                            objMod, intTotalSpeed, "Speed", token: token).ConfigureAwait(false);
+                        intTotalBonusSpeed += await ParseBonusAsync(objMod.WirelessBonus["speed"]?.InnerTextViaPool(t),
+                            objMod, intTotalSpeed, "Speed", token: t).ConfigureAwait(false);
                         intTotalBonusOffroadSpeed += await ParseBonusAsync(
-                                objMod.WirelessBonus["offroadspeed"]?.InnerTextViaPool(token),
-                                objMod, intTotalSpeed, "OffroadSpeed", token: token)
+                                objMod.WirelessBonus["offroadspeed"]?.InnerTextViaPool(t),
+                                objMod, intTotalSpeed, "OffroadSpeed", token: t)
                             .ConfigureAwait(false);
-                        if (IsDrone && await objSettings.GetDroneModsAsync(token).ConfigureAwait(false))
-                            intTemp += await ParseBonusAsync(objMod.WirelessBonus["armor"]?.InnerTextViaPool(token),
-                                objMod, intTotalArmor, "Armor", token: token).ConfigureAwait(false);
+                        if (IsDrone && await objSettings.GetDroneModsAsync(t).ConfigureAwait(false))
+                            intTemp += await ParseBonusAsync(objMod.WirelessBonus["armor"]?.InnerTextViaPool(t),
+                                objMod, intTotalArmor, "Armor", token: t).ConfigureAwait(false);
                     }
 
                     return intTemp;
@@ -3811,46 +3745,46 @@ namespace Chummer.Backend.Equipment
                 int intTotalArmor = Armor;
                 CharacterSettings objSettings = await _objCharacter.GetSettingsAsync(token).ConfigureAwait(false);
                 // First check for mods that overwrite the accel value or add to armor
-                await Mods.ForEachAsync(async objMod =>
+                await Mods.ForEachAsync(async (objMod, t) =>
                 {
                     if (objMod.IncludedInVehicle || !objMod.Equipped || ReferenceEquals(objMod, objExcludeMod))
                         return;
                     string strBonus = objMod.WirelessOn
-                        ? objMod.WirelessBonus?["accel"]?.InnerTextViaPool(token) ?? objMod.Bonus?["accel"]?.InnerTextViaPool(token)
-                        : objMod.Bonus?["accel"]?.InnerTextViaPool(token);
+                        ? objMod.WirelessBonus?["accel"]?.InnerTextViaPool(t) ?? objMod.Bonus?["accel"]?.InnerTextViaPool(t)
+                        : objMod.Bonus?["accel"]?.InnerTextViaPool(t);
                     if (!string.IsNullOrEmpty(strBonus))
                         intTotalAccel = Math.Max(
-                            await ParseBonusAsync(strBonus, objMod, Accel, "Accel", false, token)
+                            await ParseBonusAsync(strBonus, objMod, Accel, "Accel", false, t)
                                 .ConfigureAwait(false),
                             intTotalAccel);
 
                     strBonus = objMod.WirelessOn
-                        ? objMod.WirelessBonus?["offroadaccel"]?.InnerTextViaPool(token) ?? objMod.Bonus?["offroadaccel"]?.InnerTextViaPool(token)
-                        : objMod.Bonus?["offroadaccel"]?.InnerTextViaPool(token);
+                        ? objMod.WirelessBonus?["offroadaccel"]?.InnerTextViaPool(t) ?? objMod.Bonus?["offroadaccel"]?.InnerTextViaPool(t)
+                        : objMod.Bonus?["offroadaccel"]?.InnerTextViaPool(t);
                     if (!string.IsNullOrEmpty(strBonus))
                         intBaseOffroadAccel =
                             Math.Max(
                                 await ParseBonusAsync(strBonus, objMod, OffroadAccel, "OffroadAccel", false,
-                                        token)
+                                        t)
                                     .ConfigureAwait(false),
                                 intTotalAccel);
-                    if (IsDrone && await objSettings.GetDroneModsAsync(token).ConfigureAwait(false))
+                    if (IsDrone && await objSettings.GetDroneModsAsync(t).ConfigureAwait(false))
                     {
-                        strBonus = objMod.Bonus?["armor"]?.InnerTextViaPool(token);
+                        strBonus = objMod.Bonus?["armor"]?.InnerTextViaPool(t);
                         if (!string.IsNullOrEmpty(strBonus))
                             intTotalArmor =
                                 Math.Max(
-                                    await ParseBonusAsync(strBonus, objMod, intTotalArmor, "Armor", false, token)
+                                    await ParseBonusAsync(strBonus, objMod, intTotalArmor, "Armor", false, t)
                                         .ConfigureAwait(false),
                                     intTotalArmor);
                         if (objMod.WirelessOn && objMod.WirelessBonus != null)
                         {
-                            strBonus = objMod.WirelessBonus["armor"]?.InnerTextViaPool(token);
+                            strBonus = objMod.WirelessBonus["armor"]?.InnerTextViaPool(t);
                             if (!string.IsNullOrEmpty(strBonus))
                                 intTotalArmor =
                                     Math.Max(
                                         await ParseBonusAsync(strBonus, objMod, intTotalArmor, "Armor", false,
-                                                token)
+                                                t)
                                             .ConfigureAwait(false),
                                         intTotalArmor);
                         }
@@ -3860,31 +3794,31 @@ namespace Chummer.Backend.Equipment
                 // Then check for mods that modify the accel value (needs separate loop in case of % modifiers on top of stat-overriding mods)
                 int intTotalBonusAccel = 0;
                 int intTotalBonusOffroadAccel = 0;
-                int intModArmor = await Mods.SumAsync(x => !x.IncludedInVehicle && x.Equipped && !ReferenceEquals(x, objExcludeMod), async objMod =>
+                int intModArmor = await Mods.SumAsync(x => !x.IncludedInVehicle && x.Equipped && !ReferenceEquals(x, objExcludeMod), async (objMod, t) =>
                 {
                     int intTemp = 0;
                     if (objMod.Bonus != null)
                     {
-                        intTotalBonusAccel += await ParseBonusAsync(objMod.Bonus["accel"]?.InnerTextViaPool(token), objMod,
-                            intTotalAccel, "Accel", token: token).ConfigureAwait(false);
-                        intTotalBonusOffroadAccel += await ParseBonusAsync(objMod.Bonus["offroadaccel"]?.InnerTextViaPool(token),
-                            objMod, intTotalAccel, "OffroadAccel", token: token).ConfigureAwait(false);
-                        if (IsDrone && await objSettings.GetDroneModsAsync(token).ConfigureAwait(false))
-                            intTemp += await ParseBonusAsync(objMod.Bonus["armor"]?.InnerTextViaPool(token), objMod,
-                                intTotalArmor, "Armor", token: token).ConfigureAwait(false);
+                        intTotalBonusAccel += await ParseBonusAsync(objMod.Bonus["accel"]?.InnerTextViaPool(t), objMod,
+                            intTotalAccel, "Accel", token: t).ConfigureAwait(false);
+                        intTotalBonusOffroadAccel += await ParseBonusAsync(objMod.Bonus["offroadaccel"]?.InnerTextViaPool(t),
+                            objMod, intTotalAccel, "OffroadAccel", token: t).ConfigureAwait(false);
+                        if (IsDrone && await objSettings.GetDroneModsAsync(t).ConfigureAwait(false))
+                            intTemp += await ParseBonusAsync(objMod.Bonus["armor"]?.InnerTextViaPool(t), objMod,
+                                intTotalArmor, "Armor", token: t).ConfigureAwait(false);
                     }
 
                     if (objMod.WirelessOn && objMod.WirelessBonus != null)
                     {
-                        intTotalBonusAccel += await ParseBonusAsync(objMod.WirelessBonus["accel"]?.InnerTextViaPool(token),
+                        intTotalBonusAccel += await ParseBonusAsync(objMod.WirelessBonus["accel"]?.InnerTextViaPool(t),
                             objMod,
-                            intTotalAccel, "Accel", token: token).ConfigureAwait(false);
+                            intTotalAccel, "Accel", token: t).ConfigureAwait(false);
                         intTotalBonusOffroadAccel += await ParseBonusAsync(
-                            objMod.WirelessBonus["offroadaccel"]?.InnerTextViaPool(token),
-                            objMod, intTotalAccel, "OffroadAccel", token: token).ConfigureAwait(false);
-                        if (IsDrone && await objSettings.GetDroneModsAsync(token).ConfigureAwait(false))
-                            intTemp += await ParseBonusAsync(objMod.WirelessBonus["armor"]?.InnerTextViaPool(token), objMod,
-                                intTotalArmor, "Armor", token: token).ConfigureAwait(false);
+                            objMod.WirelessBonus["offroadaccel"]?.InnerTextViaPool(t),
+                            objMod, intTotalAccel, "OffroadAccel", token: t).ConfigureAwait(false);
+                        if (IsDrone && await objSettings.GetDroneModsAsync(t).ConfigureAwait(false))
+                            intTemp += await ParseBonusAsync(objMod.WirelessBonus["armor"]?.InnerTextViaPool(t), objMod,
+                                intTotalArmor, "Armor", token: t).ConfigureAwait(false);
                     }
 
                     return intTemp;
@@ -3957,20 +3891,20 @@ namespace Chummer.Backend.Equipment
             {
                 token.ThrowIfCancellationRequested();
                 return Body + await Mods.SumAsync(x => !x.IncludedInVehicle && x.Equipped && !ReferenceEquals(x, objExcludeMod),
-                    async objMod =>
+                    async (objMod, t) =>
                     {
                         int intTemp = 0;
                         // Add the Modification's Body to the Vehicle's base Body.
-                        string strBonus = objMod.Bonus?["body"]?.InnerTextViaPool(token);
+                        string strBonus = objMod.Bonus?["body"]?.InnerTextViaPool(t);
                         if (!string.IsNullOrEmpty(strBonus))
                             intTemp += await ParseBonusAsync(strBonus, objMod, Body, "Body",
-                                token: token).ConfigureAwait(false);
+                                token: t).ConfigureAwait(false);
                         if (objMod.WirelessOn && objMod.WirelessBonus != null)
                         {
-                            strBonus = objMod.WirelessBonus?["body"]?.InnerTextViaPool(token);
+                            strBonus = objMod.WirelessBonus?["body"]?.InnerTextViaPool(t);
                             if (!string.IsNullOrEmpty(strBonus))
                                 intTemp += await ParseBonusAsync(strBonus,
-                                    objMod, Body, "Body", token: token).ConfigureAwait(false);
+                                    objMod, Body, "Body", token: t).ConfigureAwait(false);
                         }
 
                         return intTemp;
@@ -3990,10 +3924,11 @@ namespace Chummer.Backend.Equipment
         /// <summary>
         /// Total Handling of the Vehicle including Modifications.
         /// </summary>
-        public string GetTotalHandling(VehicleMod objExcludeMod = null)
+        public string GetTotalHandling(VehicleMod objExcludeMod = null, CancellationToken token = default)
         {
-            using (_objCharacter.LockObject.EnterReadLock())
+            using (_objCharacter.LockObject.EnterReadLock(token))
             {
+                token.ThrowIfCancellationRequested();
                 int intBaseHandling = Handling;
                 int intBaseOffroadHandling = OffroadHandling;
                 int intTotalArmor = Armor;
@@ -4002,36 +3937,37 @@ namespace Chummer.Backend.Equipment
                 // First check for mods that overwrite the handling value or add to armor
                 foreach (VehicleMod objMod in Mods)
                 {
+                    token.ThrowIfCancellationRequested();
                     if (objMod.IncludedInVehicle || !objMod.Equipped || ReferenceEquals(objMod, objExcludeMod))
                         continue;
                     string strBonus = objMod.WirelessOn
-                        ? objMod.WirelessBonus?["handling"]?.InnerTextViaPool() ?? objMod.Bonus?["handling"]?.InnerTextViaPool()
-                        : objMod.Bonus?["handling"]?.InnerTextViaPool();
+                        ? objMod.WirelessBonus?["handling"]?.InnerTextViaPool(token) ?? objMod.Bonus?["handling"]?.InnerTextViaPool(token)
+                        : objMod.Bonus?["handling"]?.InnerTextViaPool(token);
                     if (!string.IsNullOrEmpty(strBonus))
-                        intBaseHandling = Math.Max(ParseBonus(strBonus, objMod, Handling, "Handling", false),
+                        intBaseHandling = Math.Max(ParseBonus(strBonus, objMod, Handling, "Handling", false, token: token),
                             intBaseHandling);
 
                     strBonus = objMod.WirelessOn
-                        ? objMod.WirelessBonus?["offroadhandling"]?.InnerTextViaPool() ??
-                            objMod.Bonus?["offroadhandling"]?.InnerTextViaPool()
-                        : objMod.Bonus?["offroadhandling"]?.InnerTextViaPool();
+                        ? objMod.WirelessBonus?["offroadhandling"]?.InnerTextViaPool(token) ??
+                            objMod.Bonus?["offroadhandling"]?.InnerTextViaPool(token)
+                        : objMod.Bonus?["offroadhandling"]?.InnerTextViaPool(token);
                     if (!string.IsNullOrEmpty(strBonus))
                         intBaseOffroadHandling =
-                            Math.Max(ParseBonus(strBonus, objMod, OffroadHandling, "OffroadHandling", false),
+                            Math.Max(ParseBonus(strBonus, objMod, OffroadHandling, "OffroadHandling", false, token: token),
                                 intBaseOffroadHandling);
                     if (IsDrone && _objCharacter.Settings.DroneMods)
                     {
-                        strBonus = objMod.Bonus?["armor"]?.InnerTextViaPool();
+                        strBonus = objMod.Bonus?["armor"]?.InnerTextViaPool(token);
                         if (!string.IsNullOrEmpty(strBonus))
                             intTotalArmor = Math.Max(
-                                ParseBonus(strBonus, objMod, intTotalArmor, "Armor", false),
+                                ParseBonus(strBonus, objMod, intTotalArmor, "Armor", false, token: token),
                                 intTotalArmor);
                         if (objMod.WirelessOn && objMod.WirelessBonus != null)
                         {
-                            strBonus = objMod.WirelessBonus["armor"]?.InnerTextViaPool();
+                            strBonus = objMod.WirelessBonus["armor"]?.InnerTextViaPool(token);
                             if (!string.IsNullOrEmpty(strBonus))
                                 intTotalArmor =
-                                    Math.Max(ParseBonus(strBonus, objMod, intTotalArmor, "Armor", false),
+                                    Math.Max(ParseBonus(strBonus, objMod, intTotalArmor, "Armor", false, token: token),
                                         intTotalArmor);
                         }
                     }
@@ -4042,29 +3978,30 @@ namespace Chummer.Backend.Equipment
                 int intTotalBonusOffroadHandling = 0;
                 foreach (VehicleMod objMod in Mods)
                 {
+                    token.ThrowIfCancellationRequested();
                     if (objMod.IncludedInVehicle || !objMod.Equipped || ReferenceEquals(objMod, objExcludeMod))
                         continue;
                     if (objMod.Bonus != null)
                     {
-                        intTotalBonusHandling += ParseBonus(objMod.Bonus["handling"]?.InnerTextViaPool(), objMod,
-                            intBaseOffroadHandling, "Handling");
-                        intTotalBonusOffroadHandling += ParseBonus(objMod.Bonus["offroadhandling"]?.InnerTextViaPool(),
-                            objMod, intBaseOffroadHandling, "OffroadHandling");
+                        intTotalBonusHandling += ParseBonus(objMod.Bonus["handling"]?.InnerTextViaPool(token), objMod,
+                            intBaseOffroadHandling, "Handling", token: token);
+                        intTotalBonusOffroadHandling += ParseBonus(objMod.Bonus["offroadhandling"]?.InnerTextViaPool(token),
+                            objMod, intBaseOffroadHandling, "OffroadHandling", token: token);
                         if (IsDrone && _objCharacter.Settings.DroneMods)
-                            intModArmor += ParseBonus(objMod.Bonus["armor"]?.InnerTextViaPool(), objMod,
-                                intTotalArmor, "Armor");
+                            intModArmor += ParseBonus(objMod.Bonus["armor"]?.InnerTextViaPool(token), objMod,
+                                intTotalArmor, "Armor", token: token);
                     }
 
                     if (objMod.WirelessOn && objMod.WirelessBonus != null)
                     {
-                        intTotalBonusHandling += ParseBonus(objMod.WirelessBonus["handling"]?.InnerTextViaPool(),
-                            objMod, intBaseOffroadHandling, "Handling");
+                        intTotalBonusHandling += ParseBonus(objMod.WirelessBonus["handling"]?.InnerTextViaPool(token),
+                            objMod, intBaseOffroadHandling, "Handling", token: token);
                         intTotalBonusOffroadHandling +=
-                            ParseBonus(objMod.WirelessBonus["offroadhandling"]?.InnerTextViaPool(), objMod,
-                                intBaseOffroadHandling, "OffroadHandling");
+                            ParseBonus(objMod.WirelessBonus["offroadhandling"]?.InnerTextViaPool(token), objMod,
+                                intBaseOffroadHandling, "OffroadHandling", token: token);
                         if (IsDrone && _objCharacter.Settings.DroneMods)
-                            intModArmor += ParseBonus(objMod.WirelessBonus["armor"]?.InnerTextViaPool(), objMod,
-                                intTotalArmor, "Armor");
+                            intModArmor += ParseBonus(objMod.WirelessBonus["armor"]?.InnerTextViaPool(token), objMod,
+                                intTotalArmor, "Armor", token: token);
                     }
                 }
 
@@ -4106,47 +4043,47 @@ namespace Chummer.Backend.Equipment
                 int intTotalArmor = Armor;
                 CharacterSettings objSettings = await _objCharacter.GetSettingsAsync(token).ConfigureAwait(false);
                 // First check for mods that overwrite the handling value or add to armor
-                await Mods.ForEachAsync(async objMod =>
+                await Mods.ForEachAsync(async (objMod, t) =>
                 {
                     if (objMod.IncludedInVehicle || !objMod.Equipped || ReferenceEquals(objMod, objExcludeMod))
                         return;
                     string strBonus = objMod.WirelessOn
-                        ? objMod.WirelessBonus?["handling"]?.InnerTextViaPool(token) ?? objMod.Bonus?["handling"]?.InnerTextViaPool(token)
-                        : objMod.Bonus?["handling"]?.InnerTextViaPool(token);
+                        ? objMod.WirelessBonus?["handling"]?.InnerTextViaPool(t) ?? objMod.Bonus?["handling"]?.InnerTextViaPool(t)
+                        : objMod.Bonus?["handling"]?.InnerTextViaPool(t);
                     if (!string.IsNullOrEmpty(strBonus))
                         intBaseHandling =
                             Math.Max(
-                                await ParseBonusAsync(strBonus, objMod, Handling, "Handling", false, token)
+                                await ParseBonusAsync(strBonus, objMod, Handling, "Handling", false, t)
                                     .ConfigureAwait(false),
                                 intBaseHandling);
 
                     strBonus = objMod.WirelessOn
-                        ? objMod.WirelessBonus?["offroadhandling"]?.InnerTextViaPool(token) ??
-                          objMod.Bonus?["offroadhandling"]?.InnerTextViaPool(token)
-                        : objMod.Bonus?["offroadhandling"]?.InnerTextViaPool(token);
+                        ? objMod.WirelessBonus?["offroadhandling"]?.InnerTextViaPool(t) ??
+                          objMod.Bonus?["offroadhandling"]?.InnerTextViaPool(t)
+                        : objMod.Bonus?["offroadhandling"]?.InnerTextViaPool(t);
                     if (!string.IsNullOrEmpty(strBonus))
                         intBaseOffroadHandling =
                             Math.Max(
                                 await ParseBonusAsync(strBonus, objMod, OffroadHandling, "OffroadHandling",
                                     false,
-                                    token).ConfigureAwait(false), intBaseOffroadHandling);
-                    if (IsDrone && await objSettings.GetDroneModsAsync(token).ConfigureAwait(false))
+                                    t).ConfigureAwait(false), intBaseOffroadHandling);
+                    if (IsDrone && await objSettings.GetDroneModsAsync(t).ConfigureAwait(false))
                     {
-                        strBonus = objMod.Bonus?["armor"]?.InnerTextViaPool(token);
+                        strBonus = objMod.Bonus?["armor"]?.InnerTextViaPool(t);
                         if (!string.IsNullOrEmpty(strBonus))
                             intTotalArmor =
                                 Math.Max(
-                                    await ParseBonusAsync(strBonus, objMod, intTotalArmor, "Armor", false, token)
+                                    await ParseBonusAsync(strBonus, objMod, intTotalArmor, "Armor", false, t)
                                         .ConfigureAwait(false),
                                     intTotalArmor);
                         if (objMod.WirelessOn && objMod.WirelessBonus != null)
                         {
-                            strBonus = objMod.WirelessBonus["armor"]?.InnerTextViaPool(token);
+                            strBonus = objMod.WirelessBonus["armor"]?.InnerTextViaPool(t);
                             if (!string.IsNullOrEmpty(strBonus))
                                 intTotalArmor =
                                     Math.Max(
                                         await ParseBonusAsync(strBonus, objMod, intTotalArmor, "Armor", false,
-                                                token)
+                                                t)
                                             .ConfigureAwait(false),
                                         intTotalArmor);
                         }
@@ -4156,32 +4093,32 @@ namespace Chummer.Backend.Equipment
                 // Then check for mods that modify the handling value (needs separate loop in case of % modifiers on top of stat-overriding mods)
                 int intTotalBonusHandling = 0;
                 int intTotalBonusOffroadHandling = 0;
-                int intModArmor = await Mods.SumAsync(x => !x.IncludedInVehicle && x.Equipped && !ReferenceEquals(x, objExcludeMod), async objMod =>
+                int intModArmor = await Mods.SumAsync(x => !x.IncludedInVehicle && x.Equipped && !ReferenceEquals(x, objExcludeMod), async (objMod, t) =>
                 {
                     int intTemp = 0;
                     if (objMod.Bonus != null)
                     {
-                        intTotalBonusHandling += await ParseBonusAsync(objMod.Bonus["handling"]?.InnerTextViaPool(token),
-                            objMod, intBaseOffroadHandling, "Handling", token: token).ConfigureAwait(false);
+                        intTotalBonusHandling += await ParseBonusAsync(objMod.Bonus["handling"]?.InnerTextViaPool(t),
+                            objMod, intBaseOffroadHandling, "Handling", token: t).ConfigureAwait(false);
                         intTotalBonusOffroadHandling += await ParseBonusAsync(
-                                objMod.Bonus["offroadhandling"]?.InnerTextViaPool(token),
-                                objMod, intBaseOffroadHandling, "OffroadHandling", token: token)
+                                objMod.Bonus["offroadhandling"]?.InnerTextViaPool(t),
+                                objMod, intBaseOffroadHandling, "OffroadHandling", token: t)
                             .ConfigureAwait(false);
-                        if (IsDrone && await objSettings.GetDroneModsAsync(token).ConfigureAwait(false))
-                            intTemp += await ParseBonusAsync(objMod.Bonus["armor"]?.InnerTextViaPool(token), objMod,
-                                intTotalArmor, "Armor", token: token).ConfigureAwait(false);
+                        if (IsDrone && await objSettings.GetDroneModsAsync(t).ConfigureAwait(false))
+                            intTemp += await ParseBonusAsync(objMod.Bonus["armor"]?.InnerTextViaPool(t), objMod,
+                                intTotalArmor, "Armor", token: t).ConfigureAwait(false);
                     }
 
                     if (objMod.WirelessOn && objMod.WirelessBonus != null)
                     {
-                        intTotalBonusHandling += await ParseBonusAsync(objMod.WirelessBonus["handling"]?.InnerTextViaPool(token),
-                            objMod, intBaseOffroadHandling, "Handling", token: token).ConfigureAwait(false);
+                        intTotalBonusHandling += await ParseBonusAsync(objMod.WirelessBonus["handling"]?.InnerTextViaPool(t),
+                            objMod, intBaseOffroadHandling, "Handling", token: t).ConfigureAwait(false);
                         intTotalBonusOffroadHandling += await ParseBonusAsync(
-                            objMod.WirelessBonus["offroadhandling"]?.InnerTextViaPool(token), objMod, intBaseOffroadHandling,
-                            "OffroadHandling", token: token).ConfigureAwait(false);
-                        if (IsDrone && await objSettings.GetDroneModsAsync(token).ConfigureAwait(false))
-                            intTemp += await ParseBonusAsync(objMod.WirelessBonus["armor"]?.InnerTextViaPool(token), objMod,
-                                intTotalArmor, "Armor", token: token).ConfigureAwait(false);
+                            objMod.WirelessBonus["offroadhandling"]?.InnerTextViaPool(t), objMod, intBaseOffroadHandling,
+                            "OffroadHandling", token: t).ConfigureAwait(false);
+                        if (IsDrone && await objSettings.GetDroneModsAsync(t).ConfigureAwait(false))
+                            intTemp += await ParseBonusAsync(objMod.WirelessBonus["armor"]?.InnerTextViaPool(t), objMod,
+                                intTotalArmor, "Armor", token: t).ConfigureAwait(false);
                     }
 
                     return intTemp;
@@ -4282,42 +4219,42 @@ namespace Chummer.Backend.Equipment
                 int intArmor = Armor;
 
                 // First check for mods that overwrite the armor value
-                await Mods.ForEachAsync(async objMod =>
+                await Mods.ForEachAsync(async (objMod, t) =>
                 {
                     if (objMod.IncludedInVehicle || !objMod.Equipped || ReferenceEquals(objMod, objExcludeMod))
                         return;
 
-                    string strLoop = objMod.Bonus?["armor"]?.InnerTextViaPool(token);
+                    string strLoop = objMod.Bonus?["armor"]?.InnerTextViaPool(t);
                     if (!string.IsNullOrEmpty(strLoop))
                         intArmor = Math.Max(intArmor,
                             await ParseBonusAsync(strLoop, objMod, intArmor, "Armor", false,
-                                    token)
+                                    t)
                                 .ConfigureAwait(false));
                     if (!objMod.WirelessOn || objMod.WirelessBonus == null)
                         return;
-                    strLoop = objMod.WirelessBonus?["armor"]?.InnerTextViaPool(token);
+                    strLoop = objMod.WirelessBonus?["armor"]?.InnerTextViaPool(t);
                     if (!string.IsNullOrEmpty(strLoop))
                         intArmor = Math.Max(intArmor,
                             await ParseBonusAsync(strLoop, objMod, intArmor, "Armor", false,
-                                    token)
+                                    t)
                                 .ConfigureAwait(false));
                 }, token).ConfigureAwait(false);
 
                 // Add the Modification's Armor to the Vehicle's base Armor.
-                int intModArmor = await Mods.SumAsync(x => !x.IncludedInVehicle && x.Equipped && !ReferenceEquals(x, objExcludeMod), async objMod =>
+                int intModArmor = await Mods.SumAsync(x => !x.IncludedInVehicle && x.Equipped && !ReferenceEquals(x, objExcludeMod), async (objMod, t) =>
                 {
-                    string strLoop = objMod.Bonus?["armor"]?.InnerTextViaPool(token);
+                    string strLoop = objMod.Bonus?["armor"]?.InnerTextViaPool(t);
                     int intTemp = 0;
                     if (!string.IsNullOrEmpty(strLoop))
                         intTemp += await ParseBonusAsync(strLoop, objMod, intArmor,
-                                "Armor", token: token)
+                                "Armor", token: t)
                             .ConfigureAwait(false);
                     if (objMod.WirelessOn && objMod.WirelessBonus != null)
                     {
-                        strLoop = objMod.WirelessBonus?["armor"]?.InnerTextViaPool(token);
+                        strLoop = objMod.WirelessBonus?["armor"]?.InnerTextViaPool(t);
                         if (!string.IsNullOrEmpty(strLoop))
                             intTemp += await ParseBonusAsync(strLoop, objMod, intArmor,
-                                    "Armor", token: token)
+                                    "Armor", token: t)
                                 .ConfigureAwait(false);
                     }
 
@@ -4578,7 +4515,7 @@ namespace Chummer.Backend.Equipment
         {
             return !string.IsNullOrEmpty(strCheckCapacity) && ModCategoryStrings.Contains(strCheckCapacity)
                 ? await CalcCategoryAvailAsync(strCheckCapacity, token).ConfigureAwait(false) < 0
-                : await ModCategoryStrings.AnyAsync(async strCategory => await CalcCategoryAvailAsync(strCategory, token).ConfigureAwait(false) < 0, token).ConfigureAwait(false);
+                : await ModCategoryStrings.AnyAsync(async (strCategory, t) => await CalcCategoryAvailAsync(strCategory, t).ConfigureAwait(false) < 0, token).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -4587,7 +4524,9 @@ namespace Chummer.Backend.Equipment
         public string PowertrainModSlotsUsed(int intModSlots = 0)
         {
             int intTotal = Body + _intAddPowertrainModSlots;
-            return string.Format(GlobalSettings.CultureInfo, "{0}/{1}", intTotal - CalcCategoryAvail("Powertrain") + intModSlots, intTotal);
+            return string.Concat(
+                (intTotal - CalcCategoryAvail("Powertrain") + intModSlots).ToString(GlobalSettings.CultureInfo),
+                "/", intTotal.ToString(GlobalSettings.CultureInfo));
         }
 
         /// <summary>
@@ -4596,7 +4535,9 @@ namespace Chummer.Backend.Equipment
         public string ProtectionModSlotsUsed(int intModSlots = 0)
         {
             int intTotal = Body + _intAddProtectionModSlots;
-            return string.Format(GlobalSettings.CultureInfo, "{0}/{1}", intTotal - CalcCategoryAvail("Protection") + intModSlots, intTotal);
+            return string.Concat(
+                (intTotal - CalcCategoryAvail("Protection") + intModSlots).ToString(GlobalSettings.CultureInfo),
+                "/", intTotal.ToString(GlobalSettings.CultureInfo));
         }
 
         /// <summary>
@@ -4605,7 +4546,9 @@ namespace Chummer.Backend.Equipment
         public string WeaponModSlotsUsed(int intModSlots = 0)
         {
             int intTotal = Body + _intAddWeaponModSlots;
-            return string.Format(GlobalSettings.CultureInfo, "{0}/{1}", intTotal - CalcCategoryAvail("Weapons") + intModSlots, intTotal);
+            return string.Concat(
+                (intTotal - CalcCategoryAvail("Weapons") + intModSlots).ToString(GlobalSettings.CultureInfo),
+                "/", intTotal.ToString(GlobalSettings.CultureInfo));
         }
 
         /// <summary>
@@ -4614,7 +4557,9 @@ namespace Chummer.Backend.Equipment
         public string BodyModSlotsUsed(int intModSlots = 0)
         {
             int intTotal = Body + _intAddBodyModSlots;
-            return string.Format(GlobalSettings.CultureInfo, "{0}/{1}", intTotal - CalcCategoryAvail("Body") + intModSlots, intTotal);
+            return string.Concat(
+                (intTotal - CalcCategoryAvail("Body") + intModSlots).ToString(GlobalSettings.CultureInfo),
+                "/", intTotal.ToString(GlobalSettings.CultureInfo));
         }
 
         /// <summary>
@@ -4623,7 +4568,9 @@ namespace Chummer.Backend.Equipment
         public string ElectromagneticModSlotsUsed(int intModSlots = 0)
         {
             int intTotal = Body + _intAddElectromagneticModSlots;
-            return string.Format(GlobalSettings.CultureInfo, "{0}/{1}", intTotal - CalcCategoryAvail("Electromagnetic") + intModSlots, intTotal);
+            return string.Concat(
+                (intTotal - CalcCategoryAvail("Electromagnetic") + intModSlots).ToString(GlobalSettings.CultureInfo),
+                "/", intTotal.ToString(GlobalSettings.CultureInfo));
         }
 
         /// <summary>
@@ -4632,7 +4579,9 @@ namespace Chummer.Backend.Equipment
         public string CosmeticModSlotsUsed(int intModSlots = 0)
         {
             int intTotal = Body + _intAddCosmeticModSlots;
-            return string.Format(GlobalSettings.CultureInfo, "{0}/{1}", intTotal - CalcCategoryAvail("Cosmetic") + intModSlots, intTotal);
+            return string.Concat(
+                (intTotal - CalcCategoryAvail("Cosmetic") + intModSlots).ToString(GlobalSettings.CultureInfo),
+                "/", intTotal.ToString(GlobalSettings.CultureInfo));
         }
 
         /// <summary>
@@ -4642,7 +4591,9 @@ namespace Chummer.Backend.Equipment
         {
             token.ThrowIfCancellationRequested();
             int intTotal = Body + _intAddPowertrainModSlots;
-            return string.Format(GlobalSettings.CultureInfo, "{0}/{1}", intTotal - await CalcCategoryAvailAsync("Powertrain", token).ConfigureAwait(false) + intModSlots, intTotal);
+            return string.Concat(
+                (intTotal - await CalcCategoryAvailAsync("Powertrain", token).ConfigureAwait(false) + intModSlots).ToString(GlobalSettings.CultureInfo),
+                "/", intTotal.ToString(GlobalSettings.CultureInfo));
         }
 
         /// <summary>
@@ -4652,7 +4603,9 @@ namespace Chummer.Backend.Equipment
         {
             token.ThrowIfCancellationRequested();
             int intTotal = Body + _intAddProtectionModSlots;
-            return string.Format(GlobalSettings.CultureInfo, "{0}/{1}", intTotal - await CalcCategoryAvailAsync("Protection", token).ConfigureAwait(false) + intModSlots, intTotal);
+            return string.Concat(
+                (intTotal - await CalcCategoryAvailAsync("Protection", token).ConfigureAwait(false) + intModSlots).ToString(GlobalSettings.CultureInfo),
+                "/", intTotal.ToString(GlobalSettings.CultureInfo));
         }
 
         /// <summary>
@@ -4662,7 +4615,9 @@ namespace Chummer.Backend.Equipment
         {
             token.ThrowIfCancellationRequested();
             int intTotal = Body + _intAddWeaponModSlots;
-            return string.Format(GlobalSettings.CultureInfo, "{0}/{1}", intTotal - await CalcCategoryAvailAsync("Weapons", token).ConfigureAwait(false) + intModSlots, intTotal);
+            return string.Concat(
+                (intTotal - await CalcCategoryAvailAsync("Weapons", token).ConfigureAwait(false) + intModSlots).ToString(GlobalSettings.CultureInfo),
+                "/", intTotal.ToString(GlobalSettings.CultureInfo));
         }
 
         /// <summary>
@@ -4672,7 +4627,9 @@ namespace Chummer.Backend.Equipment
         {
             token.ThrowIfCancellationRequested();
             int intTotal = Body + _intAddBodyModSlots;
-            return string.Format(GlobalSettings.CultureInfo, "{0}/{1}", intTotal - await CalcCategoryAvailAsync("Body", token).ConfigureAwait(false) + intModSlots, intTotal);
+            return string.Concat(
+                (intTotal - await CalcCategoryAvailAsync("Body", token).ConfigureAwait(false) + intModSlots).ToString(GlobalSettings.CultureInfo),
+                "/", intTotal.ToString(GlobalSettings.CultureInfo));
         }
 
         /// <summary>
@@ -4682,7 +4639,9 @@ namespace Chummer.Backend.Equipment
         {
             token.ThrowIfCancellationRequested();
             int intTotal = Body + _intAddElectromagneticModSlots;
-            return string.Format(GlobalSettings.CultureInfo, "{0}/{1}", intTotal - await CalcCategoryAvailAsync("Electromagnetic", token).ConfigureAwait(false) + intModSlots, intTotal);
+            return string.Concat(
+                (intTotal - await CalcCategoryAvailAsync("Electromagnetic", token).ConfigureAwait(false) + intModSlots).ToString(GlobalSettings.CultureInfo),
+                "/", intTotal.ToString(GlobalSettings.CultureInfo));
         }
 
         /// <summary>
@@ -4692,7 +4651,9 @@ namespace Chummer.Backend.Equipment
         {
             token.ThrowIfCancellationRequested();
             int intTotal = Body + _intAddCosmeticModSlots;
-            return string.Format(GlobalSettings.CultureInfo, "{0}/{1}", intTotal - await CalcCategoryAvailAsync("Cosmetic", token).ConfigureAwait(false) + intModSlots, intTotal);
+            return string.Concat(
+                (intTotal - await CalcCategoryAvailAsync("Cosmetic", token).ConfigureAwait(false) + intModSlots).ToString(GlobalSettings.CultureInfo),
+                "/", intTotal.ToString(GlobalSettings.CultureInfo));
         }
 
         /// <summary>
@@ -4925,7 +4886,7 @@ namespace Chummer.Backend.Equipment
         {
             token.ThrowIfCancellationRequested();
             return await GearChildren.AnyAsync(
-                       async x => (await x.GetCanFormPersonaAsync(token).ConfigureAwait(false)).Contains("Parent"),
+                       async (x, t) => (await x.GetCanFormPersonaAsync(t).ConfigureAwait(false)).Contains("Parent"),
                        token: token).ConfigureAwait(false) &&
                    await this.GetTotalMatrixAttributeAsync("Device Rating", token).ConfigureAwait(false) > 0;
         }
@@ -5026,14 +4987,14 @@ namespace Chummer.Backend.Equipment
             token.ThrowIfCancellationRequested();
             int intBase = await Mods.SumAsync(
                 objMod => !objMod.IncludedInVehicle && objMod.Equipped && objMod.Category == strCategory,
-                async objMod => await objMod.GetCalculatedSlotsAsync(token).ConfigureAwait(false),
+                async (objMod, t) => await objMod.GetCalculatedSlotsAsync(t).ConfigureAwait(false),
                 token: token).ConfigureAwait(false);
 
             if (string.Equals(strCategory, "Weapons", StringComparison.OrdinalIgnoreCase))
             {
                 intBase += await WeaponMounts.SumAsync(
                     objMount => !objMount.IncludedInVehicle && objMount.Equipped,
-                    async objMod => await objMod.GetCalculatedSlotsAsync(token).ConfigureAwait(false),
+                    async (objMod, t) => await objMod.GetCalculatedSlotsAsync(t).ConfigureAwait(false),
                     token: token).ConfigureAwait(false);
             }
 
@@ -5135,14 +5096,14 @@ namespace Chummer.Backend.Equipment
         {
             await _objCharacter.Vehicles.RemoveAsync(this, token).ConfigureAwait(false);
 
-            decimal decReturn = await GearChildren.SumWithSideEffectsAsync(x => x.DeleteGearAsync(false, token), token)
+            decimal decReturn = await GearChildren.SumWithSideEffectsAsync((x, t) => x.DeleteGearAsync(false, t), token)
                                                   .ConfigureAwait(false)
-                                + await Weapons.SumWithSideEffectsAsync(x => x.DeleteWeaponAsync(false, token), token)
+                                + await Weapons.SumWithSideEffectsAsync((x, t) => x.DeleteWeaponAsync(false, t), token)
                                                .ConfigureAwait(false)
-                                + await Mods.SumWithSideEffectsAsync(x => x.DeleteVehicleModAsync(false, token), token)
+                                + await Mods.SumWithSideEffectsAsync((x, t) => x.DeleteVehicleModAsync(false, t), token)
                                             .ConfigureAwait(false)
                                 + await WeaponMounts
-                                        .SumWithSideEffectsAsync(x => x.DeleteWeaponMountAsync(false, token), token)
+                                        .SumWithSideEffectsAsync((x, t) => x.DeleteWeaponMountAsync(false, t), token)
                                         .ConfigureAwait(false);
 
             await DisposeSelfAsync().ConfigureAwait(false);
@@ -5192,32 +5153,32 @@ namespace Chummer.Backend.Equipment
             }
 
             intRestrictedCount += await Mods
-                                        .SumAsync(objChild =>
+                                        .SumAsync((objChild, t) =>
                                                 objChild
                                                     .CheckRestrictedGear(
                                                         dicRestrictedGearLimits, sbdAvailItems, sbdRestrictedItems,
-                                                        token), token: token)
+                                                        t), token: token)
                                         .ConfigureAwait(false)
                                   + await GearChildren
-                                          .SumAsync(objChild =>
+                                          .SumAsync((objChild, t) =>
                                                   objChild
                                                       .CheckRestrictedGear(
                                                           dicRestrictedGearLimits, sbdAvailItems, sbdRestrictedItems,
-                                                          token), token: token)
+                                                          t), token: token)
                                           .ConfigureAwait(false)
                                   + await Weapons
-                                          .SumAsync(objChild =>
+                                          .SumAsync((objChild, t) =>
                                                   objChild
                                                       .CheckRestrictedGear(
                                                           dicRestrictedGearLimits, sbdAvailItems, sbdRestrictedItems,
-                                                          token), token: token)
+                                                          t), token: token)
                                           .ConfigureAwait(false)
                                   + await WeaponMounts
-                                          .SumAsync(objChild =>
+                                          .SumAsync((objChild, t) =>
                                                   objChild
                                                       .CheckRestrictedGear(
                                                           dicRestrictedGearLimits, sbdAvailItems, sbdRestrictedItems,
-                                                          token), token: token)
+                                                          t), token: token)
                                           .ConfigureAwait(false);
 
             return intRestrictedCount;
@@ -5291,18 +5252,13 @@ namespace Chummer.Backend.Equipment
             // Populate the list of Vehicle Locations.
             await Locations
                 .ForEachAsync(
-                    async objLocation =>
-                        lstChildNodes.Add(await objLocation.CreateTreeNode(cmsVehicleLocation, token)
+                    async (objLocation, t) =>
+                        lstChildNodes.Add(await objLocation.CreateTreeNode(cmsVehicleLocation, t)
                             .ConfigureAwait(false)), token).ConfigureAwait(false);
 
             // VehicleMods.
-            await Mods.ForEachAsync(async objMod =>
-            {
-                TreeNode objLoopNode = await objMod.CreateTreeNode(cmsVehicle, cmsCyberware, cmsCyberwareGear,
-                    cmsVehicleWeapon, cmsWeaponAccessory, cmsWeaponAccessoryGear, token).ConfigureAwait(false);
-                if (objLoopNode != null)
-                    lstChildNodes.Add(objLoopNode);
-            }, token).ConfigureAwait(false);
+            await VehicleMod.AddModsToTreeNodeCollection(Mods, lstChildNodes, cmsVehicle, cmsCyberware, cmsCyberwareGear,
+                cmsVehicleWeapon, cmsWeaponAccessory, cmsWeaponAccessoryGear, token).ConfigureAwait(false);
             if (await WeaponMounts.GetCountAsync(token).ConfigureAwait(false) > 0)
             {
                 TreeNode nodMountsNode = new TreeNode
@@ -5312,10 +5268,10 @@ namespace Chummer.Backend.Equipment
                 };
 
                 // Weapon Mounts
-                await WeaponMounts.ForEachAsync(async objWeaponMount =>
+                await WeaponMounts.ForEachAsync(async (objWeaponMount, t) =>
                 {
                     TreeNode objLoopNode = await objWeaponMount.CreateTreeNode(cmsVehicleWeaponMount, cmsVehicleWeapon,
-                        cmsWeaponAccessory, cmsWeaponAccessoryGear, cmsCyberware, cmsCyberwareGear, cmsVehicle, token).ConfigureAwait(false);
+                        cmsWeaponAccessory, cmsWeaponAccessoryGear, cmsCyberware, cmsCyberwareGear, cmsVehicle, t).ConfigureAwait(false);
                     if (objLoopNode != null)
                     {
                         nodMountsNode.Nodes.Add(objLoopNode);
@@ -5323,14 +5279,67 @@ namespace Chummer.Backend.Equipment
                     }
                 }, token).ConfigureAwait(false);
 
-                if (nodMountsNode.Nodes.Count > 0)
-                    lstChildNodes.Add(nodMountsNode);
+                if (nodMountsNode.GetNodeCount(false) > 0)
+                {
+                    if (VehicleMod.ShouldNestWeaponMountsUnderWeaponsCategory)
+                    {
+                        TreeNode nodWeaponsCategory = null;
+                        foreach (TreeNode objChild in lstChildNodes)
+                        {
+                            if (objChild.Tag is string strTag
+                                && strTag == VehicleMod.GetCategoryGroupTag(VehicleMod.WeaponsCategoryKey))
+                            {
+                                nodWeaponsCategory = objChild;
+                                break;
+                            }
+                        }
+
+                        if (nodWeaponsCategory == null)
+                        {
+                            nodWeaponsCategory = new TreeNode
+                            {
+                                Tag = VehicleMod.GetCategoryGroupTag(VehicleMod.WeaponsCategoryKey),
+                                Text = await VehicleMod.GetCategoryGroupDisplayNameAsync(
+                                    VehicleMod.WeaponsCategoryKey, _objCharacter, token).ConfigureAwait(false)
+                            };
+                            // Insert Weapons category in preferred order among existing category groups
+                            int intChildNodeCount = objNode.GetNodeCount(false);
+                            int intInsert = intChildNodeCount;
+                            for (int i = 0; i < intChildNodeCount; ++i)
+                            {
+                                if (!VehicleMod.IsCategoryGroupTag(lstChildNodes[i].Tag))
+                                {
+                                    intInsert = i;
+                                    break;
+                                }
+
+                                string strExistingKey = ((string)lstChildNodes[i].Tag)
+                                    .Substring(VehicleMod.CategoryGroupTagPrefix.Length);
+                                if (VehicleMod.GetCategoryGroupSortOrder(strExistingKey)
+                                    > VehicleMod.GetCategoryGroupSortOrder(VehicleMod.WeaponsCategoryKey))
+                                {
+                                    intInsert = i;
+                                    break;
+                                }
+                            }
+
+                            lstChildNodes.Insert(intInsert, nodWeaponsCategory);
+                        }
+
+                        nodWeaponsCategory.Nodes.Add(nodMountsNode);
+                        nodWeaponsCategory.Expand();
+                    }
+                    else
+                    {
+                        lstChildNodes.Add(nodMountsNode);
+                    }
+                }
             }
             // Vehicle Weapons (not attached to a mount).
-            await Weapons.ForEachAsync(async objWeapon =>
+            await Weapons.ForEachAsync(async (objWeapon, t) =>
             {
                 TreeNode objLoopNode = await objWeapon.CreateTreeNode(cmsVehicleWeapon, cmsWeaponAccessory,
-                    cmsWeaponAccessoryGear, token).ConfigureAwait(false);
+                    cmsWeaponAccessoryGear, t).ConfigureAwait(false);
                 if (objLoopNode != null)
                 {
                     TreeNode objParent = objNode;
@@ -5351,9 +5360,9 @@ namespace Chummer.Backend.Equipment
             }, token).ConfigureAwait(false);
 
             // Vehicle Gear.
-            await GearChildren.ForEachAsync(async objGear =>
+            await GearChildren.ForEachAsync(async (objGear, t) =>
             {
-                TreeNode objLoopNode = await objGear.CreateTreeNode(cmsVehicleGear, null, token).ConfigureAwait(false);
+                TreeNode objLoopNode = await objGear.CreateTreeNode(cmsVehicleGear, null, t).ConfigureAwait(false);
                 if (objLoopNode != null)
                 {
                     TreeNode objParent = objNode;
@@ -5373,7 +5382,7 @@ namespace Chummer.Backend.Equipment
                 }
             }, token).ConfigureAwait(false);
 
-            if (lstChildNodes.Count > 0)
+            if (objNode.GetNodeCount(false) > 0)
                 objNode.Expand();
 
             return objNode;
@@ -5470,9 +5479,9 @@ namespace Chummer.Backend.Equipment
             token.ThrowIfCancellationRequested();
             Cyberware objReturn = null;
             VehicleMod objReturnMod = null;
-            await Mods.ForEachWithBreakAsync(async objMod =>
+            await Mods.ForEachWithBreakAsync(async (objMod, t1) =>
             {
-                objReturn = await objMod.Cyberware.DeepFirstOrDefaultAsync(x => x.GetChildrenAsync(token), funcPredicate, token: token).ConfigureAwait(false);
+                objReturn = await objMod.Cyberware.DeepFirstOrDefaultAsync((x, t2) => x.GetChildrenAsync(t2), funcPredicate, token: t1).ConfigureAwait(false);
                 if (objReturn == null)
                     return true;
                 objReturnMod = objMod;
@@ -5481,16 +5490,16 @@ namespace Chummer.Backend.Equipment
             if (objReturn != null)
                 return new ValueTuple<Cyberware, VehicleMod>(objReturn, objReturnMod);
 
-            await WeaponMounts.ForEachWithBreakAsync(async objMount =>
+            await WeaponMounts.ForEachWithBreakAsync(async (objMount, t1) =>
             {
-                await objMount.Mods.ForEachWithBreakAsync(async objMod =>
+                await objMount.Mods.ForEachWithBreakAsync(async (objMod, t2) =>
                 {
-                    objReturn = await objMod.Cyberware.DeepFirstOrDefaultAsync(x => x.GetChildrenAsync(token), funcPredicate, token: token).ConfigureAwait(false);
+                    objReturn = await objMod.Cyberware.DeepFirstOrDefaultAsync((x, t3) => x.GetChildrenAsync(t3), funcPredicate, token: t2).ConfigureAwait(false);
                     if (objReturn == null)
                         return true;
                     objReturnMod = objMod;
                     return false;
-                }, token).ConfigureAwait(false);
+                }, t1).ConfigureAwait(false);
                 return objReturn == null;
             }, token).ConfigureAwait(false);
 
@@ -5551,9 +5560,9 @@ namespace Chummer.Backend.Equipment
                 return new ValueTuple<VehicleMod, WeaponMount>(objMod, null);
 
             WeaponMount objReturnMount = null;
-            await WeaponMounts.ForEachWithBreakAsync(async objMount =>
+            await WeaponMounts.ForEachWithBreakAsync(async (objMount, t) =>
             {
-                objMod = await objMount.Mods.FirstOrDefaultAsync(funcPredicate, token).ConfigureAwait(false);
+                objMod = await objMount.Mods.FirstOrDefaultAsync(funcPredicate, t).ConfigureAwait(false);
                 if (objMod == null)
                     return true;
                 objReturnMount = objMount;
@@ -5640,16 +5649,16 @@ namespace Chummer.Backend.Equipment
             WeaponAccessory objReturnAccessory = null;
             Cyberware objReturnCyberware = null;
             // Look for any Gear that might be attached to this Vehicle through Weapon Accessories or Cyberware.
-            await Mods.ForEachWithBreakAsync(async objMod =>
+            await Mods.ForEachWithBreakAsync(async (objMod, t) =>
             {
                 // Weapon Accessories.
-                (objReturn, objReturnAccessory) = await objMod.Weapons.FindWeaponGearAsync(strGuid, token).ConfigureAwait(false);
+                (objReturn, objReturnAccessory) = await objMod.Weapons.FindWeaponGearAsync(strGuid, t).ConfigureAwait(false);
 
                 if (objReturn != null)
                     return false;
 
                 // Cyberware.
-                (objReturn, objReturnCyberware) = await objMod.Cyberware.FindCyberwareGearAsync(strGuid, token).ConfigureAwait(false);
+                (objReturn, objReturnCyberware) = await objMod.Cyberware.FindCyberwareGearAsync(strGuid, t).ConfigureAwait(false);
 
                 return objReturn == null;
             }, token).ConfigureAwait(false);
@@ -5759,12 +5768,12 @@ namespace Chummer.Backend.Equipment
                             {
                                 if (strExpression.Contains("{Children " + strMatrixAttribute + "}"))
                                 {
-                                    int intTotalChildrenValue = await ChildrenWithMatrixAttributes.SumAsync(async objChild =>
+                                    int intTotalChildrenValue = await ChildrenWithMatrixAttributes.SumAsync(async (objChild, t) =>
                                     {
                                         if (objChild is Gear objGear && objGear.Equipped ||
                                             objChild is Weapon objWeapon && objWeapon.Equipped)
                                         {
-                                            return await objChild.GetBaseMatrixAttributeAsync(strMatrixAttribute, token).ConfigureAwait(false);
+                                            return await objChild.GetBaseMatrixAttributeAsync(strMatrixAttribute, t).ConfigureAwait(false);
                                         }
 
                                         return 0;
@@ -5857,17 +5866,17 @@ namespace Chummer.Backend.Equipment
 
             if (!string.IsNullOrEmpty(strAttributeNodeName))
             {
-                intReturn += await Mods.SumAsync(objMod =>
+                intReturn += await Mods.SumAsync((objMod, t) =>
                 {
                     int intInnerReturn = 0;
                     XmlElement objBonus = objMod.Bonus?[strAttributeNodeName];
-                    if (objBonus != null && int.TryParse(objBonus.InnerTextViaPool(token), NumberStyles.Any, GlobalSettings.InvariantCultureInfo, out int intLoop))
+                    if (objBonus != null && int.TryParse(objBonus.InnerTextViaPool(t), NumberStyles.Any, GlobalSettings.InvariantCultureInfo, out int intLoop))
                     {
                         intInnerReturn += intLoop;
                     }
 
                     objBonus = objMod.WirelessOn ? objMod.WirelessBonus?[strAttributeNodeName] : null;
-                    if (objBonus != null && int.TryParse(objBonus.InnerTextViaPool(token), NumberStyles.Any, GlobalSettings.InvariantCultureInfo, out int intLoop2))
+                    if (objBonus != null && int.TryParse(objBonus.InnerTextViaPool(t), NumberStyles.Any, GlobalSettings.InvariantCultureInfo, out int intLoop2))
                     {
                         intInnerReturn += intLoop2;
                     }
@@ -5880,7 +5889,7 @@ namespace Chummer.Backend.Equipment
                 strAttributeName = "Mod " + strAttributeName;
 
             intReturn += await GearChildren
-                .SumAsync(x => x.Equipped, x => x.GetTotalMatrixAttributeAsync(strAttributeName, token), token)
+                .SumAsync(x => x.Equipped, (x, t) => x.GetTotalMatrixAttributeAsync(strAttributeName, t), token)
                 .ConfigureAwait(false);
 
             return intReturn;
@@ -5922,7 +5931,7 @@ namespace Chummer.Backend.Equipment
             decimal decAmount = TotalCost * decPercentage;
             decAmount += DeleteVehicle() * decPercentage;
             ExpenseLogEntry objExpense = new ExpenseLogEntry(_objCharacter);
-            objExpense.Create(decAmount, LanguageManager.GetString("String_ExpenseSoldVehicle") + " " + CurrentDisplayNameShort, ExpenseType.Nuyen, DateTime.Now);
+            objExpense.Create(decAmount, LanguageManager.GetString("String_ExpenseSoldVehicle") + LanguageManager.GetString("String_Space") + CurrentDisplayNameShort, ExpenseType.Nuyen, DateTime.Now);
             _objCharacter.ExpenseEntries.AddWithSort(objExpense);
             _objCharacter.Nuyen += decAmount;
             return true;
@@ -5948,7 +5957,8 @@ namespace Chummer.Backend.Equipment
             ExpenseLogEntry objExpense = new ExpenseLogEntry(_objCharacter);
             objExpense.Create(decAmount,
                 await LanguageManager.GetStringAsync("String_ExpenseSoldVehicle", token: token).ConfigureAwait(false) +
-                " " + await GetCurrentDisplayNameShortAsync(token).ConfigureAwait(false), ExpenseType.Nuyen,
+                await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false) +
+                await GetCurrentDisplayNameShortAsync(token).ConfigureAwait(false), ExpenseType.Nuyen,
                 DateTime.Now);
             await _objCharacter.ExpenseEntries.AddWithSortAsync(objExpense, token: token).ConfigureAwait(false);
             await _objCharacter.ModifyNuyenAsync(decAmount, token).ConfigureAwait(false);
@@ -6167,22 +6177,25 @@ namespace Chummer.Backend.Equipment
                 .Replace("Slots", "0");
         }
 
-        public string ProcessAttributesInXPath(string strInput, VehicleMod objExcludeMod = null, WeaponMount objExcludeMount = null, IReadOnlyDictionary<string, int> dicValueOverrides = null)
+        public string ProcessAttributesInXPath(string strInput, VehicleMod objExcludeMod = null, WeaponMount objExcludeMount = null, IReadOnlyDictionary<string, int> dicValueOverrides = null, CancellationToken token = default)
         {
+            token.ThrowIfCancellationRequested();
             if (string.IsNullOrEmpty(strInput))
                 return string.Empty;
             if (!strInput.HasValuesNeedingReplacementForXPathProcessing())
                 return strInput;
             using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool, out StringBuilder sbdInput))
             {
+                token.ThrowIfCancellationRequested();
                 sbdInput.Append(strInput);
-                ProcessAttributesInXPath(sbdInput, strInput, objExcludeMod, objExcludeMount, dicValueOverrides);
+                ProcessAttributesInXPath(sbdInput, strInput, objExcludeMod, objExcludeMount, dicValueOverrides, token);
                 return sbdInput.ToString();
             }
         }
 
-        public void ProcessAttributesInXPath(StringBuilder sbdInput, string strOriginal = "", VehicleMod objExcludeMod = null, WeaponMount objExcludeMount = null, IReadOnlyDictionary<string, int> dicValueOverrides = null)
+        public void ProcessAttributesInXPath(StringBuilder sbdInput, string strOriginal = "", VehicleMod objExcludeMod = null, WeaponMount objExcludeMount = null, IReadOnlyDictionary<string, int> dicValueOverrides = null, CancellationToken token = default)
         {
+            token.ThrowIfCancellationRequested();
             if (sbdInput == null || sbdInput.Length <= 0)
                 return;
             if (!sbdInput.HasValuesNeedingReplacementForXPathProcessing())
@@ -6228,6 +6241,7 @@ namespace Chummer.Backend.Equipment
                 string strReturn2 = string.Empty;
                 foreach (string strValue in GetTotalHandling(objExcludeMod).SplitNoAlloc('/', StringSplitOptions.RemoveEmptyEntries))
                 {
+                    token.ThrowIfCancellationRequested();
                     if (blnFirst)
                     {
                         strReturn1 = strReturn2 = strValue;
@@ -6401,7 +6415,7 @@ namespace Chummer.Backend.Equipment
                 () => strOwnSlots.Value);
             sbdInput.CheapReplace(strOriginal, "Slots",
                 () => strOwnSlots.Value);
-            _objCharacter.ProcessAttributesInXPath(sbdInput, strOriginal, dicValueOverrides);
+            _objCharacter.ProcessAttributesInXPath(sbdInput, strOriginal, dicValueOverrides, token);
         }
 
         public async Task<string> ProcessAttributesInXPathAsync(string strInput, VehicleMod objExcludeMod = null, WeaponMount objExcludeMount = null, IReadOnlyDictionary<string, int> dicValueOverrides = null, CancellationToken token = default)
@@ -6524,121 +6538,121 @@ namespace Chummer.Backend.Equipment
             Microsoft.VisualStudio.Threading.AsyncLazy<string> strTotalPilot = new Microsoft.VisualStudio.Threading.AsyncLazy<string>(async () => (await GetPilotAsync(objExcludeMod, token).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), Utils.JoinableTaskFactory);
             Microsoft.VisualStudio.Threading.AsyncLazy<string> strTotalSeats = new Microsoft.VisualStudio.Threading.AsyncLazy<string>(async () => (await GetTotalSeatsAsync(objExcludeMod, token).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), Utils.JoinableTaskFactory);
             await sbdInput.CheapReplaceAsync(strOriginal, "{BodyTotal}",
-                () => strTotalBody.GetValueAsync(token), token: token).ConfigureAwait(false);
+                t => strTotalBody.GetValueAsync(t), token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "{HandlingTotal}",
-                async () => (await strHandlingValues.GetValueAsync(token).ConfigureAwait(false)).Item1, token: token).ConfigureAwait(false);
+                async t => (await strHandlingValues.GetValueAsync(t).ConfigureAwait(false)).Item1, token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "{OffroadHandlingTotal}",
-                async () => (await strHandlingValues.GetValueAsync(token).ConfigureAwait(false)).Item2, token: token).ConfigureAwait(false);
+                async t => (await strHandlingValues.GetValueAsync(t).ConfigureAwait(false)).Item2, token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "{SpeedTotal}",
-                async () => (await strSpeedValues.GetValueAsync(token).ConfigureAwait(false)).Item1, token: token).ConfigureAwait(false);
+                async t => (await strSpeedValues.GetValueAsync(t).ConfigureAwait(false)).Item1, token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "{OffroadSpeedTotal}",
-                async () => (await strSpeedValues.GetValueAsync(token).ConfigureAwait(false)).Item2, token: token).ConfigureAwait(false);
+                async t => (await strSpeedValues.GetValueAsync(t).ConfigureAwait(false)).Item2, token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "{AccelerationTotal}",
-                async () => (await strAccelerationValues.GetValueAsync(token).ConfigureAwait(false)).Item1, token: token).ConfigureAwait(false);
+                async t => (await strAccelerationValues.GetValueAsync(t).ConfigureAwait(false)).Item1, token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "{OffroadAccelerationTotal}",
-                async () => (await strAccelerationValues.GetValueAsync(token).ConfigureAwait(false)).Item2, token: token).ConfigureAwait(false);
+                async t => (await strAccelerationValues.GetValueAsync(t).ConfigureAwait(false)).Item2, token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "{SensorTotal}",
-                () => strTotalSensor.GetValueAsync(token), token: token).ConfigureAwait(false);
+                t => strTotalSensor.GetValueAsync(t), token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "{ArmorTotal}",
-                () => strTotalArmor.GetValueAsync(token), token: token).ConfigureAwait(false);
+                t => strTotalArmor.GetValueAsync(t), token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "{PilotTotal}",
-                () => strTotalPilot.GetValueAsync(token), token: token).ConfigureAwait(false);
+                t => strTotalPilot.GetValueAsync(t), token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "{SeatsTotal}",
-                () => strTotalSeats.GetValueAsync(token), token: token).ConfigureAwait(false);
+                t => strTotalSeats.GetValueAsync(t), token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "{HandlingMax}",
-                async () => (await GetMaxHandlingAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
+                async t => (await GetMaxHandlingAsync(t).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "{SpeedMax}",
-                async () => (await GetMaxSpeedAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
+                async t => (await GetMaxSpeedAsync(t).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "{AccelerationMax}",
-                async () => (await GetMaxAccelerationAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
+                async t => (await GetMaxAccelerationAsync(t).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "{SensorMax}",
-                async () => (await GetMaxSensorAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
+                async t => (await GetMaxSensorAsync(t).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "{ArmorMax}",
-                async () => (await GetMaxArmorAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
+                async t => (await GetMaxArmorAsync(t).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "{PilotMax}",
-                async () => (await GetMaxPilotAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
+                async t => (await GetMaxPilotAsync(t).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "{Body}",
-                () => strTotalBody.GetValueAsync(token), token: token).ConfigureAwait(false);
+                t => strTotalBody.GetValueAsync(t), token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "{Handling}",
-                async () => (await strHandlingValues.GetValueAsync(token).ConfigureAwait(false)).Item1, token: token).ConfigureAwait(false);
+                async t => (await strHandlingValues.GetValueAsync(t).ConfigureAwait(false)).Item1, token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "{OffroadHandling}",
-                async () => (await strHandlingValues.GetValueAsync(token).ConfigureAwait(false)).Item2, token: token).ConfigureAwait(false);
+                async t => (await strHandlingValues.GetValueAsync(t).ConfigureAwait(false)).Item2, token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "{Speed}",
-                async () => (await strSpeedValues.GetValueAsync(token).ConfigureAwait(false)).Item1, token: token).ConfigureAwait(false);
+                async t => (await strSpeedValues.GetValueAsync(t).ConfigureAwait(false)).Item1, token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "{OffroadSpeed}",
-                async () => (await strSpeedValues.GetValueAsync(token).ConfigureAwait(false)).Item2, token: token).ConfigureAwait(false);
+                async t => (await strSpeedValues.GetValueAsync(t).ConfigureAwait(false)).Item2, token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "{AccelTotal}",
-                async () => (await strAccelerationValues.GetValueAsync(token).ConfigureAwait(false)).Item1, token: token).ConfigureAwait(false);
+                async t => (await strAccelerationValues.GetValueAsync(t).ConfigureAwait(false)).Item1, token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "{OffroadAccelTotal}",
-                async () => (await strAccelerationValues.GetValueAsync(token).ConfigureAwait(false)).Item2, token: token).ConfigureAwait(false);
+                async t => (await strAccelerationValues.GetValueAsync(t).ConfigureAwait(false)).Item2, token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "{Acceleration}",
-                async () => (await strAccelerationValues.GetValueAsync(token).ConfigureAwait(false)).Item1, token: token).ConfigureAwait(false);
+                async t => (await strAccelerationValues.GetValueAsync(t).ConfigureAwait(false)).Item1, token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "{OffroadAcceleration}",
-                async () => (await strAccelerationValues.GetValueAsync(token).ConfigureAwait(false)).Item2, token: token).ConfigureAwait(false);
+                async t => (await strAccelerationValues.GetValueAsync(t).ConfigureAwait(false)).Item2, token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "{Accel}",
-                async () => (await strAccelerationValues.GetValueAsync(token).ConfigureAwait(false)).Item1, token: token).ConfigureAwait(false);
+                async t => (await strAccelerationValues.GetValueAsync(t).ConfigureAwait(false)).Item1, token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "{OffroadAccel}",
-                async () => (await strAccelerationValues.GetValueAsync(token).ConfigureAwait(false)).Item2, token: token).ConfigureAwait(false);
+                async t => (await strAccelerationValues.GetValueAsync(t).ConfigureAwait(false)).Item2, token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "{Sensor}",
-                () => strTotalSensor.GetValueAsync(token), token: token).ConfigureAwait(false);
+                t => strTotalSensor.GetValueAsync(t), token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "{Armor}",
-                () => strTotalArmor.GetValueAsync(token), token: token).ConfigureAwait(false);
+                t => strTotalArmor.GetValueAsync(t), token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "{Pilot}",
-                () => strTotalPilot.GetValueAsync(token), token: token).ConfigureAwait(false);
+                t => strTotalPilot.GetValueAsync(t), token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "{Seats}",
-                () => strTotalSeats.GetValueAsync(token), token: token).ConfigureAwait(false);
+                t => strTotalSeats.GetValueAsync(t), token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "Body",
-                () => strTotalBody.GetValueAsync(token), token: token).ConfigureAwait(false);
+                t => strTotalBody.GetValueAsync(t), token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "OffroadHandling",
-                async () => (await strHandlingValues.GetValueAsync(token).ConfigureAwait(false)).Item2, token: token).ConfigureAwait(false);
+                async t => (await strHandlingValues.GetValueAsync(t).ConfigureAwait(false)).Item2, token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "Handling",
                 () => Handling.ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false); // For legacy reasons
             await sbdInput.CheapReplaceAsync(strOriginal, "OffroadSpeed",
-                async () => (await strSpeedValues.GetValueAsync(token).ConfigureAwait(false)).Item2, token: token).ConfigureAwait(false);
+                async t => (await strSpeedValues.GetValueAsync(t).ConfigureAwait(false)).Item2, token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "Speed",
                 () => Speed.ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);  // For legacy reasons
             await sbdInput.CheapReplaceAsync(strOriginal, "OffroadAcceleration",
-                async () => (await strAccelerationValues.GetValueAsync(token).ConfigureAwait(false)).Item2, token: token).ConfigureAwait(false);
+                async t => (await strAccelerationValues.GetValueAsync(t).ConfigureAwait(false)).Item2, token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "Acceleration",
                 () => Accel.ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false);  // For legacy reasons
             await sbdInput.CheapReplaceAsync(strOriginal, "OffroadAccel",
-                async () => (await strAccelerationValues.GetValueAsync(token).ConfigureAwait(false)).Item2, token: token).ConfigureAwait(false);
+                async t => (await strAccelerationValues.GetValueAsync(t).ConfigureAwait(false)).Item2, token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "Accel",
-                async () => (await strAccelerationValues.GetValueAsync(token).ConfigureAwait(false)).Item1, token: token).ConfigureAwait(false);
+                async t => (await strAccelerationValues.GetValueAsync(t).ConfigureAwait(false)).Item1, token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "Sensor",
                 () => BaseSensor.ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false); // For legacy reasons
             await sbdInput.CheapReplaceAsync(strOriginal, "Armor",
                 () => Armor.ToString(GlobalSettings.InvariantCultureInfo), token: token).ConfigureAwait(false); // For legacy reasons
             await sbdInput.CheapReplaceAsync(strOriginal, "Pilot",
-                () => strTotalPilot.GetValueAsync(token), token: token).ConfigureAwait(false);
+                t => strTotalPilot.GetValueAsync(t), token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "Seats",
-                () => strTotalSeats.GetValueAsync(token), token: token).ConfigureAwait(false);
+                t => strTotalSeats.GetValueAsync(t), token: token).ConfigureAwait(false);
             Microsoft.VisualStudio.Threading.AsyncLazy<string> strOwnCost = new Microsoft.VisualStudio.Threading.AsyncLazy<string>(async () => (await GetOwnCostAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), Utils.JoinableTaskFactory);
             await sbdInput.CheapReplaceAsync(strOriginal, "{Parent Cost}",
-                () => strOwnCost.GetValueAsync(token), token: token).ConfigureAwait(false);
+                t => strOwnCost.GetValueAsync(t), token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "Parent Cost",
-                () => strOwnCost.GetValueAsync(token), token: token).ConfigureAwait(false);
+                t => strOwnCost.GetValueAsync(t), token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "{Vehicle Cost}",
-                () => strOwnCost.GetValueAsync(token), token: token).ConfigureAwait(false);
+                t => strOwnCost.GetValueAsync(t), token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "Vehicle Cost",
-                () => strOwnCost.GetValueAsync(token), token: token).ConfigureAwait(false);
+                t => strOwnCost.GetValueAsync(t), token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "{Cost}",
-                () => strOwnCost.GetValueAsync(token), token: token).ConfigureAwait(false);
+                t => strOwnCost.GetValueAsync(t), token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "Cost",
-                () => strOwnCost.GetValueAsync(token), token: token).ConfigureAwait(false);
+                t => strOwnCost.GetValueAsync(t), token: token).ConfigureAwait(false);
             Microsoft.VisualStudio.Threading.AsyncLazy<string> strOwnSlots = new Microsoft.VisualStudio.Threading.AsyncLazy<string>(async () => (await GetSlotsAsync(token).ConfigureAwait(false)).ToString(GlobalSettings.InvariantCultureInfo), Utils.JoinableTaskFactory);
             await sbdInput.CheapReplaceAsync(strOriginal, "{Parent Slots}",
-                () => strOwnSlots.GetValueAsync(token), token: token).ConfigureAwait(false);
+                t => strOwnSlots.GetValueAsync(t), token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "Parent Slots",
-                () => strOwnSlots.GetValueAsync(token), token: token).ConfigureAwait(false);
+                t => strOwnSlots.GetValueAsync(t), token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "{Vehicle Slots}",
-                () => strOwnSlots.GetValueAsync(token), token: token).ConfigureAwait(false);
+                t => strOwnSlots.GetValueAsync(t), token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "Vehicle Slots",
-                () => strOwnSlots.GetValueAsync(token), token: token).ConfigureAwait(false);
+                t => strOwnSlots.GetValueAsync(t), token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "{Slots}",
-                () => strOwnSlots.GetValueAsync(token), token: token).ConfigureAwait(false);
+                t => strOwnSlots.GetValueAsync(t), token: token).ConfigureAwait(false);
             await sbdInput.CheapReplaceAsync(strOriginal, "Slots",
-                () => strOwnSlots.GetValueAsync(token), token: token).ConfigureAwait(false);
+                t => strOwnSlots.GetValueAsync(t), token: token).ConfigureAwait(false);
             await _objCharacter
                 .ProcessAttributesInXPathAsync(sbdInput, strOriginal, dicValueOverrides, token).ConfigureAwait(false);
         }

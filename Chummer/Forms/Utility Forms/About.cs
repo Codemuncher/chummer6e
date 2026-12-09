@@ -94,7 +94,7 @@ namespace Chummer
 
         #region Controls Methods
 
-        private async void About_Load(object sender, EventArgs e)
+        private async void About_Load(object _, EventArgs e)
         {
             string strSpace = await LanguageManager.GetStringAsync("String_Space").ConfigureAwait(false);
             string strReturn = await LanguageManager.GetStringAsync("Label_About", false).ConfigureAwait(false);
@@ -118,8 +118,9 @@ namespace Chummer
             if (string.IsNullOrEmpty(strReturn5))
                 strReturn5 = AssemblyDescription;
             await txtDescription.DoThreadSafeAsync(x => x.Text = strReturn5).ConfigureAwait(false);
-            await txtContributors.DoThreadSafeAsync(x => x.Text += Environment.NewLine + Environment.NewLine + StringExtensions.JoinFast(Environment.NewLine, Properties.Contributors.Usernames)
-                                                                   + Environment.NewLine + "/u/Iridios").ConfigureAwait(false);
+            string strContributors = Utils.DoubleNewLine + StringExtensions.JoinFast(Environment.NewLine, Properties.Contributors.Usernames)
+                                                                   + Environment.NewLine + "/u/Iridios";
+            await txtContributors.DoThreadSafeAsync(x => x.Text += strContributors).ConfigureAwait(false);
             string strDisclaimer = await LanguageManager.GetStringAsync("About_Label_Disclaimer_Text").ConfigureAwait(false);
             await txtDisclaimer.DoThreadSafeAsync(x => x.Text = strDisclaimer).ConfigureAwait(false);
         }

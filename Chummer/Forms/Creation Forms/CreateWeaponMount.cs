@@ -75,7 +75,7 @@ namespace Chummer
             this.UpdateParentForToolTipControls();
         }
 
-        private async void CreateWeaponMount_Load(object sender, EventArgs e)
+        private async void CreateWeaponMount_Load(object _, EventArgs e)
         {
             try
             {
@@ -140,10 +140,10 @@ namespace Chummer
                         Tag = "Node_AdditionalMods",
                         Text = await LanguageManager.GetStringAsync("Node_AdditionalMods", token: _objGenericToken).ConfigureAwait(false)
                     };
-                    await _objMount.Mods.ForEachAsync(async objMod =>
+                    await _objMount.Mods.ForEachAsync(async (objMod, t) =>
                     {
                         TreeNode objLoopNode =
-                            await objMod.CreateTreeNode(null, null, null, null, null, null, _objGenericToken).ConfigureAwait(false);
+                            await objMod.CreateTreeNode(null, null, null, null, null, null, t).ConfigureAwait(false);
                         if (objLoopNode != null)
                             objModsParentNode.Nodes.Add(objLoopNode);
                     }, _objGenericToken).ConfigureAwait(false);
@@ -220,7 +220,7 @@ namespace Chummer
             }
         }
 
-        private void CreateWeaponMount_Closing(object sender, FormClosingEventArgs e)
+        private void CreateWeaponMount_Closing(object _, FormClosingEventArgs e)
         {
             CancellationTokenSource objOldCancellationTokenSource = Interlocked.Exchange(ref _objUpdateInfoCancellationTokenSource, null);
             if (objOldCancellationTokenSource?.IsCancellationRequested == false)
@@ -243,7 +243,7 @@ namespace Chummer
             _objGenericCancellationTokenSource.Cancel(false);
         }
 
-        private async void cmdOK_Click(object sender, EventArgs e)
+        private async void cmdOK_Click(object _, EventArgs e)
         {
             try
             {
@@ -440,8 +440,8 @@ namespace Chummer
                     List<VehicleMod> lstOldRemovedVehicleMods
                         = await _objMount.Mods
                             .ToListAsync(
-                                async x => !x.IncludedInVehicle &&
-                                           !await _lstMods.ContainsAsync(x, _objGenericToken).ConfigureAwait(false),
+                                async (x, t) => !x.IncludedInVehicle &&
+                                           !await _lstMods.ContainsAsync(x, t).ConfigureAwait(false),
                                 _objGenericToken).ConfigureAwait(false);
                     await _objMount.Mods.RemoveAllAsync(x => lstOldRemovedVehicleMods.Contains(x), _objGenericToken).ConfigureAwait(false);
                     List<VehicleMod> lstNewVehicleMods = new List<VehicleMod>(await _lstMods.GetCountAsync(_objGenericToken).ConfigureAwait(false));
@@ -585,13 +585,13 @@ namespace Chummer
             }
         }
 
-        private void cmdCancel_Click(object sender, EventArgs e)
+        private void cmdCancel_Click(object _, EventArgs e)
         {
             DialogResult = DialogResult.Cancel;
             Close();
         }
 
-        private async void cboSize_SelectedIndexChanged(object sender, EventArgs e)
+        private async void cboSize_SelectedIndexChanged(object _, EventArgs e)
         {
             try
             {
@@ -605,7 +605,7 @@ namespace Chummer
             }
         }
 
-        private async void comboBox_SelectedIndexChanged(object sender, EventArgs e)
+        private async void comboBox_SelectedIndexChanged(object _, EventArgs e)
         {
             try
             {
@@ -618,7 +618,7 @@ namespace Chummer
             }
         }
 
-        private async void DoUpdateInfo(object sender, EventArgs e)
+        private async void DoUpdateInfo(object _, EventArgs e)
         {
             try
             {
@@ -730,7 +730,7 @@ namespace Chummer
                             }
 
                             intTotalSlots += await _lstMods
-                                .SumAsync(x => !x.IncludedInVehicle, x => x.GetCalculatedSlotsAsync(token), token)
+                                .SumAsync(x => !x.IncludedInVehicle, (x, t) => x.GetCalculatedSlotsAsync(t), token)
                                 .ConfigureAwait(false);
 
                             decimal decMarkupInner = await nudMarkup.DoThreadSafeFuncAsync(x => x.Value, token).ConfigureAwait(false) / 100.0m;
@@ -838,22 +838,22 @@ namespace Chummer
                     if (int.TryParse(strLoopAvail, NumberStyles.Any, GlobalSettings.InvariantCultureInfo, out int intLoopAvail))
                         intAvail += intLoopAvail;
                 }
-                intSlots += await _lstMods.SumAsync(x => !x.IncludedInVehicle, async x =>
+                intSlots += await _lstMods.SumAsync(x => !x.IncludedInVehicle, async (x, t) =>
                 {
-                    AvailabilityValue objLoopAvail = await x.TotalAvailTupleAsync(token: token).ConfigureAwait(false);
+                    AvailabilityValue objLoopAvail = await x.TotalAvailTupleAsync(token: t).ConfigureAwait(false);
                     char chrLoopAvailSuffix = objLoopAvail.Suffix;
                     if (chrLoopAvailSuffix == 'F')
                         chrAvailSuffix = 'F';
                     else if (chrAvailSuffix != 'F' && chrLoopAvailSuffix == 'R')
                         chrAvailSuffix = 'R';
-                    intAvail += await objLoopAvail.GetValueAsync(token).ConfigureAwait(false);
-                    return await x.GetCalculatedSlotsAsync(token).ConfigureAwait(false);
+                    intAvail += await objLoopAvail.GetValueAsync(t).ConfigureAwait(false);
+                    return await x.GetCalculatedSlotsAsync(t).ConfigureAwait(false);
                 }, token).ConfigureAwait(false);
                 _decCurrentBaseCost = decCost;
                 if (!await chkFreeItem.DoThreadSafeFuncAsync(x => x.Checked, token).ConfigureAwait(false))
                 {
                     decCost += await _lstMods
-                        .SumAsync(x => !x.IncludedInVehicle, x => x.TotalCostInMountCreation(intSlots, token), token)
+                        .SumAsync(x => !x.IncludedInVehicle, (x, t) => x.TotalCostInMountCreation(intSlots, t), token)
                         .ConfigureAwait(false);
                 }
 
@@ -902,7 +902,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdAddMod_Click(object sender, EventArgs e)
+        private async void cmdAddMod_Click(object _, EventArgs e)
         {
             try
             {
@@ -929,10 +929,10 @@ namespace Chummer
 
                     string[] astrSelectedValues =
                     {
-                    await cboVisibility.DoThreadSafeFuncAsync(x => x.SelectedValue?.ToString(), token).ConfigureAwait(false),
-                    await cboFlexibility.DoThreadSafeFuncAsync(x => x.SelectedValue?.ToString(), token).ConfigureAwait(false),
-                    await cboControl.DoThreadSafeFuncAsync(x => x.SelectedValue?.ToString(), token).ConfigureAwait(false)
-                };
+                        await cboVisibility.DoThreadSafeFuncAsync(x => x.SelectedValue?.ToString(), token).ConfigureAwait(false),
+                        await cboFlexibility.DoThreadSafeFuncAsync(x => x.SelectedValue?.ToString(), token).ConfigureAwait(false),
+                        await cboControl.DoThreadSafeFuncAsync(x => x.SelectedValue?.ToString(), token).ConfigureAwait(false)
+                    };
 
                     foreach (string strSelectedId in astrSelectedValues)
                     {
@@ -946,7 +946,7 @@ namespace Chummer
                         }
                     }
 
-                    intSlots += await _lstMods.SumAsync(x => !x.IncludedInVehicle, x => x.GetCalculatedSlotsAsync(token), token).ConfigureAwait(false);
+                    intSlots += await _lstMods.SumAsync(x => !x.IncludedInVehicle, (x, t) => x.GetCalculatedSlotsAsync(t), token).ConfigureAwait(false);
 
                     TreeNode objModsParentNode = await treMods.DoThreadSafeFuncAsync(x => x.FindNode("Node_AdditionalMods"), token).ConfigureAwait(false);
                     do
@@ -1021,7 +1021,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdDeleteMod_Click(object sender, EventArgs e)
+        private async void cmdDeleteMod_Click(object _, EventArgs e)
         {
             try
             {
@@ -1041,7 +1041,7 @@ namespace Chummer
                     {
                         TreeNode objParentNode = objSelectedNode.Parent;
                         objSelectedNode.Remove();
-                        if (objParentNode.Nodes.Count == 0)
+                        if (objParentNode.GetNodeCount(false) == 0)
                             objParentNode.Remove();
                     }, _objGenericToken).ConfigureAwait(false);
                 }
@@ -1299,7 +1299,7 @@ namespace Chummer
             }
         }
 
-        private async void lblSource_Click(object sender, EventArgs e)
+        private async void lblSource_Click(object sender, EventArgs _)
         {
             try
             {

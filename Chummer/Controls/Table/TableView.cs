@@ -51,7 +51,8 @@ namespace Chummer.UI.Table
                     _table.SuspendLayout();
                     try
                     {
-                        int intCount = _table._columns.Count;
+                        TableColumnCollection<T> objColumns = _table._columns;
+                        int intCount = objColumns.Count;
                         int[] aintSharedWidths = intCount > Utils.MaxStackLimit32BitTypes
                             ? ArrayPool<int>.Shared.Rent(intCount)
                             : null;
@@ -70,7 +71,7 @@ namespace Chummer.UI.Table
                             for (int i = 0; i < intCount; i++)
                             {
                                 Size headerMinSize = _table._lstCells[i].header.MinimumSize;
-                                int width = Math.Max(_table._columns[i].MinWidth, headerMinSize.Width);
+                                int width = Math.Max(objColumns[i].MinWidth, headerMinSize.Width);
                                 if (y < headerMinSize.Height)
                                 {
                                     y = headerMinSize.Height;
@@ -113,7 +114,7 @@ namespace Chummer.UI.Table
                                 for (int i = 0; delta > 0 && i < widths.Length; i++)
                                 {
                                     int w = widths[i];
-                                    int pW = _table._columns[i].PrefWidth;
+                                    int pW = objColumns[i].PrefWidth;
                                     if (w < pW)
                                     {
                                         int diff = pW - w;
@@ -159,7 +160,7 @@ namespace Chummer.UI.Table
                                         row.Location = new Point(0, y);
                                         row.Width = widthSum;
                                         int dy = 0;
-                                        for (int i = 0; i < _table._columns.Count; i++)
+                                        for (int i = 0; i < objColumns.Count; i++)
                                         {
                                             TableCell cell = _table._lstCells[i].cells[index];
                                             cell.Location = new Point(x, row.Margin.Top);
@@ -172,7 +173,7 @@ namespace Chummer.UI.Table
                                             x += widths[i];
                                         }
 
-                                        for (int i = 0; i < _table._columns.Count; i++)
+                                        for (int i = 0; i < objColumns.Count; i++)
                                         {
                                             TableCell cell = _table._lstCells[i].cells[index];
                                             cell.UpdateAvailableSize(widths[i], dy);
@@ -245,7 +246,7 @@ namespace Chummer.UI.Table
         private readonly TableColumnCollection<T> _columns;
         private TableLayoutEngine _layoutEngine;
         private readonly List<ColumnHolder> _lstCells = new List<ColumnHolder>();
-        private readonly ConcurrentDictionary<string, List<int>> _dicObservedProperties = new ConcurrentDictionary<string, List<int>>();
+        private readonly LockingDictionary<string, List<int>> _dicObservedProperties = new LockingDictionary<string, List<int>>();
         private readonly List<int> _lstPermutation = new List<int>();
         private readonly List<TableRow> _lstRowCells = new List<TableRow>();
         private SortOrder _eSortType = SortOrder.None;
@@ -256,7 +257,7 @@ namespace Chummer.UI.Table
         public TableView()
         {
             _columns = new TableColumnCollection<T>(this);
-            _funcDefaultFilter = (x, t) => Task.FromResult(true);
+            _funcDefaultFilter = (_, t) => t.IsCancellationRequested ? Task.FromCanceled<bool>(t) : Task.FromResult(true);
             _funcFilter = _funcDefaultFilter;
             InitializeComponent();
         }
@@ -277,7 +278,8 @@ namespace Chummer.UI.Table
                     else
                     {
                         // update cells in columns that have the column as dependency
-                        if (_dicObservedProperties.TryGetValue(strProperty, out List<int> lstColumns))
+                        (bool blnSuccess, List<int> lstColumns) = await _dicObservedProperties.TryGetValueAsync(strProperty, token).ConfigureAwait(false);
+                        if (blnSuccess)
                         {
                             foreach (int intColumnIndex in lstColumns)
                             {
@@ -346,9 +348,9 @@ namespace Chummer.UI.Table
                     Func<T, T, CancellationToken, Task<int>> comparison = _sortColumn.CreateSorter();
                     objJoinedToken.ThrowIfCancellationRequested();
                     _lstPermutation.Sort((i1, i2) => Utils.SafelyRunSynchronously(
-                                             async () => await comparison(
-                                                     await Items.GetValueAtAsync(i1, objJoinedToken).ConfigureAwait(false),
-                                                     await Items.GetValueAtAsync(i2, objJoinedToken).ConfigureAwait(false), objJoinedToken)
+                                             async t => await comparison(
+                                                     await Items.GetValueAtAsync(i1, t).ConfigureAwait(false),
+                                                     await Items.GetValueAtAsync(i2, t).ConfigureAwait(false), t)
                                                  .ConfigureAwait(false), objJoinedToken));
                     objJoinedToken.ThrowIfCancellationRequested();
                     if (_eSortType == SortOrder.Descending)
@@ -359,7 +361,7 @@ namespace Chummer.UI.Table
             }
             if (blnPerformLayout)
             {
-                this.DoThreadSafe((x, y) => x.PerformLayout(), token);
+                this.DoThreadSafe(x => x.PerformLayout(), token);
             }
         }
 
@@ -382,9 +384,9 @@ namespace Chummer.UI.Table
                 {
                     Func<T, T, CancellationToken, Task<int>> comparison = _sortColumn.CreateSorter();
                     objJoinedToken.ThrowIfCancellationRequested();
-                    await _lstPermutation.SortAsync(async (i1, i2) => await comparison(
-                            await Items.GetValueAtAsync(i1, objJoinedToken).ConfigureAwait(false),
-                            await Items.GetValueAtAsync(i2, objJoinedToken).ConfigureAwait(false), objJoinedToken)
+                    await _lstPermutation.SortAsync(async (i1, i2, t) => await comparison(
+                            await Items.GetValueAtAsync(i1, t).ConfigureAwait(false),
+                            await Items.GetValueAtAsync(i2, t).ConfigureAwait(false), t)
                         .ConfigureAwait(false), token: objJoinedToken).ConfigureAwait(false);
                     objJoinedToken.ThrowIfCancellationRequested();
                     if (_eSortType == SortOrder.Descending)
@@ -395,7 +397,7 @@ namespace Chummer.UI.Table
             }
             if (blnPerformLayout)
             {
-                await this.DoThreadSafeAsync((x, y) => x.PerformLayout(), token).ConfigureAwait(false);
+                await this.DoThreadSafeAsync(x => x.PerformLayout(), token).ConfigureAwait(false);
             }
         }
 
@@ -458,9 +460,9 @@ namespace Chummer.UI.Table
                         {
                             cells = new List<TableCell>(await Items.GetCountAsync(token).ConfigureAwait(false));
                             int i = 0;
-                            await Items.ForEachAsync(async item =>
+                            await Items.ForEachAsync(async (item, t) =>
                             {
-                                TableCell cell = await CreateCell(item, column, token).ConfigureAwait(false);
+                                TableCell cell = await CreateCell(item, column, t).ConfigureAwait(false);
                                 try
                                 {
                                     cells.Add(cell);
@@ -470,7 +472,7 @@ namespace Chummer.UI.Table
                                     cell.Dispose();
                                     throw;
                                 }
-                                if (await Filter(item, token).ConfigureAwait(false))
+                                if (await Filter(item, t).ConfigureAwait(false))
                                 {
                                     TableRow row = _lstRowCells[i++];
                                     await row.DoThreadSafeAsync(x =>
@@ -484,7 +486,7 @@ namespace Chummer.UI.Table
                                         {
                                             x.ResumeLayout(false);
                                         }
-                                    }, token).ConfigureAwait(false);
+                                    }, t).ConfigureAwait(false);
                                 }
                             }, token: token).ConfigureAwait(false);
                         }
@@ -594,7 +596,7 @@ namespace Chummer.UI.Table
             await CreateCellsForColumn(index, column, token).ConfigureAwait(false);
             foreach (string dependency in column.Dependencies)
             {
-                List<int> lstDependencies = _dicObservedProperties.GetOrAdd(dependency, x => new List<int>(1));
+                List<int> lstDependencies = await _dicObservedProperties.GetOrAddAsync(dependency, _ => new List<int>(1), token).ConfigureAwait(false);
                 lstDependencies.Add(index);
             }
         }
@@ -631,6 +633,7 @@ namespace Chummer.UI.Table
             Columns.Dispose();
             foreach (TableRow objRow in _lstRowCells)
                 objRow.Dispose();
+            _dicObservedProperties.Dispose();
             // to help the GC
             _lstPermutation.Clear();
             _funcDefaultFilter = null;
@@ -648,29 +651,29 @@ namespace Chummer.UI.Table
                 try
                 {
                     int i = 0;
-                    await Items.ForEachAsync(async objItem =>
+                    await Items.ForEachAsync(async (objItem, t) =>
                     {
                         TableRow row = _lstRowCells[i++];
-                        await row.DoThreadSafeAsync(x => x.SuspendLayout(), token).ConfigureAwait(false);
+                        await row.DoThreadSafeAsync(x => x.SuspendLayout(), t).ConfigureAwait(false);
                         try
                         {
-                            if (await Filter(objItem, token).ConfigureAwait(false))
+                            if (await Filter(objItem, t).ConfigureAwait(false))
                             {
-                                if (await row.DoThreadSafeFuncAsync(x => x.Parent, token: token).ConfigureAwait(false)
+                                if (await row.DoThreadSafeFuncAsync(x => x.Parent, token: t).ConfigureAwait(false)
                                     == null)
                                 {
-                                    await this.DoThreadSafeAsync(x => x.Controls.Add(row), token).ConfigureAwait(false);
+                                    await this.DoThreadSafeAsync(x => x.Controls.Add(row), t).ConfigureAwait(false);
                                 }
                             }
-                            else if (await row.DoThreadSafeFuncAsync(x => x.Parent, token: token).ConfigureAwait(false)
+                            else if (await row.DoThreadSafeFuncAsync(x => x.Parent, token: t).ConfigureAwait(false)
                                      != null)
                             {
-                                await this.DoThreadSafeAsync(x => x.Controls.Remove(row), token).ConfigureAwait(false);
+                                await this.DoThreadSafeAsync(x => x.Controls.Remove(row), t).ConfigureAwait(false);
                             }
                         }
                         finally
                         {
-                            await row.DoThreadSafeAsync(x => x.ResumeLayout(false), token).ConfigureAwait(false);
+                            await row.DoThreadSafeAsync(x => x.ResumeLayout(false), t).ConfigureAwait(false);
                         }
                     }, token: token).ConfigureAwait(false);
                 }

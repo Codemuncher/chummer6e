@@ -97,7 +97,7 @@ namespace Chummer
             }
         }
 
-        private async void ContactControl_Load(object sender, EventArgs e)
+        private async void ContactControl_Load(object _, EventArgs e)
         {
             try
             {
@@ -123,8 +123,8 @@ namespace Chummer
                         .ConfigureAwait(false);
                     string strNotes = await _objContact.GetNotesAsync(_objMyToken).ConfigureAwait(false);
                     if (!string.IsNullOrEmpty(strNotes))
-                        strTooltip += Environment.NewLine + Environment.NewLine + strNotes;
-                    await cmdNotes.SetToolTipTextAsync(strTooltip.WordWrap(), _objMyToken).ConfigureAwait(false);
+                        strTooltip += Utils.DoubleNewLine + strNotes;
+                    await cmdNotes.SetToolTipTextAsync(strTooltip, _objMyToken).ConfigureAwait(false);
                 }
                 else
                 {
@@ -142,8 +142,8 @@ namespace Chummer
                         .GetStringAsync("Tip_Contact_EditNotes", token: _objMyToken).ConfigureAwait(false);
                     string strNotes = await _objContact.GetNotesAsync(_objMyToken).ConfigureAwait(false);
                     if (!string.IsNullOrEmpty(strNotes))
-                        strTooltip += Environment.NewLine + Environment.NewLine + strNotes;
-                    await cmdNotes.SetToolTipTextAsync(strTooltip.WordWrap(), _objMyToken).ConfigureAwait(false);
+                        strTooltip += Utils.DoubleNewLine + strNotes;
+                    await cmdNotes.SetToolTipTextAsync(strTooltip, _objMyToken).ConfigureAwait(false);
                 }
             }
             catch (OperationCanceledException)
@@ -171,7 +171,7 @@ namespace Chummer
                 objControl.ResetBindings();
         }
 
-        private async void cmdDelete_Click(object sender, EventArgs e)
+        private async void cmdDelete_Click(object _, EventArgs e)
         {
             // Raise the DeleteContact Event when the user has confirmed their desire to delete the Contact.
             // The entire ContactControl is passed as an argument so the handling event can evaluate its contents.
@@ -187,7 +187,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdExpand_Click(object sender, EventArgs e)
+        private async void cmdExpand_Click(object _, EventArgs e)
         {
             try
             {
@@ -200,7 +200,7 @@ namespace Chummer
             }
         }
 
-        private async void UpdateMetatype(object sender, EventArgs e)
+        private async void UpdateMetatype(object _, EventArgs e)
         {
             if (_intLoading > 0 || _intStatBlockIsLoaded < 1)
                 return;
@@ -238,7 +238,7 @@ namespace Chummer
             }
         }
 
-        private async void UpdateGender(object sender, EventArgs e)
+        private async void UpdateGender(object _, EventArgs e)
         {
             if (_intLoading > 0 || _intStatBlockIsLoaded < 1)
                 return;
@@ -276,7 +276,7 @@ namespace Chummer
             }
         }
 
-        private async void UpdateAge(object sender, EventArgs e)
+        private async void UpdateAge(object _, EventArgs e)
         {
             if (_intLoading > 0 || _intStatBlockIsLoaded <= 1)
                 return;
@@ -313,7 +313,7 @@ namespace Chummer
             }
         }
 
-        private async void UpdatePersonalLife(object sender, EventArgs e)
+        private async void UpdatePersonalLife(object _, EventArgs e)
         {
             if (_intLoading > 0 || _intStatBlockIsLoaded < 1)
                 return;
@@ -351,7 +351,7 @@ namespace Chummer
             }
         }
 
-        private async void UpdateType(object sender, EventArgs e)
+        private async void UpdateType(object _, EventArgs e)
         {
             if (_intLoading > 0 || _intStatBlockIsLoaded < 1)
                 return;
@@ -388,7 +388,7 @@ namespace Chummer
             }
         }
 
-        private async void UpdatePreferredPayment(object sender, EventArgs e)
+        private async void UpdatePreferredPayment(object _, EventArgs e)
         {
             if (_intLoading > 0 || _intStatBlockIsLoaded < 1)
                 return;
@@ -426,7 +426,7 @@ namespace Chummer
             }
         }
 
-        private async void UpdateHobbiesVice(object sender, EventArgs e)
+        private async void UpdateHobbiesVice(object _, EventArgs e)
         {
             if (_intLoading > 0 || _intStatBlockIsLoaded < 1)
                 return;
@@ -464,7 +464,7 @@ namespace Chummer
             }
         }
 
-        private async void UpdateContactRole(object sender, EventArgs e)
+        private async void UpdateContactRole(object _, EventArgs e)
         {
             if (_intLoading > 0 || _intUpdatingRole > 0)
                 return;
@@ -498,7 +498,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdLink_Click(object sender, EventArgs e)
+        private async void cmdLink_Click(object _, EventArgs e)
         {
             // Determine which options should be shown based on the FileName value.
             try
@@ -530,7 +530,7 @@ namespace Chummer
             }
         }
 
-        private async void tsContactOpen_Click(object sender, EventArgs e)
+        private async void tsContactOpen_Click(object _, EventArgs e)
         {
             try
             {
@@ -549,7 +549,7 @@ namespace Chummer
                         if (string.IsNullOrEmpty(strRelativeFileName) || !File.Exists(Path.GetFullPath(strRelativeFileName)))
                         {
                             await Program.ShowScrollableMessageBoxAsync(
-                                string.Format(GlobalSettings.CultureInfo,
+                                StringExtensions.FastFormat(
                                     await LanguageManager.GetStringAsync("Message_FileNotFound", token: _objMyToken)
                                         .ConfigureAwait(false), strFileName),
                                 await LanguageManager.GetStringAsync("MessageTitle_FileNotFound", token: _objMyToken).ConfigureAwait(false),
@@ -594,7 +594,7 @@ namespace Chummer
             }
         }
 
-        private async void tsAttachCharacter_Click(object sender, EventArgs e)
+        private async void tsAttachCharacter_Click(object _, EventArgs e)
         {
             try
             {
@@ -670,7 +670,7 @@ namespace Chummer
             }
         }
 
-        private async void tsRemoveCharacter_Click(object sender, EventArgs e)
+        private async void tsRemoveCharacter_Click(object _, EventArgs e)
         {
             try
             {
@@ -711,7 +711,7 @@ namespace Chummer
             }
         }
 
-        private async void cmdNotes_Click(object sender, EventArgs e)
+        private async void cmdNotes_Click(object _, EventArgs e)
         {
             try
             {
@@ -735,8 +735,8 @@ namespace Chummer
                         : "Tip_Contact_EditNotes", token: _objMyToken).ConfigureAwait(false);
                 strNotes = await _objContact.GetNotesAsync(_objMyToken).ConfigureAwait(false);
                 if (!string.IsNullOrEmpty(strNotes))
-                    strTooltip += Environment.NewLine + Environment.NewLine + strNotes;
-                await cmdNotes.SetToolTipTextAsync(strTooltip.WordWrap(), _objMyToken).ConfigureAwait(false);
+                    strTooltip += Utils.DoubleNewLine + strNotes;
+                await cmdNotes.SetToolTipTextAsync(strTooltip, _objMyToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -898,20 +898,20 @@ namespace Chummer
             await lblQuickStats.RegisterOneWayAsyncDataBindingAsync((x, y) => x.Text = y, _objContact,
                                                                nameof(Contact.QuickText),
                                                                // ReSharper disable once MethodSupportsCancellation
-                                                               x => x.GetQuickTextAsync(token), token: token).ConfigureAwait(false);
+                                                               (x, t) => x.GetQuickTextAsync(t), token: token).ConfigureAwait(false);
             await txtContactName.RegisterAsyncDataBindingWithDelayAsync(x => x.Text, (x, y) => x.Text = y,
                 _objContact,
                 nameof(Contact.Name),
                 (x, y) => x.TextChanged += y,
-                x => x.GetNameAsync(token),
-                (x, y) => x.SetNameAsync(y, token),
+                (x, t) => x.GetNameAsync(t),
+                (x, y, t) => x.SetNameAsync(y, t),
                 1000, token, token).ConfigureAwait(false);
             await txtContactLocation.RegisterAsyncDataBindingWithDelayAsync(x => x.Text, (x, y) => x.Text = y,
                 _objContact,
                 nameof(Contact.Location),
                 (x, y) => x.TextChanged += y,
-                x => x.GetLocationAsync(token),
-                (x, y) => x.SetLocationAsync(y, token),
+                (x, t) => x.GetLocationAsync(t),
+                (x, y, t) => x.SetLocationAsync(y, t),
                 1000, token, token).ConfigureAwait(false);
             await cmdDelete.RegisterOneWayAsyncDataBindingAsync((x, y) => x.Visible = !y, _objContact,
                 nameof(Contact.ReadOnly), x => x.GetReadOnlyAsync(_objMyToken), token).ConfigureAwait(false);
@@ -1048,22 +1048,22 @@ namespace Chummer
                     await chkGroup.RegisterAsyncDataBindingAsync(x => x.Checked, (x, y) => x.Checked = y, _objContact,
                         nameof(Contact.IsGroup),
                         (x, y) => x.CheckedChanged += y,
-                        x => x.GetIsGroupAsync(_objMyToken),
-                        (x, y) => x.SetIsGroupAsync(y, _objMyToken),
+                        (x, t) => x.GetIsGroupAsync(t),
+                        (x, y, t) => x.SetIsGroupAsync(y, t),
                         _objMyToken,
                         token).ConfigureAwait(false);
                     await chkFree.RegisterAsyncDataBindingAsync(x => x.Checked, (x, y) => x.Checked = y, _objContact,
                         nameof(Contact.IsGroup),
                         (x, y) => x.CheckedChanged += y,
-                        x => x.GetFreeAsync(_objMyToken),
-                        (x, y) => x.SetFreeAsync(y, _objMyToken),
+                        (x, t) => x.GetFreeAsync(t),
+                        (x, y, t) => x.SetFreeAsync(y, t),
                         _objMyToken,
                         token).ConfigureAwait(false);
                     await chkFamily.RegisterAsyncDataBindingAsync(x => x.Checked, (x, y) => x.Checked = y, _objContact,
                         nameof(Contact.Family),
                         (x, y) => x.CheckedChanged += y,
-                        x => x.GetFamilyAsync(_objMyToken),
-                        (x, y) => x.SetFamilyAsync(y, _objMyToken),
+                        (x, t) => x.GetFamilyAsync(t),
+                        (x, y, t) => x.SetFamilyAsync(y, t),
                         _objMyToken,
                         token).ConfigureAwait(false);
                     await chkFamily.RegisterOneWayAsyncDataBindingAsync((x, y) => x.Visible = !y, _objContact,
@@ -1073,8 +1073,8 @@ namespace Chummer
                         _objContact,
                         nameof(Contact.Blackmail),
                         (x, y) => x.CheckedChanged += y,
-                        x => x.GetBlackmailAsync(_objMyToken),
-                        (x, y) => x.SetBlackmailAsync(y, _objMyToken),
+                        (x, t) => x.GetBlackmailAsync(t),
+                        (x, y, t) => x.SetBlackmailAsync(y, t),
                         _objMyToken,
                         token).ConfigureAwait(false);
                     await chkBlackmail.RegisterOneWayAsyncDataBindingAsync((x, y) => x.Visible = !y, _objContact,
@@ -1084,8 +1084,8 @@ namespace Chummer
                         _objContact,
                         nameof(Contact.Loyalty),
                         (x, y) => x.ValueChanged += y,
-                        x => x.GetLoyaltyAsync(_objMyToken),
-                        (x, y) => x.SetLoyaltyAsync(y, _objMyToken),
+                        (x, t) => x.GetLoyaltyAsync(t),
+                        (x, y, t) => x.SetLoyaltyAsync(y, t),
                         250,
                         _objMyToken,
                         token).ConfigureAwait(false);
@@ -1093,8 +1093,8 @@ namespace Chummer
                         _objContact,
                         nameof(Contact.Connection),
                         (x, y) => x.ValueChanged += y,
-                        x => x.GetConnectionAsync(_objMyToken),
-                        (x, y) => x.SetConnectionAsync(y, _objMyToken),
+                        (x, t) => x.GetConnectionAsync(t),
+                        (x, y, t) => x.SetConnectionAsync(y, t),
                         250,
                         _objMyToken,
                         token).ConfigureAwait(false);
@@ -1104,22 +1104,22 @@ namespace Chummer
                     await chkGroup.RegisterOneWayAsyncDataBindingAsync((x, y) => x.Enabled = y, _objContact,
                                                                        nameof(Contact.GroupEnabled),
                                                                        // ReSharper disable once MethodSupportsCancellation
-                                                                       x => x.GetGroupEnabledAsync(token),
+                                                                       (x, t) => x.GetGroupEnabledAsync(t),
                                                                        token: token).ConfigureAwait(false);
                     await chkFree.RegisterOneWayAsyncDataBindingAsync((x, y) => x.Enabled = y, _objContact,
                                                                       nameof(Contact.FreeEnabled),
                                                                       // ReSharper disable once MethodSupportsCancellation
-                                                                      x => x.GetFreeEnabledAsync(token),
+                                                                      (x, t) => x.GetFreeEnabledAsync(t),
                                                                       token: token).ConfigureAwait(false);
                     await nudLoyalty.RegisterOneWayAsyncDataBindingAsync((x, y) => x.Enabled = y, _objContact,
                                                                          nameof(Contact.LoyaltyEnabled),
                                                                          // ReSharper disable once MethodSupportsCancellation
-                                                                         x => x.GetLoyaltyEnabledAsync(token),
+                                                                         (x, t) => x.GetLoyaltyEnabledAsync(t),
                                                                          token: token).ConfigureAwait(false);
-                    await nudConnection.RegisterOneWayAsyncDataBindingAsync((x, y) => x.Maximum = y, _objContact,
-                                                                            nameof(Contact.ConnectionMaximum),
+                    await nudConnection.RegisterOneWayAsyncDataBindingAsync((x, y) => x.Maximum = y, _objContact.CharacterObject,
+                                                                            nameof(Character.MaxContactConnection),
                                                                             // ReSharper disable once MethodSupportsCancellation
-                                                                            x => x.GetConnectionMaximumAsync(token),
+                                                                            (x, t) => x.GetMaxContactConnectionAsync(t),
                                                                             token: token).ConfigureAwait(false);
                     string strToolTipText;
                     if (await _objContact.GetIsEnemyAsync(token).ConfigureAwait(false))
@@ -1248,7 +1248,7 @@ namespace Chummer
                         nameof(Contact.NoLinkedCharacter), x => x.GetNoLinkedCharacterAsync(_objMyToken), token: token);
                 }
 
-                this.DoThreadSafe(x =>
+                this.DoThreadSafe((x, t) =>
                 {
                     x.lblType = new Label
                     {
@@ -1353,8 +1353,8 @@ namespace Chummer
                     x.tlpStatBlock.Controls.Add(x.lblHobbiesVice, 2, 2);
                     x.tlpStatBlock.Controls.Add(x.cboHobbiesVice, 3, 2);
 
-                    x.tlpStatBlock.TranslateWinForm(token: token);
-                    x.tlpStatBlock.UpdateLightDarkMode(token: token);
+                    x.tlpStatBlock.TranslateWinForm(token: t);
+                    x.tlpStatBlock.UpdateLightDarkMode(token: t);
 
                     x.SuspendLayout();
                     try
@@ -1737,7 +1737,7 @@ namespace Chummer
             }
         }
 
-        private void cboContactRole_TextChanged(object sender, EventArgs e)
+        private void cboContactRole_TextChanged(object _, EventArgs e)
         {
             if (_tmrRoleChangeTimer == null)
                 return;
@@ -1748,7 +1748,7 @@ namespace Chummer
             _tmrRoleChangeTimer.Start();
         }
 
-        private void MetatypeOnTextChanged(object sender, EventArgs e)
+        private void MetatypeOnTextChanged(object _, EventArgs e)
         {
             if (_tmrMetatypeChangeTimer == null)
                 return;
@@ -1759,7 +1759,7 @@ namespace Chummer
             _tmrMetatypeChangeTimer.Start();
         }
 
-        private void GenderOnTextChanged(object sender, EventArgs e)
+        private void GenderOnTextChanged(object _, EventArgs e)
         {
             if (_tmrGenderChangeTimer == null)
                 return;
@@ -1770,7 +1770,7 @@ namespace Chummer
             _tmrGenderChangeTimer.Start();
         }
 
-        private void AgeOnTextChanged(object sender, EventArgs e)
+        private void AgeOnTextChanged(object _, EventArgs e)
         {
             if (_tmrAgeChangeTimer == null)
                 return;
@@ -1781,7 +1781,7 @@ namespace Chummer
             _tmrAgeChangeTimer.Start();
         }
 
-        private void TypeOnTextChanged(object sender, EventArgs e)
+        private void TypeOnTextChanged(object _, EventArgs e)
         {
             if (_tmrTypeChangeTimer == null)
                 return;
@@ -1792,7 +1792,7 @@ namespace Chummer
             _tmrTypeChangeTimer.Start();
         }
 
-        private void PersonalLifeOnTextChanged(object sender, EventArgs e)
+        private void PersonalLifeOnTextChanged(object _, EventArgs e)
         {
             if (_tmrPersonalLifeChangeTimer == null)
                 return;
@@ -1803,7 +1803,7 @@ namespace Chummer
             _tmrPersonalLifeChangeTimer.Start();
         }
 
-        private void PreferredPaymentOnTextChanged(object sender, EventArgs e)
+        private void PreferredPaymentOnTextChanged(object _, EventArgs e)
         {
             if (_tmrPreferredPaymentChangeTimer == null)
                 return;
@@ -1814,7 +1814,7 @@ namespace Chummer
             _tmrPreferredPaymentChangeTimer.Start();
         }
 
-        private void HobbiesViceOnTextChanged(object sender, EventArgs e)
+        private void HobbiesViceOnTextChanged(object _, EventArgs e)
         {
             if (_tmrHobbiesViceChangeTimer == null)
                 return;
@@ -1937,8 +1937,8 @@ namespace Chummer
                                     x => !strMetavariantName.Equals(x.Value?.ToString(),
                                                                    StringComparison.OrdinalIgnoreCase))))
                                 lstMetatypes.Add(new ListItem(strMetavariantName,
-                                                              string.Format(
-                                                                  GlobalSettings.CultureInfo, strMetavariantFormat,
+                                                              StringExtensions.FastFormat(
+                                                                  strMetavariantFormat,
                                                                   objXmlMetavariantNode
                                                                       .SelectSingleNodeAndCacheExpression("translate", token)
                                                                       ?.Value ?? strMetavariantName)));
@@ -2083,8 +2083,8 @@ namespace Chummer
                                     x => !strMetavariantName.Equals(x.Value?.ToString(),
                                                                    StringComparison.OrdinalIgnoreCase))))
                                 lstMetatypes.Add(new ListItem(strMetavariantName,
-                                                              string.Format(
-                                                                  GlobalSettings.CultureInfo, strMetavariantFormat,
+                                                              StringExtensions.FastFormat(
+                                                                  strMetavariantFormat,
                                                                   objXmlMetavariantNode
                                                                       .SelectSingleNodeAndCacheExpression("translate", token)
                                                                       ?.Value ?? strMetavariantName)));

@@ -96,9 +96,9 @@ namespace Chummer
         /// Load the Limit Modifier from the XmlNode.
         /// </summary>
         /// <param name="objNode">XmlNode to load.</param>
-        public void Load(XmlNode objNode)
+        public void Load(XmlNode objNode, CancellationToken token = default)
         {
-            Utils.SafelyRunSynchronously(() => LoadCoreAsync(true, objNode));
+            Utils.SafelyRunSynchronously(t => LoadCoreAsync(true, objNode, t), token);
         }
 
         /// <summary>
@@ -431,7 +431,7 @@ namespace Chummer
                 strReturn += strSpace + "[" + _intBonus.ToString(objCulture) + "]";
             string strCondition = DisplayCondition(strLanguage);
             if (!string.IsNullOrEmpty(strCondition))
-                strReturn += strSpace + "(" + strCondition + ")";
+                strReturn += strSpace + LanguageManager.GetString("String_LeftPar", strLanguage) + strCondition + LanguageManager.GetString("String_RightPar", strLanguage);
             return strReturn;
         }
 
@@ -445,7 +445,7 @@ namespace Chummer
                 strReturn += strSpace + "[" + _intBonus.ToString(objCulture) + "]";
             string strCondition = await DisplayConditionAsync(strLanguage, token).ConfigureAwait(false);
             if (!string.IsNullOrEmpty(strCondition))
-                strReturn += strSpace + "(" + strCondition + ")";
+                strReturn += strSpace + await LanguageManager.GetStringAsync("String_LeftPar", strLanguage, token: token).ConfigureAwait(false) + strCondition + await LanguageManager.GetStringAsync("String_RightPar", strLanguage, token: token).ConfigureAwait(false);
             return strReturn;
         }
 

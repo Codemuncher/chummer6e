@@ -401,7 +401,7 @@ namespace Chummer.Backend.Skills
                     {
                         await (await GetSpecializationsAsync(token).ConfigureAwait(false))
                             .ForEachAsync(
-                                objSpec => objSpec.Print(objWriter, objCulture, strLanguageToPrint, token: token),
+                                (objSpec, t) => objSpec.Print(objWriter, objCulture, strLanguageToPrint, token: t),
                                 token).ConfigureAwait(false);
                     }
                     finally
@@ -714,7 +714,7 @@ namespace Chummer.Backend.Skills
                     if (guidSkillId != Guid.Empty)
                         objKnowledgeSkill =
                             await (await objSkillsSection.GetKnowledgeSkillsAsync(token).ConfigureAwait(false))
-                                .FirstOrDefaultAsync(async x => await x.GetSkillIdAsync(token).ConfigureAwait(false) == guidSkillId, token).ConfigureAwait(false);
+                                .FirstOrDefaultAsync(async (x, t) => await x.GetSkillIdAsync(t).ConfigureAwait(false) == guidSkillId, token).ConfigureAwait(false);
                     if (objKnowledgeSkill == null)
                     {
                         if (xmlSkillNode["forced"] != null)
@@ -754,7 +754,7 @@ namespace Chummer.Backend.Skills
                 {
                     ThreadSafeBindingList<Skill> lstSkills = await objSkillsSection.GetSkillsAsync(token).ConfigureAwait(false);
                     objLoadingSkill
-                        = await lstSkills.FirstOrDefaultAsync(async x => await x.GetSkillIdAsync(token).ConfigureAwait(false) == guidSkillId, token).ConfigureAwait(false);
+                        = await lstSkills.FirstOrDefaultAsync(async (x, t) => await x.GetSkillIdAsync(t).ConfigureAwait(false) == guidSkillId, token).ConfigureAwait(false);
                     if (objLoadingSkill != null)
                     {
                         if (objLoadingSkill.IsExoticSkill)
@@ -764,9 +764,9 @@ namespace Chummer.Backend.Skills
                             if (xmlSkillNode.TryGetStringFieldQuickly("specific", ref strSpecific))
                             {
                                 objLoadingSkill
-                                    = await lstSkills.FirstOrDefaultAsync(async x => await x.GetSkillIdAsync(token).ConfigureAwait(false) == guidSkillId
+                                    = await lstSkills.FirstOrDefaultAsync(async (x, t) => await x.GetSkillIdAsync(t).ConfigureAwait(false) == guidSkillId
                                         && x is ExoticSkill y
-                                        && await y.GetSpecificAsync(token).ConfigureAwait(false) == strSpecific, token).ConfigureAwait(false);
+                                        && await y.GetSpecificAsync(t).ConfigureAwait(false) == strSpecific, token).ConfigureAwait(false);
                                 if (objLoadingSkill is ExoticSkill objLoadingExoticSkill)
                                 {
                                     blnNewSkill = false;
@@ -943,9 +943,9 @@ namespace Chummer.Backend.Skills
         /// <summary>
         /// Loads skill saved in legacy format
         /// </summary>
-        public static Skill LegacyLoad(Character objCharacter, XmlNode xmlSkillNode)
+        public static Skill LegacyLoad(Character objCharacter, XmlNode xmlSkillNode, CancellationToken token = default)
         {
-            return Utils.SafelyRunSynchronously(() => LegacyLoadCoreAsync(true, objCharacter, xmlSkillNode));
+            return Utils.SafelyRunSynchronously(t => LegacyLoadCoreAsync(true, objCharacter, xmlSkillNode, t), token);
         }
 
         /// <summary>
@@ -1698,11 +1698,11 @@ namespace Chummer.Backend.Skills
                     if (SkillGroupObject == null || await SkillGroupObject.GetBaseAsync(token).ConfigureAwait(false) <= 0)
                         return true;
                     CharacterSettings objSettings = await CharacterObject.GetSettingsAsync(token).ConfigureAwait(false);
-                    return (await objSettings.GetUsePointsOnBrokenGroupsAsync(token).ConfigureAwait(false)
+                    return await objSettings.GetUsePointsOnBrokenGroupsAsync(token).ConfigureAwait(false)
                                && (!await objSettings.GetStrictSkillGroupsInCreateModeAsync(token)
                                        .ConfigureAwait(false)
                                    || await CharacterObject.GetCreatedAsync(token).ConfigureAwait(false)
-                                   || await CharacterObject.GetIgnoreRulesAsync(token).ConfigureAwait(false)));
+                                   || await CharacterObject.GetIgnoreRulesAsync(token).ConfigureAwait(false));
                 }
                 return false;
             }
@@ -2330,7 +2330,7 @@ namespace Chummer.Backend.Skills
                 token.ThrowIfCancellationRequested();
                 return (_blnBuyWithKarma || await GetForcedBuyWithKarmaAsync(token).ConfigureAwait(false))
                        && !await GetForcedNotBuyWithKarmaAsync(token).ConfigureAwait(false)
-                       && await (await GetSpecializationsAsync(token).ConfigureAwait(false)).AnyAsync(async x => !await x.GetFreeAsync(token).ConfigureAwait(false), token: token).ConfigureAwait(false)
+                       && await (await GetSpecializationsAsync(token).ConfigureAwait(false)).AnyAsync(async (x, t) => !await x.GetFreeAsync(t).ConfigureAwait(false), token: token).ConfigureAwait(false)
                        && await GetCanHaveSpecsAsync(token).ConfigureAwait(false);
             }
             finally
@@ -2348,7 +2348,7 @@ namespace Chummer.Backend.Skills
                 value = (value || await GetForcedBuyWithKarmaAsync(token).ConfigureAwait(false))
                         && !await GetForcedNotBuyWithKarmaAsync(token).ConfigureAwait(false)
                         && await (await GetSpecializationsAsync(token).ConfigureAwait(false))
-                            .AnyAsync(async x => !await x.GetFreeAsync(token).ConfigureAwait(false), token: token)
+                            .AnyAsync(async (x, t) => !await x.GetFreeAsync(t).ConfigureAwait(false), token: token)
                             .ConfigureAwait(false)
                         && await GetCanHaveSpecsAsync(token).ConfigureAwait(false);
                 if (_blnBuyWithKarma == value)
@@ -2453,7 +2453,7 @@ namespace Chummer.Backend.Skills
             try
             {
                 token.ThrowIfCancellationRequested();
-                return !await GetIsLanguageAsync(token).ConfigureAwait(false) && await GetEnabledAsync(token).ConfigureAwait(false) && await GetAttributeModifiersAsync(token).ConfigureAwait(false) > 0;
+                return !await GetIsNativeLanguageAsync(token).ConfigureAwait(false) && await GetEnabledAsync(token).ConfigureAwait(false) && await GetAttributeModifiersAsync(token).ConfigureAwait(false) > 0;
             }
             finally
             {
@@ -2470,27 +2470,28 @@ namespace Chummer.Backend.Skills
         /// <param name="blnIncludeConditionals">Whether to include improvements that don't apply under all circumstances.</param>
         /// <param name="intAttributeOverrideValue">The value to be used for the attribute if it's not the default value. <see cref="int.MinValue"/> is equivalent to not overriding.</param>
         /// <returns></returns>
-        public int PoolOtherAttribute(string strAttribute, bool blnIncludeConditionals = false, int intAttributeOverrideValue = int.MinValue)
+        public int PoolOtherAttribute(string strAttribute, bool blnIncludeConditionals = false, int intAttributeOverrideValue = int.MinValue, CancellationToken token = default)
         {
-            using (LockObject.EnterReadLock())
+            using (LockObject.EnterReadLock(token))
             {
+                token.ThrowIfCancellationRequested();
                 if (IsNativeLanguage)
                     return int.MaxValue;
                 if (!Enabled)
                     return 0;
                 int intValue = intAttributeOverrideValue > int.MinValue
                     ? intAttributeOverrideValue
-                    : CharacterObject.AttributeSection.GetAttributeByName(strAttribute).TotalValue;
+                    : CharacterObject.AttributeSection.GetAttributeByName(strAttribute, token).TotalValue;
                 if (intValue <= 0)
                     return 0;
                 int intRating = Rating;
                 if (intRating > 0)
                     return Math.Max(0,
-                        intRating + intValue + PoolModifiers(strAttribute, blnIncludeConditionals) +
+                        intRating + intValue + PoolModifiers(strAttribute, blnIncludeConditionals, token) +
                         CharacterObject.WoundModifier + CharacterObject.SustainingPenalty);
                 return Default
                     ? Math.Max(0,
-                        intValue + PoolModifiers(strAttribute, blnIncludeConditionals) + DefaultModifier +
+                        intValue + PoolModifiers(strAttribute, blnIncludeConditionals, token) + DefaultModifier +
                         CharacterObject.WoundModifier + CharacterObject.SustainingPenalty)
                     : 0;
             }
@@ -2638,8 +2639,8 @@ namespace Chummer.Backend.Skills
                     .Count > 0)
                 {
                     bool blnHasReflexRecorder = await CharacterObject.Cyberware.DeepAnyAsync(
-                        x => x.GetChildrenAsync(token),
-                        async x => await x.GetSourceIDAsync(token).ConfigureAwait(false) == ReflexRecorderGUID,
+                        (x, t) => x.GetChildrenAsync(t),
+                        async (x, t) => await x.GetSourceIDAsync(t).ConfigureAwait(false) == ReflexRecorderGUID,
                         token).ConfigureAwait(false);
                     if (blnHasReflexRecorder)
                     {
@@ -2652,8 +2653,8 @@ namespace Chummer.Backend.Skills
                                     setSkillNames.Add(await objSkill.GetDictionaryKeyAsync(token)
                                         .ConfigureAwait(false));
                                 if (await CharacterObject.Cyberware.DeepAnyAsync(
-                                        x => x.GetChildrenAsync(token),
-                                        async x => await x.GetSourceIDAsync(token).ConfigureAwait(false) ==
+                                        (x, t) => x.GetChildrenAsync(t),
+                                        async (x, t) => await x.GetSourceIDAsync(t).ConfigureAwait(false) ==
                                                    ReflexRecorderGUID &&
                                                    setSkillNames.Contains(x.Extra),
                                         token).ConfigureAwait(false))
@@ -2665,8 +2666,8 @@ namespace Chummer.Backend.Skills
                             {
                                 string strKey = await GetDictionaryKeyAsync(token).ConfigureAwait(false);
                                 if (await CharacterObject.Cyberware.DeepAnyAsync(
-                                        x => x.GetChildrenAsync(token),
-                                        async x => await x.GetSourceIDAsync(token).ConfigureAwait(false) ==
+                                        (x, t) => x.GetChildrenAsync(t),
+                                        async (x, t) => await x.GetSourceIDAsync(t).ConfigureAwait(false) ==
                                                    ReflexRecorderGUID &&
                                                    x.Extra == strKey,
                                         token).ConfigureAwait(false))
@@ -2745,33 +2746,38 @@ namespace Chummer.Backend.Skills
         /// <summary>
         /// Things that modify the dicepool of the skill
         /// </summary>
-        public int PoolModifiers(string strUseAttribute, bool blnIncludeConditionals = false)
+        public int PoolModifiers(string strUseAttribute, bool blnIncludeConditionals = false, CancellationToken token = default)
         {
+            token.ThrowIfCancellationRequested();
             if (!blnIncludeConditionals)
             {
-                using (LockObject.EnterReadLock())
+                using (LockObject.EnterReadLock(token))
                 {
+                    token.ThrowIfCancellationRequested();
                     if (strUseAttribute == Attribute)
                     {
-                        using (_objCachedPoolModifiersLock.EnterReadLock())
+                        using (_objCachedPoolModifiersLock.EnterReadLock(token))
                         {
+                            token.ThrowIfCancellationRequested();
                             if (_intCachedPoolModifiers != int.MinValue)
                                 return _intCachedPoolModifiers;
                         }
 
-                        using (_objCachedPoolModifiersLock.EnterUpgradeableReadLock())
+                        using (_objCachedPoolModifiersLock.EnterUpgradeableReadLock(token))
                         {
+                            token.ThrowIfCancellationRequested();
                             if (_intCachedPoolModifiers != int.MinValue)
                                 return _intCachedPoolModifiers;
-                            using (_objCachedPoolModifiersLock.EnterWriteLock())
+                            using (_objCachedPoolModifiersLock.EnterWriteLock(token))
                             {
-                                return _intCachedPoolModifiers = Bonus(false, strUseAttribute);
+                                token.ThrowIfCancellationRequested();
+                                return _intCachedPoolModifiers = Bonus(false, strUseAttribute, token: token);
                             }
                         }
                     }
                 }
             }
-            return Bonus(false, strUseAttribute, blnIncludeConditionals);
+            return Bonus(false, strUseAttribute, blnIncludeConditionals, token);
         }
 
         /// <summary>
@@ -2834,33 +2840,38 @@ namespace Chummer.Backend.Skills
         /// <summary>
         /// Things that modify the rating of the skill
         /// </summary>
-        public int RatingModifiers(string strUseAttribute, bool blnIncludeConditionals = false)
+        public int RatingModifiers(string strUseAttribute, bool blnIncludeConditionals = false, CancellationToken token = default)
         {
+            token.ThrowIfCancellationRequested();
             if (!blnIncludeConditionals)
             {
-                using (LockObject.EnterReadLock())
+                using (LockObject.EnterReadLock(token))
                 {
+                    token.ThrowIfCancellationRequested();
                     if (strUseAttribute == Attribute)
                     {
-                        using (_objCachedRatingModifiersLock.EnterReadLock())
+                        using (_objCachedRatingModifiersLock.EnterReadLock(token))
                         {
+                            token.ThrowIfCancellationRequested();
                             if (_intCachedRatingModifiers != int.MinValue)
                                 return _intCachedRatingModifiers;
                         }
 
-                        using (_objCachedRatingModifiersLock.EnterUpgradeableReadLock())
+                        using (_objCachedRatingModifiersLock.EnterUpgradeableReadLock(token))
                         {
+                            token.ThrowIfCancellationRequested();
                             if (_intCachedRatingModifiers != int.MinValue)
                                 return _intCachedRatingModifiers;
-                            using (_objCachedRatingModifiersLock.EnterWriteLock())
+                            using (_objCachedRatingModifiersLock.EnterWriteLock(token))
                             {
-                                return _intCachedRatingModifiers = Bonus(true, strUseAttribute);
+                                token.ThrowIfCancellationRequested();
+                                return _intCachedRatingModifiers = Bonus(true, strUseAttribute, token: token);
                             }
                         }
                     }
                 }
             }
-            return Bonus(true, strUseAttribute, blnIncludeConditionals);
+            return Bonus(true, strUseAttribute, blnIncludeConditionals, token);
         }
 
         /// <summary>
@@ -2920,10 +2931,12 @@ namespace Chummer.Backend.Skills
             return await BonusAsync(true, strUseAttribute, blnIncludeConditionals, token).ConfigureAwait(false);
         }
 
-        protected int Bonus(bool blnAddToRating, string strUseAttribute, bool blnIncludeConditionals = false)
+        protected int Bonus(bool blnAddToRating, string strUseAttribute, bool blnIncludeConditionals = false, CancellationToken token = default)
         {
-            using (LockObject.EnterReadLock())
+            token.ThrowIfCancellationRequested();
+            using (LockObject.EnterReadLock(token))
             {
+                token.ThrowIfCancellationRequested();
                 //Some of this is not future proof. Rating that don't stack is not supported but i'm not aware of any cases where that will happen (for skills)
                 if (blnIncludeConditionals)
                 {
@@ -2931,30 +2944,48 @@ namespace Chummer.Backend.Skills
                     decimal decMaxConditionalValue = 0;
                     SkillSpecialization objMaxConditionalSpecialization = null;
                     foreach (Improvement objImprovement in RelevantImprovements(
-                                 x => x.AddToRating == blnAddToRating, strUseAttribute, true))
+                                 x => x.AddToRating == blnAddToRating, strUseAttribute, true, token: token))
                     {
+                        token.ThrowIfCancellationRequested();
                         if (string.IsNullOrEmpty(objImprovement.Condition))
                             decReturn += objImprovement.Value;
                         else
                         {
-                            decimal decLoopMaxValue = decMaxConditionalValue;
-                            if (objMaxConditionalSpecialization != null)
-                                decLoopMaxValue += objMaxConditionalSpecialization.SpecializationBonus;
-                            decimal decLoop = objImprovement.Value;
-                            SkillSpecialization objLoopSpec = GetSpecialization(objImprovement.Condition);
-                            if (objLoopSpec != null)
-                                decLoop += objLoopSpec.SpecializationBonus;
-                            if (decLoop > decLoopMaxValue)
+                            // Use the generic condition evaluator for both legacy and new conditions
+                            if (ImprovementManager.EvaluateImprovementCondition(objImprovement, this, token))
                             {
-                                decMaxConditionalValue = objImprovement.Value;
-                                objMaxConditionalSpecialization = objLoopSpec;
+                                decimal decLoopMaxValue = decMaxConditionalValue;
+                                if (objMaxConditionalSpecialization != null)
+                                    decLoopMaxValue += objMaxConditionalSpecialization.SpecializationBonus;
+                                decimal decLoop = objImprovement.Value;
+                                
+                                // Handle legacy specialization conditions
+                                SkillSpecialization objLoopSpec = GetSpecialization(objImprovement.Condition, token);
+                                if (objLoopSpec != null)
+                                    decLoop += objLoopSpec.SpecializationBonus;
+                                else
+                                {
+                                    string strConditionAsString = LanguageManager.GetString(objImprovement.Condition, GlobalSettings.DefaultLanguage, false, token);
+                                    if (!string.IsNullOrEmpty(strConditionAsString))
+                                    {
+                                        objLoopSpec = GetSpecialization(strConditionAsString, token);
+                                        if (objLoopSpec != null)
+                                            decLoop += objLoopSpec.SpecializationBonus;
+                                    }
+                                }
+                                
+                                if (decLoop > decLoopMaxValue)
+                                {
+                                    decMaxConditionalValue = objImprovement.Value;
+                                    objMaxConditionalSpecialization = objLoopSpec;
+                                }
                             }
                         }
                     }
 
                     return (decReturn + decMaxConditionalValue).StandardRound();
                 }
-                return RelevantImprovements(x => x.AddToRating == blnAddToRating, strUseAttribute).Sum(x => x.Value).StandardRound();
+                return RelevantImprovements(x => x.AddToRating == blnAddToRating, strUseAttribute, token: token).Sum(x => x.Value).StandardRound();
             }
         }
 
@@ -2982,17 +3013,34 @@ namespace Chummer.Backend.Skills
                             decReturn += objImprovement.Value;
                         else
                         {
-                            decimal decLoopMaxValue = decMaxConditionalValue;
-                            if (objMaxConditionalSpecialization != null)
-                                decLoopMaxValue += await objMaxConditionalSpecialization.GetSpecializationBonusAsync(token).ConfigureAwait(false);
-                            decimal decLoop = objImprovement.Value;
-                            SkillSpecialization objLoopSpec = await GetSpecializationAsync(objImprovement.Condition, token).ConfigureAwait(false);
-                            if (objLoopSpec != null)
-                                decLoop += await objLoopSpec.GetSpecializationBonusAsync(token).ConfigureAwait(false);
-                            if (decLoop > decLoopMaxValue)
+                            // Use the generic condition evaluator for both legacy and new conditions
+                            if (await ImprovementManager.EvaluateImprovementConditionAsync(objImprovement, this, token).ConfigureAwait(false))
                             {
-                                decMaxConditionalValue = objImprovement.Value;
-                                objMaxConditionalSpecialization = objLoopSpec;
+                                decimal decLoopMaxValue = decMaxConditionalValue;
+                                if (objMaxConditionalSpecialization != null)
+                                    decLoopMaxValue += await objMaxConditionalSpecialization.GetSpecializationBonusAsync(token).ConfigureAwait(false);
+                                decimal decLoop = objImprovement.Value;
+                                
+                                // Handle legacy specialization conditions
+                                SkillSpecialization objLoopSpec = await GetSpecializationAsync(objImprovement.Condition, token).ConfigureAwait(false);
+                                if (objLoopSpec != null)
+                                    decLoop += await objLoopSpec.GetSpecializationBonusAsync(token).ConfigureAwait(false);
+                                else
+                                {
+                                    string strConditionAsString = await LanguageManager.GetStringAsync(objImprovement.Condition, GlobalSettings.DefaultLanguage, false, token).ConfigureAwait(false);
+                                    if (!string.IsNullOrEmpty(strConditionAsString))
+                                    {
+                                        objLoopSpec = await GetSpecializationAsync(strConditionAsString, token).ConfigureAwait(false);
+                                        if (objLoopSpec != null)
+                                            decLoop += await objLoopSpec.GetSpecializationBonusAsync(token).ConfigureAwait(false);
+                                    }
+                                }
+
+                                if (decLoop > decLoopMaxValue)
+                                {
+                                    decMaxConditionalValue = objImprovement.Value;
+                                    objMaxConditionalSpecialization = objLoopSpec;
+                                }
                             }
                         }
                     }
@@ -3007,17 +3055,21 @@ namespace Chummer.Backend.Skills
             }
         }
 
-        public IEnumerable<Improvement> RelevantImprovements(Func<Improvement, bool> funcWherePredicate = null, string strUseAttribute = "", bool blnIncludeConditionals = false, bool blnExitAfterFirst = false)
+        public IEnumerable<Improvement> RelevantImprovements(string strUseAttribute = "", bool blnIncludeConditionals = false, bool blnExitAfterFirst = false, CancellationToken token = default)
         {
-            using (LockObject.EnterReadLock())
+            using (LockObject.EnterReadLock(token))
             {
+                token.ThrowIfCancellationRequested();
                 string strNameToUse = DictionaryKey;
                 if (string.IsNullOrEmpty(strUseAttribute))
                     strUseAttribute = Attribute;
                 foreach (Improvement objImprovement in CharacterObject.Improvements)
                 {
-                    if (!objImprovement.Enabled || funcWherePredicate?.Invoke(objImprovement) == false) continue;
-                    if (!blnIncludeConditionals && !string.IsNullOrWhiteSpace(objImprovement.Condition)) continue;
+                    token.ThrowIfCancellationRequested();
+                    if (!objImprovement.Enabled)
+                        continue;
+                    if (!blnIncludeConditionals && !string.IsNullOrWhiteSpace(objImprovement.Condition))
+                        continue;
                     switch (objImprovement.ImproveType)
                     {
                         case Improvement.ImprovementType.SwapSkillAttribute:
@@ -3136,7 +3188,140 @@ namespace Chummer.Backend.Skills
             }
         }
 
-        public async Task<List<Improvement>> RelevantImprovementsAsync(Func<Improvement, bool> funcWherePredicate = null, string strUseAttribute = "", bool blnIncludeConditionals = false, bool blnExitAfterFirst = false, CancellationToken token = default)
+        public IEnumerable<Improvement> RelevantImprovements(Func<Improvement, bool> funcWherePredicate, string strUseAttribute = "", bool blnIncludeConditionals = false, bool blnExitAfterFirst = false, CancellationToken token = default)
+        {
+            using (LockObject.EnterReadLock(token))
+            {
+                token.ThrowIfCancellationRequested();
+                string strNameToUse = DictionaryKey;
+                if (string.IsNullOrEmpty(strUseAttribute))
+                    strUseAttribute = Attribute;
+                foreach (Improvement objImprovement in CharacterObject.Improvements)
+                {
+                    token.ThrowIfCancellationRequested();
+                    if (!objImprovement.Enabled || funcWherePredicate?.Invoke(objImprovement) == false)
+                        continue;
+                    if (!blnIncludeConditionals && !string.IsNullOrWhiteSpace(objImprovement.Condition))
+                        continue;
+                    switch (objImprovement.ImproveType)
+                    {
+                        case Improvement.ImprovementType.SwapSkillAttribute:
+                        case Improvement.ImprovementType.SwapSkillSpecAttribute:
+                            if (objImprovement.Target == strNameToUse)
+                            {
+                                yield return objImprovement;
+                                if (blnExitAfterFirst)
+                                    yield break;
+                            }
+
+                            break;
+
+                        case Improvement.ImprovementType.Skill:
+                        case Improvement.ImprovementType.SkillDisable:
+                        case Improvement.ImprovementType.SkillEnableMovement:
+                            if (objImprovement.ImprovedName == strNameToUse)
+                            {
+                                yield return objImprovement;
+                                if (blnExitAfterFirst)
+                                    yield break;
+                            }
+
+                            break;
+
+                        case Improvement.ImprovementType.BlockSkillDefault:
+                        case Improvement.ImprovementType.AllowSkillDefault:
+                            if (string.IsNullOrEmpty(objImprovement.ImprovedName) ||
+                                objImprovement.ImprovedName == strNameToUse)
+                            {
+                                yield return objImprovement;
+                                if (blnExitAfterFirst)
+                                    yield break;
+                            }
+
+                            break;
+
+                        case Improvement.ImprovementType.SkillGroup:
+                        case Improvement.ImprovementType.SkillGroupDisable:
+                            if (objImprovement.ImprovedName == SkillGroup &&
+                                !objImprovement.Exclude.Contains(strNameToUse) &&
+                                !objImprovement.Exclude.Contains(SkillCategory))
+                            {
+                                yield return objImprovement;
+                                if (blnExitAfterFirst)
+                                    yield break;
+                            }
+
+                            break;
+
+                        case Improvement.ImprovementType.SkillCategory:
+                            if (objImprovement.ImprovedName == SkillCategory &&
+                                !objImprovement.Exclude.Contains(strNameToUse))
+                            {
+                                yield return objImprovement;
+                                if (blnExitAfterFirst)
+                                    yield break;
+                            }
+
+                            break;
+
+                        case Improvement.ImprovementType.SkillAttribute:
+                            if (objImprovement.ImprovedName == strUseAttribute &&
+                                !objImprovement.Exclude.Contains(strNameToUse))
+                            {
+                                yield return objImprovement;
+                                if (blnExitAfterFirst)
+                                    yield break;
+                            }
+
+                            break;
+
+                        case Improvement.ImprovementType.SkillLinkedAttribute:
+                            if (objImprovement.ImprovedName == Attribute &&
+                                !objImprovement.Exclude.Contains(strNameToUse))
+                            {
+                                yield return objImprovement;
+                                if (blnExitAfterFirst)
+                                    yield break;
+                            }
+
+                            break;
+
+                        case Improvement.ImprovementType.BlockSkillCategoryDefault:
+                            if (objImprovement.ImprovedName == SkillCategory)
+                            {
+                                yield return objImprovement;
+                                if (blnExitAfterFirst)
+                                    yield break;
+                            }
+
+                            break;
+
+                        case Improvement.ImprovementType.BlockSkillGroupDefault:
+                            if (objImprovement.ImprovedName == SkillGroup)
+                            {
+                                yield return objImprovement;
+                                if (blnExitAfterFirst)
+                                    yield break;
+                            }
+
+                            break;
+
+                        case Improvement.ImprovementType.EnhancedArticulation:
+                            if (SkillCategory == "Physical Active" &&
+                                AttributeSection.PhysicalAttributes.Contains(Attribute))
+                            {
+                                yield return objImprovement;
+                                if (blnExitAfterFirst)
+                                    yield break;
+                            }
+
+                            break;
+                    }
+                }
+            }
+        }
+
+        public async Task<List<Improvement>> RelevantImprovementsAsync(string strUseAttribute = "", bool blnIncludeConditionals = false, bool blnExitAfterFirst = false, CancellationToken token = default)
         {
             IAsyncDisposable objLocker = await LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
             try
@@ -3148,7 +3333,151 @@ namespace Chummer.Backend.Skills
                 ThreadSafeObservableCollection<Improvement> lstImprovements = await CharacterObject.GetImprovementsAsync(token).ConfigureAwait(false);
                 List<Improvement> lstReturn = new List<Improvement>(await lstImprovements.GetCountAsync(token).ConfigureAwait(false));
                 await lstImprovements.ForEachWithBreakAsync(
-                    async objImprovement =>
+                    async (objImprovement, t) =>
+                    {
+                        if (!objImprovement.Enabled)
+                            return true;
+                        if (!blnIncludeConditionals && !string.IsNullOrWhiteSpace(objImprovement.Condition))
+                            return true;
+                        switch (objImprovement.ImproveType)
+                        {
+                            case Improvement.ImprovementType.SwapSkillAttribute:
+                            case Improvement.ImprovementType.SwapSkillSpecAttribute:
+                                if (objImprovement.Target == strNameToUse)
+                                {
+                                    lstReturn.Add(objImprovement);
+                                    if (blnExitAfterFirst)
+                                        return false;
+                                }
+
+                                break;
+
+                            case Improvement.ImprovementType.Skill:
+                            case Improvement.ImprovementType.SkillDisable:
+                            case Improvement.ImprovementType.SkillEnableMovement:
+                                if (objImprovement.ImprovedName == strNameToUse)
+                                {
+                                    lstReturn.Add(objImprovement);
+                                    if (blnExitAfterFirst)
+                                        return false;
+                                }
+
+                                break;
+
+                            case Improvement.ImprovementType.BlockSkillDefault:
+                            case Improvement.ImprovementType.AllowSkillDefault:
+                                if (string.IsNullOrEmpty(objImprovement.ImprovedName) ||
+                                    objImprovement.ImprovedName == strNameToUse)
+                                {
+                                    lstReturn.Add(objImprovement);
+                                    if (blnExitAfterFirst)
+                                        return false;
+                                }
+
+                                break;
+
+                            case Improvement.ImprovementType.SkillGroup:
+                            case Improvement.ImprovementType.SkillGroupDisable:
+                                if (objImprovement.ImprovedName == SkillGroup &&
+                                    !objImprovement.Exclude.Contains(strNameToUse) &&
+                                    !objImprovement.Exclude.Contains(SkillCategory))
+                                {
+                                    lstReturn.Add(objImprovement);
+                                    if (blnExitAfterFirst)
+                                        return false;
+                                }
+
+                                break;
+
+                            case Improvement.ImprovementType.SkillCategory:
+                                if (objImprovement.ImprovedName == SkillCategory &&
+                                    !objImprovement.Exclude.Contains(strNameToUse))
+                                {
+                                    lstReturn.Add(objImprovement);
+                                    if (blnExitAfterFirst)
+                                        return false;
+                                }
+
+                                break;
+
+                            case Improvement.ImprovementType.SkillAttribute:
+                                if (objImprovement.ImprovedName == strUseAttribute &&
+                                    !objImprovement.Exclude.Contains(strNameToUse))
+                                {
+                                    lstReturn.Add(objImprovement);
+                                    if (blnExitAfterFirst)
+                                        return false;
+                                }
+
+                                break;
+
+                            case Improvement.ImprovementType.SkillLinkedAttribute:
+                                if (objImprovement.ImprovedName == await GetAttributeAsync(t).ConfigureAwait(false) &&
+                                    !objImprovement.Exclude.Contains(strNameToUse))
+                                {
+                                    lstReturn.Add(objImprovement);
+                                    if (blnExitAfterFirst)
+                                        return false;
+                                }
+
+                                break;
+
+                            case Improvement.ImprovementType.BlockSkillCategoryDefault:
+                                if (objImprovement.ImprovedName == SkillCategory)
+                                {
+                                    lstReturn.Add(objImprovement);
+                                    if (blnExitAfterFirst)
+                                        return false;
+                                }
+
+                                break;
+
+                            case Improvement.ImprovementType.BlockSkillGroupDefault:
+                                if (objImprovement.ImprovedName == SkillGroup)
+                                {
+                                    lstReturn.Add(objImprovement);
+                                    if (blnExitAfterFirst)
+                                        return false;
+                                }
+
+                                break;
+
+                            case Improvement.ImprovementType.EnhancedArticulation:
+                                if (SkillCategory == "Physical Active" &&
+                                    AttributeSection.PhysicalAttributes.Contains(await GetAttributeAsync(t).ConfigureAwait(false)))
+                                {
+                                    lstReturn.Add(objImprovement);
+                                    if (blnExitAfterFirst)
+                                        return false;
+                                }
+
+                                break;
+                        }
+
+                        return true;
+                    }, token).ConfigureAwait(false);
+
+                return lstReturn;
+            }
+            finally
+            {
+                await objLocker.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
+        public async Task<List<Improvement>> RelevantImprovementsAsync(Func<Improvement, bool> funcWherePredicate, string strUseAttribute = "", bool blnIncludeConditionals = false, bool blnExitAfterFirst = false, CancellationToken token = default)
+        {
+            IAsyncDisposable objLocker = await LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                string strNameToUse = await GetDictionaryKeyAsync(token).ConfigureAwait(false);
+                if (string.IsNullOrEmpty(strUseAttribute))
+                    strUseAttribute = await GetAttributeAsync(token).ConfigureAwait(false);
+                ThreadSafeObservableCollection<Improvement> lstImprovements = await CharacterObject.GetImprovementsAsync(token).ConfigureAwait(false);
+                List<Improvement> lstReturn = new List<Improvement>(await lstImprovements.GetCountAsync(token).ConfigureAwait(false));
+                await lstImprovements.ForEachWithBreakAsync(
+                    async (objImprovement, t) =>
                     {
                         if (!objImprovement.Enabled || funcWherePredicate?.Invoke(objImprovement) == false)
                             return true;
@@ -3227,7 +3556,7 @@ namespace Chummer.Backend.Skills
                                 break;
 
                             case Improvement.ImprovementType.SkillLinkedAttribute:
-                                if (objImprovement.ImprovedName == await GetAttributeAsync(token).ConfigureAwait(false) &&
+                                if (objImprovement.ImprovedName == await GetAttributeAsync(t).ConfigureAwait(false) &&
                                     !objImprovement.Exclude.Contains(strNameToUse))
                                 {
                                     lstReturn.Add(objImprovement);
@@ -3259,7 +3588,7 @@ namespace Chummer.Backend.Skills
 
                             case Improvement.ImprovementType.EnhancedArticulation:
                                 if (SkillCategory == "Physical Active" &&
-                                    AttributeSection.PhysicalAttributes.Contains(await GetAttributeAsync(token).ConfigureAwait(false)))
+                                    AttributeSection.PhysicalAttributes.Contains(await GetAttributeAsync(t).ConfigureAwait(false)))
                                 {
                                     lstReturn.Add(objImprovement);
                                     if (blnExitAfterFirst)
@@ -3270,7 +3599,443 @@ namespace Chummer.Backend.Skills
                         }
 
                         return true;
-                    }, token: token).ConfigureAwait(false);
+                    }, token).ConfigureAwait(false);
+
+                return lstReturn;
+            }
+            finally
+            {
+                await objLocker.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
+        public async Task<List<Improvement>> RelevantImprovementsAsync(Func<Improvement, Task<bool>> funcWherePredicate, string strUseAttribute = "", bool blnIncludeConditionals = false, bool blnExitAfterFirst = false, CancellationToken token = default)
+        {
+            IAsyncDisposable objLocker = await LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                string strNameToUse = await GetDictionaryKeyAsync(token).ConfigureAwait(false);
+                if (string.IsNullOrEmpty(strUseAttribute))
+                    strUseAttribute = await GetAttributeAsync(token).ConfigureAwait(false);
+                ThreadSafeObservableCollection<Improvement> lstImprovements = await CharacterObject.GetImprovementsAsync(token).ConfigureAwait(false);
+                List<Improvement> lstReturn = new List<Improvement>(await lstImprovements.GetCountAsync(token).ConfigureAwait(false));
+                await lstImprovements.ForEachWithBreakAsync(
+                    async (objImprovement, t) =>
+                    {
+                        if (!objImprovement.Enabled)
+                            return true;
+                        if (funcWherePredicate != null && !await funcWherePredicate.Invoke(objImprovement).ConfigureAwait(false))
+                            return true;
+                        if (!blnIncludeConditionals && !string.IsNullOrWhiteSpace(objImprovement.Condition))
+                            return true;
+                        switch (objImprovement.ImproveType)
+                        {
+                            case Improvement.ImprovementType.SwapSkillAttribute:
+                            case Improvement.ImprovementType.SwapSkillSpecAttribute:
+                                if (objImprovement.Target == strNameToUse)
+                                {
+                                    lstReturn.Add(objImprovement);
+                                    if (blnExitAfterFirst)
+                                        return false;
+                                }
+
+                                break;
+
+                            case Improvement.ImprovementType.Skill:
+                            case Improvement.ImprovementType.SkillDisable:
+                            case Improvement.ImprovementType.SkillEnableMovement:
+                                if (objImprovement.ImprovedName == strNameToUse)
+                                {
+                                    lstReturn.Add(objImprovement);
+                                    if (blnExitAfterFirst)
+                                        return false;
+                                }
+
+                                break;
+
+                            case Improvement.ImprovementType.BlockSkillDefault:
+                            case Improvement.ImprovementType.AllowSkillDefault:
+                                if (string.IsNullOrEmpty(objImprovement.ImprovedName) ||
+                                    objImprovement.ImprovedName == strNameToUse)
+                                {
+                                    lstReturn.Add(objImprovement);
+                                    if (blnExitAfterFirst)
+                                        return false;
+                                }
+
+                                break;
+
+                            case Improvement.ImprovementType.SkillGroup:
+                            case Improvement.ImprovementType.SkillGroupDisable:
+                                if (objImprovement.ImprovedName == SkillGroup &&
+                                    !objImprovement.Exclude.Contains(strNameToUse) &&
+                                    !objImprovement.Exclude.Contains(SkillCategory))
+                                {
+                                    lstReturn.Add(objImprovement);
+                                    if (blnExitAfterFirst)
+                                        return false;
+                                }
+
+                                break;
+
+                            case Improvement.ImprovementType.SkillCategory:
+                                if (objImprovement.ImprovedName == SkillCategory &&
+                                    !objImprovement.Exclude.Contains(strNameToUse))
+                                {
+                                    lstReturn.Add(objImprovement);
+                                    if (blnExitAfterFirst)
+                                        return false;
+                                }
+
+                                break;
+
+                            case Improvement.ImprovementType.SkillAttribute:
+                                if (objImprovement.ImprovedName == strUseAttribute &&
+                                    !objImprovement.Exclude.Contains(strNameToUse))
+                                {
+                                    lstReturn.Add(objImprovement);
+                                    if (blnExitAfterFirst)
+                                        return false;
+                                }
+
+                                break;
+
+                            case Improvement.ImprovementType.SkillLinkedAttribute:
+                                if (objImprovement.ImprovedName == await GetAttributeAsync(t).ConfigureAwait(false) &&
+                                    !objImprovement.Exclude.Contains(strNameToUse))
+                                {
+                                    lstReturn.Add(objImprovement);
+                                    if (blnExitAfterFirst)
+                                        return false;
+                                }
+
+                                break;
+
+                            case Improvement.ImprovementType.BlockSkillCategoryDefault:
+                                if (objImprovement.ImprovedName == SkillCategory)
+                                {
+                                    lstReturn.Add(objImprovement);
+                                    if (blnExitAfterFirst)
+                                        return false;
+                                }
+
+                                break;
+
+                            case Improvement.ImprovementType.BlockSkillGroupDefault:
+                                if (objImprovement.ImprovedName == SkillGroup)
+                                {
+                                    lstReturn.Add(objImprovement);
+                                    if (blnExitAfterFirst)
+                                        return false;
+                                }
+
+                                break;
+
+                            case Improvement.ImprovementType.EnhancedArticulation:
+                                if (SkillCategory == "Physical Active" &&
+                                    AttributeSection.PhysicalAttributes.Contains(await GetAttributeAsync(t).ConfigureAwait(false)))
+                                {
+                                    lstReturn.Add(objImprovement);
+                                    if (blnExitAfterFirst)
+                                        return false;
+                                }
+
+                                break;
+                        }
+
+                        return true;
+                    }, token).ConfigureAwait(false);
+
+                return lstReturn;
+            }
+            finally
+            {
+                await objLocker.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
+        public async Task<List<Improvement>> RelevantImprovementsAsync(Func<Improvement, CancellationToken, bool> funcWherePredicate, string strUseAttribute = "", bool blnIncludeConditionals = false, bool blnExitAfterFirst = false, CancellationToken token = default)
+        {
+            IAsyncDisposable objLocker = await LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                string strNameToUse = await GetDictionaryKeyAsync(token).ConfigureAwait(false);
+                if (string.IsNullOrEmpty(strUseAttribute))
+                    strUseAttribute = await GetAttributeAsync(token).ConfigureAwait(false);
+                ThreadSafeObservableCollection<Improvement> lstImprovements = await CharacterObject.GetImprovementsAsync(token).ConfigureAwait(false);
+                List<Improvement> lstReturn = new List<Improvement>(await lstImprovements.GetCountAsync(token).ConfigureAwait(false));
+                await lstImprovements.ForEachWithBreakAsync(
+                    async (objImprovement, t) =>
+                    {
+                        if (!objImprovement.Enabled || funcWherePredicate?.Invoke(objImprovement, t) == false)
+                            return true;
+                        if (!blnIncludeConditionals && !string.IsNullOrWhiteSpace(objImprovement.Condition))
+                            return true;
+                        switch (objImprovement.ImproveType)
+                        {
+                            case Improvement.ImprovementType.SwapSkillAttribute:
+                            case Improvement.ImprovementType.SwapSkillSpecAttribute:
+                                if (objImprovement.Target == strNameToUse)
+                                {
+                                    lstReturn.Add(objImprovement);
+                                    if (blnExitAfterFirst)
+                                        return false;
+                                }
+
+                                break;
+
+                            case Improvement.ImprovementType.Skill:
+                            case Improvement.ImprovementType.SkillDisable:
+                            case Improvement.ImprovementType.SkillEnableMovement:
+                                if (objImprovement.ImprovedName == strNameToUse)
+                                {
+                                    lstReturn.Add(objImprovement);
+                                    if (blnExitAfterFirst)
+                                        return false;
+                                }
+
+                                break;
+
+                            case Improvement.ImprovementType.BlockSkillDefault:
+                            case Improvement.ImprovementType.AllowSkillDefault:
+                                if (string.IsNullOrEmpty(objImprovement.ImprovedName) ||
+                                    objImprovement.ImprovedName == strNameToUse)
+                                {
+                                    lstReturn.Add(objImprovement);
+                                    if (blnExitAfterFirst)
+                                        return false;
+                                }
+
+                                break;
+
+                            case Improvement.ImprovementType.SkillGroup:
+                            case Improvement.ImprovementType.SkillGroupDisable:
+                                if (objImprovement.ImprovedName == SkillGroup &&
+                                    !objImprovement.Exclude.Contains(strNameToUse) &&
+                                    !objImprovement.Exclude.Contains(SkillCategory))
+                                {
+                                    lstReturn.Add(objImprovement);
+                                    if (blnExitAfterFirst)
+                                        return false;
+                                }
+
+                                break;
+
+                            case Improvement.ImprovementType.SkillCategory:
+                                if (objImprovement.ImprovedName == SkillCategory &&
+                                    !objImprovement.Exclude.Contains(strNameToUse))
+                                {
+                                    lstReturn.Add(objImprovement);
+                                    if (blnExitAfterFirst)
+                                        return false;
+                                }
+
+                                break;
+
+                            case Improvement.ImprovementType.SkillAttribute:
+                                if (objImprovement.ImprovedName == strUseAttribute &&
+                                    !objImprovement.Exclude.Contains(strNameToUse))
+                                {
+                                    lstReturn.Add(objImprovement);
+                                    if (blnExitAfterFirst)
+                                        return false;
+                                }
+
+                                break;
+
+                            case Improvement.ImprovementType.SkillLinkedAttribute:
+                                if (objImprovement.ImprovedName == await GetAttributeAsync(t).ConfigureAwait(false) &&
+                                    !objImprovement.Exclude.Contains(strNameToUse))
+                                {
+                                    lstReturn.Add(objImprovement);
+                                    if (blnExitAfterFirst)
+                                        return false;
+                                }
+
+                                break;
+
+                            case Improvement.ImprovementType.BlockSkillCategoryDefault:
+                                if (objImprovement.ImprovedName == SkillCategory)
+                                {
+                                    lstReturn.Add(objImprovement);
+                                    if (blnExitAfterFirst)
+                                        return false;
+                                }
+
+                                break;
+
+                            case Improvement.ImprovementType.BlockSkillGroupDefault:
+                                if (objImprovement.ImprovedName == SkillGroup)
+                                {
+                                    lstReturn.Add(objImprovement);
+                                    if (blnExitAfterFirst)
+                                        return false;
+                                }
+
+                                break;
+
+                            case Improvement.ImprovementType.EnhancedArticulation:
+                                if (SkillCategory == "Physical Active" &&
+                                    AttributeSection.PhysicalAttributes.Contains(await GetAttributeAsync(t).ConfigureAwait(false)))
+                                {
+                                    lstReturn.Add(objImprovement);
+                                    if (blnExitAfterFirst)
+                                        return false;
+                                }
+
+                                break;
+                        }
+
+                        return true;
+                    }, token).ConfigureAwait(false);
+
+                return lstReturn;
+            }
+            finally
+            {
+                await objLocker.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
+        public async Task<List<Improvement>> RelevantImprovementsAsync(Func<Improvement, CancellationToken, Task<bool>> funcWherePredicate, string strUseAttribute = "", bool blnIncludeConditionals = false, bool blnExitAfterFirst = false, CancellationToken token = default)
+        {
+            IAsyncDisposable objLocker = await LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                string strNameToUse = await GetDictionaryKeyAsync(token).ConfigureAwait(false);
+                if (string.IsNullOrEmpty(strUseAttribute))
+                    strUseAttribute = await GetAttributeAsync(token).ConfigureAwait(false);
+                ThreadSafeObservableCollection<Improvement> lstImprovements = await CharacterObject.GetImprovementsAsync(token).ConfigureAwait(false);
+                List<Improvement> lstReturn = new List<Improvement>(await lstImprovements.GetCountAsync(token).ConfigureAwait(false));
+                await lstImprovements.ForEachWithBreakAsync(
+                    async (objImprovement, t) =>
+                    {
+                        if (!objImprovement.Enabled)
+                            return true;
+                        if (funcWherePredicate != null && !await funcWherePredicate.Invoke(objImprovement, t).ConfigureAwait(false))
+                            return true;
+                        if (!blnIncludeConditionals && !string.IsNullOrWhiteSpace(objImprovement.Condition))
+                            return true;
+                        switch (objImprovement.ImproveType)
+                        {
+                            case Improvement.ImprovementType.SwapSkillAttribute:
+                            case Improvement.ImprovementType.SwapSkillSpecAttribute:
+                                if (objImprovement.Target == strNameToUse)
+                                {
+                                    lstReturn.Add(objImprovement);
+                                    if (blnExitAfterFirst)
+                                        return false;
+                                }
+
+                                break;
+
+                            case Improvement.ImprovementType.Skill:
+                            case Improvement.ImprovementType.SkillDisable:
+                            case Improvement.ImprovementType.SkillEnableMovement:
+                                if (objImprovement.ImprovedName == strNameToUse)
+                                {
+                                    lstReturn.Add(objImprovement);
+                                    if (blnExitAfterFirst)
+                                        return false;
+                                }
+
+                                break;
+
+                            case Improvement.ImprovementType.BlockSkillDefault:
+                            case Improvement.ImprovementType.AllowSkillDefault:
+                                if (string.IsNullOrEmpty(objImprovement.ImprovedName) ||
+                                    objImprovement.ImprovedName == strNameToUse)
+                                {
+                                    lstReturn.Add(objImprovement);
+                                    if (blnExitAfterFirst)
+                                        return false;
+                                }
+
+                                break;
+
+                            case Improvement.ImprovementType.SkillGroup:
+                            case Improvement.ImprovementType.SkillGroupDisable:
+                                if (objImprovement.ImprovedName == SkillGroup &&
+                                    !objImprovement.Exclude.Contains(strNameToUse) &&
+                                    !objImprovement.Exclude.Contains(SkillCategory))
+                                {
+                                    lstReturn.Add(objImprovement);
+                                    if (blnExitAfterFirst)
+                                        return false;
+                                }
+
+                                break;
+
+                            case Improvement.ImprovementType.SkillCategory:
+                                if (objImprovement.ImprovedName == SkillCategory &&
+                                    !objImprovement.Exclude.Contains(strNameToUse))
+                                {
+                                    lstReturn.Add(objImprovement);
+                                    if (blnExitAfterFirst)
+                                        return false;
+                                }
+
+                                break;
+
+                            case Improvement.ImprovementType.SkillAttribute:
+                                if (objImprovement.ImprovedName == strUseAttribute &&
+                                    !objImprovement.Exclude.Contains(strNameToUse))
+                                {
+                                    lstReturn.Add(objImprovement);
+                                    if (blnExitAfterFirst)
+                                        return false;
+                                }
+
+                                break;
+
+                            case Improvement.ImprovementType.SkillLinkedAttribute:
+                                if (objImprovement.ImprovedName == await GetAttributeAsync(t).ConfigureAwait(false) &&
+                                    !objImprovement.Exclude.Contains(strNameToUse))
+                                {
+                                    lstReturn.Add(objImprovement);
+                                    if (blnExitAfterFirst)
+                                        return false;
+                                }
+
+                                break;
+
+                            case Improvement.ImprovementType.BlockSkillCategoryDefault:
+                                if (objImprovement.ImprovedName == SkillCategory)
+                                {
+                                    lstReturn.Add(objImprovement);
+                                    if (blnExitAfterFirst)
+                                        return false;
+                                }
+
+                                break;
+
+                            case Improvement.ImprovementType.BlockSkillGroupDefault:
+                                if (objImprovement.ImprovedName == SkillGroup)
+                                {
+                                    lstReturn.Add(objImprovement);
+                                    if (blnExitAfterFirst)
+                                        return false;
+                                }
+
+                                break;
+
+                            case Improvement.ImprovementType.EnhancedArticulation:
+                                if (SkillCategory == "Physical Active" &&
+                                    AttributeSection.PhysicalAttributes.Contains(await GetAttributeAsync(t).ConfigureAwait(false)))
+                                {
+                                    lstReturn.Add(objImprovement);
+                                    if (blnExitAfterFirst)
+                                        return false;
+                                }
+
+                                break;
+                        }
+
+                        return true;
+                    }, token).ConfigureAwait(false);
 
                 return lstReturn;
             }
@@ -3350,7 +4115,7 @@ namespace Chummer.Backend.Skills
                 int intBasePoints = await GetBasePointsAsync(token).ConfigureAwait(false);
                 int cost = intBasePoints;
                 if (!IsExoticSkill && !await GetBuyWithKarmaAsync(token).ConfigureAwait(false) && await GetCanHaveSpecsAsync(token).ConfigureAwait(false))
-                    cost += await (await GetSpecializationsAsync(token).ConfigureAwait(false)).CountAsync(async x => !await x.GetFreeAsync(token).ConfigureAwait(false), token: token).ConfigureAwait(false);
+                    cost += await (await GetSpecializationsAsync(token).ConfigureAwait(false)).CountAsync(async (x, t) => !await x.GetFreeAsync(t).ConfigureAwait(false), token: token).ConfigureAwait(false);
 
                 string strDictionaryKey = await GetDictionaryKeyAsync(token).ConfigureAwait(false);
                 decimal decExtra = 0;
@@ -3505,16 +4270,16 @@ namespace Chummer.Backend.Skills
                           // Only count our discount if we are the first skill in the list
                           || !ReferenceEquals(
                               await SkillGroupObject.SkillList
-                                                    .FirstOrDefaultAsync(x => x.GetEnabledAsync(token), token)
+                                                    .FirstOrDefaultAsync((x, t) => x.GetEnabledAsync(t), token)
                                                     .ConfigureAwait(false), this);
                     if (await SkillGroupObject.GetKarmaAsync(token).ConfigureAwait(false) > 0)
                     {
                         int intGroupUpper
                             = await SkillGroupObject.SkillList.MinAsync(
-                                                        async x => await x.GetBaseAsync(token).ConfigureAwait(false) +
-                                                                   await x.GetKarmaAsync(token).ConfigureAwait(false)
+                                                        async (x, t) => await x.GetBaseAsync(t).ConfigureAwait(false) +
+                                                                   await x.GetKarmaAsync(t).ConfigureAwait(false)
                                                                    + await x.RatingModifiersAsync(
-                                                                       await x.GetAttributeAsync(token).ConfigureAwait(false), token: token).ConfigureAwait(false),
+                                                                       await x.GetAttributeAsync(t).ConfigureAwait(false), token: t).ConfigureAwait(false),
                                                         token: token)
                                                     .ConfigureAwait(false);
                         int intGroupLower =
@@ -3559,7 +4324,7 @@ namespace Chummer.Backend.Skills
                                         .ConfigureAwait(false))
                                    && await GetCanHaveSpecsAsync(token).ConfigureAwait(false)
                     ? await (await GetSpecializationsAsync(token).ConfigureAwait(false))
-                        .CountAsync(async objSpec => !await objSpec.GetFreeAsync(token).ConfigureAwait(false),
+                        .CountAsync(async (objSpec, t) => !await objSpec.GetFreeAsync(t).ConfigureAwait(false),
                             token: token).ConfigureAwait(false)
                     : 0;
                 int intSpecCost = intSpecCount *
@@ -4471,6 +5236,45 @@ namespace Chummer.Backend.Skills
             }
         }
 
+        public async Task SetDefaultAsync(bool value, CancellationToken token = default)
+        {
+            token.ThrowIfCancellationRequested();
+            IAsyncDisposable objLocker = await LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                if (_blnDefault == value)
+                    return;
+            }
+            finally
+            {
+                await objLocker.DisposeAsync().ConfigureAwait(false);
+            }
+
+            objLocker = await LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                if (_blnDefault == value)
+                    return;
+                IAsyncDisposable objLocker2 = await LockObject.EnterWriteLockAsync(token).ConfigureAwait(false);
+                try
+                {
+                    token.ThrowIfCancellationRequested();
+                    _blnDefault = value;
+                    await OnPropertyChangedAsync(nameof(Default), token).ConfigureAwait(false);
+                }
+                finally
+                {
+                    await objLocker2.DisposeAsync().ConfigureAwait(false);
+                }
+            }
+            finally
+            {
+                await objLocker.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
         public virtual bool IsExoticSkill => false;
 
         public virtual bool IsKnowledgeSkill => false;
@@ -5018,8 +5822,8 @@ namespace Chummer.Backend.Skills
             {
                 if (_dicCachedStringSpec.TryGetValue(strLanguage, out string strReturn))
                     return strReturn;
-                string strSpace = LanguageManager.GetString("String_Space", strLanguage);
-                strReturn = StringExtensions.JoinFast("," + strSpace, Specializations.Select(x => x.DisplayName(strLanguage)));
+                string strSeparator = LanguageManager.GetString("String_Comma", strLanguage) + LanguageManager.GetString("String_Space", strLanguage);
+                strReturn = StringExtensions.JoinFast(strSeparator, Specializations.Select(x => x.DisplayName(strLanguage)));
 
                 _dicCachedStringSpec.Add(strLanguage, strReturn);
 
@@ -5035,10 +5839,14 @@ namespace Chummer.Backend.Skills
                 token.ThrowIfCancellationRequested();
                 if (_dicCachedStringSpec.TryGetValue(strLanguage, out string strReturn))
                     return strReturn;
-                string strSpace = await LanguageManager.GetStringAsync("String_Space", strLanguage, token: token).ConfigureAwait(false);
-                strReturn = await StringExtensions
-                    .JoinAsync("," + strSpace, (await GetSpecializationsAsync(token).ConfigureAwait(false)).Select(x => x.DisplayNameAsync(strLanguage, token)), token)
-                    .ConfigureAwait(false);
+                using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
+                           out StringBuilder sbdReturn))
+                {
+                    token.ThrowIfCancellationRequested();
+                    await sbdReturn.AppendJoinAsync(await LanguageManager.GetStringAsync("String_Comma", strLanguage, token: token).ConfigureAwait(false) + await LanguageManager.GetStringAsync("String_Space", strLanguage, token: token).ConfigureAwait(false),
+                        (await GetSpecializationsAsync(token).ConfigureAwait(false)).Select((x, t) => x.DisplayNameAsync(strLanguage, t), token), token).ConfigureAwait(false);
+                    strReturn = sbdReturn.ToTrimmedString();
+                }
 
                 _dicCachedStringSpec.Add(strLanguage, strReturn);
 
@@ -5163,7 +5971,7 @@ namespace Chummer.Backend.Skills
                 if (!await GetCanHaveSpecsAsync(token).ConfigureAwait(false))
                     return string.Empty;
 
-                SkillSpecialization objSpec = await (await GetSpecializationsAsync(token).ConfigureAwait(false)).FirstOrDefaultAsync(async x => !await x.GetFreeAsync(token).ConfigureAwait(false), token: token).ConfigureAwait(false);
+                SkillSpecialization objSpec = await (await GetSpecializationsAsync(token).ConfigureAwait(false)).FirstOrDefaultAsync(async (x, t) => !await x.GetFreeAsync(t).ConfigureAwait(false), token: token).ConfigureAwait(false);
                 return objSpec != null ? await objSpec.GetCurrentDisplayNameAsync(token).ConfigureAwait(false) : string.Empty;
             }
             finally
@@ -5176,7 +5984,7 @@ namespace Chummer.Backend.Skills
         {
             if (string.IsNullOrWhiteSpace(value))
             {
-                await (await GetSpecializationsAsync(token).ConfigureAwait(false)).RemoveAllAsync(async x => !await x.GetFreeAsync(token).ConfigureAwait(false), token: token).ConfigureAwait(false);
+                await (await GetSpecializationsAsync(token).ConfigureAwait(false)).RemoveAllAsync(async (x, t) => !await x.GetFreeAsync(t).ConfigureAwait(false), token: token).ConfigureAwait(false);
                 return;
             }
             IAsyncDisposable objLocker = await LockObject.EnterWriteLockAsync(token).ConfigureAwait(false);
@@ -5189,21 +5997,21 @@ namespace Chummer.Backend.Skills
                 try
                 {
                     token.ThrowIfCancellationRequested();
-                    int intIndexToReplace = await lstSpecs.FindIndexAsync(async x => !await x.GetFreeAsync(token).ConfigureAwait(false), token).ConfigureAwait(false);
+                    int intIndexToReplace = await lstSpecs.FindIndexAsync(async (x, t) => !await x.GetFreeAsync(t).ConfigureAwait(false), token).ConfigureAwait(false);
                     SkillSpecialization objNewSpec = new SkillSpecialization(CharacterObject, this, value);
                     try
                     {
                         if (intIndexToReplace < 0)
                         {
                             await lstSpecs.AddWithSortAsync(objNewSpec,
-                                                                   async (x, y) =>
+                                                                   async (x, y, t) =>
                                                                    {
-                                                                       bool blnLhsFree = await x.GetFreeAsync(token).ConfigureAwait(false);
-                                                                       if (blnLhsFree != await y.GetFreeAsync(token).ConfigureAwait(false))
+                                                                       bool blnLhsFree = await x.GetFreeAsync(t).ConfigureAwait(false);
+                                                                       if (blnLhsFree != await y.GetFreeAsync(t).ConfigureAwait(false))
                                                                            return blnLhsFree ? 1 : -1;
                                                                        bool blnLhsExpertise =
-                                                                           await x.GetExpertiseAsync(token).ConfigureAwait(false);
-                                                                       if (blnLhsExpertise != await y.GetExpertiseAsync(token).ConfigureAwait(false))
+                                                                           await x.GetExpertiseAsync(t).ConfigureAwait(false);
+                                                                       if (blnLhsExpertise != await y.GetExpertiseAsync(t).ConfigureAwait(false))
                                                                            return blnLhsExpertise ? 1 : -1;
                                                                        return 0;
                                                                    }, token: token).ConfigureAwait(false);
@@ -5219,7 +6027,7 @@ namespace Chummer.Backend.Skills
                     }
                     // For safety's, remove all non-free specializations after the one we are replacing.
                     intIndexToReplace
-                        = await lstSpecs.FindIndexAsync(intIndexToReplace + 1, async x => !await x.GetFreeAsync(token).ConfigureAwait(false), token: token).ConfigureAwait(false);
+                        = await lstSpecs.FindIndexAsync(intIndexToReplace + 1, async (x, t) => !await x.GetFreeAsync(t).ConfigureAwait(false), token: token).ConfigureAwait(false);
                     if (intIndexToReplace > 0)
                         Utils.BreakIfDebug(); // This shouldn't happen under normal operations because chargen can only ever have one player-picked specialization at a time
                     while (intIndexToReplace > 0)
@@ -5228,7 +6036,7 @@ namespace Chummer.Backend.Skills
                         await lstSpecs.RemoveAtAsync(intIndexToReplace, token).ConfigureAwait(false);
                         await objToRemove.DisposeAsync().ConfigureAwait(false);
                         intIndexToReplace
-                            = await lstSpecs.FindIndexAsync(intIndexToReplace + 1, async x => !await x.GetFreeAsync(token).ConfigureAwait(false), token).ConfigureAwait(false);
+                            = await lstSpecs.FindIndexAsync(intIndexToReplace + 1, async (x, t) => !await x.GetFreeAsync(t).ConfigureAwait(false), token).ConfigureAwait(false);
                     }
                 }
                 finally
@@ -5276,8 +6084,8 @@ namespace Chummer.Backend.Skills
                     return false;
 
                 return await (await GetSpecializationsAsync(token).ConfigureAwait(false)).AnyAsync(
-                               async x => await x.GetNameAsync(token).ConfigureAwait(false) == strSpecialization ||
-                                          await x.GetCurrentDisplayNameAsync(token).ConfigureAwait(false) ==
+                               async (x, t) => await x.GetNameAsync(t).ConfigureAwait(false) == strSpecialization ||
+                                          await x.GetCurrentDisplayNameAsync(t).ConfigureAwait(false) ==
                                           strSpecialization,
                                token: token)
                            .ConfigureAwait(false)
@@ -5292,10 +6100,11 @@ namespace Chummer.Backend.Skills
             }
         }
 
-        public SkillSpecialization GetSpecialization(string strSpecialization)
+        public SkillSpecialization GetSpecialization(string strSpecialization, CancellationToken token = default)
         {
-            using (LockObject.EnterReadLock())
+            using (LockObject.EnterReadLock(token))
             {
+                token.ThrowIfCancellationRequested();
                 if (IsExoticSkill && ((ExoticSkill)this).Specific == strSpecialization)
                 {
                     return Specializations[0];
@@ -5304,7 +6113,7 @@ namespace Chummer.Backend.Skills
                 if (!CanHaveSpecs)
                     return null;
 
-                return HasSpecialization(strSpecialization)
+                return HasSpecialization(strSpecialization, token)
                     ? Specializations.FirstOrDefault(x =>
                         x.Name == strSpecialization || x.CurrentDisplayName == strSpecialization)
                     : null;
@@ -5328,8 +6137,8 @@ namespace Chummer.Backend.Skills
                 return await HasSpecializationAsync(strSpecialization, token).ConfigureAwait(false)
                     ? await (await GetSpecializationsAsync(token).ConfigureAwait(false))
                         .FirstOrDefaultAsync(
-                            async x => await x.GetNameAsync(token).ConfigureAwait(false) == strSpecialization ||
-                                       await x.GetCurrentDisplayNameAsync(token).ConfigureAwait(false) ==
+                            async (x, t) => await x.GetNameAsync(t).ConfigureAwait(false) == strSpecialization ||
+                                       await x.GetCurrentDisplayNameAsync(t).ConfigureAwait(false) ==
                                        strSpecialization, token: token)
                         .ConfigureAwait(false)
                     : null;
@@ -5345,18 +6154,19 @@ namespace Chummer.Backend.Skills
         public Task<string> GetPoolToolTipAsync(CancellationToken token = default) =>
             CompileDicepoolTooltipAsync(token: token);
 
-        public string CompileDicepoolTooltip(string abbrev = "", string strExtraStart = "", string strExtra = "", bool blnListAllLimbs = true, Cyberware objShowOnlyCyberware = null)
+        public string CompileDicepoolTooltip(string abbrev = "", string strExtraStart = "", string strExtra = "", bool blnListAllLimbs = true, Cyberware objShowOnlyCyberware = null, CancellationToken token = default)
         {
-            using (LockObject.EnterReadLock())
+            using (LockObject.EnterReadLock(token))
             {
+                token.ThrowIfCancellationRequested();
                 if (IsNativeLanguage)
                 {
-                    return strExtraStart + LanguageManager.GetString("Tip_Skill_NativeLanguage");
+                    return strExtraStart + LanguageManager.GetString("Tip_Skill_NativeLanguage", token: token);
                 }
 
                 if (!Enabled)
                 {
-                    return strExtraStart + LanguageManager.GetString("Label_SkillGroup_Disabled");
+                    return strExtraStart + LanguageManager.GetString("Label_SkillGroup_Disabled", token: token);
                 }
 
                 bool blnShowSwapSkillAttribute = false;
@@ -5366,70 +6176,74 @@ namespace Chummer.Backend.Skills
                     blnShowSwapSkillAttribute = Attribute == DefaultAttribute;
                 }
 
-                CharacterAttrib att = CharacterObject.AttributeSection.GetAttributeByName(abbrev);
+                CharacterAttrib att = CharacterObject.AttributeSection.GetAttributeByName(abbrev, token);
 
                 if (att.TotalValue <= 0)
                 {
-                    return strExtraStart + string.Format(GlobalSettings.CultureInfo,
-                        LanguageManager.GetString("Tip_Skill_Zero_Attribute"),
+                    return strExtraStart + StringExtensions.FastFormat(
+                        LanguageManager.GetString("Tip_Skill_Zero_Attribute", token: token),
                         att.DisplayNameShort(GlobalSettings.Language));
                 }
 
                 if (!Default && !Leveled)
                 {
-                    return strExtraStart + LanguageManager.GetString("Tip_Skill_Cannot_Default");
+                    return strExtraStart + LanguageManager.GetString("Tip_Skill_Cannot_Default", token: token);
                 }
 
-                string strSpace = LanguageManager.GetString("String_Space");
-                List<Improvement> lstRelevantImprovements = RelevantImprovements(null, abbrev, true).ToList();
+                string strSpace = LanguageManager.GetString("String_Space", token: token);
+                string strComma = LanguageManager.GetString("String_Comma", token: token);
+                string strLeftPar = LanguageManager.GetString("String_Comma", token: token);
+                string strRightPar = LanguageManager.GetString("String_Comma", token: token);
+                List<Improvement> lstRelevantImprovements = RelevantImprovements(null, abbrev, true, token: token).ToList();
                 using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
                            out StringBuilder sbdReturn))
                 {
+                    token.ThrowIfCancellationRequested();
                     int intCyberwareRating = CyberwareRating;
                     if (intCyberwareRating > TotalBaseRating)
                     {
-                        sbdReturn.Append(strExtraStart, LanguageManager.GetString("Tip_Skill_SkillsoftRating"), strSpace)
-                            .Append('(', intCyberwareRating.ToString(GlobalSettings.CultureInfo), ')');
+                        sbdReturn.Append(strExtraStart, LanguageManager.GetString("Tip_Skill_SkillsoftRating", token: token), strSpace)
+                            .Append(strLeftPar, intCyberwareRating.ToString(GlobalSettings.CultureInfo), strRightPar);
                     }
                     else
                     {
-                        sbdReturn.Append(strExtraStart, LanguageManager.GetString("Tip_Skill_SkillRating"), strSpace)
-                            .Append('(', Rating.ToString(GlobalSettings.CultureInfo));
+                        sbdReturn.Append(strExtraStart, LanguageManager.GetString("Tip_Skill_SkillRating", token: token), strSpace)
+                            .Append(strLeftPar, Rating.ToString(GlobalSettings.CultureInfo));
                         bool first = true;
                         foreach (Improvement objImprovement in lstRelevantImprovements)
                         {
-                            if (!objImprovement.AddToRating)
+                            token.ThrowIfCancellationRequested();
+                            if (!objImprovement.AddToRating || objImprovement.Value == 0)
                                 continue;
                             if (first)
                             {
                                 first = false;
                                 sbdReturn.Append(strSpace, "(Base", strSpace)
-                                    .Append('(', LearnedRating.ToString(GlobalSettings.CultureInfo), ')');
+                                    .Append(strLeftPar, LearnedRating.ToString(GlobalSettings.CultureInfo), strRightPar);
                             }
 
                             sbdReturn.Append(strSpace, '+', strSpace)
-                                .Append(CharacterObject.GetObjectName(objImprovement), strSpace, '(')
-                                .Append(objImprovement.Value.ToString(GlobalSettings.CultureInfo), ')');
+                                .Append(CharacterObject.GetObjectName(objImprovement, token: token), strSpace, strLeftPar)
+                                .Append(objImprovement.Value.ToString(GlobalSettings.CultureInfo), strRightPar);
                         }
 
-                        if (first)
-                            sbdReturn.Append(')');
-                        else
-                            sbdReturn.Append("))");
+                        sbdReturn.Append(strRightPar);
+                        if (!first)
+                            sbdReturn.Append(strRightPar);
                     }
 
                     if (blnListAllLimbs || !Cyberware.CyberlimbAttributeAbbrevs.Contains(att.Abbrev) ||
                         objShowOnlyCyberware == null)
                         sbdReturn.Append(strSpace, '+', strSpace)
-                            .Append(att.CurrentDisplayAbbrev, strSpace, '(')
-                            .Append(att.TotalValue.ToString(GlobalSettings.CultureInfo), ')');
+                            .Append(att.CurrentDisplayAbbrev, strSpace, strLeftPar)
+                            .Append(att.TotalValue.ToString(GlobalSettings.CultureInfo), strRightPar);
                     else
                     {
                         sbdReturn.Append(strSpace, '+', strSpace)
                             .Append(objShowOnlyCyberware.CurrentDisplayName, strSpace, att.CurrentDisplayAbbrev)
-                            .Append(strSpace, '(')
-                            .Append(objShowOnlyCyberware.GetAttributeTotalValue(att.Abbrev)
-                                .ToString(GlobalSettings.CultureInfo), ')');
+                            .Append(strSpace, strLeftPar)
+                            .Append(objShowOnlyCyberware.GetAttributeTotalValue(att.Abbrev, token)
+                                .ToString(GlobalSettings.CultureInfo), strRightPar);
                         if (!CharacterObject.Ambidextrous
                             && (objShowOnlyCyberware.LimbSlot == "arm"
                                 || objShowOnlyCyberware.Name.ContainsAny(" Arm", " Hand"))
@@ -5437,8 +6251,8 @@ namespace Chummer.Backend.Skills
                             && objShowOnlyCyberware.LimbSlotCount <= 1)
                         {
                             sbdReturn.Append(strSpace, '-', strSpace)
-                                .Append(2.ToString(GlobalSettings.CultureInfo), strSpace, '(')
-                                .Append(LanguageManager.GetString("Tip_Skill_OffHand"), ')');
+                                .Append(2.ToString(GlobalSettings.CultureInfo), strSpace, strLeftPar)
+                                .Append(LanguageManager.GetString("Tip_Skill_OffHand", token: token), strRightPar);
                         }
                     }
 
@@ -5449,7 +6263,7 @@ namespace Chummer.Backend.Skills
                                 x => x.ImproveType == Improvement.ImprovementType.SwapSkillAttribute);
                         if (objAttributeSwapImprovement != null)
                             sbdReturn.Append(strSpace)
-                                .Append(CharacterObject.GetObjectName(objAttributeSwapImprovement));
+                                .Append(CharacterObject.GetObjectName(objAttributeSwapImprovement, token: token));
                     }
 
                     if (Default && !Leveled)
@@ -5460,33 +6274,35 @@ namespace Chummer.Backend.Skills
                             Improvement objImprovement
                                 = ImprovementManager.GetCachedImprovementListForValueOf(
                                           CharacterObject, Improvement.ImprovementType.RemoveSkillDefaultPenalty,
-                                          SkillCategory, true)
+                                          SkillCategory, true, token: token)
                                       .FirstOrDefault()
                                   ?? ImprovementManager.GetCachedImprovementListForValueOf(
                                           CharacterObject, Improvement.ImprovementType.RemoveSkillDefaultPenalty,
-                                          SkillGroup, true)
+                                          SkillGroup, true, token: token)
                                       .FirstOrDefault()
                                   ?? ImprovementManager.GetCachedImprovementListForValueOf(
                                           CharacterObject, Improvement.ImprovementType.RemoveSkillDefaultPenalty,
-                                          DictionaryKey, true)
+                                          DictionaryKey, true, token: token)
                                       .FirstOrDefault()
                                   ?? ImprovementManager.GetCachedImprovementListForValueOf(
-                                          CharacterObject, Improvement.ImprovementType.ReflexRecorderOptimization)
+                                          CharacterObject, Improvement.ImprovementType.ReflexRecorderOptimization, token: token)
                                       .FirstOrDefault();
-                            sbdReturn.Append(strSpace, CharacterObject.GetObjectName(objImprovement));
+                            sbdReturn.Append(strSpace, CharacterObject.GetObjectName(objImprovement, token: token));
                         }
                         else
                             sbdReturn.Append(strSpace, intDefaultModifier > 0 ? '+' : '-', strSpace)
-                                .Append(LanguageManager.GetString("Tip_Skill_Defaulting"), strSpace, '(')
-                                .Append(Math.Abs(intDefaultModifier).ToString(GlobalSettings.CultureInfo), ')');
+                                .Append(LanguageManager.GetString("Tip_Skill_Defaulting", token: token), strSpace, strLeftPar)
+                                .Append(Math.Abs(intDefaultModifier).ToString(GlobalSettings.CultureInfo), strRightPar);
                     }
 
                     List<Improvement> lstConditionalImprovements = new List<Improvement>(lstRelevantImprovements.Count);
                     foreach (Improvement source in lstRelevantImprovements)
                     {
+                        token.ThrowIfCancellationRequested();
                         if (source.AddToRating
                             || source.ImproveType == Improvement.ImprovementType.SwapSkillAttribute
-                            || source.ImproveType == Improvement.ImprovementType.SwapSkillSpecAttribute)
+                            || source.ImproveType == Improvement.ImprovementType.SwapSkillSpecAttribute
+                            || source.Value == 0)
                             continue;
                         if (!string.IsNullOrEmpty(source.Condition))
                         {
@@ -5494,34 +6310,42 @@ namespace Chummer.Backend.Skills
                             continue;
                         }
                         sbdReturn.Append(strSpace, '+', strSpace)
-                                 .Append(CharacterObject.GetObjectName(source), strSpace, '(')
-                                 .Append(source.Value.ToString(GlobalSettings.CultureInfo), ')');
+                                 .Append(CharacterObject.GetObjectName(source, token: token), strSpace, strLeftPar)
+                                 .Append(source.Value.ToString(GlobalSettings.CultureInfo), strRightPar);
                     }
 
                     if (lstConditionalImprovements.Count > 0)
                     {
-                        sbdReturn.Append(strSpace, '+').Append(strSpace, '(').AppendJoin(
-                            strSpace + LanguageManager.GetString("String_Or") + strSpace,
-                            lstConditionalImprovements.Select(
-                                x => CharacterObject.GetObjectName(x) + strSpace + "("
-                                     + x.Value.ToString(GlobalSettings.CultureInfo) + "," + strSpace
-                                     + x.CurrentDisplayCondition + ")"), ')');
+                        sbdReturn.Append(strSpace, '+', strSpace).Append(strLeftPar);
+                        string strConjunction = strSpace + LanguageManager.GetString("String_Or", token: token) + strSpace;
+                        bool blnAddConjunction = false;
+                        foreach (Improvement objImprovement in lstConditionalImprovements)
+                        {
+                            if (blnAddConjunction)
+                                sbdReturn.Append(strConjunction);
+                            else
+                                blnAddConjunction = true;
+                            sbdReturn.Append(CharacterObject.GetObjectName(objImprovement, token: token), strSpace, strLeftPar)
+                                     .Append(objImprovement.Value.ToString(GlobalSettings.CultureInfo), strComma, strSpace)
+                                     .Append(objImprovement.CurrentDisplayCondition, strRightPar);
+                        }
+                        sbdReturn.Append(strRightPar);
                     }
 
                     int wound = CharacterObject.WoundModifier;
                     if (wound != 0)
                     {
                         sbdReturn.Append(strSpace, '-', strSpace)
-                            .Append(LanguageManager.GetString("Tip_Skill_Wounds"), strSpace)
-                            .Append('(', wound.ToString(GlobalSettings.CultureInfo), ')');
+                            .Append(LanguageManager.GetString("Tip_Skill_Wounds", token: token), strSpace)
+                            .Append(strLeftPar, wound.ToString(GlobalSettings.CultureInfo), strRightPar);
                     }
 
                     int sustains = CharacterObject.SustainingPenalty;
                     if (sustains != 0)
                     {
                         sbdReturn.Append(strSpace, '-', strSpace)
-                            .Append(LanguageManager.GetString("Tip_Skill_Sustain"), strSpace)
-                            .Append('(', sustains.ToString(GlobalSettings.CultureInfo), ')');
+                            .Append(LanguageManager.GetString("Tip_Skill_Sustain", token: token), strSpace)
+                            .Append(strLeftPar, sustains.ToString(GlobalSettings.CultureInfo), strRightPar);
                     }
 
                     if (!string.IsNullOrEmpty(strExtra))
@@ -5529,9 +6353,9 @@ namespace Chummer.Backend.Skills
 
                     if (blnListAllLimbs && Cyberware.CyberlimbAttributeAbbrevs.Contains(att.Abbrev))
                     {
-                        CharacterObject.Cyberware.ForEach(x => BuildTooltipString(sbdReturn, x));
+                        CharacterObject.Cyberware.ForEach((x, t) => BuildTooltipString(sbdReturn, x, t), token);
 
-                        void BuildTooltipString(StringBuilder sb, Cyberware objCyberware)
+                        void BuildTooltipString(StringBuilder sb, Cyberware objCyberware, CancellationToken innerToken)
                         {
                             if (!objCyberware.IsLimb || !objCyberware.IsModularCurrentlyEquipped)
                             {
@@ -5540,7 +6364,7 @@ namespace Chummer.Backend.Skills
 
                             if (objCyberware.InheritAttributes)
                             {
-                                objCyberware.Children.ForEach(x => BuildTooltipString(sbdReturn, x));
+                                objCyberware.Children.ForEach((x, t) => BuildTooltipString(sbdReturn, x, t), innerToken);
 
                                 return;
                             }
@@ -5549,24 +6373,23 @@ namespace Chummer.Backend.Skills
                             Grade objGrade = objCyberware.Grade;
                             if (objGrade.Name != "Standard" && objGrade.Name != "None")
                             {
-                                sb.Append(strSpace, '(').Append(objGrade.CurrentDisplayName, ')');
+                                sb.Append(strSpace, strLeftPar).Append(objGrade.CurrentDisplayName, strRightPar);
                             }
 
                             int pool = PoolOtherAttribute(att.Abbrev, false,
-                                objCyberware.GetAttributeTotalValue(att.Abbrev));
+                                objCyberware.GetAttributeTotalValue(att.Abbrev, innerToken), token: innerToken);
                             if (CharacterObject.Ambidextrous
                                 || (objCyberware.LimbSlot != "arm"
                                     && !objCyberware.Name.ContainsAny(" Arm", " Hand"))
                                 || objCyberware.Location == CharacterObject.PrimaryArm
                                 || objCyberware.LimbSlotCount > 1)
                             {
-                                sb.Append(strSpace).Append(pool.ToString(GlobalSettings.CultureInfo));
+                                sb.Append(strSpace, pool.ToString(GlobalSettings.CultureInfo));
                             }
                             else
                             {
-                                sb.AppendFormat(GlobalSettings.CultureInfo, "{1}{0}{1}({2}{1}{3})", pool - 2,
-                                    strSpace, -2,
-                                    LanguageManager.GetString("Tip_Skill_OffHand"));
+                                sb.Append(strSpace, (pool - 2).ToString(GlobalSettings.CultureInfo), strSpace, strLeftPar)
+                                    .Append((-2).ToString(GlobalSettings.CultureInfo), strSpace, LanguageManager.GetString("Tip_Skill_OffHand", token: innerToken), strRightPar);
                             }
 
                             if (!string.IsNullOrEmpty(strExtra))
@@ -5582,21 +6405,22 @@ namespace Chummer.Backend.Skills
                         if (objSwapSkillAttribute.ImproveType != Improvement.ImprovementType.SwapSkillSpecAttribute)
                             continue;
                         string strExclude = objSwapSkillAttribute.Exclude;
-                        sbdReturn.AppendLine().AppendLine().Append(strExtraStart, strExclude, LanguageManager.GetString("String_Colon"))
-                            .Append(strSpace, CharacterObject.GetObjectName(objSwapSkillAttribute), strSpace);
+                        sbdReturn.AppendLine().AppendLine().Append(strExtraStart, strExclude, LanguageManager.GetString("String_Colon", token: token))
+                            .Append(strSpace, CharacterObject.GetObjectName(objSwapSkillAttribute, token: token), strSpace);
                         int intBasePool = PoolOtherAttribute(objSwapSkillAttribute.ImprovedName, false,
                             CharacterObject
-                                .GetAttribute(objSwapSkillAttribute.ImprovedName).Value);
+                                .GetAttribute(objSwapSkillAttribute.ImprovedName, token: token).Value, token: token);
                         SkillSpecialization objSpecialization = null;
                         if (Specializations.Count > 0 && CanHaveSpecs && ImprovementManager
                                 .GetCachedImprovementListForValueOf(
                                     CharacterObject,
                                     Improvement.ImprovementType.DisableSpecializationEffects,
-                                    DictionaryKey).Count == 0)
+                                    DictionaryKey, token: token).Count == 0)
                         {
                             int intMaxBonus = 0;
                             foreach (SkillSpecialization objLoopSpecialization in Specializations)
                             {
+                                token.ThrowIfCancellationRequested();
                                 if (objLoopSpecialization.Name == strExclude)
                                 {
                                     int intLoopBonus = objLoopSpecialization.SpecializationBonus;
@@ -5620,9 +6444,9 @@ namespace Chummer.Backend.Skills
                         if (!blnListAllLimbs ||
                             !Cyberware.CyberlimbAttributeAbbrevs.Contains(objSwapSkillAttribute.ImprovedName))
                             continue;
-                        CharacterObject.Cyberware.ForEach(objChild => BuildTooltip(sbdReturn, objChild));
+                        CharacterObject.Cyberware.ForEach((objChild, t) => BuildTooltip(sbdReturn, objChild, t), token);
 
-                        void BuildTooltip(StringBuilder sbdLoop, Cyberware objCyberware)
+                        void BuildTooltip(StringBuilder sbdLoop, Cyberware objCyberware, CancellationToken innerToken)
                         {
                             if (!objCyberware.IsLimb || !objCyberware.IsModularCurrentlyEquipped)
                             {
@@ -5631,22 +6455,22 @@ namespace Chummer.Backend.Skills
 
                             if (objCyberware.InheritAttributes)
                             {
-                                objCyberware.Children.ForEach(objChild => BuildTooltip(sbdLoop, objChild));
+                                objCyberware.Children.ForEach((objChild, t) => BuildTooltip(sbdLoop, objChild, t), innerToken);
                                 return;
                             }
 
-                            sbdLoop.AppendLine().AppendLine().Append(strExtraStart, strExclude, LanguageManager.GetString("String_Colon"))
-                                .Append(strSpace, CharacterObject.GetObjectName(objSwapSkillAttribute), strSpace, objCyberware.CurrentDisplayName);
+                            sbdLoop.AppendLine().AppendLine().Append(strExtraStart, strExclude, LanguageManager.GetString("String_Colon", token: innerToken))
+                                .Append(strSpace, CharacterObject.GetObjectName(objSwapSkillAttribute, token: innerToken), strSpace, objCyberware.CurrentDisplayName);
                             Grade objGrade = objCyberware.Grade;
                             if (objGrade.Name != "Standard" && objGrade.Name != "None")
                             {
-                                sbdLoop.Append(strSpace, '(').Append(objGrade.CurrentDisplayName, ')');
+                                sbdLoop.Append(strSpace, strLeftPar).Append(objGrade.CurrentDisplayName, strRightPar);
                             }
 
                             int intLoopPool =
                                 PoolOtherAttribute(objSwapSkillAttribute.ImprovedName, false,
                                     objCyberware.GetAttributeTotalValue(
-                                        objSwapSkillAttribute.ImprovedName));
+                                        objSwapSkillAttribute.ImprovedName, innerToken), token: innerToken);
                             if (objSpecialization != null)
                             {
                                 intLoopPool += objSpecialization.SpecializationBonus;
@@ -5662,9 +6486,8 @@ namespace Chummer.Backend.Skills
                             }
                             else
                             {
-                                sbdLoop.AppendFormat(GlobalSettings.CultureInfo, "{1}{0}{1}({2}{1}{3})",
-                                    intLoopPool - 2, strSpace, -2,
-                                    LanguageManager.GetString("Tip_Skill_OffHand"));
+                                sbdLoop.Append(strSpace, (intLoopPool - 2).ToString(GlobalSettings.CultureInfo), strSpace, strLeftPar)
+                                    .Append((-2).ToString(GlobalSettings.CultureInfo), strSpace, LanguageManager.GetString("Tip_Skill_OffHand", token: innerToken), strRightPar);
                             }
 
                             if (!string.IsNullOrEmpty(strExtra))
@@ -5709,7 +6532,7 @@ namespace Chummer.Backend.Skills
                 int intAttTotalValue = await att.GetTotalValueAsync(token).ConfigureAwait(false);
                 if (intAttTotalValue <= 0)
                 {
-                    return strExtraStart + string.Format(GlobalSettings.CultureInfo,
+                    return strExtraStart + StringExtensions.FastFormat(
                         await LanguageManager.GetStringAsync("Tip_Skill_Zero_Attribute", token: token)
                             .ConfigureAwait(false),
                         await att.DisplayNameShortAsync(GlobalSettings.Language, token).ConfigureAwait(false));
@@ -5724,8 +6547,14 @@ namespace Chummer.Backend.Skills
 
                 string strSpace = await LanguageManager.GetStringAsync("String_Space", token: token)
                     .ConfigureAwait(false);
+                string strComma = await LanguageManager.GetStringAsync("String_Comma", token: token)
+                    .ConfigureAwait(false);
+                string strLeftPar = await LanguageManager.GetStringAsync("String_LeftPar", token: token)
+                    .ConfigureAwait(false);
+                string strRightPar = await LanguageManager.GetStringAsync("String_RightPar", token: token)
+                    .ConfigureAwait(false);
                 List<Improvement> lstRelevantImprovements =
-                    await RelevantImprovementsAsync(null, abbrev, true, token: token).ConfigureAwait(false);
+                    await RelevantImprovementsAsync(abbrev, true, token: token).ConfigureAwait(false);
                 using (new FetchSafelyFromObjectPool<StringBuilder>(Utils.StringBuilderPool,
                            out StringBuilder sbdReturn))
                 {
@@ -5734,35 +6563,34 @@ namespace Chummer.Backend.Skills
                     {
                         sbdReturn.Append(strExtraStart, await LanguageManager
                                 .GetStringAsync("Tip_Skill_SkillsoftRating", token: token).ConfigureAwait(false), strSpace)
-                            .Append('(', intCyberwareRating.ToString(GlobalSettings.CultureInfo), ')');
+                            .Append(strLeftPar, intCyberwareRating.ToString(GlobalSettings.CultureInfo), strRightPar);
                     }
                     else
                     {
                         sbdReturn.Append(strExtraStart, await LanguageManager
                                 .GetStringAsync("Tip_Skill_SkillRating", token: token).ConfigureAwait(false), strSpace)
-                            .Append('(', (await GetRatingAsync(token).ConfigureAwait(false)).ToString(GlobalSettings
+                            .Append(strLeftPar, (await GetRatingAsync(token).ConfigureAwait(false)).ToString(GlobalSettings
                                 .CultureInfo));
                         bool first = true;
                         foreach (Improvement objImprovement in lstRelevantImprovements)
                         {
-                            if (!objImprovement.AddToRating)
+                            if (!objImprovement.AddToRating || objImprovement.Value == 0)
                                 continue;
                             if (first)
                             {
                                 first = false;
                                 sbdReturn.Append(strSpace, "(Base", strSpace)
-                                    .Append('(', (await GetLearnedRatingAsync(token).ConfigureAwait(false)).ToString(
-                                        GlobalSettings.CultureInfo), ')');
+                                    .Append(strLeftPar, (await GetLearnedRatingAsync(token).ConfigureAwait(false)).ToString(
+                                        GlobalSettings.CultureInfo), strRightPar);
                             }
 
                             sbdReturn.Append(strSpace, '+').Append(strSpace, await CharacterObject.GetObjectNameAsync(objImprovement, token: token)
-                                    .ConfigureAwait(false), strSpace).Append('(', objImprovement.Value.ToString(GlobalSettings.CultureInfo), ')');
+                                    .ConfigureAwait(false), strSpace).Append(strLeftPar, objImprovement.Value.ToString(GlobalSettings.CultureInfo), strRightPar);
                         }
 
-                        if (first)
-                            sbdReturn.Append(')');
-                        else
-                            sbdReturn.Append("))");
+                        sbdReturn.Append(strRightPar);
+                        if (!first)
+                            sbdReturn.Append(strRightPar);
                     }
 
                     bool blnAmbidextrous = await CharacterObject.GetAmbidextrousAsync(token).ConfigureAwait(false);
@@ -5772,16 +6600,16 @@ namespace Chummer.Backend.Skills
                         sbdReturn.Append(strSpace, '+', strSpace)
                             .Append(await att.GetCurrentDisplayAbbrevAsync(token)
                                 .ConfigureAwait(false), strSpace)
-                            .Append('(', intAttTotalValue.ToString(GlobalSettings.CultureInfo), ')');
+                            .Append(strLeftPar, intAttTotalValue.ToString(GlobalSettings.CultureInfo), strRightPar);
                     else
                     {
                         sbdReturn.Append(strSpace, '+', strSpace)
                             .Append(await objShowOnlyCyberware.GetCurrentDisplayNameAsync(token).ConfigureAwait(false), strSpace, await att.GetCurrentDisplayAbbrevAsync(token)
                                 .ConfigureAwait(false))
-                            .Append(strSpace, '(')
+                            .Append(strSpace, strLeftPar)
                             .Append((await objShowOnlyCyberware.GetAttributeTotalValueAsync(att.Abbrev, token)
                                     .ConfigureAwait(false))
-                                .ToString(GlobalSettings.CultureInfo), ')');
+                                .ToString(GlobalSettings.CultureInfo), strRightPar);
                         if (!blnAmbidextrous
                             && (await objShowOnlyCyberware.GetLimbSlotAsync(token).ConfigureAwait(false) == "arm"
                                 || objShowOnlyCyberware.Name.ContainsAny(" Arm", " Hand"))
@@ -5790,9 +6618,9 @@ namespace Chummer.Backend.Skills
                             && await objShowOnlyCyberware.GetLimbSlotCountAsync(token).ConfigureAwait(false) <= 1)
                         {
                             sbdReturn.Append(strSpace, '-', strSpace)
-                                .Append(2.ToString(GlobalSettings.CultureInfo), strSpace, '(')
+                                .Append(2.ToString(GlobalSettings.CultureInfo), strSpace, strLeftPar)
                                 .Append(await LanguageManager
-                                    .GetStringAsync("Tip_Skill_OffHand", token: token).ConfigureAwait(false), ')');
+                                    .GetStringAsync("Tip_Skill_OffHand", token: token).ConfigureAwait(false), strRightPar);
                         }
                     }
 
@@ -5835,25 +6663,46 @@ namespace Chummer.Backend.Skills
                         else
                             sbdReturn.Append(strSpace, intDefaultModifier > 0 ? '+' : '-', strSpace)
                                 .Append(await LanguageManager.GetStringAsync("Tip_Skill_Defaulting", token: token)
-                                    .ConfigureAwait(false), strSpace, '(')
-                                .Append(Math.Abs(intDefaultModifier).ToString(GlobalSettings.CultureInfo), ')');
+                                    .ConfigureAwait(false), strSpace, strLeftPar)
+                                .Append(Math.Abs(intDefaultModifier).ToString(GlobalSettings.CultureInfo), strRightPar);
                     }
 
+                    List<Improvement> lstConditionalImprovements = new List<Improvement>(lstRelevantImprovements.Count);
                     foreach (Improvement source in lstRelevantImprovements)
                     {
                         if (source.AddToRating
                             || source.ImproveType == Improvement.ImprovementType.SwapSkillAttribute
-                            || source.ImproveType == Improvement.ImprovementType.SwapSkillSpecAttribute)
+                            || source.ImproveType == Improvement.ImprovementType.SwapSkillSpecAttribute
+                            || source.Value == 0)
                             continue;
                         sbdReturn.Append(strSpace, '+', strSpace).Append(
                             await CharacterObject.GetObjectNameAsync(source, token: token).ConfigureAwait(false));
                         if (!string.IsNullOrEmpty(source.Condition))
                         {
-                            string strDisplayCondition = await source.GetCurrentDisplayConditionAsync(token).ConfigureAwait(false);
-                            sbdReturn.Append(strSpace, '(').Append(strDisplayCondition, ')');
+                            lstConditionalImprovements.Add(source);
+                            continue;
                         }
 
-                        sbdReturn.Append(strSpace, '(').Append(source.Value.ToString(GlobalSettings.CultureInfo), ')');
+                        sbdReturn.Append(strSpace, strLeftPar).Append(source.Value.ToString(GlobalSettings.CultureInfo), strRightPar);
+                    }
+
+                    if (lstConditionalImprovements.Count > 0)
+                    {
+                        sbdReturn.Append(strSpace, '+', strSpace).Append(strLeftPar);
+                        string strConjunction = strSpace + await LanguageManager.GetStringAsync("String_Or", token: token).ConfigureAwait(false) + strSpace;
+                        bool blnAddConjunction = false;
+                        foreach (Improvement objImprovement in lstConditionalImprovements)
+                        {
+                            if (blnAddConjunction)
+                                sbdReturn.Append(strConjunction);
+                            else
+                                blnAddConjunction = true;
+                            sbdReturn
+                                .Append(await CharacterObject.GetObjectNameAsync(objImprovement, token: token).ConfigureAwait(false), strSpace, strLeftPar)
+                                .Append(objImprovement.Value.ToString(GlobalSettings.CultureInfo), strComma, strSpace)
+                                .Append(await objImprovement.GetCurrentDisplayConditionAsync(token).ConfigureAwait(false), strRightPar);
+                        }
+                        sbdReturn.Append(strRightPar);
                     }
 
                     int wound = await CharacterObject.GetWoundModifierAsync(token).ConfigureAwait(false);
@@ -5862,7 +6711,7 @@ namespace Chummer.Backend.Skills
                         sbdReturn.Append(strSpace, '-', strSpace)
                             .Append(await LanguageManager.GetStringAsync("Tip_Skill_Wounds", token: token)
                                 .ConfigureAwait(false), strSpace)
-                            .Append('(', wound.ToString(GlobalSettings.CultureInfo), ')');
+                            .Append(strLeftPar, wound.ToString(GlobalSettings.CultureInfo), strRightPar);
                     }
 
                     int sustains = await CharacterObject.GetSustainingPenaltyAsync(token).ConfigureAwait(false);
@@ -5871,7 +6720,7 @@ namespace Chummer.Backend.Skills
                         sbdReturn.Append(strSpace, '-', strSpace)
                             .Append(await LanguageManager.GetStringAsync("Tip_Skill_Sustain", token: token)
                                 .ConfigureAwait(false), strSpace)
-                            .Append('(', sustains.ToString(GlobalSettings.CultureInfo), ')');
+                            .Append(strLeftPar, sustains.ToString(GlobalSettings.CultureInfo), strRightPar);
                     }
 
                     if (!string.IsNullOrEmpty(strExtra))
@@ -5880,52 +6729,51 @@ namespace Chummer.Backend.Skills
                     if (blnListAllLimbs && Cyberware.CyberlimbAttributeAbbrevs.Contains(att.Abbrev))
                     {
                         await (await CharacterObject.GetCyberwareAsync(token).ConfigureAwait(false))
-                            .ForEachAsync(objCyberware => BuildTooltipAsync(sbdReturn, objCyberware), token)
+                            .ForEachAsync((objCyberware, t) => BuildTooltipAsync(sbdReturn, objCyberware, t), token)
                             .ConfigureAwait(false);
 
-                        async Task BuildTooltipAsync(StringBuilder sb, Cyberware objCyberware)
+                        async Task BuildTooltipAsync(StringBuilder sb, Cyberware objCyberware, CancellationToken innerToken)
                         {
-                            if (!await objCyberware.GetIsLimbAsync(token).ConfigureAwait(false) ||
-                                !await objCyberware.GetIsModularCurrentlyEquippedAsync(token).ConfigureAwait(false))
+                            if (!await objCyberware.GetIsLimbAsync(innerToken).ConfigureAwait(false) ||
+                                !await objCyberware.GetIsModularCurrentlyEquippedAsync(innerToken).ConfigureAwait(false))
                             {
                                 return;
                             }
 
-                            if (await objCyberware.GetInheritAttributesAsync(token).ConfigureAwait(false))
+                            if (await objCyberware.GetInheritAttributesAsync(innerToken).ConfigureAwait(false))
                             {
                                 await objCyberware.Children
-                                    .ForEachAsync(objChild => BuildTooltipAsync(sbdReturn, objChild), token)
+                                    .ForEachAsync((objChild, t) => BuildTooltipAsync(sbdReturn, objChild, t), innerToken)
                                     .ConfigureAwait(false);
                                 return;
                             }
 
-                            sb.AppendLine().AppendLine().Append(strExtraStart, await objCyberware.GetCurrentDisplayNameAsync(token).ConfigureAwait(false));
-                            Grade objGrade = await objCyberware.GetGradeAsync(token).ConfigureAwait(false);
+                            sb.AppendLine().AppendLine().Append(strExtraStart, await objCyberware.GetCurrentDisplayNameAsync(innerToken).ConfigureAwait(false));
+                            Grade objGrade = await objCyberware.GetGradeAsync(innerToken).ConfigureAwait(false);
                             string strGradeName = objGrade.Name;
                             if (strGradeName != "Standard" && strGradeName != "None")
                             {
-                                sb.Append(strSpace, '(')
-                                    .Append(await objGrade.GetCurrentDisplayNameAsync(token).ConfigureAwait(false), ')');
+                                sb.Append(strSpace, strLeftPar)
+                                    .Append(await objGrade.GetCurrentDisplayNameAsync(innerToken).ConfigureAwait(false), strRightPar);
                             }
 
                             int intPool = await PoolOtherAttributeAsync(att.Abbrev, false,
-                                await objCyberware.GetAttributeTotalValueAsync(att.Abbrev, token).ConfigureAwait(false),
-                                token).ConfigureAwait(false);
-                            if (blnAmbidextrous || (await objCyberware.GetLimbSlotAsync(token).ConfigureAwait(false) !=
+                                await objCyberware.GetAttributeTotalValueAsync(att.Abbrev, innerToken).ConfigureAwait(false),
+                                innerToken).ConfigureAwait(false);
+                            if (blnAmbidextrous || (await objCyberware.GetLimbSlotAsync(innerToken).ConfigureAwait(false) !=
                                                     "arm" && !objCyberware.Name.ContainsAny(" Arm", " Hand"))
-                                                || await objCyberware.GetLocationAsync(token).ConfigureAwait(false) ==
-                                                await CharacterObject.GetPrimaryArmAsync(token).ConfigureAwait(false)
-                                                || await objCyberware.GetLimbSlotCountAsync(token)
+                                                || await objCyberware.GetLocationAsync(innerToken).ConfigureAwait(false) ==
+                                                await CharacterObject.GetPrimaryArmAsync(innerToken).ConfigureAwait(false)
+                                                || await objCyberware.GetLimbSlotCountAsync(innerToken)
                                                     .ConfigureAwait(false) > 1)
                             {
                                 sb.Append(strSpace, intPool.ToString(GlobalSettings.CultureInfo));
                             }
                             else
                             {
-                                sb.AppendFormat(GlobalSettings.CultureInfo, "{1}{0}{1}({2}{1}{3})", intPool - 2,
-                                    strSpace, -2,
-                                    await LanguageManager.GetStringAsync("Tip_Skill_OffHand", token: token)
-                                        .ConfigureAwait(false));
+                                sb.Append(strSpace, (intPool - 2).ToString(GlobalSettings.CultureInfo), strSpace, strLeftPar)
+                                    .Append((-2).ToString(GlobalSettings.CultureInfo), strSpace,
+                                    await LanguageManager.GetStringAsync("Tip_Skill_OffHand", token: innerToken).ConfigureAwait(false), strRightPar);
                             }
 
                             if (!string.IsNullOrEmpty(strExtra))
@@ -5964,11 +6812,11 @@ namespace Chummer.Backend.Skills
                                 .ConfigureAwait(false)).Count == 0)
                         {
                             int intMaxBonus = 0;
-                            await lstSpecs.ForEachAsync(async objLoopSpecialization =>
+                            await lstSpecs.ForEachAsync(async (objLoopSpecialization, t) =>
                             {
-                                if (await objLoopSpecialization.GetNameAsync(token).ConfigureAwait(false) == strExclude)
+                                if (await objLoopSpecialization.GetNameAsync(t).ConfigureAwait(false) == strExclude)
                                 {
-                                    int intLoopBonus = await objLoopSpecialization.GetSpecializationBonusAsync(token)
+                                    int intLoopBonus = await objLoopSpecialization.GetSpecializationBonusAsync(t)
                                         .ConfigureAwait(false);
                                     if (intLoopBonus > intMaxBonus)
                                     {
@@ -5992,67 +6840,66 @@ namespace Chummer.Backend.Skills
                             !Cyberware.CyberlimbAttributeAbbrevs.Contains(objSwapSkillAttribute.ImprovedName))
                             continue;
                         await (await CharacterObject.GetCyberwareAsync(token).ConfigureAwait(false))
-                            .ForEachAsync(objCyberware => BuildTooltipAsync(sbdReturn, objCyberware), token)
+                            .ForEachAsync((objCyberware, t) => BuildTooltipAsync(sbdReturn, objCyberware, t), token)
                             .ConfigureAwait(false);
 
-                        async Task BuildTooltipAsync(StringBuilder sb, Cyberware objCyberware)
+                        async Task BuildTooltipAsync(StringBuilder sb, Cyberware objCyberware, CancellationToken innerToken)
                         {
-                            if (!await objCyberware.GetIsLimbAsync(token).ConfigureAwait(false) ||
-                                !await objCyberware.GetIsModularCurrentlyEquippedAsync(token).ConfigureAwait(false))
+                            if (!await objCyberware.GetIsLimbAsync(innerToken).ConfigureAwait(false) ||
+                                !await objCyberware.GetIsModularCurrentlyEquippedAsync(innerToken).ConfigureAwait(false))
                             {
                                 return;
                             }
 
-                            if (await objCyberware.GetInheritAttributesAsync(token).ConfigureAwait(false))
+                            if (await objCyberware.GetInheritAttributesAsync(innerToken).ConfigureAwait(false))
                             {
                                 await objCyberware.Children
-                                    .ForEachAsync(objChild => BuildTooltipAsync(sbdReturn, objChild), token)
+                                    .ForEachAsync((objChild, t) => BuildTooltipAsync(sbdReturn, objChild, t), innerToken)
                                     .ConfigureAwait(false);
                                 return;
                             }
 
                             sb.AppendLine().AppendLine().Append(strExtraStart, await LanguageManager
-                                    .GetStringAsync("String_Colon", token: token)
+                                    .GetStringAsync("String_Colon", token: innerToken)
                                     .ConfigureAwait(false), strSpace)
                                 .Append(await CharacterObject
-                                    .GetObjectNameAsync(objSwapSkillAttribute, token: token)
-                                    .ConfigureAwait(false), strSpace, await objCyberware.GetCurrentDisplayNameAsync(token).ConfigureAwait(false));
-                            Grade objGrade = await objCyberware.GetGradeAsync(token).ConfigureAwait(false);
+                                    .GetObjectNameAsync(objSwapSkillAttribute, token: innerToken)
+                                    .ConfigureAwait(false), strSpace, await objCyberware.GetCurrentDisplayNameAsync(innerToken).ConfigureAwait(false));
+                            Grade objGrade = await objCyberware.GetGradeAsync(innerToken).ConfigureAwait(false);
                             string strGradeName = objGrade.Name;
                             if (strGradeName != "Standard" && strGradeName != "None")
                             {
-                                sb.Append(strSpace, '(')
-                                    .Append(await objGrade.GetCurrentDisplayNameAsync(token).ConfigureAwait(false), ')');
+                                sb.Append(strSpace, strLeftPar)
+                                    .Append(await objGrade.GetCurrentDisplayNameAsync(innerToken).ConfigureAwait(false), strRightPar);
                             }
 
                             int intPool =
                                 await PoolOtherAttributeAsync(objSwapSkillAttribute.ImprovedName, false,
                                         await objCyberware
                                             .GetAttributeTotalValueAsync(
-                                                objSwapSkillAttribute.ImprovedName, token)
-                                            .ConfigureAwait(false), token)
+                                                objSwapSkillAttribute.ImprovedName, innerToken)
+                                            .ConfigureAwait(false), innerToken)
                                     .ConfigureAwait(false);
                             if (objSpecialization != null)
                             {
-                                intPool += await objSpecialization.GetSpecializationBonusAsync(token)
+                                intPool += await objSpecialization.GetSpecializationBonusAsync(innerToken)
                                     .ConfigureAwait(false);
                             }
 
-                            if (blnAmbidextrous || (await objCyberware.GetLimbSlotAsync(token).ConfigureAwait(false) !=
+                            if (blnAmbidextrous || (await objCyberware.GetLimbSlotAsync(innerToken).ConfigureAwait(false) !=
                                                     "arm" && !objCyberware.Name.ContainsAny(" Arm", " Hand"))
-                                                || await objCyberware.GetLocationAsync(token).ConfigureAwait(false) ==
-                                                await CharacterObject.GetPrimaryArmAsync(token).ConfigureAwait(false)
-                                                || await objCyberware.GetLimbSlotCountAsync(token)
+                                                || await objCyberware.GetLocationAsync(innerToken).ConfigureAwait(false) ==
+                                                await CharacterObject.GetPrimaryArmAsync(innerToken).ConfigureAwait(false)
+                                                || await objCyberware.GetLimbSlotCountAsync(innerToken)
                                                     .ConfigureAwait(false) > 1)
                             {
                                 sb.Append(strSpace, intPool.ToString(GlobalSettings.CultureInfo));
                             }
                             else
                             {
-                                sb.AppendFormat(GlobalSettings.CultureInfo, "{1}{0}{1}({2}{1}{3})", intPool - 2,
-                                    strSpace, -2,
-                                    await LanguageManager.GetStringAsync("Tip_Skill_OffHand", token: token)
-                                        .ConfigureAwait(false));
+                                sb.Append(strSpace, (intPool - 2).ToString(GlobalSettings.CultureInfo), strSpace, strLeftPar)
+                                    .Append((-2).ToString(GlobalSettings.CultureInfo), strSpace,
+                                    await LanguageManager.GetStringAsync("Tip_Skill_OffHand", token: innerToken).ConfigureAwait(false), strRightPar);
                             }
 
                             if (!string.IsNullOrEmpty(strExtra))
@@ -6078,7 +6925,7 @@ namespace Chummer.Backend.Skills
                     int intCost = UpgradeKarmaCost;
                     return intCost < 0
                         ? LanguageManager.GetString("Tip_ImproveItemAtMaximum")
-                        : string.Format(GlobalSettings.CultureInfo, LanguageManager.GetString("Tip_ImproveItem"),
+                        : StringExtensions.FastFormat(GlobalSettings.CultureInfo, LanguageManager.GetString("Tip_ImproveItem"),
                                         Rating + 1, intCost);
                 }
             }
@@ -6094,7 +6941,7 @@ namespace Chummer.Backend.Skills
                 return intCost < 0
                     ? await LanguageManager.GetStringAsync("Tip_ImproveItemAtMaximum", token: token)
                                            .ConfigureAwait(false)
-                    : string.Format(GlobalSettings.CultureInfo,
+                    : StringExtensions.FastFormat(GlobalSettings.CultureInfo,
                                     await LanguageManager.GetStringAsync("Tip_ImproveItem", token: token)
                                                          .ConfigureAwait(false),
                                     await GetRatingAsync(token).ConfigureAwait(false) + 1, intCost);
@@ -6133,7 +6980,7 @@ namespace Chummer.Backend.Skills
                         intPrice = (intPrice * decSpecCostMultiplier + decExtraSpecCost).StandardRound();
                     else
                         intPrice += decExtraSpecCost.StandardRound(); //Spec
-                    return string.Format(GlobalSettings.CultureInfo,
+                    return StringExtensions.FastFormat(GlobalSettings.CultureInfo,
                         LanguageManager.GetString("Tip_Skill_AddSpecialization"), intPrice);
                 }
             }
@@ -6167,7 +7014,7 @@ namespace Chummer.Backend.Skills
                     intPrice = (intPrice * decSpecCostMultiplier + decExtraSpecCost).StandardRound();
                 else
                     intPrice += decExtraSpecCost.StandardRound(); //Spec
-                return string.Format(GlobalSettings.CultureInfo,
+                return StringExtensions.FastFormat(GlobalSettings.CultureInfo,
                                      await LanguageManager.GetStringAsync("Tip_Skill_AddSpecialization", token: token)
                                                           .ConfigureAwait(false), intPrice);
             }
@@ -6186,8 +7033,7 @@ namespace Chummer.Backend.Skills
                     string strSpace = LanguageManager.GetString("String_Space");
                     string strNotes = Notes;
                     string strReturn = !string.IsNullOrEmpty(strNotes)
-                        ? LanguageManager.GetString("Label_Notes") + strSpace + strNotes + Environment.NewLine +
-                          Environment.NewLine
+                        ? LanguageManager.GetString("Label_Notes") + strSpace + strNotes + Utils.DoubleNewLine
                         : string.Empty;
                     string strMiddle = !string.IsNullOrWhiteSpace(SkillGroup)
                         ? SkillGroupObject.CurrentDisplayName + strSpace +
@@ -6211,8 +7057,7 @@ namespace Chummer.Backend.Skills
                 string strSpace = await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false);
                 string strNotes = await GetNotesAsync(token).ConfigureAwait(false);
                 string strReturn = !string.IsNullOrEmpty(strNotes)
-                    ? await LanguageManager.GetStringAsync("Label_Notes", token: token).ConfigureAwait(false) + strSpace + strNotes + Environment.NewLine +
-                      Environment.NewLine
+                    ? await LanguageManager.GetStringAsync("Label_Notes", token: token).ConfigureAwait(false) + strSpace + strNotes + Utils.DoubleNewLine
                     : string.Empty;
                 string strMiddle = !string.IsNullOrWhiteSpace(SkillGroup)
                     ? await SkillGroupObject.GetCurrentDisplayNameAsync(token).ConfigureAwait(false) + strSpace +
@@ -6467,14 +7312,15 @@ namespace Chummer.Backend.Skills
             }
         }
 
-        public string DisplayName(string strLanguage)
+        public string DisplayName(string strLanguage, CancellationToken token = default)
         {
-            using (LockObject.EnterReadLock())
+            using (LockObject.EnterReadLock(token))
             {
+                token.ThrowIfCancellationRequested();
                 if (strLanguage.Equals(GlobalSettings.DefaultLanguage, StringComparison.OrdinalIgnoreCase))
                     return Name;
 
-                return this.GetNodeXPath(strLanguage)?.SelectSingleNodeAndCacheExpression("translate")?.Value ?? Name;
+                return this.GetNodeXPath(strLanguage, token)?.SelectSingleNodeAndCacheExpression("translate", token)?.Value ?? Name;
             }
         }
 
@@ -6572,12 +7418,13 @@ namespace Chummer.Backend.Skills
             }
         }
 
-        public string DisplayOtherAttribute(string strAttribute)
+        public string DisplayOtherAttribute(string strAttribute, CancellationToken token = default)
         {
-            using (LockObject.EnterReadLock())
+            using (LockObject.EnterReadLock(token))
             {
-                int intPool = PoolOtherAttribute(strAttribute);
-                int intConditionalBonus = PoolOtherAttribute(strAttribute, true);
+                token.ThrowIfCancellationRequested();
+                int intPool = PoolOtherAttribute(strAttribute, token: token);
+                int intConditionalBonus = PoolOtherAttribute(strAttribute, true, token: token);
                 int intSpecBonus;
                 if (intPool == intConditionalBonus)
                 {
@@ -6587,23 +7434,24 @@ namespace Chummer.Backend.Skills
                         || ImprovementManager.GetCachedImprovementListForValueOf(
                                                  CharacterObject,
                                                  Improvement.ImprovementType.DisableSpecializationEffects,
-                                                 DictionaryKey)
+                                                 DictionaryKey, token: token)
                                              .Count > 0)
                     {
                         return intPool.ToString(GlobalSettings.CultureInfo);
                     }
 
-                    intSpecBonus = GetSpecializationBonus();
+                    intSpecBonus = GetSpecializationBonus(token: token);
                     if (intSpecBonus == 0)
                         return intPool.ToString(GlobalSettings.CultureInfo);
                 }
                 else
-                    intSpecBonus = GetSpecializationBonus();
+                    intSpecBonus = GetSpecializationBonus(token: token);
 
-                return string.Format(GlobalSettings.CultureInfo, "{0}{1}({2})",
-                                     intPool, LanguageManager.GetString("String_Space"),
-                                     Math.Max(intPool + intSpecBonus,
-                                              intConditionalBonus)); // Have to do it this way because some conditional bonuses apply specifically to specializations
+                return intPool.ToString(GlobalSettings.CultureInfo).ConcatFast(LanguageManager.GetString("String_Space", token: token),
+                    // Have to do it this way because some conditional bonuses apply specifically to specializations
+                    LanguageManager.GetString("String_LeftPar", token: token),
+                    Math.Max(intPool + intSpecBonus, intConditionalBonus).ToString(GlobalSettings.CultureInfo),
+                    LanguageManager.GetString("String_RigthPar", token: token));
             }
         }
 
@@ -6638,10 +7486,11 @@ namespace Chummer.Backend.Skills
                 else
                     intSpecBonus = await GetSpecializationBonusAsync(token: token).ConfigureAwait(false);
 
-                return string.Format(GlobalSettings.CultureInfo, "{0}{1}({2})",
-                    intPool, await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false),
-                    Math.Max(intPool + intSpecBonus,
-                        intConditionalBonus)); // Have to do it this way because some conditional bonuses apply specifically to specializations
+                return intPool.ToString(GlobalSettings.CultureInfo).ConcatFast(await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false),
+                    // Have to do it this way because some conditional bonuses apply specifically to specializations
+                    await LanguageManager.GetStringAsync("String_LeftPar", token: token).ConfigureAwait(false),
+                    Math.Max(intPool + intSpecBonus, intConditionalBonus).ToString(GlobalSettings.CultureInfo),
+                    await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false));
             }
             finally
             {
@@ -6649,10 +7498,11 @@ namespace Chummer.Backend.Skills
             }
         }
 
-        public int GetSpecializationBonus(string strSpecialization = "")
+        public int GetSpecializationBonus(string strSpecialization = "", CancellationToken token = default)
         {
-            using (LockObject.EnterReadLock())
+            using (LockObject.EnterReadLock(token))
             {
+                token.ThrowIfCancellationRequested();
                 if (IsExoticSkill || Specializations.Count == 0 || !CanHaveSpecs || TotalBaseRating == 0)
                     return 0;
                 SkillSpecialization objTargetSpecialization = default;
@@ -6661,7 +7511,7 @@ namespace Chummer.Backend.Skills
                     if (ImprovementManager
                             .GetCachedImprovementListForValueOf(CharacterObject,
                                 Improvement.ImprovementType.DisableSpecializationEffects,
-                                DictionaryKey).Count == 0)
+                                DictionaryKey, token: token).Count == 0)
                     {
                         int intHighestSpecBonus = 0;
                         Specializations.ForEach(objSpec =>
@@ -6672,11 +7522,11 @@ namespace Chummer.Backend.Skills
                                 intHighestSpecBonus = intLoopSpecBonus;
                                 objTargetSpecialization = objSpec;
                             }
-                        });
+                        }, token);
                     }
                 }
                 else
-                    objTargetSpecialization = GetSpecialization(strSpecialization);
+                    objTargetSpecialization = GetSpecialization(strSpecialization, token);
 
                 return objTargetSpecialization?.SpecializationBonus ?? 0;
             }
@@ -6703,10 +7553,10 @@ namespace Chummer.Backend.Skills
                             .ConfigureAwait(false)).Count == 0)
                     {
                         int intHighestSpecBonus = 0;
-                        await Specializations.ForEachAsync(async objSpec =>
+                        await Specializations.ForEachAsync(async (objSpec, t) =>
                         {
                             int intLoopSpecBonus =
-                                await objSpec.GetSpecializationBonusAsync(token).ConfigureAwait(false);
+                                await objSpec.GetSpecializationBonusAsync(t).ConfigureAwait(false);
                             if (intHighestSpecBonus < intLoopSpecBonus)
                             {
                                 intHighestSpecBonus = intLoopSpecBonus;
@@ -7283,8 +8133,11 @@ namespace Chummer.Backend.Skills
 
         public void OnMultiplePropertiesChanged(IReadOnlyCollection<string> lstPropertyNames)
         {
+            if (IsDisposed) // Hacky fix for if we got queued to have this processed, but got deleted by an earlier entry
+                return;
             if (IsLoading)
                 return;
+            bool blnRefreshAddSpiritSkillSelections = false;
             using (LockObject.EnterUpgradeableReadLock())
             {
                 HashSet<string> setNamesOfChangedProperties = null;
@@ -7354,10 +8207,10 @@ namespace Chummer.Backend.Skills
                         }
                     }
 
-                    if (_setMultiplePropertiesChangedAsync.Count > 0)
+                    if (!_setMultiplePropertiesChangedAsync.IsEmpty)
                     {
                         MultiplePropertiesChangedEventArgs objArgs =
-                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties.ToArray());
+                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties);
                         List<Func<Task>> lstFuncs = new List<Func<Task>>(_setMultiplePropertiesChangedAsync.Count);
                         foreach (MultiplePropertiesChangedAsyncEventHandler objEvent in _setMultiplePropertiesChangedAsync)
                         {
@@ -7377,7 +8230,7 @@ namespace Chummer.Backend.Skills
                     else if (MultiplePropertiesChanged != null)
                     {
                         MultiplePropertiesChangedEventArgs objArgs =
-                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties.ToArray());
+                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties);
                         Utils.RunOnMainThread(() =>
                         {
                             // ReSharper disable once AccessToModifiedClosure
@@ -7385,7 +8238,7 @@ namespace Chummer.Backend.Skills
                         });
                     }
 
-                    if (_setPropertyChangedAsync.Count > 0)
+                    if (!_setPropertyChangedAsync.IsEmpty)
                     {
                         List<PropertyChangedEventArgs> lstArgsList = setNamesOfChangedProperties.Select(x => new PropertyChangedEventArgs(x)).ToList();
                         List<Func<Task>> lstFuncs = new List<Func<Task>>(lstArgsList.Count * _setPropertyChangedAsync.Count);
@@ -7431,6 +8284,9 @@ namespace Chummer.Backend.Skills
                     if (setNamesOfChangedProperties.Contains(nameof(DefaultAttribute)))
                         RecacheAttribute();
 
+                    if (setNamesOfChangedProperties.Contains(nameof(TotalBaseRating)))
+                        blnRefreshAddSpiritSkillSelections = true;
+
                     if (setNamesOfChangedProperties.Contains(nameof(Enabled))
                         && CharacterObjectSettings.CompensateSkillGroupKarmaDifference && SkillGroupObject != null)
                     {
@@ -7448,14 +8304,25 @@ namespace Chummer.Backend.Skills
                         Utils.StringHashSetPool.Return(ref setNamesOfChangedProperties);
                 }
             }
+
+            if (blnRefreshAddSpiritSkillSelections)
+            {
+                // Dedicated Conjurer et al.: prompt for newly earned spirit types when Summoning (etc.) rises.
+                // Run outside LockObject so SelectItem / CreateImprovement cannot deadlock.
+                Utils.SafelyRunSynchronously(
+                    () => ImprovementManager.RefreshAddSpiritSkillSelectionsAsync(CharacterObject, this));
+            }
         }
 
         public async Task OnMultiplePropertiesChangedAsync(IReadOnlyCollection<string> lstPropertyNames,
             CancellationToken token = default)
         {
             token.ThrowIfCancellationRequested();
+            if (IsDisposed) // Hacky fix for if we got queued to have this processed, but got deleted by an earlier entry
+                return;
             if (IsLoading)
                 return;
+            bool blnRefreshAddSpiritSkillSelections = false;
             IAsyncDisposable objLocker = await LockObject.EnterUpgradeableReadLockAsync(token).ConfigureAwait(false);
             try
             {
@@ -7536,11 +8403,11 @@ namespace Chummer.Backend.Skills
                         }
                     }
 
-                    if (_setMultiplePropertiesChangedAsync.Count > 0)
+                    if (!_setMultiplePropertiesChangedAsync.IsEmpty)
                     {
                         MultiplePropertiesChangedEventArgs objArgs =
-                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties.ToArray());
-                        await ParallelExtensions.ForEachAsync(_setMultiplePropertiesChangedAsync, objEvent => objEvent.Invoke(this, objArgs, token), token).ConfigureAwait(false);
+                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties);
+                        await ParallelExtensions.ForEachAsync(_setMultiplePropertiesChangedAsync, (objEvent, t) => objEvent.Invoke(this, objArgs, t), token).ConfigureAwait(false);
                         if (MultiplePropertiesChanged != null)
                         {
                             await Utils.RunOnMainThreadAsync(() =>
@@ -7553,7 +8420,7 @@ namespace Chummer.Backend.Skills
                     else if (MultiplePropertiesChanged != null)
                     {
                         MultiplePropertiesChangedEventArgs objArgs =
-                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties.ToArray());
+                            new MultiplePropertiesChangedEventArgs(setNamesOfChangedProperties);
                         await Utils.RunOnMainThreadAsync(() =>
                         {
                             // ReSharper disable once AccessToModifiedClosure
@@ -7561,7 +8428,7 @@ namespace Chummer.Backend.Skills
                         }, token: token).ConfigureAwait(false);
                     }
 
-                    if (_setPropertyChangedAsync.Count > 0)
+                    if (!_setPropertyChangedAsync.IsEmpty)
                     {
                         List<PropertyChangedEventArgs> lstArgsList = setNamesOfChangedProperties
                             .Select(x => new PropertyChangedEventArgs(x)).ToList();
@@ -7574,17 +8441,18 @@ namespace Chummer.Backend.Skills
                                 lstAsyncEventsList.Add(new ValueTuple<PropertyChangedAsyncEventHandler, PropertyChangedEventArgs>(objEvent, objArg));
                             }
                         }
-                        await ParallelExtensions.ForEachAsync(lstAsyncEventsList, tupEvent => tupEvent.Item1.Invoke(this, tupEvent.Item2, token), token).ConfigureAwait(false);
+                        await ParallelExtensions.ForEachAsync(lstAsyncEventsList, (tupEvent, t) => tupEvent.Item1.Invoke(this, tupEvent.Item2, t), token).ConfigureAwait(false);
 
                         if (PropertyChanged != null)
                         {
-                            await Utils.RunOnMainThreadAsync(() =>
+                            await Utils.RunOnMainThreadAsync(t =>
                             {
                                 if (PropertyChanged != null)
                                 {
                                     // ReSharper disable once AccessToModifiedClosure
                                     foreach (PropertyChangedEventArgs objArgs in lstArgsList)
                                     {
+                                        t.ThrowIfCancellationRequested();
                                         PropertyChanged.Invoke(this, objArgs);
                                     }
                                 }
@@ -7593,13 +8461,14 @@ namespace Chummer.Backend.Skills
                     }
                     else if (PropertyChanged != null)
                     {
-                        await Utils.RunOnMainThreadAsync(() =>
+                        await Utils.RunOnMainThreadAsync(t =>
                         {
                             if (PropertyChanged != null)
                             {
                                 // ReSharper disable once AccessToModifiedClosure
                                 foreach (string strPropertyToChange in setNamesOfChangedProperties)
                                 {
+                                    t.ThrowIfCancellationRequested();
                                     PropertyChanged.Invoke(this, new PropertyChangedEventArgs(strPropertyToChange));
                                 }
                             }
@@ -7610,6 +8479,9 @@ namespace Chummer.Backend.Skills
                     if (setNamesOfChangedProperties.Contains(nameof(DefaultAttribute)))
                         await RecacheAttributeAsync(token).ConfigureAwait(false);
 
+                    if (setNamesOfChangedProperties.Contains(nameof(TotalBaseRating)))
+                        blnRefreshAddSpiritSkillSelections = true;
+
                     if (setNamesOfChangedProperties.Contains(nameof(Enabled)) && CharacterObject != null &&
                         SkillGroupObject != null)
                     {
@@ -7618,7 +8490,7 @@ namespace Chummer.Backend.Skills
                         if (objSettings != null && await objSettings.GetCompensateSkillGroupKarmaDifferenceAsync(token)
                                 .ConfigureAwait(false))
                         {
-                            await ParallelExtensions.ForEachAsync(SkillGroupObject.SkillList, objSkill => objSkill.OnMultiplePropertyChangedAsync(token, nameof(UpgradeKarmaCost), nameof(RangeCost)), token).ConfigureAwait(false);
+                            await ParallelExtensions.ForEachAsync(SkillGroupObject.SkillList, (objSkill, t) => objSkill.OnMultiplePropertyChangedAsync(t, nameof(UpgradeKarmaCost), nameof(RangeCost)), token).ConfigureAwait(false);
                         }
                     }
                 }
@@ -7632,6 +8504,14 @@ namespace Chummer.Backend.Skills
             {
                 await objLocker.DisposeAsync().ConfigureAwait(false);
             }
+
+            if (blnRefreshAddSpiritSkillSelections)
+            {
+                // Dedicated Conjurer et al.: prompt for newly earned spirit types when Summoning (etc.) rises.
+                // Run outside LockObject so SelectItem / CreateImprovement cannot deadlock.
+                await ImprovementManager.RefreshAddSpiritSkillSelectionsAsync(CharacterObject, this, token)
+                    .ConfigureAwait(false);
+            }
         }
 
         private async Task OnSkillGroupChanged(object sender, MultiplePropertiesChangedEventArgs e,
@@ -7644,18 +8524,39 @@ namespace Chummer.Backend.Skills
             try
             {
                 token.ThrowIfCancellationRequested();
-                if (!await GetEnabledAsync(token).ConfigureAwait(false)) // Skip updates for disabled skills because it's unnecessary
-                    return;
-                CharacterSettings objSettings =
-                    await CharacterObject.GetSettingsAsync(token).ConfigureAwait(false);
                 using (new FetchSafelyFromSafeObjectPool<HashSet<string>>(Utils.StringHashSetPool, out HashSet<string> setProperties))
                 {
+                    if (!await GetEnabledAsync(token).ConfigureAwait(false))
+                    {
+                        // Disabled members (e.g. Flight) still inherit group ranks and are billed in
+                        // chargen, so Base/Karma/CurrentKarmaCost must refresh. Spec/unlock UI does not.
+                        if (e.PropertyNames.Contains(nameof(Skills.SkillGroup.Base)))
+                            setProperties.Add(nameof(Base));
+                        if (e.PropertyNames.Contains(nameof(Skills.SkillGroup.Karma)))
+                        {
+                            setProperties.Add(nameof(Karma));
+                            if (!await CharacterObject.GetCreatedAsync(token).ConfigureAwait(false)
+                                && !await CharacterObject.GetIgnoreRulesAsync(token).ConfigureAwait(false))
+                                setProperties.Add(nameof(CurrentKarmaCost));
+                        }
+                        else if (e.PropertyNames.Contains(nameof(Skills.SkillGroup.Rating)))
+                        {
+                            setProperties.Add(nameof(Base));
+                            setProperties.Add(nameof(Karma));
+                        }
+                        if (setProperties.Count > 0)
+                            await OnMultiplePropertiesChangedAsync(setProperties, token).ConfigureAwait(false);
+                        return;
+                    }
+
+                    CharacterSettings objSettings =
+                        await CharacterObject.GetSettingsAsync(token).ConfigureAwait(false);
                     if (e.PropertyNames.Contains(nameof(Skills.SkillGroup.Base)))
                     {
                         setProperties.Add(nameof(Base));
                         if (!await CharacterObject.GetIgnoreRulesAsync(token).ConfigureAwait(false)
                             && await (await GetSpecializationsAsync(token).ConfigureAwait(false))
-                                .AnyAsync(async x => !await x.GetFreeAsync(token).ConfigureAwait(false), token: token)
+                                .AnyAsync(async (x, t) => !await x.GetFreeAsync(t).ConfigureAwait(false), token: token)
                                 .ConfigureAwait(false)
                             && !(await GetKarmaPointsAsync(token).ConfigureAwait(false) > 0
                                  && await GetBasePointsAsync(token).ConfigureAwait(false)
@@ -7682,7 +8583,7 @@ namespace Chummer.Backend.Skills
                         {
                             if (!setProperties.Contains(nameof(ForcedBuyWithKarma))
                                 && await (await GetSpecializationsAsync(token).ConfigureAwait(false))
-                                    .AnyAsync(async x => !await x.GetFreeAsync(token).ConfigureAwait(false), token: token)
+                                    .AnyAsync(async (x, t) => !await x.GetFreeAsync(t).ConfigureAwait(false), token: token)
                                     .ConfigureAwait(false)
                                 && !(await GetKarmaPointsAsync(token).ConfigureAwait(false) > 0
                                      && await GetBasePointsAsync(token).ConfigureAwait(false)
@@ -7716,8 +8617,7 @@ namespace Chummer.Backend.Skills
                     }
 
                     if (e.PropertyNames.Contains(nameof(Skills.SkillGroup.SkillList)) &&
-                        await objSettings.GetCompensateSkillGroupKarmaDifferenceAsync(token).ConfigureAwait(false) &&
-                        await GetEnabledAsync(token).ConfigureAwait(false))
+                        await objSettings.GetCompensateSkillGroupKarmaDifferenceAsync(token).ConfigureAwait(false))
                     {
                         setProperties.Add(nameof(RangeCost));
                         setProperties.Add(nameof(UpgradeKarmaCost));
@@ -7905,7 +8805,7 @@ namespace Chummer.Backend.Skills
                         await GetCanHaveSpecsAsync(token).ConfigureAwait(false) &&
                         (e.PropertyNames.Contains(nameof(CharacterSettings.SpecializationBonus))
                          || (e.PropertyNames.Contains(nameof(CharacterSettings.ExpertiseBonus))
-                             && await Specializations.AnyAsync(x => x.GetExpertiseAsync(token), token: token)
+                             && await Specializations.AnyAsync((x, t) => x.GetExpertiseAsync(t), token: token)
                                  .ConfigureAwait(false))))
                     {
                         setProperties.Add(nameof(PoolOtherAttribute));
@@ -8185,7 +9085,7 @@ namespace Chummer.Backend.Skills
                         int intGroupCost;
                         int intNakedSkillCost
                             = await SkillGroupObject.SkillList.CountAsync(
-                                    async x => x == this || await x.GetEnabledAsync(token).ConfigureAwait(false), token)
+                                    async (x, t) => x == this || await x.GetEnabledAsync(t).ConfigureAwait(false), token)
                                 .ConfigureAwait(false);
                         if (lower == 0)
                         {
@@ -8416,7 +9316,7 @@ namespace Chummer.Backend.Skills
                     if (intSkillGroupUpper != int.MaxValue && intSkillGroupUpper > intTotalBaseRating)
                     {
                         int intGroupCost;
-                        int intNakedSkillCost = await SkillGroupObject.SkillList.CountAsync(async x => x == this || await x.GetEnabledAsync(token).ConfigureAwait(false), token).ConfigureAwait(false);
+                        int intNakedSkillCost = await SkillGroupObject.SkillList.CountAsync(async (x, t) => x == this || await x.GetEnabledAsync(t).ConfigureAwait(false), token).ConfigureAwait(false);
                         if (intTotalBaseRating == 0)
                         {
                             intGroupCost = await objSettings.GetKarmaNewSkillGroupAsync(token).ConfigureAwait(false);
@@ -8492,21 +9392,19 @@ namespace Chummer.Backend.Skills
 
                     int price = await GetUpgradeKarmaCostAsync(token).ConfigureAwait(false);
                     int intTotalBaseRating = await GetTotalBaseRatingAsync(token).ConfigureAwait(false);
-                    //If data file contains {4} this crashes but...
-                    string upgradetext =
-                        string.Format(GlobalSettings.CultureInfo, "{0}{4}{1}{4}{2}{4}->{4}{3}",
-                            await LanguageManager.GetStringAsync(IsKnowledgeSkill
+                    string strSpace = await LanguageManager.GetStringAsync("String_Space", token: token)
+                                                           .ConfigureAwait(false);
+                    string strUpgrade =
+                        (await LanguageManager.GetStringAsync(IsKnowledgeSkill
                                     ? "String_ExpenseKnowledgeSkill"
-                                    : "String_ExpenseActiveSkill",
-                                token: token).ConfigureAwait(false),
-                            await GetCurrentDisplayNameAsync(token).ConfigureAwait(false),
-                            intTotalBaseRating,
-                            intTotalBaseRating + 1,
-                            await LanguageManager.GetStringAsync("String_Space", token: token)
-                                .ConfigureAwait(false));
+                                    : "String_ExpenseActiveSkill", token: token)
+                                                           .ConfigureAwait(false)).ConcatFast(
+                            strSpace, await GetCurrentDisplayNameAsync(token).ConfigureAwait(false), strSpace,
+                            intTotalBaseRating.ToString(GlobalSettings.CultureInfo), strSpace, "->", strSpace,
+                            (intTotalBaseRating + 1).ToString(GlobalSettings.CultureInfo));
 
                     ExpenseLogEntry objExpense = new ExpenseLogEntry(CharacterObject);
-                    objExpense.Create(price * -1, upgradetext, ExpenseType.Karma, DateTime.Now);
+                    objExpense.Create(price * -1, strUpgrade, ExpenseType.Karma, DateTime.Now);
                     objExpense.Undo = new ExpenseUndo().CreateKarma(
                         intTotalBaseRating == 0 ? KarmaExpenseType.AddSkill : KarmaExpenseType.ImproveSkill,
                         InternalId);
@@ -8670,11 +9568,13 @@ namespace Chummer.Backend.Skills
                         string strSpace = await LanguageManager.GetStringAsync("String_Space", token: token)
                             .ConfigureAwait(false);
                         string strUpgradeText
-                            = await LanguageManager.GetStringAsync("String_ExpenseLearnSpecialization", token: token)
-                                .ConfigureAwait(false) + strSpace
-                                                       + await GetCurrentDisplayNameAsync(token)
-                                                           .ConfigureAwait(false) + strSpace + "("
-                                                       + strName + ")";
+                            = (await LanguageManager.GetStringAsync("String_ExpenseLearnSpecialization", token: token)
+                                .ConfigureAwait(false)).ConcatFast(strSpace,
+                                                       await GetCurrentDisplayNameAsync(token)
+                                                           .ConfigureAwait(false), strSpace,
+                                                       await LanguageManager.GetStringAsync("String_LeftPar", token: token).ConfigureAwait(false),
+                                                       strName,
+                                                       await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false));
                         ExpenseLogEntry objExpense = new ExpenseLogEntry(CharacterObject);
                         objExpense.Create(intPrice * -1, strUpgradeText, ExpenseType.Karma, DateTime.Now);
                         objExpense.Undo =
@@ -8867,7 +9767,7 @@ namespace Chummer.Backend.Skills
                     intReturn =
                         (!await CharacterObject.GetIgnoreRulesAsync(token).ConfigureAwait(false)
                          && await (await GetSpecializationsAsync(token).ConfigureAwait(false))
-                                  .AnyAsync(async x => !await x.GetFreeAsync(token).ConfigureAwait(false), token: token).ConfigureAwait(false)
+                                  .AnyAsync(async (x, t) => !await x.GetFreeAsync(t).ConfigureAwait(false), token: token).ConfigureAwait(false)
                          && await GetCanHaveSpecsAsync(token).ConfigureAwait(false)
                          && ((await GetKarmaPointsAsync(token).ConfigureAwait(false) > 0
                               && await GetBasePointsAsync(token).ConfigureAwait(false)
@@ -8968,17 +9868,18 @@ namespace Chummer.Backend.Skills
             using (LockObject.EnterReadLock())
             {
                 string strSpace = LanguageManager.GetString("String_Space");
-                string strReturn = string.Format(GlobalSettings.CultureInfo, "{0}{1}({2})", CurrentDisplayName,
-                    strSpace, intPool);
+                string strLeftPar = LanguageManager.GetString("String_LeftPar");
+                string strRightPar = LanguageManager.GetString("String_RightPar");
+                string strReturn = CurrentDisplayName.ConcatFast(strSpace, strLeftPar, intPool.ToString(GlobalSettings.CultureInfo), strRightPar);
                 // Add any Specialization bonus if applicable.
                 if (!string.IsNullOrWhiteSpace(strValidSpec))
                 {
                     int intSpecBonus = GetSpecializationBonus(strValidSpec);
                     if (intSpecBonus != 0)
-                        strReturn +=
-                            string.Format(GlobalSettings.CultureInfo, "{0}{1}{0}{2}{3}{0}{4}{0}({5})", strSpace, '+',
-                                LanguageManager.GetString("String_ExpenseSpecialization"),
-                                LanguageManager.GetString("String_Colon"), strValidSpec, intSpecBonus);
+                        strReturn += strSpace + "+" + strSpace
+                            + LanguageManager.GetString("String_ExpenseSpecialization")
+                            + LanguageManager.GetString("String_Colon")
+                            + strSpace + strValidSpec + strSpace + strLeftPar + intSpecBonus.ToString(GlobalSettings.CultureInfo) + strRightPar;
                 }
 
                 return strReturn;
@@ -8998,17 +9899,19 @@ namespace Chummer.Backend.Skills
             {
                 token.ThrowIfCancellationRequested();
                 string strSpace = await LanguageManager.GetStringAsync("String_Space", token: token).ConfigureAwait(false);
-                string strReturn = string.Format(GlobalSettings.CultureInfo, "{0}{1}({2})", await GetCurrentDisplayNameAsync(token).ConfigureAwait(false),
-                                                 strSpace, intPool);
+                string strLeftPar = await LanguageManager.GetStringAsync("String_LeftPar", token: token).ConfigureAwait(false);
+                string strRightPar = await LanguageManager.GetStringAsync("String_RightPar", token: token).ConfigureAwait(false);
+                string strReturn = (await GetCurrentDisplayNameAsync(token).ConfigureAwait(false)).ConcatFast(strSpace,
+                    strLeftPar, intPool.ToString(GlobalSettings.CultureInfo), strRightPar);
                 // Add any Specialization bonus if applicable.
                 if (!string.IsNullOrWhiteSpace(strValidSpec))
                 {
                     int intSpecBonus = await GetSpecializationBonusAsync(strValidSpec, token).ConfigureAwait(false);
                     if (intSpecBonus != 0)
-                        strReturn +=
-                            string.Format(GlobalSettings.CultureInfo, "{0}{1}{0}{2}{3}{0}{4}{0}({5})", strSpace, '+',
-                                          await LanguageManager.GetStringAsync("String_ExpenseSpecialization", token: token).ConfigureAwait(false),
-                                          await LanguageManager.GetStringAsync("String_Colon", token: token).ConfigureAwait(false), strValidSpec, intSpecBonus);
+                        strReturn += strSpace + "+" + strSpace
+                            + await LanguageManager.GetStringAsync("String_ExpenseSpecialization", token: token).ConfigureAwait(false)
+                            + await LanguageManager.GetStringAsync("String_Colon", token: token).ConfigureAwait(false)
+                            + strSpace + strValidSpec + strSpace + strLeftPar + intSpecBonus.ToString(GlobalSettings.CultureInfo) + strRightPar;
                 }
 
                 return strReturn;

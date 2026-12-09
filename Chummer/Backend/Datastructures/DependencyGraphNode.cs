@@ -195,10 +195,10 @@ namespace Chummer
         public override int GetHashCode()
         {
             if (Root != null)
-                return Equals(MyObject, default(T))
+                return MyObject.Equals(default(T))
                     ? Root.GetHashCode()
-                    : (Root, MyObject).GetHashCode();
-            return Equals(MyObject, default(T)) ? 0 : MyObject.GetHashCode();
+                    : HashCode.Combine(Root, MyObject);
+            return MyObject.Equals(default(T)) ? 0 : MyObject.GetHashCode();
         }
 
         public override string ToString()

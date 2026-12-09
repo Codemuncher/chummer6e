@@ -72,6 +72,9 @@ namespace Chummer
             _textbox.KeyDown += txt_KeyDown;
             _upDownButtons.MouseEnter += _mouseEnterLeave;
             _upDownButtons.MouseLeave += _mouseEnterLeave;
+            _intMinimum = Math.Min(Math.Max(base.Minimum, int.MinValue), int.MaxValue).ToInt32();
+            _intMaximum = Math.Min(Math.Max(base.Maximum, int.MinValue), int.MaxValue).ToInt32();
+            _intValue = Math.Min(Math.Max(base.Value, int.MinValue), int.MaxValue).ToInt32();
         }
 
         private int _intSkipOnMarginChanged;
@@ -401,7 +404,7 @@ namespace Chummer
         private bool _haveFocus;
 
         // this handler is called at each mouse Enter/Leave movement
-        private void _mouseEnterLeave(object sender, EventArgs e)
+        private void _mouseEnterLeave(object _, EventArgs e)
         {
             Rectangle cr = RectangleToScreen(ClientRectangle);
             Point mp = MousePosition;

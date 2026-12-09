@@ -28,10 +28,9 @@ namespace Chummer
 {
     /// <summary>
     /// Helping wrapper around an objArray taken from the shared objArray pool that will also respect the desired input size of the objArray when being read or enumerated.
-    /// Should only be used as a way to prevent excessive heap allocations for small arrays that are only meant to be used a handful of times (but cannot be stackalloc'ed because they are for reference types).
-    /// Note: TemporaryArray is *not* read-only, only its size is unchangeable, it's just that there is no good interface for typed arrays
+    /// Should only be used as a way to prevent excessive heap allocations for small arrays that are only meant to be used a handful of times, but cannot be stackalloc'ed because they cannot accept pointers or cannot be used in an unsafe context, e.g., inside async.
     /// </summary>
-    public readonly struct TemporaryArray<T> : IReadOnlyList<T>, IDisposable, IEquatable<TemporaryArray<T>> where T : unmanaged // DO NOT REMOVE UNMANAGED KEYWORD UNLESS YOU LIKE ADDING RANDOM MEMORY LEAKS VIA ARRAYPOOL<T>.SHARED!
+    public readonly struct TemporaryArray<T> : IList<T>, IReadOnlyList<T>, IDisposable, IEquatable<TemporaryArray<T>> where T : unmanaged // DO NOT REMOVE UNMANAGED KEYWORD UNLESS YOU LIKE ADDING RANDOM MEMORY LEAKS VIA ARRAYPOOL<T>.SHARED!
     {
         private readonly int _intSize;
         private readonly T[] _aobjInternal;
@@ -40,7 +39,7 @@ namespace Chummer
 
         public TemporaryArray(T[] items)
         {
-            _intSize = items.Length;
+            _intSize = items?.Length ?? 0;
             if (_intSize == 0)
                 _aobjInternal = Array.Empty<T>();
             else
@@ -52,7 +51,7 @@ namespace Chummer
 
         public TemporaryArray(IReadOnlyCollection<T> items)
         {
-            _intSize = items.Count;
+            _intSize = items?.Count ?? 0;
             if (_intSize == 0)
                 _aobjInternal = Array.Empty<T>();
             else
@@ -66,7 +65,7 @@ namespace Chummer
 
         public TemporaryArray(IReadOnlyList<T> items)
         {
-            _intSize = items.Count;
+            _intSize = items?.Count ?? 0;
             if (_intSize == 0)
                 _aobjInternal = Array.Empty<T>();
             else
@@ -79,6 +78,12 @@ namespace Chummer
 
         public TemporaryArray(IEnumerable<T> items)
         {
+            if (items == null)
+            {
+                _intSize = 0;
+                _aobjInternal = Array.Empty<T>();
+                return;
+            }
             using (IEnumerator<T> enumerator = items.GetEnumerator())
             {
                 if (enumerator.MoveNext())
@@ -332,7 +337,7 @@ namespace Chummer
                 }
                 else
                 {
-                    return new TemporaryArray<T>(Array.Empty<T>());
+                    return new TemporaryArray<T>((T[])null);
                 }
             }
         }
@@ -358,6 +363,8 @@ namespace Chummer
         // Make sure the method you are using will 100% for sure not exceed Count!
         public T[] RawArray => _aobjInternal;
 
+        public bool IsReadOnly => false;
+
         public void Dispose()
         {
             if (Count > 0)
@@ -378,10 +385,21 @@ namespace Chummer
         {
             if (Count != other._intSize)
                 return false;
-            for (int i = 0; i < _intSize; ++i)
+            if (_aobjInternal is IEquatable<T>[] aobjInternalCast)
             {
-                if (!_aobjInternal[i].Equals(other._aobjInternal[i]))
-                    return false;
+                for (int i = 0; i < _intSize; ++i)
+                {
+                    if (!aobjInternalCast[i].Equals(other._aobjInternal[i]))
+                        return false;
+                }
+            }
+            else
+            {
+                for (int i = 0; i < _intSize; ++i)
+                {
+                    if (!_aobjInternal[i].Equals(other._aobjInternal[i]))
+                        return false;
+                }
             }
             return true;
         }
@@ -404,6 +422,47 @@ namespace Chummer
         public override int GetHashCode()
         {
             return _aobjInternal.GetEnsembleHashCode(_intSize);
+        }
+
+        public int IndexOf(T item)
+        {
+            return Array.IndexOf(_aobjInternal, item, 0, _intSize);
+        }
+
+        public void Insert(int index, T item)
+        {
+            throw new NotSupportedException();
+        }
+
+        public void RemoveAt(int index)
+        {
+            throw new NotSupportedException();
+        }
+
+        public void Add(T item)
+        {
+            throw new NotSupportedException();
+        }
+
+        public void Clear()
+        {
+            for (int i = 0; i < _intSize; ++i)
+                _aobjInternal[i] = default;
+        }
+
+        public bool Contains(T item)
+        {
+            return IndexOf(item) >= 0;
+        }
+
+        public void CopyTo(T[] array, int arrayIndex)
+        {
+            _aobjInternal.CopyTo(array, arrayIndex);
+        }
+
+        public bool Remove(T item)
+        {
+            throw new NotSupportedException();
         }
 
         [Serializable]

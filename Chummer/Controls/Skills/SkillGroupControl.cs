@@ -291,19 +291,28 @@ namespace Chummer.UI.Skills
             token.ThrowIfCancellationRequested();
             if (Interlocked.CompareExchange(ref _intLoaded, 1, 0) > 0)
                 return;
-            IAsyncDisposable objLocker = await _skillGroup.LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
+            CursorWait objCursorWait
+                    = await CursorWait.NewAsync(this, token: token).ConfigureAwait(false);
             try
             {
-                token.ThrowIfCancellationRequested();
-                await DoDataBindingsAsync(token).ConfigureAwait(false);
+                IAsyncDisposable objLocker = await _skillGroup.LockObject.EnterReadLockAsync(token).ConfigureAwait(false);
+                try
+                {
+                    token.ThrowIfCancellationRequested();
+                    await DoDataBindingsAsync(token).ConfigureAwait(false);
+                }
+                finally
+                {
+                    await objLocker.DisposeAsync().ConfigureAwait(false);
+                }
             }
             finally
             {
-                await objLocker.DisposeAsync().ConfigureAwait(false);
+                await objCursorWait.DisposeAsync().ConfigureAwait(false);
             }
         }
 
-        private async void SkillGroupControl_Load(object sender, EventArgs e)
+        private async void SkillGroupControl_Load(object _, EventArgs e)
         {
             try
             {
@@ -330,34 +339,43 @@ namespace Chummer.UI.Skills
 
         #region Control Events
 
-        private async void btnCareerIncrease_Click(object sender, EventArgs e)
+        private async void btnCareerIncrease_Click(object _, EventArgs e)
         {
             try
             {
-                IAsyncDisposable objLocker = await _skillGroup.LockObject.EnterUpgradeableReadLockAsync(_objMyToken).ConfigureAwait(false);
+                CursorWait objCursorWait
+                    = await CursorWait.NewAsync(this, token: _objMyToken).ConfigureAwait(false);
                 try
                 {
-                    _objMyToken.ThrowIfCancellationRequested();
-                    string strConfirm = string.Format(GlobalSettings.CultureInfo,
-                        await LanguageManager
-                            .GetStringAsync(
-                                "Message_ConfirmKarmaExpense", token: _objMyToken)
-                            .ConfigureAwait(false),
-                        await _skillGroup.GetCurrentDisplayNameAsync(_objMyToken)
-                            .ConfigureAwait(false),
-                        await _skillGroup.GetRatingAsync(_objMyToken)
-                            .ConfigureAwait(false) + 1,
-                        await _skillGroup.GetUpgradeKarmaCostAsync(_objMyToken)
-                            .ConfigureAwait(false));
+                    IAsyncDisposable objLocker = await _skillGroup.LockObject.EnterUpgradeableReadLockAsync(_objMyToken).ConfigureAwait(false);
+                    try
+                    {
+                        _objMyToken.ThrowIfCancellationRequested();
+                        string strConfirm = StringExtensions.FastFormat(GlobalSettings.CultureInfo,
+                            await LanguageManager
+                                .GetStringAsync(
+                                    "Message_ConfirmKarmaExpense", token: _objMyToken)
+                                .ConfigureAwait(false),
+                            await _skillGroup.GetCurrentDisplayNameAsync(_objMyToken)
+                                .ConfigureAwait(false),
+                            await _skillGroup.GetRatingAsync(_objMyToken)
+                                .ConfigureAwait(false) + 1,
+                            await _skillGroup.GetUpgradeKarmaCostAsync(_objMyToken)
+                                .ConfigureAwait(false));
 
-                    if (!await CommonFunctions.ConfirmKarmaExpenseAsync(strConfirm, _objMyToken).ConfigureAwait(false))
-                        return;
+                        if (!await CommonFunctions.ConfirmKarmaExpenseAsync(strConfirm, _objMyToken).ConfigureAwait(false))
+                            return;
 
-                    await _skillGroup.Upgrade(_objMyToken).ConfigureAwait(false);
+                        await _skillGroup.Upgrade(_objMyToken).ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        await objLocker.DisposeAsync().ConfigureAwait(false);
+                    }
                 }
                 finally
                 {
-                    await objLocker.DisposeAsync().ConfigureAwait(false);
+                    await objCursorWait.DisposeAsync().ConfigureAwait(false);
                 }
             }
             catch (OperationCanceledException)
@@ -425,19 +443,19 @@ namespace Chummer.UI.Skills
             return Controls.OfType<ButtonWithToolTip>().FirstOrDefault(c => c.ClientRectangle.Contains(pt));
         }
 
-        private void OnMouseMove(object sender, MouseEventArgs e)
+        private void OnMouseMove(object _, MouseEventArgs e)
         {
             ActiveButton = FindToolTipControl(e.Location);
         }
 
-        private void OnMouseLeave(object sender, EventArgs e)
+        private void OnMouseLeave(object _, EventArgs e)
         {
             ActiveButton = null;
         }
 
         #endregion ButtonWithToolTip Visibility workaround
 
-        private void SkillGroupControl_DpiChangedAfterParent(object sender, EventArgs e)
+        private void SkillGroupControl_DpiChangedAfterParent(object _, EventArgs e)
         {
             AdjustForDpi();
         }

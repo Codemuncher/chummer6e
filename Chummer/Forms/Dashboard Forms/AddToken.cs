@@ -45,7 +45,7 @@ namespace Chummer
         /// <summary>
         /// Show the Open File dialogue, then load the selected character.
         /// </summary>
-        private async void OpenFile(object sender, EventArgs e)
+        private async void OpenFile(object _, EventArgs e)
         {
             string strFilter = await LanguageManager.GetStringAsync("DialogFilter_Chummer").ConfigureAwait(false) + "|"
                 +
@@ -75,7 +75,7 @@ namespace Chummer
         /// <param name="token"></param>
         private async Task LoadCharacter(string fileName, CancellationToken token = default)
         {
-            if (File.Exists(fileName) && (fileName.EndsWith(".chum5", StringComparison.OrdinalIgnoreCase) || fileName.EndsWith(".chum5lz", StringComparison.OrdinalIgnoreCase)))
+            if (File.Exists(fileName) && (fileName.EndsWith(".chum5", Utils.PathStringComparison) || fileName.EndsWith(".chum5lz", Utils.PathStringComparison)))
             {
                 Character objCharacter = new Character();
                 try
@@ -115,7 +115,7 @@ namespace Chummer
             }
         }
 
-        private async void OnDisposed(object sender, EventArgs e)
+        private async void OnDisposed(object _, EventArgs e)
         {
             Character objOldCharacter = Interlocked.Exchange(ref _character, null);
             if (objOldCharacter != null)
@@ -125,9 +125,7 @@ namespace Chummer
         /// <summary>
         /// Closes the add token dialog
         /// </summary>
-        /// <param name="sender"></param>
-        /// <param name="e"></param>
-        private void btnCancel_Click(object sender, EventArgs e)
+        private void btnCancel_Click(object _, EventArgs e)
         {
             Close();
         }
@@ -135,9 +133,7 @@ namespace Chummer
         /// <summary>
         /// passes the character back to the dashboard init user control
         /// </summary>
-        /// <param name="sender"></param>
-        /// <param name="e"></param>
-        private async void btnOK_Click(object sender, EventArgs e)
+        private async void btnOK_Click(object _, EventArgs e)
         {
             if (_character == null)
                 _character = new Character();
